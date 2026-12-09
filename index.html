@@ -2398,9 +2398,9 @@ function doPost(e) {
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
         </button>
-        <button id="header-dev-console-btn" type="button" title="Open Developer Control Center (MOSHIUR RAHAMAN)"
-          class="hidden px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-amber-400 hover:bg-amber-500 text-slate-950 border-amber-500 shadow-sm transition-all">
-          <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Dev
+        <button id="header-refresh-app-btn" type="button" title="Refresh App View &amp; Sync State" aria-label="Refresh App"
+          class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm transition-all">
+          <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Refresh
         </button>
       </nav>
         <button id="nav-scroll-right-btn" type="button" title="Scroll Right" aria-label="Scroll Navigation Right"
@@ -3046,8 +3046,8 @@ function doPost(e) {
           </div>
 
           <div id="dp-inline-reader-grid" class="flex flex-col lg:flex-row items-stretch gap-3 lg:gap-0 flex-1 min-h-0">
-            <!-- Large Spacious Reading Canvas (Full Screen / Full Width by default; shrinks smoothly when Live Reader opens) -->
-            <div id="dp-inline-canvas-wrap" class="flex-1 min-w-0 bg-slate-200/80 rounded-xl border border-slate-300 p-4 flex flex-col justify-start items-start overflow-auto max-h-[84vh] min-h-[420px]">
+            <!-- Large Spacious Reading Canvas (Android-Optimized Touch/Pinch/Scroll + Zero Blank Canvas) -->
+            <div id="dp-inline-canvas-wrap" style="touch-action: pan-x pan-y pinch-zoom; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;" class="relative flex-1 min-w-0 bg-slate-200/80 rounded-xl border border-slate-300 p-2 sm:p-4 flex flex-col justify-start items-start overflow-auto max-h-[84vh] min-h-[420px]">
               <div id="dp-inline-loading-box" class="hidden w-full my-auto mx-auto py-12 flex flex-col items-center justify-center gap-3 text-slate-700">
                 <span class="upsc-spinner" style="width:28px;height:28px;border-width:3px;border-color:rgba(79,70,229,0.22);border-top-color:#4f46e5;"></span>
                 <p id="dp-inline-loading-text" class="text-xs sm:text-sm font-bold text-slate-700">Loading newspaper PDF pages...</p>
@@ -3449,12 +3449,17 @@ function doPost(e) {
                 <option value="bn-IN">🎙️ বাংলা (Bengali)</option>
                 <option value="en-IN">🎙️ English</option>
               </select>
-              <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Persona (Gemini Style)"
+              <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Persona (Default: Target Reference Voice)"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none">
-                <option value="lyra" selected>✨ Voice: Lyra (Warm &amp; Confident)</option>
+                <option value="reference" selected>🎙️ Voice: Mentor Deep (Default Ref)</option>
+                <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
                 <option value="eris">🌸 Voice: Eris (Soft &amp; Clear)</option>
                 <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
               </select>
+              <button id="faculty-voice-sample-btn" type="button" title="Preview Target Reference Voice Sample (with automatic fallback)"
+                class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 transition-colors">
+                🎧 Sample
+              </button>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
                 🔊 Auto-Speak: ON
@@ -7656,11 +7661,121 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         txt = txt.replace(/([\u0900-\u097F\u0980-\u09FF])\s*[|।]/g, "$1।");
       }
 
+      // Smart line-break & paragraph reconstruction (rejoins broken mid-sentence wraps while preserving real headings & paragraphs)
+      const rawLines = txt.split(/\r?\n/).map((l) => l.replace(/[ \t]+/g, " ").trim());
+      const merged = [];
+      for (const ln of rawLines) {
+        if (!ln) {
+          if (merged.length && merged[merged.length - 1] !== "") merged.push("");
+          continue;
+        }
+        // Drop standalone page-number / header-footer noise lines
+        if (/^(?:page\s*)?\d{1,4}$/i.test(ln) || /^[-_=~•·]{3,}$/.test(ln)) continue;
+        const prev = merged.length ? merged[merged.length - 1] : "";
+        const isListOrHeading = /^(?:\d+[.)]|\([a-z0-9]\)|[•\-*]|chapter\s+\d|unit\s+\d|article\s+\d)/i.test(ln);
+        const prevEndedCleanly = !prev || /[.?!।:]$/.test(prev) || prev.length < 35;
+        if (prev && prev !== "" && !prevEndedCleanly && !isListOrHeading) {
+          merged[merged.length - 1] = `${prev} ${ln}`;
+        } else {
+          merged.push(ln);
+        }
+      }
+      txt = merged.join("\n");
+
       return txt
-        .replace(/[^A-Za-z0-9\u0900-\u097F\u0980-\u09FF\u200C\u200D\n\r\t .,;:!?()'"%\-–—/₹$।॥]+/g, " ")
+        .replace(/[^A-Za-z0-9\u0900-\u097F\u0980-\u09FF\u200C\u200D\n\r\t .,;:!?()'"%+\-–—/₹$।॥]+/g, " ")
+        .replace(/\s+([.,;:!?।])/g, "$1")
+        .replace(/([a-z\u0900-\u097F\u0980-\u09FF])([.?!।])([A-Z\u0900-\u097F\u0980-\u09FF])/g, "$1$2 $3")
         .replace(/[ \t]+/g, " ")
         .replace(/\n{3,}/g, "\n\n")
         .trim();
+    }
+
+    // Column-aware & layout-preserving PDF text extractor for multi-column newspapers and structured textbooks
+    async function extractStructuredPdfPageText(page) {
+      const tc = await page.getTextContent();
+      const vp = page.getViewport({ scale: 1 });
+      const items = (tc.items || [])
+        .filter((it) => it && typeof it.str === "string" && it.str.trim().length > 0)
+        .map((it) => {
+          const tr = it.transform || [1, 0, 0, 1, 0, 0];
+          const x = Number(tr[4]) || 0;
+          const y = Number(tr[5]) || 0;
+          const h = Math.max(6, Math.abs(Number(tr[3]) || Number(it.height) || 10));
+          const w = Math.max(0, Number(it.width) || 0);
+          return { x, y, h, w, str: it.str };
+        });
+      if (!items.length) return "";
+
+      // Detect multi-column layout (e.g. broadsheet newspapers) by inspecting X-band distribution
+      const pageW = Math.max(1, vp.width || 600);
+      const isWidePage = pageW >= 520;
+      const numCols = isWidePage ? (pageW >= 800 ? 4 : 2) : 1;
+      const colW = pageW / numCols;
+
+      // Group items into columns if items are predominantly narrower than a single column
+      let useColumns = false;
+      if (numCols > 1) {
+        const narrowCount = items.filter((it) => it.w < colW * 0.92).length;
+        const colsPopulated = new Set(items.map((it) => Math.min(numCols - 1, Math.max(0, Math.floor(it.x / colW))))).size;
+        if (narrowCount / items.length > 0.72 && colsPopulated >= 2) useColumns = true;
+      }
+
+      const sortAndJoinLines = (bucket) => {
+        if (!bucket.length) return "";
+        // Sort top-to-bottom (descending Y in PDF coords), then left-to-right (ascending X)
+        bucket.sort((a, b) => (Math.abs(b.y - a.y) > Math.max(4, Math.min(a.h, b.h) * 0.45) ? b.y - a.y : a.x - b.x));
+        const linesOut = [];
+        let curLine = [];
+        let curY = bucket[0].y;
+        let curH = bucket[0].h;
+        for (const it of bucket) {
+          const tol = Math.max(4, Math.min(curH, it.h) * 0.5);
+          if (Math.abs(it.y - curY) > tol) {
+            const lineTxt = curLine.map((c) => c.str).join(" ").replace(/\s+/g, " ").trim();
+            if (lineTxt) linesOut.push({ y: curY, h: curH, text: lineTxt });
+            curLine = [it];
+            curY = it.y;
+            curH = it.h;
+          } else {
+            curLine.push(it);
+          }
+        }
+        if (curLine.length) {
+          const lineTxt = curLine.map((c) => c.str).join(" ").replace(/\s+/g, " ").trim();
+          if (lineTxt) linesOut.push({ y: curY, h: curH, text: lineTxt });
+        }
+        // Reconstruct paragraphs using vertical gap & hyphenation healing
+        const paras = [];
+        let para = "";
+        for (let i = 0; i < linesOut.length; i++) {
+          const l = linesOut[i];
+          const prev = i > 0 ? linesOut[i - 1] : null;
+          const gap = prev ? (prev.y - l.y) : 0;
+          const isNewPara = prev && gap > Math.max(18, prev.h * 1.85);
+          if (isNewPara && para) {
+            paras.push(para.trim());
+            para = l.text;
+          } else if (para && /[A-Za-z\u0900-\u097F\u0980-\u09FF]-$/.test(para)) {
+            para = para.slice(0, -1) + l.text;
+          } else {
+            para = para ? `${para} ${l.text}` : l.text;
+          }
+        }
+        if (para.trim()) paras.push(para.trim());
+        return paras.join("\n\n");
+      };
+
+      if (!useColumns) {
+        return sortAndJoinLines(items);
+      }
+
+      const colBuckets = Array.from({ length: numCols }, () => []);
+      for (const it of items) {
+        const idx = Math.min(numCols - 1, Math.max(0, Math.floor((it.x + 2) / colW)));
+        colBuckets[idx].push(it);
+      }
+      return colBuckets.map(sortAndJoinLines).filter(Boolean).join("\n\n");
     }
 
     function isReadableHumanText(str) {
@@ -8112,16 +8227,9 @@ STRICT RULES:
 
       try {
         const page = await loadedPdfDoc.getPage(pdfCurrentPage);
-        const textContent = await page.getTextContent();
-        let lastY = null;
-        const lines = [];
-        for (const it of textContent.items) {
-          const y = it.transform ? Math.round(it.transform[5]) : lastY;
-          if (lastY !== null && Math.abs(y - lastY) > 6) lines.push("\n");
-          lines.push(it.str || "");
-          lastY = y;
-        }
-        const rawJoined = lines.join(" ");
+        const rawJoined = typeof extractStructuredPdfPageText === "function"
+          ? await extractStructuredPdfPageText(page)
+          : (await page.getTextContent()).items.map((it) => it.str || "").join(" ");
         const cleaned = cleanHumanPdfText(rawJoined);
 
         const devanagariCount = (cleaned.match(/[\u0900-\u097F]/g) || []).length;
@@ -9798,9 +9906,28 @@ CRITICAL RULES:
           html: `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm leading-relaxed font-medium">${escHtml(safeMsg)}</div>`
         };
       }
+      const cleanQuery = String(query || "").trim();
+      if (!cleanQuery) {
+        return {
+          badge: "🎓 PRO AI Faculty",
+          html: `<p class="text-slate-700">Please enter a clear question, topic, MCQ, or numerical problem to solve step-by-step.</p>`
+        };
+      }
       const historySnippet = (isMentorMode && facultyHistory.length)
-        ? "\n\nRecent conversation context:\n" + facultyHistory.slice(-4).map((h) => `${h.role === "user" ? "Aspirant" : "Faculty"}: ${h.text.slice(0, 260)}`).join("\n")
+        ? "\n\nRecent conversation context (use this to resolve follow-ups like 'explain more', 'give example', 'solve next'):\n" + facultyHistory.slice(-8).map((h) => `${h.role === "user" ? "Aspirant" : "Faculty"}: ${String(h.text || "").slice(0, 480)}`).join("\n")
         : "";
+
+      // Smart question-type classifier for precision structured reasoning
+      const isMathOrCsatQ = /(?:\d+\s*[+\-*/×÷^%=]\s*\d+|\b(?:calculate|solve|find\s+the\s+value|percentage|ratio|average|profit|loss|compound\s+interest|simple\s+interest|probability|permutation|combination|speed|distance|time\s+and\s+work|lcm|hcf|equation|algebra|geometry|syllogism|blood\s+relation|number\s+series|csat)\b)/i.test(cleanQuery);
+      const isMcqQ = /(?:\b(?:which\s+of\s+the\s+following|consider\s+the\s+following\s+statements|select\s+the\s+correct|how\s+many\s+of\s+the\s+above)\b|\(?[a-dA-D]\)\s+[^\n]{2,}\s+\(?[b-dB-D]\))/i.test(cleanQuery);
+      const isCompareQ = /\b(?:difference\s+between|compare|contrast|distinguish|vs\.?|versus)\b/i.test(cleanQuery);
+      const reasoningBlueprint = isMathOrCsatQ
+        ? "\nREASONING BLUEPRINT (QUANTITATIVE / CSAT): (1) List Given Data & Formula clearly, (2) Show EVERY arithmetic/algebraic step on its own numbered line with zero skipped steps, (3) Verify the result by plugging back or sanity-checking edge cases, (4) State the Final Answer clearly + give a 1-line Exam Shortcut."
+        : isMcqQ
+        ? "\nREASONING BLUEPRINT (MCQ / PRELIMS): (1) Evaluate EACH statement/option individually as Correct or Incorrect with exact factual/Constitutional/NCERT proof, (2) Eliminate wrong options transparently, (3) State the Final Correct Option clearly, (4) Note any classic UPSC trap."
+        : isCompareQ
+        ? "\nREASONING BLUEPRINT (COMPARISON): (1) Crisp 1-line overview of both concepts, (2) Point-by-point structured comparison across key dimensions (Origin/Basis, Scope, Powers/Mechanism, Examples), (3) Key Prelims distinction & Mains takeaway."
+        : "\nREASONING BLUEPRINT (STRUCTURED STEP-BY-STEP): (1) Direct Core Answer upfront, (2) Step-by-Step logical explanation with verified facts, Constitutional Articles/Acts/Data/Examples, (3) Edge Cases / Exceptions / Prelims Traps, (4) Concise Synthesis / Way Forward.";
 
       // Smart Intent Check: only allow casual conversation in general/mentor mode so explicit @Autopsy / @Expose / Red Team / Evaluator modes are NEVER hijacked!
       if (isMentorMode && (facultyMode === "general" || facultyMode === "mentor") && isCasualConversation(query)) {
@@ -9855,15 +9982,33 @@ CRITICAL RULES:
 4. ADVANCE PRO FACT-VERIFICATION (ZERO WRONG ANSWERS): Internally cross-verify EVERY Constitutional Article, Amendment, Statutory Act, Supreme Court Judgment, Committee, Year, Report, and CSAT numerical step against standard UPSC sources (Constitution of India, NCERT, Laxmikanth, Economic Survey, PIB) BEFORE writing. For MCQ or numerical questions, verify that your final answer strictly matches your derivation — NEVER guess or fabricate fake Articles, years, or case names. If a rule has a constitutional exception, state it clearly.
 5. DIRECT CHAT ONLY: NEVER ask the user to upload an image, PDF, screenshot, or file. Always answer directly and completely right now.
 6. STRICT NO-MEDICINE RESTRICTION: NEVER suggest, recommend, name, or prescribe ANY medicine, drug, tablet, pill, syrup, capsule, supplement, dosage, or medical treatment/home remedy for any health issue or symptom (in English, Hindi, Hinglish, or Bengali). If asked for any medicine or treatment, strictly refuse and advise consulting a qualified doctor.`;
-      const fullPrompt = `${roleDirective}${historySnippet}\n\nAspirant's message:\n${query.slice(0, 3000)}`;
+      const fullRoleDirective = `${roleDirective}${reasoningBlueprint}`;
+      const fullPrompt = `${fullRoleDirective}${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}`;
+
+      // Safe local deterministic arithmetic solver for CSAT/math edge-case verification & offline accuracy
+      function trySolveExactArithmetic(rawQ) {
+        const stripped = String(rawQ || "").replace(/,/g, "").trim();
+        const exprMatch = stripped.match(/(?:what\s+is|solve|calculate|evaluate|=)?\s*([0-9.\s()+\-*/×÷^%]+)\s*\??$/i);
+        if (!exprMatch) return null;
+        let expr = exprMatch[1].replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").trim();
+        if (!/[+\-*/]/.test(expr) || !/^[0-9.\s()+\-*/]+$/.test(expr)) return null;
+        try {
+          const val = Function(`"use strict"; return (${expr});`)();
+          if (typeof val === "number" && Number.isFinite(val)) {
+            const rounded = Math.abs(val - Math.round(val)) < 1e-9 ? String(Math.round(val)) : Number(val.toFixed(6)).toString();
+            return { expr: exprMatch[1].trim(), value: rounded };
+          }
+        } catch (e) {}
+        return null;
+      }
 
       // 1. If user explicitly saved a Gemini API key, try Gemini first
       const gem = await callGeminiWithFallback([{ text: fullPrompt }]);
       if (gem.ok && gem.text) {
         const safeGemText = enforceNoMedicineOutputGuard(gem.text, detected.code);
         if (isMentorMode) {
-          facultyHistory.push({ role: "user", text: query }, { role: "faculty", text: safeGemText });
-          if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
+          facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: safeGemText });
+          if (facultyHistory.length > 16) facultyHistory = facultyHistory.slice(-16);
         }
         const finalGemHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeGemText), detected.code);
         return {
@@ -9874,13 +10019,17 @@ CRITICAL RULES:
         };
       }
 
-      // 2. 100% Autonomous Keyless Live AI (answers ANY question directly in user's exact language — ZERO API key needed!)
-      const autoAI = await callAutonomousLiveAI(roleDirective, query, isMentorMode ? facultyHistory : []);
-      if (autoAI.ok && autoAI.text) {
+      // 2. 100% Autonomous Keyless Live AI (with 1 resilient retry on transient failure)
+      let autoAI = await callAutonomousLiveAI(fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
+      if ((!autoAI || !autoAI.ok || !autoAI.text) && navigator.onLine) {
+        await new Promise((r) => setTimeout(r, 350));
+        autoAI = await callAutonomousLiveAI(fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
+      }
+      if (autoAI && autoAI.ok && autoAI.text) {
         const safeAutoText = enforceNoMedicineOutputGuard(autoAI.text, detected.code);
         if (isMentorMode) {
-          facultyHistory.push({ role: "user", text: query }, { role: "faculty", text: safeAutoText });
-          if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
+          facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: safeAutoText });
+          if (facultyHistory.length > 16) facultyHistory = facultyHistory.slice(-16);
         }
         const finalAutoHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeAutoText), detected.code);
         return {
@@ -9889,6 +10038,22 @@ CRITICAL RULES:
             : `✨ PRO UPSC AI · ✓ Verified (${detected.code.toUpperCase()})`,
           html: finalAutoHtml
         };
+      }
+
+      // Deterministic offline math fallback if network AI is unavailable
+      const exactMath = trySolveExactArithmetic(cleanQuery);
+      if (exactMath) {
+        const mathHtml = `
+          <div class="space-y-1.5">
+            <p class="font-bold text-indigo-950">🧮 Verified Step-by-Step Calculation</p>
+            <p><strong>Step 1 (Expression):</strong> <code>${escHtml(exactMath.expr)}</code></p>
+            <p><strong>Step 2 (BODMAS Evaluation):</strong> Evaluating parentheses, powers, multiplication/division left-to-right, then addition/subtraction.</p>
+            <p class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">✓ Final Answer: ${escHtml(exactMath.value)}</p>
+          </div>`;
+        if (isMentorMode) {
+          facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: `Calculation ${exactMath.expr} = ${exactMath.value}` });
+        }
+        return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
       }
 
       // 2. Built-in PRO Dynamic Knowledge + Critical-Thinking Synthesis (ZERO generic repetition — unique to every question!)
@@ -10443,6 +10608,126 @@ CRITICAL RULES:
     let facultyRecognition = null;
     let isFacultyListening = false;
 
+    function normalizeSpeechPronunciation(rawText, langHint = "en") {
+      let s = String(rawText || "");
+      const lang = (langHint === "hi" || langHint === "hinglish") ? "hi"
+        : (langHint === "bn" || langHint === "banglish") ? "bn" : "en";
+      const W = lang === "hi" ? {
+        plus: "प्लस", minus: "माइनस", times: "गुणा", div: "भाग", eq: "बराबर",
+        neq: "बराबर नहीं", lte: "से कम या बराबर", gte: "से अधिक या बराबर",
+        lt: "से कम", gt: "से अधिक", pm: "प्लस या माइनस", approx: "लगभग",
+        sqrt: "वर्गमूल", sq: "वर्ग", cube: "घन", pow: "की घात",
+        and: "और", to: "से", degC: "डिग्री सेल्सियस", degF: "डिग्री फ़ारेनहाइट", deg: "डिग्री",
+        inf: "अनंत", pi: "पाई", pct: "प्रतिशत", num: "नंबर", leads: ", जिससे "
+      } : lang === "bn" ? {
+        plus: "প্লাস", minus: "মাইনাস", times: "গুণ", div: "ভাগ", eq: "সমান",
+        neq: "সমান নয়", lte: "এর কম বা সমান", gte: "এর বেশি বা সমান",
+        lt: "এর কম", gt: "এর বেশি", pm: "প্লাস বা মাইনাস", approx: "প্রায়",
+        sqrt: "বর্গমূল", sq: "বর্গ", cube: "ঘন", pow: "এর ঘাত",
+        and: "এবং", to: "থেকে", degC: "ডিগ্রি সেলসিয়াস", degF: "ডিগ্রি ফারেনহাইট", deg: "ডিগ্রি",
+        inf: "অসীম", pi: "পাই", pct: "শতাংশ", num: "নম্বর", leads: ", ফলে "
+      } : {
+        plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
+        neq: "is not equal to", lte: "is less than or equal to", gte: "is greater than or equal to",
+        lt: "is less than", gt: "is greater than", pm: "plus or minus", approx: "approximately",
+        sqrt: "square root of", sq: "squared", cube: "cubed", pow: "to the power of",
+        and: "and", to: "to", degC: "degrees Celsius", degF: "degrees Fahrenheit", deg: "degrees",
+        inf: "infinity", pi: "pi", pct: "percent", num: "number", leads: ", leading to "
+      };
+
+      // Clean markdown & structural symbols before math/symbol normalization
+      s = s
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/`([^`]+)`/g, " $1 ")
+        .replace(/\*\*([^*]+)\*\*/g, "$1")
+        .replace(/__([^_]+)__/g, "$1")
+        .replace(/^\s*#{1,6}\s+/gm, "")
+        .replace(/[•▪■◆●□○▸▹★☆✓✔✕✖]/g, ". ")
+        .replace(/\s*[→⇒⟶]\s*|\s*->\s*/g, W.leads)
+        .replace(/\s*[←⇐⟵]\s*|\s*<-\s*/g, ", ")
+        .replace(/\s*↔\s*/g, ` ${W.and} `);
+
+      // Programming / special tokens containing '+'
+      s = s.replace(/\bC\+\+/gi, `C ${W.plus} ${W.plus}`);
+      s = s.replace(/\b([A-Za-z0-9]+)\+\b/g, `$1 ${W.plus}`);
+
+      // Number ranges (e.g. 2011-2025, 1947–1950) before minus handling
+      s = s.replace(/\b(\d{2,4})\s*[–-]\s*(\d{2,4})\b/g, `$1 ${W.to} $2`);
+
+      // Signed numbers (e.g. +2, -0.66, +15%)
+      s = s
+        .replace(/(^|[\s(\[,;:/])\+\s*(\d+(?:\.\d+)?)/g, `$1${W.plus} $2`)
+        .replace(/(^|[\s(\[,;:/])[−-]\s*(\d+(?:\.\d+)?)/g, `$1${W.minus} $2`);
+
+      // Math operators & scientific symbols
+      s = s
+        .replace(/±/g, ` ${W.pm} `)
+        .replace(/≠|!=/g, ` ${W.neq} `)
+        .replace(/≤|<=/g, ` ${W.lte} `)
+        .replace(/≥|>=/g, ` ${W.gte} `)
+        .replace(/≈|≃/g, ` ${W.approx} `)
+        .replace(/∞/g, ` ${W.inf} `)
+        .replace(/π/g, ` ${W.pi} `)
+        .replace(/√\s*(\d+(?:\.\d+)?|[A-Za-z])/g, ` ${W.sqrt} $1 `)
+        .replace(/√/g, ` ${W.sqrt} `)
+        .replace(/°\s*C\b/gi, ` ${W.degC} `)
+        .replace(/°\s*F\b/gi, ` ${W.degF} `)
+        .replace(/°/g, ` ${W.deg} `)
+        .replace(/(\d+|[A-Za-z])²/g, `$1 ${W.sq}`)
+        .replace(/(\d+|[A-Za-z])³/g, `$1 ${W.cube}`)
+        .replace(/(\d+|[A-Za-z])\s*\^\s*2\b/g, `$1 ${W.sq}`)
+        .replace(/(\d+|[A-Za-z])\s*\^\s*3\b/g, `$1 ${W.cube}`)
+        .replace(/(\d+|[A-Za-z])\s*\^\s*(\d+)/g, `$1 ${W.pow} $2`)
+        .replace(/\+/g, ` ${W.plus} `)
+        .replace(/\s+[−-]\s+/g, ` ${W.minus} `)
+        .replace(/(\d)\s*[×*]\s*(\d)/g, `$1 ${W.times} $2`)
+        .replace(/×/g, ` ${W.times} `)
+        .replace(/÷/g, ` ${W.div} `)
+        .replace(/=/g, ` ${W.eq} `)
+        .replace(/(\d|[A-Za-z])\s*<\s*(\d|[A-Za-z])/g, `$1 ${W.lt} $2`)
+        .replace(/(\d|[A-Za-z])\s*>\s*(\d|[A-Za-z])/g, `$1 ${W.gt} $2`);
+
+      // Fractions & ratios
+      if (lang === "en") {
+        s = s
+          .replace(/\b1\/2\b/g, "one half")
+          .replace(/\b1\/3\b/g, "one third")
+          .replace(/\b2\/3\b/g, "two thirds")
+          .replace(/\b1\/4\b/g, "one fourth")
+          .replace(/\b3\/4\b/g, "three fourths");
+      }
+      s = s.replace(/(\d+)\s*\/\s*(\d+)/g, `$1 ${W.div} $2`);
+      s = s.replace(/\b(\d{1,3})\s*:\s*(\d{1,3})\b(?!\s*(?:am|pm|hrs?))/gi, (m, a, b) => {
+        if (Number(a) <= 23 && Number(b) <= 59 && b.length === 2) return m;
+        return `${a} ${W.to} ${b}`;
+      });
+
+      // General special symbols & units
+      s = s
+        .replace(/&/g, ` ${W.and} `)
+        .replace(/#\s*(\d+)/g, ` ${W.num} $1 `)
+        .replace(/#/g, " ")
+        .replace(/@([A-Za-z_]+)/g, " $1 ")
+        .replace(/~/g, ` ${W.approx} `)
+        .replace(/(\d+(?:\.\d+)?)\s*%/g, `$1 ${W.pct}`)
+        .replace(/\bapprox\.?\s*/gi, `${W.approx} `)
+        .replace(/\bhrs?\b/gi, lang === "hi" ? "घंटे" : lang === "bn" ? "ঘণ্টা" : "hours")
+        .replace(/\bmins?\b/gi, lang === "hi" ? "मिनट" : lang === "bn" ? "মিনিট" : "minutes")
+        .replace(/\byrs?\b/gi, lang === "hi" ? "साल" : lang === "bn" ? "বছর" : "years")
+        .replace(/\b(?:US)?\$\s*(\d[\d,.]*)/g, lang === "hi" ? "$1 डॉलर" : lang === "bn" ? "$1 ডলার" : "$1 US dollars")
+        .replace(/€\s*(\d[\d,.]*)/g, lang === "hi" ? "$1 यूरो" : lang === "bn" ? "$1 ইউরো" : "$1 euros")
+        .replace(/£\s*(\d[\d,.]*)/g, lang === "hi" ? "$1 पाउंड" : lang === "bn" ? "$1 পাউন্ড" : "$1 pounds")
+        .replace(/[—–]/g, ", ")
+        .replace(/[|*_~^\[\]{}<>]/g, " ")
+        .replace(/\.{2,}/g, ".")
+        .replace(/([,;:!?])\1+/g, "$1")
+        .replace(/\s+([.,;:!?।])/g, "$1")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      return s;
+    }
+
     function stripForSpeech(htmlOrText, langHint = "en") {
       const tmp = document.createElement("div");
       // Put clean sentence breaks between block elements (no comma spam!)
@@ -10450,6 +10735,7 @@ CRITICAL RULES:
       let plain = (tmp.textContent || tmp.innerText || "")
         .replace(/https?:\/\/\S+/gi, " ")
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u200B-\u200D\uFE0F]/gu, " ");
+      plain = normalizeSpeechPronunciation(plain, langHint);
 
       if (langHint === "hi") {
         // Native Devanagari phonetics so Hindi TTS pronounces every UPSC term, acronym, number & Indian institution naturally!
@@ -10686,13 +10972,61 @@ CRITICAL RULES:
       }
     } catch (e) {}
 
+    // Target Reference Voice Profile (matched to bundled deep resonant Indian male reference sample)
+    const TARGET_REFERENCE_VOICE_PROFILE = {
+      id: "reference",
+      label: "Mentor Deep (Reference Voice)",
+      clipUrl: "./faculty-reference-voice.mp4",
+      geminiVoice: "Charon",
+      geminiFallbackVoice: "Orus",
+      defaultRate: 0.96,
+      nativeMalePitch: 0.95,
+      tunedFallbackPitch: 0.86
+    };
+
+    function isKnownMaleVoiceName(name) {
+      return Boolean(name && /madhur|prabhat|bashkar|rishi|hemant|ravindra|arjun|vikram|daniel|george|guy|andrew|brian|ryan|david|mark|alex|aaron|male/i.test(name));
+    }
+
+    function pickTargetReferenceVoice(shortLang) {
+      refreshSpeechVoices();
+      const voices = cachedSpeechVoices;
+      if (!voices || !voices.length) return { voice: null, isNativeMale: false, fallbackUsed: true };
+      const nonRobot = voices.filter((v) => !(v.name && /espeak|compact/i.test(v.name)));
+      const pool = nonRobot.length ? nonRobot : voices;
+      const isNatural = (v) => Boolean(v.name && /natural|neural|online|google|microsoft|enhanced|premium/i.test(v.name));
+
+      let picked = null;
+      if (shortLang === "hi") {
+        picked = pool.find((v) => isNatural(v) && v.name && /madhur|hemant|rishi|prabhat/i.test(v.name) && /^hi/i.test(v.lang || ""))
+          || pool.find((v) => v.name && /madhur|hemant|male/i.test(v.name) && /^hi/i.test(v.lang || ""))
+          || pool.find((v) => isNatural(v) && /^hi/i.test(v.lang || ""))
+          || pool.find((v) => /^hi/i.test(v.lang || ""));
+      } else if (shortLang === "bn") {
+        picked = pool.find((v) => isNatural(v) && v.name && /bashkar|male/i.test(v.name) && /^bn/i.test(v.lang || ""))
+          || pool.find((v) => v.name && /bashkar|male/i.test(v.name) && /^bn/i.test(v.lang || ""))
+          || pool.find((v) => isNatural(v) && /^bn/i.test(v.lang || ""))
+          || pool.find((v) => /^bn/i.test(v.lang || ""));
+      } else {
+        picked = pool.find((v) => isNatural(v) && v.name && /prabhat|rishi|madhur/i.test(v.name))
+          || pool.find((v) => /^en[-_]in/i.test(v.lang || "") && isKnownMaleVoiceName(v.name))
+          || pool.find((v) => isNatural(v) && isKnownMaleVoiceName(v.name) && /^en/i.test(v.lang || ""))
+          || pool.find((v) => /^en[-_]in/i.test(v.lang || ""))
+          || pool.find((v) => isKnownMaleVoiceName(v.name) && /^en/i.test(v.lang || ""))
+          || pool.find((v) => isNatural(v) && /^en/i.test(v.lang || ""))
+          || pool.find((v) => /^en/i.test(v.lang || ""));
+      }
+      if (!picked) picked = pool[0] || voices[0] || null;
+      const nativeMale = Boolean(picked && isKnownMaleVoiceName(picked.name));
+      return { voice: picked, isNativeMale: nativeMale, fallbackUsed: !nativeMale };
+    }
+
     function pickSoftFemaleFallbackVoice(shortLang) {
       refreshSpeechVoices();
       const voices = cachedSpeechVoices;
       if (!voices || !voices.length) return null;
-      // Prefer Natural/Neural/Online voices & exclude robotic eSpeak/compact voices for warm, human pronunciation
       const cleanPool = voices.filter((v) =>
-        !(v.name && /espeak|compact|david|mark|george|daniel|hemant|male/i.test(v.name))
+        !(v.name && /espeak|compact|david|mark|george|daniel|hemant|madhur|prabhat|bashkar|rishi|male/i.test(v.name))
       );
       const pool = cleanPool.length ? cleanPool : voices;
       const isNatural = (v) => Boolean(v.name && /natural|neural|online|google/i.test(v.name));
@@ -10712,6 +11046,26 @@ CRITICAL RULES:
         || pool.find((v) => v.name && /neerja|veena|aria|jenny|ava|samantha|zira|google\s*us\s*english/i.test(v.name))
         || pool.find((v) => v.lang && /^en-us/i.test(v.lang))
         || pool[0];
+    }
+
+    async function previewTargetReferenceVoiceSample() {
+      stopFacultySpeech();
+      speechQueueCancelled = false;
+      try {
+        await playAudioUrlPromise(TARGET_REFERENCE_VOICE_PROFILE.clipUrl, 0.96, false);
+        return true;
+      } catch (e) {
+        if (speechQueueCancelled) return false;
+        if (typeof showSyncBanner === "function") {
+          showSyncBanner("Reference audio clip unavailable on this device — playing tuned fallback voice instead.");
+        }
+        await speakFacultyText("Namaste. AI Faculty Mentor deep reference voice is active and ready to help with your UPSC preparation.", "hi-IN");
+        return false;
+      }
+    }
+    const facultyVoiceSampleBtn = document.getElementById("faculty-voice-sample-btn");
+    if (facultyVoiceSampleBtn) {
+      facultyVoiceSampleBtn.addEventListener("click", () => { previewTargetReferenceVoiceSample(); });
     }
 
     // Helper: wrap Gemini 24kHz 16-bit mono PCM audio into a playable browser WAV Blob URL
@@ -10770,80 +11124,108 @@ CRITICAL RULES:
       });
     }
 
-    // Engine 1: Official Gemini 2.5 Flash Neural TTS (Aoede=Lyra, Kore=Eris, Leda=Horizon) when Gemini API key is saved
-    async function tryPlayGeminiNativeTts(textToSpeak, persona) {
+    // Engine 1: Official Gemini 2.5 Flash Neural TTS (Charon/Orus=Target Reference Deep Voice, Aoede=Lyra, Kore=Eris, Leda=Horizon)
+    async function tryPlayGeminiNativeTts(textToSpeak, persona = "reference") {
       const apiKey = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
       if (!apiKey || !navigator.onLine) return false;
-      const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
-      try {
-        const c = new AbortController();
-        const tid = setTimeout(() => c.abort(), 14000);
-        const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: `Read the following naturally, warmly, and clearly with native pronunciation:\n\n${textToSpeak.slice(0, 900)}` }] }],
-              generationConfig: {
-                responseModalities: ["AUDIO"],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-              }
-            }),
-            signal: c.signal
+      const isRef = !persona || persona === "reference";
+      const candidates = isRef
+        ? [TARGET_REFERENCE_VOICE_PROFILE.geminiVoice, TARGET_REFERENCE_VOICE_PROFILE.geminiFallbackVoice]
+        : [persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede"];
+      const styleCue = isRef
+        ? "Speak in a deep, calm, warm, authoritative Indian male mentor baritone with clear natural pronunciation and measured pacing:"
+        : "Read the following naturally, warmly, and clearly with native pronunciation:";
+      for (const voiceName of candidates) {
+        if (speechQueueCancelled) return false;
+        try {
+          const c = new AbortController();
+          const tid = setTimeout(() => c.abort(), 14000);
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `${styleCue}\n\n${textToSpeak.slice(0, 900)}` }] }],
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+                }
+              }),
+              signal: c.signal
+            }
+          );
+          clearTimeout(tid);
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (inlineAudio && inlineAudio.data) {
+            const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
+            await playAudioUrlPromise(wavUrl, 0.94, true);
+            return true;
           }
-        );
-        clearTimeout(tid);
-        if (!resp.ok) return false;
-        const data = await resp.json();
-        const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (inlineAudio && inlineAudio.data) {
-          const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
-          await playAudioUrlPromise(wavUrl, 0.94, true);
-          return true;
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
       return false;
     }
 
-
-
-    function speakChunkViaFemaleFallback(textChunk, shortLang) {
+    function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "reference") {
       return new Promise((resolve) => {
         if (speechQueueCancelled || typeof window === "undefined" || !("speechSynthesis" in window)) {
-          resolve();
+          resolve(false);
           return;
         }
         let doneFlag = false;
-        const done = () => {
+        let started = false;
+        const done = (ok = true) => {
           if (doneFlag) return;
           doneFlag = true;
           clearTimeout(safeTimer);
-          resolve();
+          resolve(ok);
         };
-        const safeTimer = setTimeout(done, Math.max(9000, textChunk.length * 110));
+        const safeTimer = setTimeout(() => done(started), Math.max(9000, textChunk.length * 115));
         try {
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         } catch (e) {}
         const utter = new SpeechSynthesisUtterance(textChunk);
-        const chosenVoice = pickSoftFemaleFallbackVoice(shortLang);
+        const isRef = !persona || persona === "reference";
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
-        // Exact neutral pitch (1.0) & un-warped rate (1.0 at default) eliminates DSP tremolo / shaky throat voice!
-        utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
-        utter.pitch = 1.0;
+        if (isRef) {
+          const pick = pickTargetReferenceVoice(shortLang);
+          if (pick.voice) utter.voice = pick.voice;
+          utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed * TARGET_REFERENCE_VOICE_PROFILE.defaultRate));
+          utter.pitch = pick.isNativeMale
+            ? TARGET_REFERENCE_VOICE_PROFILE.nativeMalePitch
+            : TARGET_REFERENCE_VOICE_PROFILE.tunedFallbackPitch;
+        } else {
+          const chosenVoice = pickSoftFemaleFallbackVoice(shortLang);
+          if (chosenVoice) utter.voice = chosenVoice;
+          utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
+          utter.pitch = 1.0;
+        }
         utter.volume = 1.0;
-        if (chosenVoice) utter.voice = chosenVoice;
-        utter.onstart = () => { if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden"); };
-        utter.onend = done;
-        utter.onerror = done;
-        window.speechSynthesis.speak(utter);
+        utter.onstart = () => {
+          started = true;
+          if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
+        };
+        utter.onend = () => done(true);
+        utter.onerror = () => done(false);
+        try {
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          done(false);
+        }
       });
+    }
+
+    function speakChunkViaFemaleFallback(textChunk, shortLang) {
+      return speakChunkViaDeviceVoice(textChunk, shortLang, "lyra");
     }
 
     async function speakFacultyText(htmlOrText, forcedLangCode) {
       try {
         const personaEl = document.getElementById("faculty-voice-tone");
-        const persona = personaEl ? personaEl.value : "lyra";
+        const persona = personaEl ? (personaEl.value || "reference") : "reference";
         const voiceLangSel = document.getElementById("faculty-voice-lang");
         const selVal = voiceLangSel ? voiceLangSel.value : "hi-IN";
 
@@ -11008,12 +11390,22 @@ CRITICAL RULES:
           audioObj.play().catch((e) => finish(false, e));
         });
 
-        let useBrowserVoiceDirectly = !navigator.onLine;
+        // For Target Reference Voice, prefer device neural male/reference speechSynthesis first (since translate_tts is fixed female),
+        // with automatic fallback to translate_tts if speechSynthesis is unavailable or fails on this device!
+        const hasDeviceSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
+        let useBrowserVoiceDirectly = !navigator.onLine || (persona === "reference" && hasDeviceSpeech);
         let nextAudio = (!useBrowserVoiceDirectly && chunks.length) ? makePrefetchedAudio(chunks[0]) : null;
         for (let i = 0; i < chunks.length; i++) {
           if (speechQueueCancelled) break;
           if (useBrowserVoiceDirectly) {
-            await speakChunkViaFemaleFallback(chunks[i], googleLang);
+            const ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona);
+            if (!ok && !speechQueueCancelled && navigator.onLine) {
+              // Clear fallback: if device speechSynthesis failed, seamlessly fall back to network TTS audio
+              useBrowserVoiceDirectly = false;
+              try {
+                await playPreparedAudio(makePrefetchedAudio(chunks[i]));
+              } catch (e2) {}
+            }
             continue;
           }
           const currentAudio = nextAudio;
@@ -11022,10 +11414,9 @@ CRITICAL RULES:
             await playPreparedAudio(currentAudio);
           } catch (e) {
             if (speechQueueCancelled) break;
-            // Switch remaining chunks immediately to instant Browser Neural Voice (zero silent waiting!)
             useBrowserVoiceDirectly = true;
             nextAudio = null;
-            await speakChunkViaFemaleFallback(chunks[i], googleLang);
+            await speakChunkViaDeviceVoice(chunks[i], googleLang, persona);
           }
         }
       } catch (e) {
@@ -14778,11 +15169,21 @@ ${qText}`, []);
       }
     }
 
+    function readAnyPermRec(key) {
+      const ls = readJsonLS(key, null);
+      if (ls && ls.granted) return ls;
+      try {
+        const ss = JSON.parse(safeSSGet(key) || "null");
+        if (ss && ss.granted) return ss;
+      } catch (e) {}
+      return null;
+    }
+
     function openAppPermissionsModal() {
-      const savedStor = readJsonLS(DEVICE_STORAGE_PERM_KEY, null);
-      const savedLoc = readJsonLS(DEVICE_LOC_PERM_KEY, null);
-      const alreadyStorage = Boolean(savedStor && savedStor.granted && savedStor.scope !== "once");
-      const alreadyLoc = Boolean(savedLoc && savedLoc.granted && savedLoc.scope !== "once" && savedLoc.label);
+      const savedStor = readAnyPermRec(DEVICE_STORAGE_PERM_KEY);
+      const savedLoc = readAnyPermRec(DEVICE_LOC_PERM_KEY);
+      const alreadyStorage = Boolean((savedStor && savedStor.granted) || (appPermState && appPermState.storageGranted));
+      const alreadyLoc = Boolean((savedLoc && savedLoc.granted && savedLoc.label) || (appPermState && appPermState.locationGranted));
       appPermState = {
         storageGranted: alreadyStorage,
         storageScope: alreadyStorage ? "always" : "unset",
@@ -14908,6 +15309,7 @@ ${qText}`, []);
       }
       showAuthBanner(permModalMsg, `📍 Location verified: ${ipLoc}`, false);
       updatePermContinueBtn();
+      return ipLoc;
     }
 
     async function grantLocationPermission(scope = "always") {
@@ -15073,16 +15475,32 @@ ${qText}`, []);
       permStorageAllowBtn.addEventListener("click", async () => {
         permStorageAllowBtn.disabled = true;
         permStorageAllowBtn.textContent = "⏳ Saving...";
-        await grantDeviceStoragePermission("always");
-        showAuthBanner(permModalMsg, "💾 Device Storage allowed (While using the app) — your progress & activity will auto-save on this device.", false);
+        try {
+          await grantDeviceStoragePermission("always");
+          showAuthBanner(permModalMsg, "💾 Device Storage allowed (While using the app) — your progress & activity will auto-save on this device.", false);
+        } catch (e) {
+          showAuthBanner(permModalMsg, "Could not update storage permission — please tap again.", true);
+        } finally {
+          permStorageAllowBtn.disabled = false;
+          permStorageAllowBtn.textContent = "While using the app";
+          updatePermContinueBtn();
+        }
       });
     }
     if (permStorageOnceBtn) {
       permStorageOnceBtn.addEventListener("click", async () => {
         permStorageOnceBtn.disabled = true;
         permStorageOnceBtn.textContent = "⏳ Saving...";
-        await grantDeviceStoragePermission("once");
-        showAuthBanner(permModalMsg, "💾 Device Storage allowed (Only this time) for your current session.", false);
+        try {
+          await grantDeviceStoragePermission("once");
+          showAuthBanner(permModalMsg, "💾 Device Storage allowed (Only this time) for your current session.", false);
+        } catch (e) {
+          showAuthBanner(permModalMsg, "Could not update storage permission — please tap again.", true);
+        } finally {
+          permStorageOnceBtn.disabled = false;
+          permStorageOnceBtn.textContent = "Only this time";
+          updatePermContinueBtn();
+        }
       });
     }
 
@@ -15117,27 +15535,41 @@ ${qText}`, []);
         return;
       }
       document.body.style.overflow = "";
+      document.body.classList.remove("modal-scroll-lock");
       if (appPermModal) appPermModal.classList.add("hidden");
+      if (typeof syncUserOneDriveUI === "function") syncUserOneDriveUI();
       if (typeof showSplash === "function") showSplash();
     }
 
     if (permAllowAllBtn) {
       permAllowAllBtn.addEventListener("click", async () => {
+        if (permAllowAllBtn.dataset.busy === "1") return;
+        permAllowAllBtn.dataset.busy = "1";
         permAllowAllBtn.disabled = true;
         permAllowAllBtn.textContent = "⏳ Granting All Permissions...";
         try {
           if (!appPermState.storageGranted) await grantDeviceStoragePermission("always");
           if (!appPermState.locationGranted) await grantLocationPermission("always");
+          updatePermContinueBtn();
           finishPermissionsAndEnterApp();
         } catch (e) {
+          showAuthBanner(permModalMsg, "Could not complete permission check — tap again to continue.", true);
+        } finally {
+          permAllowAllBtn.dataset.busy = "0";
           permAllowAllBtn.disabled = false;
-          permAllowAllBtn.textContent = "Allow All and Continue →";
+          permAllowAllBtn.textContent = (appPermState.storageGranted && appPermState.locationGranted)
+            ? "✓ Permissions Ready — Continue →"
+            : "Allow All and Continue →";
         }
       });
     }
 
     if (permContinueBtn) {
-      permContinueBtn.addEventListener("click", () => {
+      permContinueBtn.addEventListener("click", async () => {
+        if (!appPermState.storageGranted || !appPermState.locationGranted) {
+          updatePermContinueBtn();
+          return;
+        }
         finishPermissionsAndEnterApp();
       });
     }
@@ -17887,6 +18319,50 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (devLogoutBtn) devLogoutBtn.addEventListener("click", () => logoutCurrentSession("Developer logged out safely."));
     if (headerLogoutBtn) headerLogoutBtn.addEventListener("click", () => logoutCurrentSession("You have been logged out. Please verify Email & OTP to sign in again."));
     if (headerDevConsoleBtn) headerDevConsoleBtn.addEventListener("click", openDevControlPage);
+    const headerRefreshAppBtn = document.getElementById("header-refresh-app-btn");
+    if (headerRefreshAppBtn) {
+      let _refreshAppBusy = false;
+      headerRefreshAppBtn.addEventListener("click", async () => {
+        if (_refreshAppBusy) return;
+        _refreshAppBusy = true;
+        const origHtml = headerRefreshAppBtn.innerHTML;
+        headerRefreshAppBtn.disabled = true;
+        headerRefreshAppBtn.innerHTML = `<span class="inline-block animate-spin">⟳</span> Refreshing...`;
+        try {
+          if (typeof stopFacultySpeech === "function") stopFacultySpeech();
+          if (typeof stopNewspaperAudioReader === "function") stopNewspaperAudioReader();
+          document.body.style.overflow = "";
+          document.body.classList.remove("modal-scroll-lock");
+          if (typeof renderAll === "function") renderAll();
+          if (typeof updateHomePageStats === "function") updateHomePageStats();
+          if (typeof renderDailyPapers === "function") renderDailyPapers(false);
+          if (typeof syncNotifPrefsUI === "function") syncNotifPrefsUI();
+          if (typeof syncUserOneDriveUI === "function") syncUserOneDriveUI();
+          if (typeof refreshSpeechVoices === "function") refreshSpeechVoices();
+          if (typeof activeDpPdfDoc !== "undefined" && activeDpPdfDoc && typeof renderInlineDpPdfPage === "function") {
+            const dpView = document.getElementById("view-dailypaper");
+            if (dpView && !dpView.classList.contains("hidden")) {
+              await renderInlineDpPdfPage(activeDpPageNum || 1).catch(() => {});
+            }
+          }
+          if (navigator.onLine && typeof pullCloudUpdatesSilent === "function") {
+            await pullCloudUpdatesSilent().catch(() => {});
+          }
+          if (typeof state !== "undefined" && state.lang && state.lang !== "en" && typeof scheduleLiveTranslate === "function") {
+            scheduleLiveTranslate(state.lang, 80);
+          }
+          if (typeof showSyncBanner === "function") {
+            showSyncBanner("✓ App view and study state refreshed cleanly.");
+          }
+        } catch (err) {
+          console.warn("App refresh:", err);
+        } finally {
+          headerRefreshAppBtn.disabled = false;
+          headerRefreshAppBtn.innerHTML = origHtml;
+          _refreshAppBusy = false;
+        }
+      });
+    }
 
     const devSessionSearch = document.getElementById("dev-session-search");
     const devClearLoggedoutBtn = document.getElementById("dev-clear-loggedout-btn");
@@ -18523,6 +18999,12 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           ? "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800"
           : "px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-200 text-slate-700";
       }
+      if (userPermStorageBtn) {
+        userPermStorageBtn.disabled = false;
+        userPermStorageBtn.textContent = storOk
+          ? "✓ Storage Active — Manage / Verify Permissions"
+          : "💾 Grant Persistent Device Storage";
+      }
       const cfg = getCloudStorageTargetConfig("user");
       if (userCloudEmailInput && !userCloudEmailInput.value) userCloudEmailInput.value = cfg.email;
     }
@@ -18537,11 +19019,27 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     if (userPermStorageBtn) {
       userPermStorageBtn.addEventListener("click", async () => {
+        const alreadyGranted = typeof isDeviceStorageGranted === "function" ? isDeviceStorageGranted() : false;
         userPermStorageBtn.disabled = true;
-        if (typeof grantDeviceStoragePermission === "function") await grantDeviceStoragePermission("always");
-        syncUserOneDriveUI();
-        userPermStorageBtn.disabled = false;
-        showAuthBanner(userOnedriveMsg, "✓ Persistent device storage granted! Your progress & notes now auto-save to device.", false);
+        userPermStorageBtn.textContent = "⏳ Verifying...";
+        try {
+          if (typeof grantDeviceStoragePermission === "function") await grantDeviceStoragePermission("always");
+          if (typeof saveState === "function") saveState();
+          showAuthBanner(
+            userOnedriveMsg,
+            alreadyGranted
+              ? "✓ Device storage permission re-verified & study progress synced to device!"
+              : "✓ Persistent device storage granted! Your progress & notes now auto-save to device.",
+            false
+          );
+          if (typeof showSyncBanner === "function") {
+            showSyncBanner("✓ Device storage permission verified & active.");
+          }
+        } catch (err) {
+          showAuthBanner(userOnedriveMsg, "Could not verify device storage right now — please tap again.", true);
+        } finally {
+          syncUserOneDriveUI();
+        }
       });
     }
     if (userCloudSaveBtn) {
@@ -20420,6 +20918,19 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
       if (Notification.permission === "granted") {
         syncNotifPrefsUI();
+        if (!silent) {
+          if (typeof showSyncBanner === "function") {
+            showSyncBanner("✓ Device Alerts are already enabled and active on this device!");
+          }
+          try {
+            if (typeof playIncomingNotificationSound === "function") playIncomingNotificationSound();
+            new Notification("UPSCMON Alerts Active", {
+              body: "Device notifications are enabled and working properly.",
+              icon: "./icon-192.png",
+              tag: "upscmon-perm-verify"
+            });
+          } catch (e) {}
+        }
         return "granted";
       }
       try {
@@ -21121,15 +21632,42 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     let dpUserSelectedPaperId = "";
 
     let _dpRenderTask = null, _dpPending = null, _dpBusy = false;
+    function _setDpPageBusyIndicator(show) {
+      if (!dpInlineCanvasWrap) return;
+      let pill = document.getElementById("dp-page-render-pill");
+      if (!pill && show) {
+        pill = document.createElement("div");
+        pill.id = "dp-page-render-pill";
+        pill.className = "sticky top-2 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-900/85 text-white text-[11px] font-bold shadow-md pointer-events-none";
+        pill.textContent = "⏳ Rendering page...";
+        dpInlineCanvasWrap.prepend(pill);
+      }
+      if (pill) pill.classList.toggle("hidden", !show);
+    }
     async function renderInlineDpPdfPage(pageNum) {
       _dpPending = pageNum;
-      if (_dpBusy) { try { if (_dpRenderTask) _dpRenderTask.cancel(); } catch (e) {} return; }
+      if (_dpBusy) {
+        try { if (_dpRenderTask) _dpRenderTask.cancel(); } catch (e) {}
+        return;
+      }
       _dpBusy = true;
-      try { while (_dpPending !== null) { const n = _dpPending; _dpPending = null; try { await _renderDpOnce(n); } catch (e) { console.warn("Paper render:", e); } } }
-      finally { _dpBusy = false; }
+      _setDpPageBusyIndicator(true);
+      try {
+        while (_dpPending !== null) {
+          const n = _dpPending;
+          _dpPending = null;
+          try { await _renderDpOnce(n); } catch (e) {
+            if (!(e && e.name === "RenderingCancelledException")) console.warn("Paper render:", e);
+          }
+        }
+      } finally {
+        _dpBusy = false;
+        _setDpPageBusyIndicator(false);
+      }
     }
     async function _renderDpOnce(pageNum) {
       if (!activeDpPdfDoc || !dpInlinePdfCanvas) return;
+      const prevPage = activeDpPageNum;
       activeDpPageNum = Math.max(1, Math.min(Number(pageNum) || 1, activeDpPdfDoc.numPages));
       if (dpInlinePageInput) { dpInlinePageInput.value = String(activeDpPageNum); dpInlinePageInput.max = String(activeDpPdfDoc.numPages); }
       if (dpInlineTotalPages) dpInlineTotalPages.textContent = String(activeDpPdfDoc.numPages);
@@ -21145,47 +21683,124 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (bLbl) bLbl.textContent = `Page ${activeDpPageNum} / ${activeDpPdfDoc.numPages}`;
       if (dpInlineZoomPct) dpInlineZoomPct.textContent = `${Math.round(activeDpZoom * 100)}%`;
       if (dpInlineScanBadge) dpInlineScanBadge.textContent = `Page ${activeDpPageNum}`;
+
+      // Cancel & await any in-flight PDF.js render task before reusing canvas
+      if (_dpRenderTask) {
+        try { _dpRenderTask.cancel(); await _dpRenderTask.promise.catch(() => {}); } catch (e) {}
+        _dpRenderTask = null;
+      }
+
       const page = await activeDpPdfDoc.getPage(activeDpPageNum);
       if (_dpPending !== null) return;
       const baseVp = page.getViewport({ scale: 1 });
-      const isAndroidUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-      let renderScale = activeDpZoom;
-      // Android GPU canvas pixel cap prevents silent blank white canvas on broadsheet newspapers!
-      if (isAndroidUa) {
-        const maxEdge = 1800;
-        const maxPixels = 2800000;
-        const edgeScale = Math.min(maxEdge / Math.max(1, baseVp.width), maxEdge / Math.max(1, baseVp.height));
-        const pxScale = Math.sqrt(maxPixels / Math.max(1, baseVp.width * baseVp.height));
-        renderScale = Math.min(renderScale, edgeScale, pxScale);
-        if (renderScale < 0.4) renderScale = 0.4;
-      }
+      const isAndroidUa = /Android|iPhone|iPad|iPod|Mobile|wv\b/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const wrapW = dpInlineCanvasWrap ? Math.max(260, dpInlineCanvasWrap.clientWidth - (isAndroidUa ? 16 : 32)) : 360;
+      const dpr = Math.min(isAndroidUa ? 1.75 : 2.0, window.devicePixelRatio || 1);
+
+      // Compute crisp CSS display width and GPU-safe backing pixel scale for Android WebView/APK
+      const fitScale = wrapW / Math.max(1, baseVp.width);
+      const cssScale = isAndroidUa ? (fitScale * Math.max(0.65, Math.min(2.6, activeDpZoom))) : activeDpZoom;
+      let renderScale = cssScale * dpr;
+
+      const maxEdge = isAndroidUa ? 2048 : 3600;
+      const maxPixels = isAndroidUa ? 3200000 : 9000000;
+      const edgeCap = Math.min(maxEdge / Math.max(1, baseVp.width), maxEdge / Math.max(1, baseVp.height));
+      const pxCap = Math.sqrt(maxPixels / Math.max(1, baseVp.width * baseVp.height));
+      renderScale = Math.max(0.45, Math.min(renderScale, edgeCap, pxCap));
+
       const doRender = async (sc) => {
         const vp = page.getViewport({ scale: sc });
-        dpInlinePdfCanvas.width = Math.max(1, Math.round(vp.width));
-        dpInlinePdfCanvas.height = Math.max(1, Math.round(vp.height));
-        const wrapW = dpInlineCanvasWrap ? Math.max(260, dpInlineCanvasWrap.clientWidth - 24) : 0;
-        if (isAndroidUa && wrapW) {
-          dpInlinePdfCanvas.style.width = `${Math.round(wrapW * Math.max(0.85, Math.min(2.4, activeDpZoom / 1.15)))}px`;
-          dpInlinePdfCanvas.style.height = "auto";
-        } else {
-          dpInlinePdfCanvas.style.width = "";
-          dpInlinePdfCanvas.style.height = "";
+        const off = document.createElement("canvas");
+        off.width = Math.max(1, Math.round(vp.width));
+        off.height = Math.max(1, Math.round(vp.height));
+        const octx = off.getContext("2d", { alpha: false });
+        if (!octx) throw new Error("canvas_ctx_unavailable");
+        octx.fillStyle = "#ffffff";
+        octx.fillRect(0, 0, off.width, off.height);
+        _dpRenderTask = page.render({ canvasContext: octx, viewport: vp, intent: "display" });
+        await _dpRenderTask.promise;
+        _dpRenderTask = null;
+        if (_dpPending !== null) return;
+
+        // Atomic swap onto visible canvas (eliminates white flicker & mid-render blank frames on Android!)
+        dpInlinePdfCanvas.width = off.width;
+        dpInlinePdfCanvas.height = off.height;
+        const targetCssW = Math.round(baseVp.width * cssScale);
+        dpInlinePdfCanvas.style.width = `${Math.max(240, targetCssW)}px`;
+        dpInlinePdfCanvas.style.height = "auto";
+        const vctx = dpInlinePdfCanvas.getContext("2d", { alpha: false });
+        vctx.fillStyle = "#ffffff";
+        vctx.fillRect(0, 0, dpInlinePdfCanvas.width, dpInlinePdfCanvas.height);
+        vctx.drawImage(off, 0, 0);
+        dpInlinePdfCanvas.classList.remove("hidden");
+        if (dpInlineCanvasWrap && prevPage !== activeDpPageNum) {
+          dpInlineCanvasWrap.scrollTop = 0;
         }
-        const ctx = dpInlinePdfCanvas.getContext("2d");
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, dpInlinePdfCanvas.width, dpInlinePdfCanvas.height);
-        _dpRenderTask = page.render({ canvasContext: ctx, viewport: vp }); await _dpRenderTask.promise;
       };
+
       try {
         await doRender(renderScale);
-      } catch (renderErr) { if (renderErr && renderErr.name === "RenderingCancelledException") return; try { await doRender(Math.min(0.75, renderScale * 0.65)); } catch (e2) { if (!(e2 && e2.name === "RenderingCancelledException")) console.warn(e2); } }
+      } catch (renderErr) {
+        if (renderErr && renderErr.name === "RenderingCancelledException") return;
+        try {
+          await doRender(Math.max(0.45, Math.min(0.85, renderScale * 0.6)));
+        } catch (e2) {
+          if (!(e2 && e2.name === "RenderingCancelledException")) console.warn("PDF fallback render:", e2);
+        }
+      }
+
+      // Silently prefetch next page metadata so flipping pages on Android feels instantaneous
+      if (activeDpPdfDoc && activeDpPageNum < activeDpPdfDoc.numPages) {
+        activeDpPdfDoc.getPage(activeDpPageNum + 1).catch(() => {});
+      }
+    }
+
+    // Android-friendly horizontal swipe (when unzoomed) & double-tap zoom toggle on Newspaper canvas
+    if (dpInlineCanvasWrap && !dpInlineCanvasWrap.dataset.androidGesturesBound) {
+      dpInlineCanvasWrap.dataset.androidGesturesBound = "1";
+      let _tStartX = 0, _tStartY = 0, _tStartTime = 0, _lastTapTs = 0;
+      dpInlineCanvasWrap.addEventListener("touchstart", (ev) => {
+        if (!ev.touches || ev.touches.length !== 1) return;
+        _tStartX = ev.touches[0].clientX;
+        _tStartY = ev.touches[0].clientY;
+        _tStartTime = Date.now();
+      }, { passive: true });
+      dpInlineCanvasWrap.addEventListener("touchend", (ev) => {
+        if (!activeDpPdfDoc || !ev.changedTouches || ev.changedTouches.length !== 1) return;
+        const dx = ev.changedTouches[0].clientX - _tStartX;
+        const dy = ev.changedTouches[0].clientY - _tStartY;
+        const dt = Date.now() - _tStartTime;
+        // Double-tap to toggle Fit (1.0x) <-> Comfortable Read (1.6x)
+        if (Math.abs(dx) < 18 && Math.abs(dy) < 18 && dt < 280) {
+          const now = Date.now();
+          if (now - _lastTapTs < 320) {
+            _lastTapTs = 0;
+            if (typeof applyInlineDpZoom === "function") {
+              applyInlineDpZoom(activeDpZoom > 1.25 ? 1.0 : 1.65);
+            }
+          } else {
+            _lastTapTs = now;
+          }
+          return;
+        }
+        // Horizontal page flip swipe only when page fits width (not panning horizontally)
+        const atHorizontalFit = dpInlineCanvasWrap.scrollWidth <= dpInlineCanvasWrap.clientWidth + 24;
+        if (atHorizontalFit && dt < 450 && Math.abs(dx) > 72 && Math.abs(dy) < 55) {
+          if (dx < 0 && activeDpPageNum < activeDpPdfDoc.numPages) {
+            renderInlineDpPdfPage(activeDpPageNum + 1);
+          } else if (dx > 0 && activeDpPageNum > 1) {
+            renderInlineDpPdfPage(activeDpPageNum - 1);
+          }
+        }
+      }, { passive: true });
     }
 
     async function loadBlobIntoInlineDpReader(binBlob, pMeta, autoScan = false) {
       revokeActiveDpBlobUrl();
       activeDpPdfDoc = null;
       activeDpPageNum = 1;
-      activeDpZoom = 1.4;
+      const _isMobPdf = /Android|iPhone|iPad|iPod|Mobile|wv\b/i.test(navigator.userAgent || "");
+      activeDpZoom = _isMobPdf ? 1.0 : 1.4;
 
       if (dpInlineLoadingBox) dpInlineLoadingBox.classList.add("hidden");
       if (dpInlinePdfCanvas) dpInlinePdfCanvas.classList.add("hidden");
@@ -21212,16 +21827,23 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         const pdfBlobObj = /pdf/i.test(binBlob.type) ? binBlob : new Blob([binBlob], { type: "application/pdf" });
         activeDpBlobUrl = URL.createObjectURL(pdfBlobObj);
         if (dpInlineDownloadBtn) dpInlineDownloadBtn.classList.remove("hidden");
-        // Ensure pdf.js is loaded even on slow Android connections before falling back
+        // Ensure pdf.js is loaded with dual-CDN fallback for Android/slow connections
         if (typeof pdfjsLib === "undefined" && navigator.onLine) {
-          await new Promise((resolve) => {
-            const sc = document.createElement("script");
-            sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-            sc.onload = resolve;
-            sc.onerror = resolve;
-            document.head.appendChild(sc);
-            setTimeout(resolve, 6000);
-          });
+          const pdfCdns = [
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+            "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
+          ];
+          for (const cdnUrl of pdfCdns) {
+            if (typeof pdfjsLib !== "undefined") break;
+            await new Promise((resolve) => {
+              const sc = document.createElement("script");
+              sc.src = cdnUrl;
+              sc.onload = resolve;
+              sc.onerror = resolve;
+              document.head.appendChild(sc);
+              setTimeout(resolve, 6000);
+            });
+          }
         }
         if (typeof pdfjsLib !== "undefined") {
           try {
@@ -21232,15 +21854,23 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             let pdfBytes = new Uint8Array(arrBuf);
             const hdrOffset = findPdfHeaderOffset(pdfBytes);
             if (hdrOffset > 0) pdfBytes = pdfBytes.slice(hdrOffset);
-            const isAndroidUa = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const isAndroidUa = /Android|iPhone|iPad|iPod|Mobile|wv\b/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+            const pdfOptsBase = {
+              data: pdfBytes,
+              cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
+              cMapPacked: true,
+              standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
+              useSystemFonts: true,
+              isEvalSupported: false,
+              disableAutoFetch: false,
+              disableStream: isAndroidUa
+            };
             try {
               activeDpPdfDoc = await pdfjsLib.getDocument(
-                isAndroidUa
-                  ? { data: pdfBytes, disableWorker: true, useSystemFonts: true, isEvalSupported: false }
-                  : { data: pdfBytes }
+                isAndroidUa ? Object.assign({}, pdfOptsBase, { disableWorker: true }) : pdfOptsBase
               ).promise;
             } catch (workerErr) {
-              activeDpPdfDoc = await pdfjsLib.getDocument({ data: pdfBytes, disableWorker: true, useSystemFonts: true, isEvalSupported: false }).promise;
+              activeDpPdfDoc = await pdfjsLib.getDocument(Object.assign({}, pdfOptsBase, { disableWorker: true })).promise;
             }
             if (dpInlinePageControls) dpInlinePageControls.classList.remove("hidden");
             if (dpInlinePdfCanvas) dpInlinePdfCanvas.classList.remove("hidden");
@@ -21383,7 +22013,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function formatTextForClearPronunciation(text, lang) {
-      let s = String(text || "");
+      let s = typeof normalizeSpeechPronunciation === "function"
+        ? normalizeSpeechPronunciation(text, lang || "en")
+        : String(text || "");
       // Normalize dashes, slashes & number ranges for smooth spoken flow
       s = s.replace(/(\d{4})[–-](\d{2,4})/g, "$1 to $2").replace(/[—–]/g, ", ");
       if (lang === "en") {
@@ -21458,8 +22090,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       let raw = "";
       if (activeDpPdfDoc) {
         const page = await activeDpPdfDoc.getPage(pageNum);
-        const tc = await page.getTextContent();
-        raw = (tc.items || []).map((it) => it.str || "").join(" ");
+        raw = typeof extractStructuredPdfPageText === "function"
+          ? await extractStructuredPdfPageText(page)
+          : (await page.getTextContent()).items.map((it) => it.str || "").join(" ");
         const badGlyphCount = (raw.match(/[\uFFFD\uE000-\uF8FF]/g) || []).length;
         const readableLetters = (raw.match(/[A-Za-z\u0900-\u097F\u0980-\u09FF]/g) || []).length;
         const hasGarbledPdfFont = badGlyphCount > 3 || (raw.trim().length > 20 && readableLetters < raw.replace(/\s+/g, "").length * 0.45);
@@ -21557,20 +22190,12 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function pickBestVoiceForLang(lang) {
+      if (typeof pickTargetReferenceVoice === "function") {
+        return pickTargetReferenceVoice(lang || "en").voice;
+      }
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
-      if (lang === "hi") {
-        return voices.find((v) => /hi[-_]IN/i.test(v.lang) && /Google|Microsoft|Natural/i.test(v.name))
-          || voices.find((v) => /^hi/i.test(v.lang)) || null;
-      }
-      if (lang === "bn") {
-        return voices.find((v) => /bn[-_](IN|BD)/i.test(v.lang) && /Google|Microsoft|Natural/i.test(v.name))
-          || voices.find((v) => /^bn/i.test(v.lang)) || null;
-      }
-      return voices.find((v) => /en[-_]IN/i.test(v.lang) && /Google|Microsoft|Natural|Neerja|Rishi/i.test(v.name))
-        || voices.find((v) => /en[-_]IN/i.test(v.lang))
-        || voices.find((v) => /en[-_](GB|US)/i.test(v.lang) && /Google|Natural/i.test(v.name))
-        || voices.find((v) => /^en/i.test(v.lang)) || null;
+      return voices.find((v) => /^en[-_]in/i.test(v.lang || "")) || voices[0] || null;
     }
 
     function speakOneSentencePromise(sentence, lang, rate, sessionId) {
@@ -21578,17 +22203,22 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (!("speechSynthesis" in window) || sessionId !== dpAudioSessionId) { resolve(); return; }
         const spoken = formatTextForClearPronunciation(sentence, lang);
         if (!spoken) { resolve(); return; }
+        try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(spoken);
         u.lang = lang === "hi" ? "hi-IN" : (lang === "bn" ? "bn-IN" : "en-IN");
-        u.rate = rate;
-        u.pitch = 1.0;
-        const bestV = pickBestVoiceForLang(lang);
-        if (bestV) u.voice = bestV;
+        const pick = typeof pickTargetReferenceVoice === "function"
+          ? pickTargetReferenceVoice(lang || "en")
+          : { voice: pickBestVoiceForLang(lang), isNativeMale: false };
+        if (pick.voice) u.voice = pick.voice;
+        u.rate = Math.max(0.7, Math.min(1.35, (Number(rate) || 1.0) * (typeof TARGET_REFERENCE_VOICE_PROFILE !== "undefined" ? TARGET_REFERENCE_VOICE_PROFILE.defaultRate : 0.96)));
+        u.pitch = typeof TARGET_REFERENCE_VOICE_PROFILE !== "undefined"
+          ? (pick.isNativeMale ? TARGET_REFERENCE_VOICE_PROFILE.nativeMalePitch : TARGET_REFERENCE_VOICE_PROFILE.tunedFallbackPitch)
+          : 0.92;
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         u.onend = finish;
         u.onerror = finish;
-        const guardMs = Math.max(8000, Math.min(35000, spoken.length * 110));
+        const guardMs = Math.max(8000, Math.min(35000, spoken.length * 115));
         setTimeout(finish, guardMs);
         try { window.speechSynthesis.speak(u); } catch (e) { finish(); }
       });
@@ -21881,32 +22511,59 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           let pageText = "";
           if (activeDpPdfDoc) {
             const page = await activeDpPdfDoc.getPage(activeDpPageNum);
-            const tc = await page.getTextContent();
-            pageText = (tc.items || []).map((it) => it.str || "").join(" ").replace(/\s+/g, " ").trim();
+            pageText = typeof extractStructuredPdfPageText === "function"
+              ? await extractStructuredPdfPageText(page)
+              : (await page.getTextContent()).items.map((it) => it.str || "").join(" ").replace(/\s+/g, " ").trim();
           }
-          if (pageText.length < 40 && dpInlinePdfCanvas && !dpInlinePdfCanvas.classList.contains("hidden") && typeof fastOcrRecognize === "function") {
+          const badGlyphs = (pageText.match(/[\uFFFD\uE000-\uF8FF]/g) || []).length;
+          const readableCnt = (pageText.match(/[A-Za-z\u0900-\u097F\u0980-\u09FF]/g) || []).length;
+          const needsOcr = pageText.replace(/\s+/g, "").length < 40 || badGlyphs > 3 || (pageText.length > 25 && readableCnt < pageText.replace(/\s+/g, "").length * 0.45);
+          if (needsOcr && dpInlinePdfCanvas && !dpInlinePdfCanvas.classList.contains("hidden") && typeof fastOcrRecognize === "function") {
+            dpInlineScanOutput.innerHTML = `<p class="text-indigo-700 font-semibold">🔍 Running smart OCR on Page ${activeDpPageNum}...</p>`;
             const ocrRes = await fastOcrRecognize(dpInlinePdfCanvas, "eng");
-            pageText = String(ocrRes?.data?.text || "").trim();
+            const ocrTxt = String(ocrRes?.data?.text || "").trim();
+            if (ocrTxt.length > 20) pageText = ocrTxt;
           }
           if (!pageText) {
             pageText = [activeDpPaper.notes, activeDpPaper.extractedText].filter(Boolean).join("\n\n").trim();
           }
-          const cleanText = typeof cleanNewspaperTextForReading === "function" ? cleanNewspaperTextForReading(pageText) : pageText;
+          const rawParas = pageText.split(/\n{2,}/).map((p) => {
+            const c = typeof cleanNewspaperTextForReading === "function" ? cleanNewspaperTextForReading(p) : p;
+            return typeof cleanHumanPdfText === "function" ? cleanHumanPdfText(c) : c;
+          }).filter((p) => p && p.length >= 12);
+          const cleanText = rawParas.join("\n\n") || (typeof cleanNewspaperTextForReading === "function" ? cleanNewspaperTextForReading(pageText) : pageText);
           if (!cleanText) {
             dpInlineScanOutput.innerHTML = `<p class="text-amber-800">No selectable text detected on Page ${activeDpPageNum}. Try zooming in or flipping to a text-rich editorial page.</p>`;
           } else {
-            const words = cleanText.split(/\s+/).filter((w) => w.length > 5 && /^[A-Za-z]/.test(w));
-            const topTerms = Array.from(new Set(words.map((w) => w.replace(/[^A-Za-z0-9-]/g, "")))).filter((w) => w.length > 5).slice(0, 8);
+            const stopWords = new Set(["their", "there", "these", "those", "about", "which", "would", "could", "should", "after", "before", "under", "between", "through", "against", "during", "while", "where", "being", "having"]);
+            const words = cleanText.split(/\s+/).map((w) => w.replace(/[^A-Za-z0-9\u0900-\u097F\u0980-\u09FF-]/g, "")).filter((w) => w.length > 5 && !stopWords.has(w.toLowerCase()));
+            const topTerms = Array.from(new Set(words)).slice(0, 8);
             const tagsHtml = topTerms.length
               ? `<div class="flex flex-wrap gap-1 mb-2">${topTerms.map((t) => `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-200/80 text-amber-950">${escHtml(t)}</span>`).join("")}</div>`
               : "";
+            const parasHtml = (rawParas.length ? rawParas : [cleanText]).slice(0, 18)
+              .map((p) => `<p class="mb-2 last:mb-0">${escHtml(p)}</p>`).join("");
             dpInlineScanOutput.innerHTML = `
               <div class="space-y-2">
-                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Key Terms (Page ${activeDpPageNum})</p>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Key Terms (Page ${activeDpPageNum})</p>
+                  <div class="flex items-center gap-1">
+                    <button id="dp-scan-copy-btn" type="button" class="px-2 py-0.5 text-[10px] font-bold rounded bg-white hover:bg-amber-100 text-amber-900 border border-amber-300">📋 Copy</button>
+                    <button id="dp-scan-listen-btn" type="button" class="px-2 py-0.5 text-[10px] font-bold rounded bg-indigo-600 hover:bg-indigo-700 text-white">🔊 Listen</button>
+                  </div>
+                </div>
                 ${tagsHtml}
-                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Clean Readable Page Text</p>
-                <div class="bg-white/95 border border-amber-200 rounded-lg p-2.5 text-xs text-slate-800 leading-relaxed max-h-72 overflow-y-auto select-text whitespace-pre-line">${escHtml(cleanText.slice(0, 3500))}</div>
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Clean Formatted Page Extract (${rawParas.length || 1} section${rawParas.length === 1 ? "" : "s"})</p>
+                <div class="bg-white/95 border border-amber-200 rounded-lg p-3 text-xs text-slate-800 leading-relaxed max-h-80 overflow-y-auto select-text">${parasHtml}</div>
               </div>`;
+            const cpBtn = document.getElementById("dp-scan-copy-btn");
+            if (cpBtn) cpBtn.addEventListener("click", async () => {
+              try { await navigator.clipboard.writeText(cleanText); cpBtn.textContent = "✓ Copied"; setTimeout(() => { cpBtn.textContent = "📋 Copy"; }, 1800); } catch (e) {}
+            });
+            const lsBtn = document.getElementById("dp-scan-listen-btn");
+            if (lsBtn) lsBtn.addEventListener("click", () => {
+              if (typeof speakFacultyText === "function") speakFacultyText(cleanText.slice(0, 2200));
+            });
           }
           if (dpInlineScanBadge) dpInlineScanBadge.textContent = `Page ${activeDpPageNum}`;
         } catch (err) {
@@ -22096,9 +22753,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         let extracted = "";
         if (activeDpPdfDoc) {
           const page = await activeDpPdfDoc.getPage(activeDpPageNum);
-          const tc = await page.getTextContent();
-          extracted = (tc.items || []).map((it) => it.str || "").join(" ").replace(/\s+/g, " ").trim();
-          if (extracted.length < 40 && dpPdfCanvas && typeof Tesseract !== "undefined") {
+          extracted = typeof extractStructuredPdfPageText === "function"
+            ? await extractStructuredPdfPageText(page)
+            : (await page.getTextContent()).items.map((it) => it.str || "").join(" ").replace(/\s+/g, " ").trim();
+          const badG = (extracted.match(/[\uFFFD\uE000-\uF8FF]/g) || []).length;
+          if ((extracted.length < 40 || badG > 3) && dpPdfCanvas && typeof Tesseract !== "undefined") {
             dpScanOutput.innerHTML = `<p class="text-indigo-700 font-semibold">🔍 Scanned PDF page detected — running OCR (${langCode})...</p>`;
             const ocrRes = await fastOcrRecognize(dpPdfCanvas, langCode);
             extracted = String(ocrRes?.data?.text || "").trim();
