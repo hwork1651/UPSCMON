@@ -3449,17 +3449,13 @@ function doPost(e) {
                 <option value="bn-IN">🎙️ বাংলা (Bengali)</option>
                 <option value="en-IN">🎙️ English</option>
               </select>
-              <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Persona (Default: Target Reference Voice)"
+              <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Style"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none">
-                <option value="reference" selected>🎙️ Voice: Mentor Deep (Default Ref)</option>
+                <option value="auto" selected>🎙️ Voice: Smart Clear (Auto)</option>
                 <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
                 <option value="eris">🌸 Voice: Eris (Soft &amp; Clear)</option>
                 <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
               </select>
-              <button id="faculty-voice-sample-btn" type="button" title="Preview Target Reference Voice Sample (with automatic fallback)"
-                class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-600 transition-colors">
-                🎧 Sample
-              </button>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
                 🔊 Auto-Speak: ON
@@ -10612,20 +10608,21 @@ CRITICAL RULES:
       let s = String(rawText || "");
       const lang = (langHint === "hi" || langHint === "hinglish") ? "hi"
         : (langHint === "bn" || langHint === "banglish") ? "bn" : "en";
+      // Core math operators are ALWAYS pronounced cleanly in English (plus, minus, multiplied by, divided by, equals)
       const W = lang === "hi" ? {
-        plus: "प्लस", minus: "माइनस", times: "गुणा", div: "भाग", eq: "बराबर",
-        neq: "बराबर नहीं", lte: "से कम या बराबर", gte: "से अधिक या बराबर",
-        lt: "से कम", gt: "से अधिक", pm: "प्लस या माइनस", approx: "लगभग",
-        sqrt: "वर्गमूल", sq: "वर्ग", cube: "घन", pow: "की घात",
+        plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
+        neq: "is not equal to", lte: "less than or equal to", gte: "greater than or equal to",
+        lt: "less than", gt: "greater than", pm: "plus or minus", approx: "approximately",
+        sqrt: "square root of", sq: "squared", cube: "cubed", pow: "to the power of",
         and: "और", to: "से", degC: "डिग्री सेल्सियस", degF: "डिग्री फ़ारेनहाइट", deg: "डिग्री",
-        inf: "अनंत", pi: "पाई", pct: "प्रतिशत", num: "नंबर", leads: ", जिससे "
+        inf: "infinity", pi: "pi", pct: "प्रतिशत", num: "नंबर", leads: ", जिससे "
       } : lang === "bn" ? {
-        plus: "প্লাস", minus: "মাইনাস", times: "গুণ", div: "ভাগ", eq: "সমান",
-        neq: "সমান নয়", lte: "এর কম বা সমান", gte: "এর বেশি বা সমান",
-        lt: "এর কম", gt: "এর বেশি", pm: "প্লাস বা মাইনাস", approx: "প্রায়",
-        sqrt: "বর্গমূল", sq: "বর্গ", cube: "ঘন", pow: "এর ঘাত",
+        plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
+        neq: "is not equal to", lte: "less than or equal to", gte: "greater than or equal to",
+        lt: "less than", gt: "greater than", pm: "plus or minus", approx: "approximately",
+        sqrt: "square root of", sq: "squared", cube: "cubed", pow: "to the power of",
         and: "এবং", to: "থেকে", degC: "ডিগ্রি সেলসিয়াস", degF: "ডিগ্রি ফারেনহাইট", deg: "ডিগ্রি",
-        inf: "অসীম", pi: "পাই", pct: "শতাংশ", num: "নম্বর", leads: ", ফলে "
+        inf: "infinity", pi: "pi", pct: "শতাংশ", num: "নম্বর", leads: ", ফলে "
       } : {
         plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
         neq: "is not equal to", lte: "is less than or equal to", gte: "is greater than or equal to",
@@ -10680,7 +10677,8 @@ CRITICAL RULES:
         .replace(/(\d+|[A-Za-z])\s*\^\s*(\d+)/g, `$1 ${W.pow} $2`)
         .replace(/\+/g, ` ${W.plus} `)
         .replace(/\s+[−-]\s+/g, ` ${W.minus} `)
-        .replace(/(\d)\s*[×*]\s*(\d)/g, `$1 ${W.times} $2`)
+        .replace(/(\d+(?:\.\d+)?)\s*[×*xX]\s*(\d+(?:\.\d+)?)/g, `$1 ${W.times} $2`)
+        .replace(/\s+[×*]\s+/g, ` ${W.times} `)
         .replace(/×/g, ` ${W.times} `)
         .replace(/÷/g, ` ${W.div} `)
         .replace(/=/g, ` ${W.eq} `)
@@ -10923,22 +10921,19 @@ CRITICAL RULES:
     const FACULTY_SPEED_STEPS = [0.75, 0.9, 1.0, 1.15, 1.25];
     let facultySpeedIdx = 2; // 1.0x default
     let facultyVoiceSpeed = FACULTY_SPEED_STEPS[facultySpeedIdx];
-    const facultySpeedBtn = document.getElementById("faculty-speed-btn");
-    if (facultySpeedBtn) {
-      facultySpeedBtn.addEventListener("click", () => {
-        facultySpeedIdx = (facultySpeedIdx + 1) % FACULTY_SPEED_STEPS.length;
-        facultyVoiceSpeed = FACULTY_SPEED_STEPS[facultySpeedIdx];
-        facultySpeedBtn.textContent = `⚡ ${facultyVoiceSpeed.toFixed(facultyVoiceSpeed === 0.75 || facultyVoiceSpeed === 1.15 || facultyVoiceSpeed === 1.25 ? 2 : 1)}x`;
-        if (activeFacultyAudio) {
-          try { activeFacultyAudio.playbackRate = facultyVoiceSpeed; } catch (e) {}
-        }
-      });
-    }
+    const FACULTY_CLEAR_PITCH = 1.08; // Slightly higher, crisp & natural voice pitch
+    let activeFacultySpeechCtx = { active: false, sourceHtml: "", currentChunkIdx: 0, sessionId: 0 };
     let activeFacultyAudio = null;
     let speechPauseTimer = null;
 
-    function stopFacultySpeech() {
+    function stopFacultySpeech(preserveForLiveRestart = false) {
       speechQueueCancelled = true;
+      activeFacultySpeechCtx.sessionId += 1;
+      if (!preserveForLiveRestart) {
+        activeFacultySpeechCtx.active = false;
+        activeFacultySpeechCtx.sourceHtml = "";
+        activeFacultySpeechCtx.currentChunkIdx = 0;
+      }
       if (speechPauseTimer) { clearTimeout(speechPauseTimer); speechPauseTimer = null; }
       try {
         if (activeFacultyAudio) {
@@ -10952,7 +10947,43 @@ CRITICAL RULES:
           window.speechSynthesis.cancel();
         }
       } catch (e) {}
-      if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
+      if (!preserveForLiveRestart && facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
+    }
+
+    function restartActiveFacultySpeechLive() {
+      if (!activeFacultySpeechCtx.active || !activeFacultySpeechCtx.sourceHtml) return;
+      const resumeSrc = activeFacultySpeechCtx.sourceHtml;
+      const resumeIdx = Math.max(0, activeFacultySpeechCtx.currentChunkIdx || 0);
+      stopFacultySpeech(true);
+      setTimeout(() => {
+        speakFacultyText(resumeSrc, undefined, resumeIdx);
+      }, 35);
+    }
+
+    const facultySpeedBtn = document.getElementById("faculty-speed-btn");
+    if (facultySpeedBtn) {
+      facultySpeedBtn.addEventListener("click", () => {
+        facultySpeedIdx = (facultySpeedIdx + 1) % FACULTY_SPEED_STEPS.length;
+        facultyVoiceSpeed = FACULTY_SPEED_STEPS[facultySpeedIdx];
+        facultySpeedBtn.textContent = `⚡ ${facultyVoiceSpeed.toFixed(facultyVoiceSpeed === 0.75 || facultyVoiceSpeed === 1.15 || facultyVoiceSpeed === 1.25 ? 2 : 1)}x`;
+        if (activeFacultySpeechCtx.active) {
+          restartActiveFacultySpeechLive();
+        } else if (activeFacultyAudio) {
+          try { activeFacultyAudio.playbackRate = facultyVoiceSpeed; } catch (e) {}
+        }
+      });
+    }
+    const _liveVoiceLangEl = document.getElementById("faculty-voice-lang");
+    if (_liveVoiceLangEl) {
+      _liveVoiceLangEl.addEventListener("change", () => {
+        if (activeFacultySpeechCtx.active) restartActiveFacultySpeechLive();
+      });
+    }
+    const _liveVoiceToneEl = document.getElementById("faculty-voice-tone");
+    if (_liveVoiceToneEl) {
+      _liveVoiceToneEl.addEventListener("change", () => {
+        if (activeFacultySpeechCtx.active) restartActiveFacultySpeechLive();
+      });
     }
 
     // Pre-warm female browser fallback voices (used ONLY when offline)
@@ -10972,100 +11003,33 @@ CRITICAL RULES:
       }
     } catch (e) {}
 
-    // Target Reference Voice Profile (matched to bundled deep resonant Indian male reference sample)
-    const TARGET_REFERENCE_VOICE_PROFILE = {
-      id: "reference",
-      label: "Mentor Deep (Reference Voice)",
-      clipUrl: "./faculty-reference-voice.mp4",
-      geminiVoice: "Charon",
-      geminiFallbackVoice: "Orus",
-      defaultRate: 0.96,
-      nativeMalePitch: 0.95,
-      tunedFallbackPitch: 0.86
-    };
-
-    function isKnownMaleVoiceName(name) {
-      return Boolean(name && /madhur|prabhat|bashkar|rishi|hemant|ravindra|arjun|vikram|daniel|george|guy|andrew|brian|ryan|david|mark|alex|aaron|male/i.test(name));
-    }
-
-    function pickTargetReferenceVoice(shortLang) {
+    function pickCleanNaturalVoice(shortLang) {
       refreshSpeechVoices();
       const voices = cachedSpeechVoices;
-      if (!voices || !voices.length) return { voice: null, isNativeMale: false, fallbackUsed: true };
+      if (!voices || !voices.length) return null;
       const nonRobot = voices.filter((v) => !(v.name && /espeak|compact/i.test(v.name)));
       const pool = nonRobot.length ? nonRobot : voices;
       const isNatural = (v) => Boolean(v.name && /natural|neural|online|google|microsoft|enhanced|premium/i.test(v.name));
 
-      let picked = null;
       if (shortLang === "hi") {
-        picked = pool.find((v) => isNatural(v) && v.name && /madhur|hemant|rishi|prabhat/i.test(v.name) && /^hi/i.test(v.lang || ""))
-          || pool.find((v) => v.name && /madhur|hemant|male/i.test(v.name) && /^hi/i.test(v.lang || ""))
-          || pool.find((v) => isNatural(v) && /^hi/i.test(v.lang || ""))
-          || pool.find((v) => /^hi/i.test(v.lang || ""));
-      } else if (shortLang === "bn") {
-        picked = pool.find((v) => isNatural(v) && v.name && /bashkar|male/i.test(v.name) && /^bn/i.test(v.lang || ""))
-          || pool.find((v) => v.name && /bashkar|male/i.test(v.name) && /^bn/i.test(v.lang || ""))
-          || pool.find((v) => isNatural(v) && /^bn/i.test(v.lang || ""))
-          || pool.find((v) => /^bn/i.test(v.lang || ""));
-      } else {
-        picked = pool.find((v) => isNatural(v) && v.name && /prabhat|rishi|madhur/i.test(v.name))
-          || pool.find((v) => /^en[-_]in/i.test(v.lang || "") && isKnownMaleVoiceName(v.name))
-          || pool.find((v) => isNatural(v) && isKnownMaleVoiceName(v.name) && /^en/i.test(v.lang || ""))
-          || pool.find((v) => /^en[-_]in/i.test(v.lang || ""))
-          || pool.find((v) => isKnownMaleVoiceName(v.name) && /^en/i.test(v.lang || ""))
-          || pool.find((v) => isNatural(v) && /^en/i.test(v.lang || ""))
-          || pool.find((v) => /^en/i.test(v.lang || ""));
-      }
-      if (!picked) picked = pool[0] || voices[0] || null;
-      const nativeMale = Boolean(picked && isKnownMaleVoiceName(picked.name));
-      return { voice: picked, isNativeMale: nativeMale, fallbackUsed: !nativeMale };
-    }
-
-    function pickSoftFemaleFallbackVoice(shortLang) {
-      refreshSpeechVoices();
-      const voices = cachedSpeechVoices;
-      if (!voices || !voices.length) return null;
-      const cleanPool = voices.filter((v) =>
-        !(v.name && /espeak|compact|david|mark|george|daniel|hemant|madhur|prabhat|bashkar|rishi|male/i.test(v.name))
-      );
-      const pool = cleanPool.length ? cleanPool : voices;
-      const isNatural = (v) => Boolean(v.name && /natural|neural|online|google/i.test(v.name));
-
-      if (shortLang === "hi") {
-        return pool.find((v) => isNatural(v) && v.name && /swara|google\s*हिन्दी|google\s*hindi/i.test(v.name))
-          || pool.find((v) => v.name && /swara|lekha|kalpana|google\s*हिन्दी|google\s*hindi/i.test(v.name))
-          || pool.find((v) => v.lang && /^hi/i.test(v.lang)) || pool[0];
+        return pool.find((v) => isNatural(v) && /^hi/i.test(v.lang || ""))
+          || pool.find((v) => /^hi/i.test(v.lang || ""))
+          || pool[0];
       }
       if (shortLang === "bn") {
-        return pool.find((v) => isNatural(v) && v.name && /tanishaa|google\s*বাংলা|google\s*bengali/i.test(v.name))
-          || pool.find((v) => v.name && /tanishaa|google\s*বাংলা|google\s*bengali/i.test(v.name))
-          || pool.find((v) => v.lang && /^bn/i.test(v.lang)) || pool[0];
+        return pool.find((v) => isNatural(v) && /^bn/i.test(v.lang || ""))
+          || pool.find((v) => /^bn/i.test(v.lang || ""))
+          || pool[0];
       }
-      return pool.find((v) => isNatural(v) && v.name && /neerja|veena|aria|jenny|ava|google\s*(india|us)\s*english/i.test(v.name))
-        || pool.find((v) => v.lang && /^en-in/i.test(v.lang))
-        || pool.find((v) => v.name && /neerja|veena|aria|jenny|ava|samantha|zira|google\s*us\s*english/i.test(v.name))
-        || pool.find((v) => v.lang && /^en-us/i.test(v.lang))
+      return pool.find((v) => isNatural(v) && /^en[-_]in/i.test(v.lang || ""))
+        || pool.find((v) => /^en[-_]in/i.test(v.lang || ""))
+        || pool.find((v) => isNatural(v) && /^en/i.test(v.lang || ""))
+        || pool.find((v) => /^en/i.test(v.lang || ""))
         || pool[0];
     }
 
-    async function previewTargetReferenceVoiceSample() {
-      stopFacultySpeech();
-      speechQueueCancelled = false;
-      try {
-        await playAudioUrlPromise(TARGET_REFERENCE_VOICE_PROFILE.clipUrl, 0.96, false);
-        return true;
-      } catch (e) {
-        if (speechQueueCancelled) return false;
-        if (typeof showSyncBanner === "function") {
-          showSyncBanner("Reference audio clip unavailable on this device — playing tuned fallback voice instead.");
-        }
-        await speakFacultyText("Namaste. AI Faculty Mentor deep reference voice is active and ready to help with your UPSC preparation.", "hi-IN");
-        return false;
-      }
-    }
-    const facultyVoiceSampleBtn = document.getElementById("faculty-voice-sample-btn");
-    if (facultyVoiceSampleBtn) {
-      facultyVoiceSampleBtn.addEventListener("click", () => { previewTargetReferenceVoiceSample(); });
+    function pickSoftFemaleFallbackVoice(shortLang) {
+      return pickCleanNaturalVoice(shortLang);
     }
 
     // Helper: wrap Gemini 24kHz 16-bit mono PCM audio into a playable browser WAV Blob URL
@@ -11124,54 +11088,45 @@ CRITICAL RULES:
       });
     }
 
-    // Engine 1: Official Gemini 2.5 Flash Neural TTS (Charon/Orus=Target Reference Deep Voice, Aoede=Lyra, Kore=Eris, Leda=Horizon)
-    async function tryPlayGeminiNativeTts(textToSpeak, persona = "reference") {
+    // Engine 1: Official Gemini 2.5 Flash Neural TTS (only when user selects an explicit persona & API key is saved)
+    async function tryPlayGeminiNativeTts(textToSpeak, persona = "auto") {
       const apiKey = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
-      if (!apiKey || !navigator.onLine) return false;
-      const isRef = !persona || persona === "reference";
-      const candidates = isRef
-        ? [TARGET_REFERENCE_VOICE_PROFILE.geminiVoice, TARGET_REFERENCE_VOICE_PROFILE.geminiFallbackVoice]
-        : [persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede"];
-      const styleCue = isRef
-        ? "Speak in a deep, calm, warm, authoritative Indian male mentor baritone with clear natural pronunciation and measured pacing:"
-        : "Read the following naturally, warmly, and clearly with native pronunciation:";
-      for (const voiceName of candidates) {
-        if (speechQueueCancelled) return false;
-        try {
-          const c = new AbortController();
-          const tid = setTimeout(() => c.abort(), 14000);
-          const resp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: `${styleCue}\n\n${textToSpeak.slice(0, 900)}` }] }],
-                generationConfig: {
-                  responseModalities: ["AUDIO"],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-                }
-              }),
-              signal: c.signal
-            }
-          );
-          clearTimeout(tid);
-          if (!resp.ok) continue;
-          const data = await resp.json();
-          const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-          if (inlineAudio && inlineAudio.data) {
-            const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
-            await playAudioUrlPromise(wavUrl, 0.94, true);
-            return true;
+      if (!apiKey || !navigator.onLine || persona === "auto") return false;
+      const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
+      try {
+        const c = new AbortController();
+        const tid = setTimeout(() => c.abort(), 14000);
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Read the following naturally, brightly, and clearly with crisp pronunciation:\n\n${textToSpeak.slice(0, 900)}` }] }],
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+              }
+            }),
+            signal: c.signal
           }
-        } catch (e) {}
-      }
+        );
+        clearTimeout(tid);
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (inlineAudio && inlineAudio.data) {
+          const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
+          await playAudioUrlPromise(wavUrl, 0.94, true);
+          return true;
+        }
+      } catch (e) {}
       return false;
     }
 
-    function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "reference") {
+    function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "auto", expectedSessionId = null) {
       return new Promise((resolve) => {
-        if (speechQueueCancelled || typeof window === "undefined" || !("speechSynthesis" in window)) {
+        if (speechQueueCancelled || (expectedSessionId !== null && expectedSessionId !== activeFacultySpeechCtx.sessionId) || typeof window === "undefined" || !("speechSynthesis" in window)) {
           resolve(false);
           return;
         }
@@ -11185,24 +11140,18 @@ CRITICAL RULES:
         };
         const safeTimer = setTimeout(() => done(started), Math.max(9000, textChunk.length * 115));
         try {
+          // Clear any stale paused/queued state before speaking
+          window.speechSynthesis.cancel();
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         } catch (e) {}
         const utter = new SpeechSynthesisUtterance(textChunk);
-        const isRef = !persona || persona === "reference";
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
-        if (isRef) {
-          const pick = pickTargetReferenceVoice(shortLang);
-          if (pick.voice) utter.voice = pick.voice;
-          utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed * TARGET_REFERENCE_VOICE_PROFILE.defaultRate));
-          utter.pitch = pick.isNativeMale
-            ? TARGET_REFERENCE_VOICE_PROFILE.nativeMalePitch
-            : TARGET_REFERENCE_VOICE_PROFILE.tunedFallbackPitch;
-        } else {
-          const chosenVoice = pickSoftFemaleFallbackVoice(shortLang);
-          if (chosenVoice) utter.voice = chosenVoice;
-          utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
-          utter.pitch = 1.0;
-        }
+        // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
+        const chosenVoice = pickCleanNaturalVoice(shortLang);
+        if (chosenVoice) utter.voice = chosenVoice;
+        utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
+        // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
+        utter.pitch = persona === "eris" ? 1.12 : persona === "horizon" ? 1.04 : FACULTY_CLEAR_PITCH;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -11219,15 +11168,16 @@ CRITICAL RULES:
     }
 
     function speakChunkViaFemaleFallback(textChunk, shortLang) {
-      return speakChunkViaDeviceVoice(textChunk, shortLang, "lyra");
+      return speakChunkViaDeviceVoice(textChunk, shortLang, "auto");
     }
 
-    async function speakFacultyText(htmlOrText, forcedLangCode) {
+    async function speakFacultyText(htmlOrText, forcedLangCode, startChunkIdx = 0) {
+      const mySessionId = activeFacultySpeechCtx.sessionId + 1;
       try {
         const personaEl = document.getElementById("faculty-voice-tone");
-        const persona = personaEl ? (personaEl.value || "reference") : "reference";
+        const persona = personaEl ? (personaEl.value || "auto") : "auto";
         const voiceLangSel = document.getElementById("faculty-voice-lang");
-        const selVal = voiceLangSel ? voiceLangSel.value : "hi-IN";
+        const selVal = voiceLangSel ? voiceLangSel.value : "auto";
 
         let shortLang = forcedLangCode ? forcedLangCode.split("-")[0].toLowerCase() : "";
         if (!shortLang) {
@@ -11251,8 +11201,12 @@ CRITICAL RULES:
 
         let cleanSpeech = stripForSpeech(htmlOrText, googleLang);
         if (!cleanSpeech) return;
-        stopFacultySpeech();
+        stopFacultySpeech(true);
         speechQueueCancelled = false;
+        activeFacultySpeechCtx.sessionId = mySessionId;
+        activeFacultySpeechCtx.active = true;
+        activeFacultySpeechCtx.sourceHtml = htmlOrText;
+        activeFacultySpeechCtx.currentChunkIdx = Math.max(0, Number(startChunkIdx) || 0);
 
         if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
 
@@ -11390,17 +11344,17 @@ CRITICAL RULES:
           audioObj.play().catch((e) => finish(false, e));
         });
 
-        // For Target Reference Voice, prefer device neural male/reference speechSynthesis first (since translate_tts is fixed female),
-        // with automatic fallback to translate_tts if speechSynthesis is unavailable or fails on this device!
+        const startIdx = Math.min(Math.max(0, Number(startChunkIdx) || 0), Math.max(0, chunks.length - 1));
         const hasDeviceSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
-        let useBrowserVoiceDirectly = !navigator.onLine || (persona === "reference" && hasDeviceSpeech);
-        let nextAudio = (!useBrowserVoiceDirectly && chunks.length) ? makePrefetchedAudio(chunks[0]) : null;
-        for (let i = 0; i < chunks.length; i++) {
-          if (speechQueueCancelled) break;
+        let useBrowserVoiceDirectly = !navigator.onLine || hasDeviceSpeech;
+        let nextAudio = (!useBrowserVoiceDirectly && chunks.length > startIdx) ? makePrefetchedAudio(chunks[startIdx]) : null;
+        for (let i = startIdx; i < chunks.length; i++) {
+          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+          activeFacultySpeechCtx.currentChunkIdx = i;
           if (useBrowserVoiceDirectly) {
-            const ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona);
-            if (!ok && !speechQueueCancelled && navigator.onLine) {
-              // Clear fallback: if device speechSynthesis failed, seamlessly fall back to network TTS audio
+            const ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
+            if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+            if (!ok && navigator.onLine) {
               useBrowserVoiceDirectly = false;
               try {
                 await playPreparedAudio(makePrefetchedAudio(chunks[i]));
@@ -11413,15 +11367,18 @@ CRITICAL RULES:
           try {
             await playPreparedAudio(currentAudio);
           } catch (e) {
-            if (speechQueueCancelled) break;
+            if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
             useBrowserVoiceDirectly = true;
             nextAudio = null;
-            await speakChunkViaDeviceVoice(chunks[i], googleLang, persona);
+            await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
           }
         }
       } catch (e) {
       } finally {
-        if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
+        if (mySessionId === activeFacultySpeechCtx.sessionId) {
+          activeFacultySpeechCtx.active = false;
+          if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
+        }
       }
     }
 
@@ -12289,7 +12246,12 @@ STRICT ANTI-HALLUCINATION RULES:
 
       let prompt = "";
       if (mode === "prelims") {
-        prompt = `You are a Senior UPSC CSE Prelims Setter using Backdoor Autopsy & Red Team analysis. Generate 4 authentic, fresh (Batch #${batchIndex}) UPSC CSE Prelims GS Paper I MCQs (mix of multi-statement 1/2/3, "How many of the above", and conceptual MCQs) strictly from Chapter "${chTitle}" (${subName}; Topics: ${subs}) in ${langName}. Return ONLY a valid JSON array with no markdown fences: [{"q":"...","options":["(a) ...","(b) ...","(c) ...","(d) ..."],"correctIdx":0,"exp":"Detailed UPSC Faculty explanation","autopsy":"🔬 Autopsy: ... \\n🛡️ Red Team Trap Check: ..."}]`;
+        prompt = `Act as an experienced UPSC Civil Services Examination (CSE) Prelims question setter. Generate 4 authentic, exam-grade (Batch #${batchIndex}) MCQs strictly aligned with Subject: "${subName}", Chapter: "${chTitle}", Topics: ${subs} in ${langName}.
+Follow these strict rules:
+1. Subject & Topic Lock: Every question MUST directly belong to "${subName} — ${chTitle}". NEVER generate off-topic, vague, confusing, or nonsensical questions, and NEVER ask meta-questions like "which subject is this related to?".
+2. Real UPSC Prelims Format: Mix genuine UPSC Prelims patterns — multi-statement analysis ("Consider the following statements..."), pair-matching ("How many pairs given above are correctly matched?"), assertion-reason, and conceptual application grounded in NCERTs, the Constitution of India, standard UPSC reference books, and official frameworks.
+3. Plausible Options & Clear Answer: Provide exactly 4 clear, distinct options (a, b, c, d), mark the exact 0-based "correctIdx" (0-3), and write a concise, accurate "exp" explaining why the correct option holds and why common UPSC traps fail.
+4. Clean Structured Output: Return ONLY a strict, machine-parseable JSON array with no markdown fences, broken characters, or missing fields: [{"q":"...","options":["(a) ...","(b) ...","(c) ...","(d) ..."],"correctIdx":0,"exp":"Concise accurate explanation of correct answer and traps","autopsy":"🔬 Autopsy: ... \\n🛡️ Red Team Trap Check: ..."}]`;
       } else if (mode === "essay") {
         prompt = `You are a Senior UPSC CSE Essay Faculty using Backdoor Autopsy & Red Team review. Generate 2 authentic, fresh (Batch #${batchIndex}) UPSC Paper I Essay topics inspired by "${chTitle}" (${subs}) in ${langName}. For EACH topic include BOTH: (a) "howToWrite" (step-by-step essay strategy), (b) "fullAnswer" (an actual well-written, multi-paragraph 350–450 word UPSC-style Model Essay prose — NOT bullet points!), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
       } else if (mode === "ethics") {
@@ -12316,7 +12278,14 @@ STRICT ANTI-HALLUCINATION RULES:
         const cleanedJson = rawAiText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
         const match = cleanedJson.match(/\[[\s\S]*\]/);
         const parsed = JSON.parse(match ? match[0] : cleanedJson);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        const validParsed = Array.isArray(parsed)
+          ? (mode === "prelims"
+            ? parsed.filter((it) => it && typeof it.q === "string" && it.q.trim().length > 18 && !/which\s+subject\s+is\s+this\s+related\s+to/i.test(it.q) && Array.isArray(it.options) && it.options.length === 4 && Number.isInteger(Number(it.correctIdx)) && Number(it.correctIdx) >= 0 && Number(it.correctIdx) <= 3)
+            : parsed)
+          : [];
+        if (validParsed.length > 0) {
+          parsed.length = 0;
+          validParsed.forEach((x) => parsed.push(x));
           // Guard against truncated/short AI Mains/Essay/Ethics answers: upgrade any short stub (< 260 chars) using full local structured model answer!
           if (mode !== "prelims") {
             const fallbackBatch = buildLocalChapterPracticeBatch(chapter, mode, batchIndex);
@@ -13909,6 +13878,7 @@ ${qText}`, []);
 
           let cloudVault = getDevProfile();
           let cloudBans = getBannedRegistry();
+          let latestCloudAppUpdate = null;
           let cloudBansTs = Number(cloudBans?.updatedAt) || 0;
           let feedbacksClearedAt = Number(readJsonLS(FEEDBACKS_CLEARED_AT_KEY, 0)) || 0;
           const existingDevAlertIds = new Set((typeof getDevAlertsRegistry === "function" ? getDevAlertsRegistry() : []).map((a) => a && a.id).filter(Boolean));
@@ -14273,7 +14243,18 @@ ${qText}`, []);
                 const fItem = feedbackMap.get(fid);
                 if (!fItem || (Number(fItem.ts) || 0) <= feedbacksClearedAt) feedbackMap.delete(fid);
               });
+            } else if (ev.action === "app_update" && ev.meta && (ev.meta.versionNum || ev.meta.versionLabel || ev.meta.buildSig)) {
+              const incNum = Number(ev.meta.versionNum) || 0;
+              const prevNum = latestCloudAppUpdate ? (Number(latestCloudAppUpdate.versionNum) || 0) : -1;
+              const incTs = new Date(ev.meta.publishedAt || 0).getTime() || evTs || 0;
+              const prevTs = latestCloudAppUpdate ? (new Date(latestCloudAppUpdate.publishedAt || 0).getTime() || 0) : 0;
+              if (!latestCloudAppUpdate || incNum > prevNum || (incNum === prevNum && incTs >= prevTs)) {
+                latestCloudAppUpdate = ev.meta;
+              }
             }
+          }
+          if (latestCloudAppUpdate && typeof evaluateRemoteUpdateManifest === "function") {
+            evaluateRemoteUpdateManifest(latestCloudAppUpdate, "cloud");
           }
 
           if (cloudVault) {
@@ -15538,6 +15519,7 @@ ${qText}`, []);
       document.body.classList.remove("modal-scroll-lock");
       if (appPermModal) appPermModal.classList.add("hidden");
       if (typeof syncUserOneDriveUI === "function") syncUserOneDriveUI();
+      if (typeof checkForGlobalAppUpdates === "function") setTimeout(() => checkForGlobalAppUpdates(false), 800);
       if (typeof showSplash === "function") showSplash();
     }
 
@@ -18084,6 +18066,163 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     refreshDevVersionPill();
 
+    // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
+    const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
+    const APP_RUNNING_VERSION_NUM = 21;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v8";
+    let _pendingGlobalUpdateMeta = null;
+
+    function getLocalLoadedVersionNum() {
+      const ack = readJsonLS(LOADED_VERSION_ACK_KEY, null);
+      return Math.max(APP_RUNNING_VERSION_NUM, Number(ack && ack.versionNum) || 0);
+    }
+
+    function isRemoteUpdateNewer(remoteMeta) {
+      if (!remoteMeta || typeof remoteMeta !== "object") return false;
+      const rNum = Number(remoteMeta.versionNum) || 0;
+      const rSig = String(remoteMeta.buildSig || "").trim();
+      const ack = readJsonLS(LOADED_VERSION_ACK_KEY, null);
+      const localNum = getLocalLoadedVersionNum();
+      if (rNum > localNum) return true;
+      if (rSig && rSig !== APP_RUNNING_BUILD_SIG && (!ack || ack.buildSig !== rSig)) return true;
+      return false;
+    }
+
+    function showGlobalUpdateBanner(meta) {
+      if (!meta) return;
+      // Show ONLY to logged-in users (without interfering with login/auth gate)
+      if (typeof isCurrentSessionStrictlyValid === "function" && !isCurrentSessionStrictlyValid()) return;
+      _pendingGlobalUpdateMeta = meta;
+      let banner = document.getElementById("global-app-update-banner");
+      if (!banner) {
+        banner = document.createElement("div");
+        banner.id = "global-app-update-banner";
+        banner.setAttribute("data-no-translate", "true");
+        banner.className = "fixed bottom-3 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-[86] rounded-2xl bg-gradient-to-r from-indigo-700 via-indigo-600 to-sky-600 text-white shadow-2xl border border-indigo-300/50 p-3.5 flex flex-col gap-2";
+        document.body.appendChild(banner);
+      }
+      const verLbl = escHtml(meta.versionLabel || (meta.versionNum ? `v${(Number(meta.versionNum) / 10).toFixed(1)}` : "New Version"));
+      const noteTxt = escHtml(String(meta.note || "A newer version of UPSCMON is ready with latest fixes & improvements.").slice(0, 160));
+      banner.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold tracking-wide uppercase text-amber-200">🚀 Update Available (${verLbl})</p>
+            <p class="text-xs text-white/95 leading-snug mt-0.5">${noteTxt}</p>
+          </div>
+          <button id="global-update-check-btn" type="button" title="Re-check for updates" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0">🔄 Check</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="global-update-reload-btn" type="button" class="flex-1 py-2 px-3 text-xs font-extrabold rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 shadow transition-colors">
+            ⚡ Update &amp; Reload Now
+          </button>
+        </div>`;
+      banner.classList.remove("hidden");
+
+      const reloadBtn = document.getElementById("global-update-reload-btn");
+      if (reloadBtn) {
+        reloadBtn.onclick = async () => {
+          reloadBtn.disabled = true;
+          reloadBtn.textContent = "⏳ Updating...";
+          try {
+            writeJsonLS(LOADED_VERSION_ACK_KEY, {
+              versionNum: Number(meta.versionNum) || APP_RUNNING_VERSION_NUM,
+              versionLabel: meta.versionLabel || "",
+              buildSig: meta.buildSig || APP_RUNNING_BUILD_SIG,
+              loadedAt: Date.now()
+            });
+            writeJsonLS(APP_UPDATE_KEY, meta);
+            await idbSetVal(APP_UPDATE_KEY, meta).catch(() => {});
+            if ("caches" in window) {
+              const keys = await caches.keys().catch(() => []);
+              await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+            }
+            if ("serviceWorker" in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+              await Promise.all(regs.map((r) => r.update().catch(() => {})));
+            }
+          } catch (e) {}
+          const sep = location.search ? "&" : "?";
+          location.replace(`${location.pathname}${location.search.replace(/[?&]_u=\d+/g, "")}${sep}_u=${Date.now()}${location.hash || ""}`);
+        };
+      }
+      const checkBtn = document.getElementById("global-update-check-btn");
+      if (checkBtn) {
+        checkBtn.onclick = () => { checkForGlobalAppUpdates(true); };
+      }
+    }
+
+    function evaluateRemoteUpdateManifest(meta, source = "remote") {
+      if (!meta) return false;
+      if (isRemoteUpdateNewer(meta)) {
+        showGlobalUpdateBanner(meta);
+        return true;
+      }
+      return false;
+    }
+
+    async function checkForGlobalAppUpdates(manual = false) {
+      if (!navigator.onLine) {
+        if (manual && typeof showSyncBanner === "function") showSyncBanner("Offline — connect to internet to check for updates.");
+        return false;
+      }
+      let foundNewer = false;
+      // 1. Check centralized remote version.json (GitHub Pages / web host) bypassing all caches
+      try {
+        if (/^https?:$/i.test(location.protocol)) {
+          const c = new AbortController();
+          const t = setTimeout(() => c.abort(), 5000);
+          const resp = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store", signal: c.signal });
+          clearTimeout(t);
+          if (resp.ok) {
+            const manifest = await resp.json().catch(() => null);
+            if (manifest && evaluateRemoteUpdateManifest(manifest, "version.json")) {
+              foundNewer = true;
+            }
+          }
+        }
+      } catch (e) {}
+      // 2. Check shared Cloud Vault for Developer-published updates
+      try {
+        if (typeof pullFromCloudVault === "function") {
+          await pullFromCloudVault();
+        }
+      } catch (e) {}
+      // 3. Check Service Worker waiting worker
+      try {
+        if ("serviceWorker" in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update().catch(() => {});
+            if (reg.waiting && !foundNewer) {
+              showGlobalUpdateBanner({
+                versionNum: getLocalLoadedVersionNum() + 1,
+                versionLabel: "New Build",
+                note: "A new version of UPSCMON has been downloaded. Tap Update & Reload Now to activate it."
+              });
+              foundNewer = true;
+            }
+          }
+        }
+      } catch (e) {}
+      if (_pendingGlobalUpdateMeta && isRemoteUpdateNewer(_pendingGlobalUpdateMeta)) {
+        showGlobalUpdateBanner(_pendingGlobalUpdateMeta);
+        foundNewer = true;
+      }
+      if (manual && !foundNewer && typeof showSyncBanner === "function") {
+        showSyncBanner("✓ You are already running the latest version of UPSCMON.");
+      }
+      return foundNewer;
+    }
+
+    // Auto-check for global updates on load, visibility focus, and reconnect (only alerts logged-in users)
+    setTimeout(() => { checkForGlobalAppUpdates(false); }, 2500);
+    window.addEventListener("online", () => { setTimeout(() => checkForGlobalAppUpdates(false), 1200); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        setTimeout(() => checkForGlobalAppUpdates(false), 1000);
+      }
+    });
+
     async function applyReceivedAppUpdate(meta, opts = {}) {
       if (!meta || !meta.versionLabel) return { ok: false, error: "Invalid update metadata" };
       try {
@@ -18184,7 +18323,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             note: customNote,
             checksum: sha256.slice(0, 16),
             patchCount: activePatches.length,
-            silent: isBugFixNote,
+            silent: false,
+            buildSig: typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "",
             publishedBy: "Developer",
             publishedAt: new Date().toISOString()
           };
@@ -18244,7 +18384,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             status: finalStatus,
             sectionName: `SHA-256:${newMeta.checksum}`,
             summary: cloudOk ? `Verified release ${nextLabel} (${customNote}) synced live.` : `Saved locally as ${nextLabel}, but Cloud OTA sync failed/offline.`,
-            notifyAspirants: cloudOk && !isBugFixNote,
+            notifyAspirants: cloudOk,
             aspirantTitle: `🚀 UPSCMON ${nextLabel} Update Live!`,
             aspirantBody: rawUserNote
           });
@@ -18345,8 +18485,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
               await renderInlineDpPdfPage(activeDpPageNum || 1).catch(() => {});
             }
           }
-          if (navigator.onLine && typeof pullCloudUpdatesSilent === "function") {
-            await pullCloudUpdatesSilent().catch(() => {});
+          if (navigator.onLine && typeof checkForGlobalAppUpdates === "function") {
+            await checkForGlobalAppUpdates(false).catch(() => {});
           }
           if (typeof state !== "undefined" && state.lang && state.lang !== "en" && typeof scheduleLiveTranslate === "function") {
             scheduleLiveTranslate(state.lang, 80);
@@ -20568,6 +20708,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           } else if (ev.action === "app_update" && ev.meta) {
             writeJsonLS(APP_UPDATE_KEY, ev.meta);
             refreshDevVersionPill();
+            if (typeof evaluateRemoteUpdateManifest === "function") evaluateRemoteUpdateManifest(ev.meta, "sse");
             applyReceivedAppUpdate(ev.meta);
           } else if (ev.action === "apply_code_patch" || ev.action === "apply_code_patch_chunk" || ev.action === "remove_code_patch" || ev.action === "clear_all_patches" || ev.action === "upsert_session" || ev.action === "log_intruder" || ev.action === "submit_feedback" || ev.action === "clear_feedbacks") {
             pullFromCloudVault().then(() => {
@@ -22190,8 +22331,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function pickBestVoiceForLang(lang) {
-      if (typeof pickTargetReferenceVoice === "function") {
-        return pickTargetReferenceVoice(lang || "en").voice;
+      if (typeof pickCleanNaturalVoice === "function") {
+        return pickCleanNaturalVoice(lang || "en");
       }
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
@@ -22206,14 +22347,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(spoken);
         u.lang = lang === "hi" ? "hi-IN" : (lang === "bn" ? "bn-IN" : "en-IN");
-        const pick = typeof pickTargetReferenceVoice === "function"
-          ? pickTargetReferenceVoice(lang || "en")
-          : { voice: pickBestVoiceForLang(lang), isNativeMale: false };
-        if (pick.voice) u.voice = pick.voice;
-        u.rate = Math.max(0.7, Math.min(1.35, (Number(rate) || 1.0) * (typeof TARGET_REFERENCE_VOICE_PROFILE !== "undefined" ? TARGET_REFERENCE_VOICE_PROFILE.defaultRate : 0.96)));
-        u.pitch = typeof TARGET_REFERENCE_VOICE_PROFILE !== "undefined"
-          ? (pick.isNativeMale ? TARGET_REFERENCE_VOICE_PROFILE.nativeMalePitch : TARGET_REFERENCE_VOICE_PROFILE.tunedFallbackPitch)
-          : 0.92;
+        const bestV = pickBestVoiceForLang(lang);
+        if (bestV) u.voice = bestV;
+        u.rate = Math.max(0.7, Math.min(1.35, Number(rate) || 1.0));
+        u.pitch = typeof FACULTY_CLEAR_PITCH !== "undefined" ? FACULTY_CLEAR_PITCH : 1.08;
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         u.onend = finish;
