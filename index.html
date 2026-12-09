@@ -20744,7 +20744,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const gdMatch = u.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
       if (gdMatch) return `https://drive.google.com/file/d/${gdMatch[1]}/preview`;
       if (/\.pdf(\?|$)|ntfy\.sh\/file\/|tmpfiles\.org\/dl\/|litterbox\.catbox\.moe\/|catbox\.moe\//i.test(u)) {
-        return `https://docs.google.com/gview?embedded=1&url=${encodeURIComponent(u)}`;
+        return "";
       }
       return u;
     }
@@ -21007,6 +21007,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (candidateUrls.length && navigator.onLine) {
         for (const baseU of candidateUrls) {
           const fetchAttempts = [
+            "GAS:" + baseU,
             baseU,
             `https://corsproxy.io/?url=${encodeURIComponent(baseU)}`,
             `https://api.allorigins.win/raw?url=${encodeURIComponent(baseU)}`,
@@ -21015,9 +21016,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           for (const attemptUrl of fetchAttempts) {
             try {
               const c = new AbortController();
-              const dlTimeout = (Number(p.fileSize) || 0) > 20 * 1024 * 1024 ? 180000 : 30000;
+              const dlTimeout = (Number(p.fileSize) || 0) > 20 * 1024 * 1024 ? 180000 : 75000;
               const t = setTimeout(() => c.abort(), dlTimeout);
-              const resp = await fetch(attemptUrl, { signal: c.signal });
+              const resp = await window.__paperFetch(attemptUrl, c.signal);
               clearTimeout(t);
               if (!resp.ok) continue;
               const rawBlob = await resp.blob();
@@ -24035,6 +24036,16 @@ b.addEventListener("click",async function(){o.textContent="Checking...";try{var 
   if(b&&Date.now()-b.t<600000)return Promise.resolve(new Response(JSON.stringify({error:{code:b.s,message:"Skipped: this Gemini request failed recently. Check your API key."}}),{status:b.s,headers:{"Content-Type":"application/json"}}));
   return f.apply(this,arguments).then(function(r){if(r.status===403||r.status===404)bad[k]={s:r.status,t:Date.now()};return r})}
  return f.apply(this,arguments)}})();
+</script>
+<script>
+window.__paperFetch=async function(u,signal){
+ if(String(u).indexOf("GAS:")!==0)return fetch(u,{signal:signal});
+ var g="";try{var c=getEmailGatewayConfig();g=(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){}
+ if(!/^https?:\/\//i.test(g))return new Response(null,{status:503});
+ try{var r=await fetch(g,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"fetch_pdf",url:String(u).slice(4)}),signal:signal});
+  var j=await r.json();if(!j||!j.ok||!j.base64)return new Response(null,{status:502});
+  var b=await(await fetch("data:application/pdf;base64,"+j.base64)).blob();return new Response(b,{status:200,headers:{"Content-Type":"application/pdf"}})}
+ catch(e){return new Response(null,{status:502})}};
 </script>
 </body>
 </html>
