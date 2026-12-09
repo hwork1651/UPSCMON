@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UPSCMON">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -24028,6 +24028,13 @@ b.addEventListener("click",async function(){o.textContent="Checking...";try{var 
  if(r&&r.otpServer&&r.version)o.textContent="\u2705 Backend "+r.version+" live. Mail quota left: "+r.quotaLeft+" | Dev email: "+(r.devEmailSet?"set":"NOT set")+" | Admin token: "+(r.tokenSet?"set":"NOT set")+" | Strict OTP: "+(r.strict?"on":"off");
  else if(r&&r.ok)o.textContent="\u26A0\uFE0F OLD backend code is still running (no server OTP). Redeploy: Apps Script > Deploy > Manage deployments > Edit > Version: New version > Deploy.";
  else o.textContent="\u274C Backend replied with an error: "+((r&&r.error)||"unknown")}catch(e){o.textContent="\u274C Cannot reach backend: wrong /exec URL, not deployed as Access: Anyone, or you are offline."}})})();
+</script>
+<script>
+(function(){var f=window.fetch,bad={};window.fetch=function(u,o){var url=String((u&&u.url)||u);
+ if(/(aiplatform|generativelanguage)\.googleapis\.com/.test(url)){var k=url.replace(/([?&])key=[^&]*/,"$1"),b=bad[k];
+  if(b&&Date.now()-b.t<600000)return Promise.resolve(new Response(JSON.stringify({error:{code:b.s,message:"Skipped: this Gemini request failed recently. Check your API key."}}),{status:b.s,headers:{"Content-Type":"application/json"}}));
+  return f.apply(this,arguments).then(function(r){if(r.status===403||r.status===404)bad[k]={s:r.status,t:Date.now()};return r})}
+ return f.apply(this,arguments)}})();
 </script>
 </body>
 </html>
