@@ -2294,7 +2294,7 @@ function doPost(e) {
 
   <!-- ==================== HEADER ==================== -->
   <header id="app-header-bar" class="bg-white border-b border-slate-200 sticky top-0 z-30">
-<button id="header-dev-console-btn" type="button" hidden class="hidden px-3 py-2 bg-indigo-700 text-white rounded-lg">Developer Section</button>
+<button id="header-dev-console-btn" type="button" hidden class="hidden px-3 py-2 bg-indigo-700 text-white rounded-lg">Back to Developer</button>
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="w-full flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -3858,15 +3858,15 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 </script>
 <script>
 (function(){
-var CK="upscmon_feed_cursor_v2",seen={},order=[],cur=null,started=false,RealES=window.EventSource;
+var CK="upscmon_feed_cursor_v3_"+location.pathname,seen={},order=[],cur=null,started=false,RealES=window.EventSource;
 function gas(){try{var c=getEmailGatewayConfig();return(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){return""}}
 function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.reject(new Error("no url"));var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
  return fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
 window.__upscmonPost=post;
 function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
-function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=0;try{since=Number(localStorage.getItem(CK))||0}catch(e){}if(!since)since=0;
- post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
-function startPoll(){if(started)return;started=true;setInterval(tick,30000);setTimeout(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
+function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=tick.cursor||0;
+ post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now && !r.hasMore)tick.cursor=Math.max(since,Number(r.now)-2000);}}).catch(function(){}).then(function(){tick.b=0})}
+function startPoll(){if(started)return;started=true;setInterval(tick,5000);setTimeout(tick,100);window.addEventListener("focus",tick);window.addEventListener("pageshow",tick);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
 if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(String(url)))return es;var user=null;
  Object.defineProperty(es,"onmessage",{configurable:true,get:function(){return user},set:function(f){user=f}});
  es.addEventListener("message",function(e){var key=null;try{var env=JSON.parse(e.data);if(env&&env.message)key=env.message}catch(x){}if(key&&!mark(key))return;if(user)user.call(es,e)});
@@ -3877,7 +3877,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261209-v10";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261210-v13";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -12127,6 +12127,8 @@ STRICT ANTI-HALLUCINATION RULES:
     let cpActiveChapter = null;
     let cpActiveMode = "prelims"; // prelims | mains | essay | ethics
     let cpBatchNum = 0;
+    let cpSeenQuestions = [];
+    let cpRequestId = 0;
     let cpScore = { correct: 0, wrong: 0, totalMarks: 0 };
 
     function updateCpScorePill() {
@@ -12140,124 +12142,6 @@ STRICT ANTI-HALLUCINATION RULES:
       cpScorePill.textContent = `UPSC Score: ${marks >= 0 ? "+" : ""}${marks} (${cpScore.correct}✓ / ${cpScore.wrong}✗ of ${attempted})`;
       cpScorePill.classList.remove("hidden");
       cpResetScoreBtn.classList.remove("hidden");
-    }
-
-    function buildLocalChapterPracticeBatch(chapter, mode, batchIndex) {
-      const chTitle = L(chapter.title);
-      const subName = L(chapter.subject);
-      const paperName = L(chapter.paper);
-      const subs = L(chapter.subtopics) || [chTitle];
-      const offset = (batchIndex - 1) * 4;
-      const items = [];
-
-      if (mode === "prelims") {
-        const templates = [
-          (topic) => ({
-            q: `With reference to "${topic}" under ${chTitle} (${subName}), consider the following statements:\n1. It forms a core conceptual pillar tested in UPSC Prelims GS Paper I.\n2. Understanding its constitutional, institutional, or structural mechanism is essential to avoid statement traps.\nWhich of the statements given above is/are correct?`,
-            options: ["(a) 1 only", "(b) 2 only", "(c) Both 1 and 2", "(d) Neither 1 nor 2"],
-            correctIdx: 2,
-            exp: `Both statements are correct. In UPSC Prelims (${subName}), questions from "${topic}" test conceptual precision rather than rote dates.`,
-            autopsy: `🔬 Autopsy: Most aspirants lose -0.66 marks on "${topic}" by confusing statutory vs constitutional jurisdiction or missing key exceptions.\n🛡️ Red Team Trap Check: Watch for extreme absolutes ('only', 'always', 'never') whenever UPSC frames statements on "${topic}".`
-          }),
-          (topic) => ({
-            q: `Consider the following statements regarding "${topic}" (${chTitle}):\n1. UPSC frequently pairs this concept with related themes from ${subName} in multi-statement MCQs.\n2. Extreme words like 'only', 'always', or 'never' applied unconditionally to this topic require careful verification.\n3. Linking static concepts of "${topic}" with recent 2025–26 developments improves Prelims accuracy.\nHow many of the above statements are correct?`,
-            options: ["(a) Only one", "(b) Only two", "(c) All three", "(d) None"],
-            correctIdx: 2,
-            exp: `All three statements are correct. Recent UPSC Prelims (2023–2025) heavily use the "How many of the above" pattern on chapters like "${chTitle}".`,
-            autopsy: `🔬 Autopsy: In 'How many of the above' MCQs, elimination shortcuts fail — you must verify each statement independently.\n🛡️ Red Team Trap Check: Revise the exact NCERT definition and primary body/ministry for "${topic}".`
-          }),
-          (topic) => ({
-            q: `Which of the following best describes the primary UPSC Prelims focus area for "${topic}" in ${chTitle}?`,
-            options: [
-              `(a) Core conceptual mechanism, key terms, and real-world/institutional application of ${topic}`,
-              `(b) Memorizing isolated trivia unrelated to ${subName}`,
-              `(c) Ignoring exceptions and chronological/structural linkages`,
-              `(d) Studying only foreign examples with no relevance to India`
-            ],
-            correctIdx: 0,
-            exp: `Option (a) is correct. UPSC CSE Prelims specifically rewards conceptual clarity, cause-effect logic, and Indian institutional context for "${topic}".`,
-            autopsy: `🔬 Autopsy: Superficial reading misses inter-chapter links across ${subName}.\n🛡️ Red Team Trap Check: Cross-check "${topic}" with 2011–2025 PYQs to spot recurring examiner angles.`
-          }),
-          (topic) => ({
-            q: `Assertion (A): "${topic}" is a high-priority subtopic inside ${chTitle} for UPSC CSE 2027.\nReason (R): Questions from ${subName} test inter-linkages between static NCERT fundamentals and current policy or institutional frameworks.\nSelect the correct answer:`,
-            options: [
-              "(a) Both A and R are true, and R is the correct explanation of A",
-              "(b) Both A and R are true, but R is NOT the correct explanation of A",
-              "(c) A is true, but R is false",
-              "(d) A is false, but R is true"
-            ],
-            correctIdx: 0,
-            exp: `Option (a) is correct. Prepare "${topic}" with a 3-point checklist: Definition, Key Exception, and Current Linkage.`,
-            autopsy: `🔬 Autopsy: Assertion-Reason errors happen when aspirants verify truth of A & R separately but forget to check the 'because' causal link.\n🛡️ Red Team Trap Check: Always read A + 'BECAUSE' + R aloud to verify causal logic.`
-          })
-        ];
-        for (let k = 0; k < 4; k++) {
-          const topic = subs[(offset + k) % subs.length] || chTitle;
-          items.push(templates[(k + batchIndex) % templates.length](topic));
-        }
-        return items;
-      }
-
-      if (mode === "essay") {
-        const essayPrompts = [
-          {
-            q: `Essay Topic (1000–1200 words · 125 Marks): "True development is measured not by the height of skyscrapers, but by the dignity, freedom, and capability of the last citizen."`,
-            howToWrite: `• Hook Intro: Start with Gandhi's Talisman or a real rural/urban contrast story.\n• Body Flow (PESTLE): Historical → Social (Health/Education) → Economic (Growth vs Equity) → Political (Democratic Empowerment) → Ethical (Constitutional Morality).\n• Balance: Acknowledge why GDP & infrastructure matter, then show why capability & dignity complete development.\n• Closing: Link back to Antyodaya and Viksit Bharat 2047.`,
-            fullAnswer: `When Mahatma Gandhi offered his famous Talisman — to recall the face of the poorest and weakest person before taking any decision — he defined the true compass of nation-building. Towering glass skylines and rising GDP charts can signal economic momentum, yet development achieves moral legitimacy only when it expands the substantive freedoms and human dignity of the last citizen in the queue.\n\nNobel laureate Amartya Sen rightly argued that development must be viewed as "freedom" — the expansion of human capabilities through quality education, accessible healthcare, nutrition, and gender equality. India's journey illustrates both the promise and the test of this philosophy. On one hand, Digital Public Infrastructure (UPI, Jan Dhan, Aadhaar), rural electrification, and targeted welfare have lifted millions out of multidimensional poverty. On the other hand, persistent malnutrition, learning gaps, and informal-sector vulnerability remind us that aggregate wealth does not automatically trickle down without strong public institutions.\n\nCritics often contend that rapid infrastructure growth and capital formation must precede welfare redistribution, since a shrinking pie cannot nourish everyone. This perspective holds partial truth: fiscal sustainability and industrial dynamism are indispensable engines of resources. However, pitting economic growth against human dignity creates a false binary. A healthy, skilled, and dignified workforce is itself the strongest catalyst of long-term productivity and innovation.\n\nTherefore, the architecture of Viksit Bharat 2047 must rest on twin pillars — high-efficiency economic growth paired with empathetic, transparent last-mile governance. True progress is achieved not when cities merely touch the sky, but when every citizen stands upright with opportunity, voice, and dignity.`,
-            autopsy: `🔬 Autopsy: Essays lose 20+ marks when written like a dry GS-3 listicle instead of flowing, interconnected prose with transitions.\n🛡️ Red Team Check: Always include 1 strong counter-paragraph (why GDP/infra also matters) so the UPSC examiner sees balanced maturity rather than one-sided idealism.`
-          },
-          {
-            q: `Essay Topic (1000–1200 words · 125 Marks): "Technology is a useful servant, but a dangerous master when divorced from ethics and human wisdom."`,
-            howToWrite: `• Intro: Open with a vivid contrast between life-saving AI/DPI and deepfake/algorithmic bias risks.\n• Multi-Dimensional Body: History (Fire/Printing/Industrial Rev) → Governance & Economy → Society & Privacy → Ethics (Gandhi's Seven Social Sins: 'Science without Humanity').\n• Counter-Angle: Show why fear of technology shouldn't halt innovation — regulation, not rejection, is the answer.\n• Conclusion: Human-centric, ethical technology.`,
-            fullAnswer: `From the discovery of fire to the rise of generative artificial intelligence, technology has consistently magnified human capacity. Fire cooked our food and forged civilization, yet unchecked fire reduced cities to ashes. In the twenty-first century, technology stands at a similar moral crossroads: when guided by ethical wisdom, it is humanity's finest servant; when left unanchored, it quietly becomes an unforgiving master.\n\nIn India, technology deployed with social purpose has revolutionized citizen welfare. Unified Payments Interface (UPI) democratized finance for street vendors, telemedicine connected remote villages to specialist doctors, and satellite remote sensing strengthened disaster early-warning systems. Yet the same digital architecture, when divorced from accountability, breeds algorithmic bias, deepfake misinformation, digital addiction, and widening inequality between the digitally fluent and the excluded.\n\nMahatma Gandhi warned against "Science without Humanity" as one of the Seven Social Sins. History reinforces this caution: nuclear physics illuminated cities through clean energy, yet also produced weapons of mass annihilation. Clearly, technology itself is morally neutral; the decisive variable is the ethical compass of the societies and institutions that govern it.\n\nRejecting technological progress out of fear would be equally unwise, as innovation remains vital for tackling climate change, healthcare deficits, and agricultural resilience. The true solution lies in "ethics-by-design" — transparent AI governance, robust data-protection frameworks, digital literacy, and civic empathy. Only when human wisdom remains firmly in the driver's seat will technology continue to serve human flourishing rather than dictate it.`,
-            autopsy: `🔬 Autopsy: Avoid turning this philosophical essay into a pure Science & Tech feature list — anchor every example back to the ethical thesis.\n🛡️ Red Team Check: Address the counter-view ("over-regulation can stifle innovation") to demonstrate nuanced IAS-officer judgment.`
-          }
-        ];
-        for (let k = 0; k < 2; k++) {
-          items.push(essayPrompts[(offset + k) % essayPrompts.length]);
-        }
-        return items;
-      }
-
-      if (mode === "ethics") {
-        const topicA = subs[offset % subs.length] || chTitle;
-        const topicB = subs[(offset + 1) % subs.length] || chTitle;
-        return [
-          {
-            q: `Ethics Theory Q (10 Marks · 150 words): Explain the role of "${topicA}" (${chTitle}) in strengthening ethical governance and public trust in Indian civil services. Illustrate with real-world administrative examples.`,
-            howToWrite: `• Intro (25 words): Define "${topicA}" cleanly and link to Nolan Committee's 7 Principles of Public Life.\n• Body (95 words): Give 3 structured points (Legality vs Morality, Preventing Discretionary Abuse, Citizen-Centric Antyodaya) + cite 2nd ARC (4th Report: Ethics in Governance).\n• Real Example: Cite upright civil servants (T.N. Seshan, E. Sreedharan, or transparent DBT/e-governance).\n• Conclusion (25 words): Institutional rules + inner conscience.`,
-            fullAnswer: `Introduction:\n"${topicA}" serves as the moral bedrock of public administration, ensuring that civil servants exercise state authority not merely within the letter of the law, but in alignment with constitutional morality and Nolan Committee's Seven Principles of Public Life (Selflessness, Integrity, Objectivity, Accountability, Openness, Honesty, and Leadership).\n\nRole in Strengthening Ethical Governance:\n1. Bridging Legality and Morality: Where statutes leave administrative discretion — such as disaster relief, land acquisition, or welfare targeting — "${topicA}" guides officers toward fairness and compassion.\n2. Curbing Corruption & Building Public Trust: As highlighted by the 2nd Administrative Reforms Commission (4th Report: Ethics in Governance), ethical competence prevents conflict of interest and transforms citizens from passive beneficiaries into active stakeholders.\n3. Real-World Administrative Examples: T.N. Seshan's fearless electoral reforms upheld institutional integrity, while E. Sreedharan's transparent execution of the Delhi Metro demonstrated accountability and public service commitment.\n\nConclusion:\nExternal codes of conduct and vigilance mechanisms are necessary, yet durable ethical governance flourishes only when institutional transparency is reinforced by an officer's inner conscience and commitment to Antyodaya.`,
-            autopsy: `🔬 Autopsy: Aspirants lose marks in GS-4 Theory when they write generic moral sermons without naming 2nd ARC, Nolan Principles, or real administrative examples.\n🛡️ Red Team Check: Never confuse 'Rules/Laws' with 'Ethics' — show clearly how ethics operates especially in grey zones where laws are silent.`
-          },
-          {
-            q: `Ethics Case Study (20 Marks · 250 words): You are the District Magistrate of a flood-prone district. While executing urgent relief connected to "${topicB}", a senior political representative pressures you to divert 30% of funds to an unaffected constituency before elections. Delaying approval risks lives in flooded villages. Analyze the ethical dilemmas and outline your step-by-step course of action.`,
-            howToWrite: `• Step 1: List Stakeholders concisely (Citizens, Administration, Politician, Exchequer).\n• Step 2: Frame Ethical Dilemmas as clear 'Value A vs Value B' pairs.\n• Step 3: Evaluate Options objectively (Reject extremes: blind compliance OR public confrontation).\n• Step 4: Present a practical, legally grounded 4-step Action Plan + Kantian/Gandhian ethical justification.`,
-            fullAnswer: `1. Key Stakeholders:\nFlood-affected vulnerable villagers, District Administration & SDRF teams, the senior political representative, and the public exchequer.\n\n2. Ethical Dilemmas Involved:\n• Public Interest & Compassion vs. Political Pressure.\n• Rule of Law & Financial Probity vs. Personal Career Safety.\n• Urgency of Saving Lives vs. Procedural Resistance.\n\n3. Core Ethical Values Required:\nIntegrity, Objectivity, Empathy, Accountability, Non-Partisanship, and Courage of Conviction.\n\n4. Step-by-Step Administrative Course of Action:\n(a) Immediate Relief to Flood-Hit Zones: Using objective satellite/revenue damage assessments and NDMA guidelines, immediately release emergency funds and rescue teams strictly to the verified flood-affected villages so no lives are lost.\n(b) Written Documentation & Audit Trail: Record all fund-allocation criteria transparently on file and publish beneficiary disbursements on the district portal to deter arbitrary interference.\n(c) Diplomatic Yet Firm Engagement: Meet the political representative respectfully, present verified field data, and clearly explain that diverting disaster funds violates the Disaster Management Act, 2005 and CAG audit norms — while assuring that legitimate non-emergency development needs of their constituency can be addressed separately through regular schemes.\n(d) Institutional Escalation if Needed: If undue pressure persists, formally brief the Divisional Commissioner / State Relief Commissioner in writing.\n\n5. Ethical Justification:\nGuided by Kant's Categorical Imperative (treating human lives as ends, never political means) and Gandhi's Talisman, upholding constitutional duty and protecting vulnerable citizens overrides all partisan pressure.`,
-            autopsy: `🔬 Autopsy: Case studies lose 5–6 marks if you write an emotional/confrontational hero reply ("I will call media and expose the politician") instead of legally sound, diplomatic IAS procedure.\n🛡️ Red Team Check: Always show BOTH legal backing (Disaster Management Act / written file noting) AND ethical philosophy (Kant / Gandhi / Constitutional Morality).`
-          }
-        ];
-      }
-
-      // Mains GS-1 / GS-2 / GS-3 / Sociology Optional
-      const mainsTemplates = [
-        (topic) => ({
-          q: `Mains Q (10 Marks · 150 words · ${paperName}): Critically examine the significance and contemporary challenges associated with "${topic}" (${chTitle}) in the Indian context.`,
-          howToWrite: `• Intro (25 words): Define "${topic}" + anchor with a Constitutional Article, Act, or latest NITI Aayog/Government metric.\n• Body Part 1 (Significance — 3 crisp bullets): Institutional, economic, and social impact.\n• Body Part 2 (Challenges — 3 crisp bullets): Execution gaps, federal/fiscal bottlenecks, regional equity.\n• Conclusion (25 words): Balanced Way Forward linked to inclusive growth & Viksit Bharat 2047.`,
-          fullAnswer: `Introduction:\n"${topic}" represents a vital pillar of ${chTitle} under ${subName}, directly shaping institutional resilience, socio-economic inclusion, and policy effectiveness in India.\n\nKey Significance:\n1. Structural & Institutional Impact: Establishes foundational mechanisms that align national priorities with grassroots governance and constitutional goals.\n2. Socio-Economic Inclusion: Strengthens human capability, regional integration, and equitable access to public goods.\n3. Strategic & Developmental Edge: Enhances India's long-term competitiveness and resilience against domestic and global shocks.\n\nContemporary Challenges:\n1. Implementation & Capacity Gaps: Last-mile administrative deficits and uneven state-level institutional capacity dilute policy outcomes.\n2. Resource & Coordination Bottlenecks: Fiscal constraints and overlapping Centre–State jurisdictions often slow timely execution.\n3. Equity & Sustainability Concerns: Benefits remain unevenly distributed across rural–urban and socio-economic strata.\n\nWay Forward & Conclusion:\nStrengthening cooperative federalism, leveraging Digital Public Infrastructure for transparent monitoring, and adopting outcome-based reviews (as recommended by NITI Aayog and 2nd ARC) will unlock the full transformative potential of "${topic}" toward an inclusive Viksit Bharat 2047.`,
-          autopsy: `🔬 Autopsy: "Critically examine" strictly requires BOTH strengths AND limitations — writing only positives caps your score at 4/10.\n🛡️ Red Team Check: Add 1 specific Indian example, Constitutional Article, or Committee name on "${topic}" to cross 6.5+/10.`
-        }),
-        (topic) => ({
-          q: `Mains Q (15 Marks · 250 words · ${paperName}): "Effective outcomes in ${chTitle} depend on bridging institutional design with grassroots execution." Discuss with special reference to "${topic}".`,
-          howToWrite: `• Intro: Contextualize the gap between policy intent and ground delivery in "${topic}".\n• Body: (1) Institutional Strengths, (2) Grassroots Execution Bottlenecks, (3) Mini 3-Box Flowchart (Policy Design → Last-Mile Delivery → Citizen Feedback).\n• Conclusion: Participatory governance & accountability.`,
-          fullAnswer: `Introduction:\nWhile India has built strong constitutional and policy frameworks under ${chTitle}, real developmental transformation in "${topic}" hinges on converting well-crafted institutional design into accountable grassroots execution.\n\nStrengths of Institutional Design:\n1. Clear Policy Vision: National missions, statutory bodies, and targeted frameworks provide coherent direction across ${subName}.\n2. Technology-Enabled Architecture: Digital tracking, DBT, and geospatial/data dashboards have improved transparency and reduced leakages.\n\nGrassroots Execution Bottlenecks:\n1. Local Capacity Deficit: District and Panchayat-level functionaries often lack adequate technical training, funds, and devolved autonomy.\n2. One-Size-Fits-All Approach: Uniform national guidelines sometimes fail to reflect local geographical, cultural, and economic diversity.\n3. Weak Social Accountability: Limited citizen feedback loops delay course correction.\n\nBridging the Gap (Way Forward):\n• Decentralize planning and empower local bodies (3Fs: Funds, Functions, Functionaries).\n• Institutionalize social audits, outcome-budgeting, and real-time grievance redressal.\n• Foster Public–Private–People Partnerships (PPPP) for innovative last-mile service delivery.\n\nConclusion:\nTrue governance excellence in "${topic}" is achieved when robust national institutions work hand-in-hand with empowered, accountable local communities.`,
-          autopsy: `🔬 Autopsy: 15-mark (250-word) answers lose marks when they ramble without clear subheadings addressing BOTH 'institutional design' and 'grassroots execution'.\n🛡️ Red Team Check: Keep sentences crisp (15–20 words), underline keywords, and leave 30 seconds for a 3-box flowchart.`
-        })
-      ];
-      for (let k = 0; k < 2; k++) {
-        const topic = subs[(offset + k) % subs.length] || chTitle;
-        items.push(mainsTemplates[(k + batchIndex) % mainsTemplates.length](topic));
-      }
-      return items;
     }
 
     async function fetchAiChapterPracticeBatch(chapter, mode, batchIndex) {
@@ -12285,50 +12169,39 @@ Follow these strict rules:
         prompt = `You are a Senior UPSC CSE Mains Faculty using Backdoor Autopsy & Red Team review. Generate 2 authentic, fresh (Batch #${batchIndex}) UPSC Mains questions (10-mark 150w & 15-mark 250w) strictly from ${paperName} Chapter "${chTitle}" (${subName}; Topics: ${subs}) in ${langName}. For EACH include: (a) "howToWrite" (approach & structure), (b) "fullAnswer" (complete UPSC-style written Model Answer with Intro, numbered Body, Articles/Data/Committees, Way Forward Conclusion), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
       }
 
-      let rawAiText = "";
-      let usedEngine = "Autonomous AI Faculty + Autopsy/Red Team";
-      const gem = await callGeminiWithFallback([{ text: prompt }]);
-      if (gem.ok && gem.text) {
-        rawAiText = gem.text;
-        usedEngine = `${gem.model} + Autopsy/Red Team`;
-      } else {
-        const autoRes = await callAutonomousLiveAI("You are a Senior UPSC CSE Question Paper Setter with Autopsy & Red Team rigor. Return ONLY a strict valid JSON array without markdown code fences.", prompt, []);
-        if (autoRes.ok && autoRes.text) {
-          rawAiText = autoRes.text;
-          usedEngine = "Autonomous AI Faculty + Autopsy/Red Team";
-        }
-      }
-      if (!rawAiText) return null;
-      try {
-        const cleanedJson = rawAiText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
-        const match = cleanedJson.match(/\[[\s\S]*\]/);
-        const parsed = JSON.parse(match ? match[0] : cleanedJson);
-        const validParsed = Array.isArray(parsed)
-          ? (mode === "prelims"
-            ? parsed.filter((it) => it && typeof it.q === "string" && it.q.trim().length > 18 && !/which\s+subject\s+is\s+this\s+related\s+to/i.test(it.q) && Array.isArray(it.options) && it.options.length === 4 && Number.isInteger(Number(it.correctIdx)) && Number(it.correctIdx) >= 0 && Number(it.correctIdx) <= 3)
-            : parsed)
-          : [];
-        if (validParsed.length > 0) {
-          parsed.length = 0;
-          validParsed.forEach((x) => parsed.push(x));
-          // Guard against truncated/short AI Mains/Essay/Ethics answers: upgrade any short stub (< 260 chars) using full local structured model answer!
-          if (mode !== "prelims") {
-            const fallbackBatch = buildLocalChapterPracticeBatch(chapter, mode, batchIndex);
-            parsed.forEach((it, idx) => {
-              const ans = String(it.fullAnswer || it.sol || "").trim();
-              const fb = fallbackBatch[idx % fallbackBatch.length];
-              if (ans.length < 260 && fb) {
-                it.fullAnswer = ans ? `${ans}
-
-${fb.fullAnswer}` : fb.fullAnswer;
-              }
-              if (!it.howToWrite && fb && fb.howToWrite) it.howToWrite = fb.howToWrite;
-              if (!it.autopsy && fb && fb.autopsy) it.autopsy = fb.autopsy;
-            });
+      prompt += `
+Generate ORIGINAL practice questions, not claimed official PYQs. Use the selected chapter's actual factual concepts, not advice about preparation. Each item must include a "topic" field copied exactly from this list: ${JSON.stringify((L(chapter.subtopics) || []).concat([chTitle]))}. The question and answer must directly test that topic. Use subject-appropriate facts; never invent statistics, articles, committees or recent events. For CSAT use solvable quantitative, reasoning or comprehension questions with worked solutions, not GS trivia. For MCQs verify each statement and the unique correct option; vary answer positions. For Mains use analytical directives and answer the exact question; no generic filler. Return exactly ${mode === "prelims" ? 4 : 2} items. Avoid repeating these previous questions: ${JSON.stringify(cpSeenQuestions.slice(-24))}.`;
+      const expected = mode === "prelims" ? 4 : 2;
+      const topics = (L(chapter.subtopics) || []).concat([chTitle]);
+      const normalize = v => String(v || "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
+      const parse = raw => {
+        try {
+          const clean = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
+          const items = JSON.parse(clean);
+          if (!Array.isArray(items) || items.length !== expected) return null;
+          const seen = new Set(cpSeenQuestions.map(normalize));
+          for (const it of items) {
+            if (!it || typeof it.q !== "string" || it.q.trim().length < 20 || !topics.some(t => normalize(t) === normalize(it.topic))) return null;
+            const q = normalize(it.q);
+            if (seen.has(q) || /which subject|prelims focus area|core conceptual pillar|upsc frequently pairs|high-priority subtopic|how to prepare|improves prelims accuracy|exam preparation strategy/i.test(q)) return null;
+            seen.add(q);
+            if (mode === "prelims") {
+              if (!Array.isArray(it.options) || it.options.length !== 4 || it.options.some(o => typeof o !== "string" || !o.trim()) || new Set(it.options.map(o => normalize(o).replace(/^\(?[a-d][).:\s]+/, ""))).size !== 4 || !Number.isInteger(it.correctIdx) || it.correctIdx < 0 || it.correctIdx > 3 || typeof it.exp !== "string" || it.exp.trim().length < 35) return null;
+            } else if (typeof it.fullAnswer !== "string" || it.fullAnswer.trim().length < 260 || typeof it.howToWrite !== "string" || !it.howToWrite.trim()) return null;
           }
-          return { items: parsed, model: usedEngine };
-        }
-      } catch (e) {}
+          return items;
+        } catch (_) { return null; }
+      };
+      try {
+        const gem = await callGeminiWithFallback([{ text: prompt }]);
+        const items = gem.ok && parse(gem.text);
+        if (items) return {items, model: gem.model || "Gemini"};
+      } catch (_) {}
+      try {
+        const auto = await callAutonomousLiveAI("Generate original UPSC CSE practice questions. Return only valid JSON. Check factual correctness and chapter relevance before responding.", prompt, []);
+        const items = auto.ok && parse(auto.text);
+        if (items) return {items, model: "Autonomous AI Faculty"};
+      } catch (_) {}
       return null;
     }
 
@@ -12424,27 +12297,25 @@ ${fb.fullAnswer}` : fb.fullAnswer;
       cpQuestionsContainer.appendChild(loader);
       cpQuestionsContainer.scrollTop = cpQuestionsContainer.scrollHeight;
 
-      const startMs = Date.now();
+      const requestId = ++cpRequestId;
+      const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
       try {
-        const aiRes = await fetchAiChapterPracticeBatch(cpActiveChapter, cpActiveMode, cpBatchNum);
-        const elapsed = Date.now() - startMs;
-        if (elapsed < 1100) await new Promise((r) => setTimeout(r, 1100 - elapsed));
-        loader.remove();
-        if (aiRes && aiRes.items) {
-          cpEngineStatus.textContent = `Connected to PRO AI Faculty (${aiRes.model}) · Chapter-Specific Questions & Full Answers`;
-          appendPracticeQuestionsToModal(aiRes.items, cpActiveMode, cpBatchNum, aiRes.model);
-        } else {
-          cpEngineStatus.textContent = "Connected to PRO UPSC Faculty + Autopsy/Red Team Engine";
-          const localItems = buildLocalChapterPracticeBatch(cpActiveChapter, cpActiveMode, cpBatchNum);
-          appendPracticeQuestionsToModal(localItems, cpActiveMode, cpBatchNum, "PRO UPSC Faculty + Autopsy/Red Team");
-        }
+        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch);
+        if (requestId !== cpRequestId) return;
+        if (!aiRes || !aiRes.items) throw new Error("No valid chapter-specific batch");
+        cpSeenQuestions.push(...aiRes.items.map(it => it.q));
+        cpEngineStatus.textContent = `AI-generated UPSC practice (not official PYQs) · ${aiRes.model}`;
+        appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
       } catch (err) {
-        loader.remove();
-        const localItems = buildLocalChapterPracticeBatch(cpActiveChapter, cpActiveMode, cpBatchNum);
-        appendPracticeQuestionsToModal(localItems, cpActiveMode, cpBatchNum, "PRO UPSC Faculty + Autopsy/Red Team");
+        if (requestId !== cpRequestId) return;
+        cpBatchNum -= 1;
+        cpEngineStatus.textContent = "No valid chapter-specific questions received. Check AI connection and retry. Generic questions are not shown.";
       } finally {
-        cpViewMoreBtn.disabled = false;
-        cpViewMoreBtn.textContent = origTxt;
+        loader.remove();
+        if (requestId === cpRequestId) {
+          cpViewMoreBtn.disabled = false;
+          cpViewMoreBtn.textContent = "Generate more / Retry";
+        }
       }
     }
 
@@ -12454,6 +12325,7 @@ ${fb.fullAnswer}` : fb.fullAnswer;
       if (!chapter) return;
 
       cpActiveChapter = chapter;
+      cpSeenQuestions = [];
       cpBatchNum = 0;
       cpScore = { correct: 0, wrong: 0, totalMarks: 0 };
 
@@ -13511,7 +13383,7 @@ ${qText}`, []);
       const compactSessions = sessions.slice(0, 14).map((s) => ({
         id: s.id, deviceId: s.deviceId, email: s.email, name: s.name, role: s.role,
         deviceInfo: String(s.deviceInfo || "").slice(0, 60),
-        lastLogin: s.lastLogin, loginTs: s.loginTs, updatedAt: s.updatedAt, status: s.status
+        lastLogin: s.lastLogin, loginTs: s.loginTs, updatedAt: s.updatedAt, status: s.status, presenceAt:s.presenceAt, installedContext:s.installedContext
       }));
       const compactIntruders = intruders.slice(0, 10).map((x) => ({
         time: x.time, attemptedName: x.attemptedName, attemptedEmail: x.attemptedEmail,
@@ -13871,7 +13743,9 @@ ${qText}`, []);
       return ok;
     }
 
-    async function pullFromCloudVault() {
+    let liveVaultPull = null;
+    function pullFromCloudVault() { if(liveVaultPull) return liveVaultPull; liveVaultPull = pullFromCloudVaultImpl().finally(()=>{liveVaultPull=null}); return liveVaultPull; }
+    async function pullFromCloudVaultImpl() {
       if (!navigator.onLine) return null;
       let syncedOk = false;
 
@@ -13913,7 +13787,8 @@ ${qText}`, []);
           const patchMap = new Map();
           const aspProfilesMap = Object.assign({}, readJsonLS(ASPIRANT_PROFILES_KEY, {}));
           const paperMap = new Map();
-          readJsonLS(DAILY_PAPERS_KEY, []).forEach((dp) => { if (dp && dp.id) paperMap.set(dp.id, dp); });
+          const deletedPaperIds = new Set(readJsonLS("upscmon_deleted_papers_v1", []));
+          readJsonLS(DAILY_PAPERS_KEY, []).forEach((dp) => { if (dp && dp.id && !deletedPaperIds.has(dp.id)) paperMap.set(dp.id, dp); });
           const notifClearedAt = typeof getNotifClearedAt === "function" ? getNotifClearedAt() : 0;
           const notifMap = new Map();
           readJsonLS(NOTIFS_KEY, []).forEach((nf) => {
@@ -14219,6 +14094,7 @@ ${qText}`, []);
                 aspProfilesMap[pEm] = prevP;
               }
             } else if (ev.action === "publish_daily_paper" && ev.paper && ev.paper.id) {
+              if (deletedPaperIds.has(ev.paper.id)) continue;
               const existingP = paperMap.get(ev.paper.id);
               // Preserve local fileData & hasLocalFile if this device uploaded it
               paperMap.set(ev.paper.id, Object.assign(
@@ -14231,6 +14107,7 @@ ${qText}`, []);
               ));
             } else if (ev.action === "delete_daily_paper" && ev.removePaperId) {
               paperMap.delete(ev.removePaperId);
+              deletedPaperIds.add(ev.removePaperId);
             } else if (ev.action === "push_notification" && ev.notification && ev.notification.id) {
               const delIds = new Set(readJsonLS(NOTIF_DELETED_IDS_KEY, []));
               if (!delIds.has(ev.notification.id) && (!isAllowedAspirantNotification || isAllowedAspirantNotification(ev.notification)) && (Number(ev.notification.ts) || 0) > notifClearedAt) {
@@ -14319,9 +14196,11 @@ ${qText}`, []);
           idbSetVal(PATCHES_KEY, mergedPatches);
           writeJsonLS(ASPIRANT_PROFILES_KEY, aspProfilesMap);
           idbSetVal(ASPIRANT_PROFILES_KEY, aspProfilesMap);
+          writeJsonLS("upscmon_deleted_papers_v1", Array.from(deletedPaperIds));
           const mergedPapers = Array.from(paperMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 60);
           writeJsonLS(DAILY_PAPERS_KEY, mergedPapers);
           idbSetVal(DAILY_PAPERS_KEY, mergedPapers);
+          if (activeDpPaper && !mergedPapers.some(p=>p.id===activeDpPaper.id)) { closeInlineDpReader(); ++_dpOpenSeq; if(dpReaderModal) dpReaderModal.classList.add("hidden"); if(activeDpPdfDoc) Promise.resolve(activeDpPdfDoc.destroy()).catch(()=>{}); activeDpPdfDoc=null; activeDpPaper=null; }
           const prevNotifIds = new Set((readJsonLS(NOTIFS_KEY, []) || []).map((x) => x && x.id).filter(Boolean));
           const finalDelNotifIds = new Set(readJsonLS(NOTIF_DELETED_IDS_KEY, []));
           const mergedNotifs = Array.from(notifMap.values())
@@ -15902,12 +15781,42 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     // ---- PAGE 2: DEVELOPER CONTROL CONSOLE (DEVICE MONITOR + BAN + FORCE LOGOUT + AUTOPSY / EXPOSE / AUTO-FIX) ----
+    let developerPreviewSession = null;
+    const PRESENCE_TTL = 180000;
+    let presenceBusy = false;
+    function installedAppContext() {
+      return ["standalone","fullscreen","minimal-ui","window-controls-overlay"].some(m=>matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true || document.referrer.startsWith("android-app://");
+    }
+    function isLiveInstalledSession(s) {
+      const age = Date.now()-Number(s?.presenceAt || 0);
+      return !!s && s.status === "active" && s.installedContext === true && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
+    }
+    async function sendInstalledPresence() {
+      if(presenceBusy || !navigator.onLine || document.visibilityState !== "visible" || !installedAppContext() || !isCurrentSessionStrictlyValid()) return;
+      const cur=getActiveSession(); if(!cur || readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(cur.id)) return;
+      const old=getSessionsRegistry().find(s=>s.id===cur.id);
+      if(old && (old.status!=="active" || Number(old.loginTs)>Number(cur.loginTs))) return;
+      presenceBusy=true;
+      try {
+        const now=Date.now(); const entry={...cur,installedContext:true,presenceAt:now,updatedAt:now};
+        const result=await postEventToCloudWithBackoff({action:"upsert_session",ts:now,session:entry},1);
+        if(result.ok && getActiveSession()?.loginTs===cur.loginTs) {
+          const list=getSessionsRegistry(); const idx=list.findIndex(s=>s.id===cur.id);
+          if(idx>=0 && list[idx].status==="active" && Number(list[idx].updatedAt||0)<=now) {list[idx]=entry;writeJsonLS(SESSIONS_KEY,list);idbSetVal(SESSIONS_KEY,list).catch(()=>{});}
+        }
+      } finally {presenceBusy=false;}
+    }
+    setInterval(()=>{sendInstalledPresence().catch(()=>{});if(devControlPage && !devControlPage.classList.contains("hidden")) renderDevControlTelemetry();},45000);
+    document.addEventListener("visibilitychange",()=>sendInstalledPresence().catch(()=>{}));
+    window.addEventListener("online",()=>sendInstalledPresence().catch(()=>{}));
+    setTimeout(()=>sendInstalledPresence().catch(()=>{}),5000);
     function renderDevControlTelemetry() {
       if (typeof renderDevFeedbacksInbox === "function") renderDevFeedbacksInbox();
       if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
       const list = getSessionsRegistry();
       const ban = getBannedRegistry();
-      const activeCnt = list.filter((s) => s.status === "active" && !isBannedUserOrDevice(s.email, s.deviceId)).length;
+      const activeList = list.filter(isLiveInstalledSession);
+      const activeCnt = activeList.length;
       const bannedCnt = new Set([...(ban.devices || []), ...(ban.emails || [])]).size;
 
       let totalBytes = 0;
@@ -15928,8 +15837,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (!devSessionsList) return;
       const searchQ = (document.getElementById("dev-session-search")?.value || "").trim().toLowerCase();
       const visibleList = searchQ
-        ? list.filter((s) => `${s.name} ${s.email} ${s.deviceId} ${s.deviceInfo}`.toLowerCase().includes(searchQ))
-        : list;
+        ? activeList.filter((s) => `${s.name} ${s.email} ${s.deviceId} ${s.deviceInfo}`.toLowerCase().includes(searchQ))
+        : activeList;
 
       const bannedListEl = document.getElementById("dev-banned-list");
       if (bannedListEl) {
@@ -15972,7 +15881,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           : `<p class="text-emerald-400/90">✓ No unauthorized developer login attempts detected.</p>`;
       }
       if (!visibleList.length) {
-        devSessionsList.innerHTML = `<p class="text-xs text-slate-400">${searchQ ? "No matching user or device found." : "No login sessions recorded yet."}</p>`;
+        devSessionsList.innerHTML = `<p class="text-xs text-slate-400">${searchQ ? "No matching user or device found." : "No recently active installed-app sessions."}</p>`;
         return;
       }
 
@@ -16416,6 +16325,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function openDevControlPage() {
+      developerPreviewSession = null;
+      if (headerDevConsoleBtn) {headerDevConsoleBtn.hidden=true;headerDevConsoleBtn.classList.add("hidden");}
       const cur = getActiveSession();
       if (!cur || cur.role !== "developer" || !isCurrentSessionStrictlyValid()) {
         if (devControlPage) devControlPage.classList.add("hidden");
@@ -18095,8 +18006,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 23;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v10";
+    const APP_RUNNING_VERSION_NUM = 26;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261210-v13";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -18105,18 +18016,21 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function isRemoteUpdateNewer(remoteMeta) {
-      if (!remoteMeta || typeof remoteMeta !== "object") return false;
-      const rNum = Number(remoteMeta.versionNum) || 0;
-      const rSig = String(remoteMeta.buildSig || "").trim();
-      const ack = readJsonLS(LOADED_VERSION_ACK_KEY, null);
-      const localNum = getLocalLoadedVersionNum();
-      if (rNum > localNum) return true;
-      if (rSig && rSig !== APP_RUNNING_BUILD_SIG && rNum >= APP_RUNNING_VERSION_NUM) return true;
-      return false;
+      return !!remoteMeta && Number.isSafeInteger(Number(remoteMeta.versionNum)) && Number(remoteMeta.versionNum) > APP_RUNNING_VERSION_NUM;
     }
-
+    function clearGlobalUpdateBanner() {
+      _pendingGlobalUpdateMeta = null;
+      document.getElementById("global-app-update-banner")?.remove();
+    }
+    async function fetchHostedVersion() {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+      try { const r = await fetch(`./version.json?t=${Date.now()}`, {cache:"no-store",signal:c.signal});
+        if (!r.ok) throw Error("Version manifest unavailable"); return await r.json();
+      } finally { clearTimeout(t); }
+    }
+    let updateBusy = false;
     function showGlobalUpdateBanner(meta) {
-      if (!meta) return;
+      if (!isRemoteUpdateNewer(meta) || updateBusy) return;
       // Show ONLY to logged-in users (without interfering with login/auth gate)
       if (typeof isCurrentSessionStrictlyValid === "function" && !isCurrentSessionStrictlyValid()) return;
       _pendingGlobalUpdateMeta = meta;
@@ -18148,21 +18062,30 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const reloadBtn = document.getElementById("global-update-reload-btn");
       if (reloadBtn) {
         reloadBtn.onclick = async () => {
-          reloadBtn.disabled = true;
-          reloadBtn.textContent = "⏳ Updating...";
+          if (updateBusy) return;
+          updateBusy = true; reloadBtn.disabled = true; reloadBtn.textContent = "Updating...";
           try {
-            writeJsonLS(APP_UPDATE_KEY, meta);
-            await idbSetVal(APP_UPDATE_KEY, meta).catch(() => {});
-            if ("caches" in window) {
-              const keys = await caches.keys().catch(() => []);
-              await Promise.all(keys.filter(k => k.startsWith("upscmon-") && k.endsWith("-" + (location.pathname.replace(/index\.html$/, "").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase() || "root"))).map((k) => caches.delete(k).catch(() => {})));
-            }
+            const hosted = await fetchHostedVersion();
+            if (!isRemoteUpdateNewer(hosted)) { clearGlobalUpdateBanner(); return; }
+            const url = new URL("./index.html", location.href); url.searchParams.set("_u", Date.now());
+            const c = new AbortController(); const timer = setTimeout(() => c.abort(), 12000);
+            let html;
+            try { const r = await fetch(url, {cache:"no-store",signal:c.signal}); if (!r.ok) throw Error("Build unavailable"); html = await r.text(); } finally { clearTimeout(timer); }
+            const n = html.match(/const APP_RUNNING_VERSION_NUM\s*=\s*(\d+)/);
+            const sig = html.match(/const CURRENT_APP_BUILD_SIG\s*=\s*"([^"]+)"/);
+            if (!n || Number(n[1]) !== Number(hosted.versionNum) || !sig || sig[1] !== hosted.buildSig) throw Error("Deployment not ready. Try again after hosting finishes.");
             if ("serviceWorker" in navigator) {
-              const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
-              await Promise.all(regs.map((r) => r.update().catch(() => {})));
+              const reg = await navigator.serviceWorker.getRegistration();
+              if (reg) { await Promise.race([reg.update().catch(()=>{}),new Promise(r=>setTimeout(r,4000))]); if(reg.waiting) reg.waiting.postMessage("skip"); }
             }
-          } catch (e) {}
-          const next = new URL(location.href); next.searchParams.set("_u", Date.now()); location.replace(next.href);
+            if ("caches" in window) {
+              const scope = (location.pathname.replace(/index\.html$/, "").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase() || "root");
+              await Promise.all((await caches.keys()).filter(k=>k.startsWith("upscmon-") && k.endsWith("-"+scope)).map(k=>caches.delete(k)));
+            }
+            location.replace(url.href);
+          } catch(e) { if(typeof showSyncBanner === "function") showSyncBanner(e.message || "Update failed. Try again."); }
+          finally { updateBusy=false; reloadBtn.disabled=false; reloadBtn.textContent="Update & Reload Now"; }
+
         };
       }
       const checkBtn = document.getElementById("global-update-check-btn");
@@ -18172,67 +18095,25 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function evaluateRemoteUpdateManifest(meta, source = "remote") {
-      if (!meta) return false;
-      if (isRemoteUpdateNewer(meta)) {
-        showGlobalUpdateBanner(meta);
-        return true;
-      }
-      return false;
+      // Cloud patch revisions are not deployed HTML build versions.
+      if (source !== "version.json") return false;
+      if (isRemoteUpdateNewer(meta)) { showGlobalUpdateBanner(meta); return true; }
+      clearGlobalUpdateBanner(); return false;
     }
-
+    let updateCheckBusy = false;
     async function checkForGlobalAppUpdates(manual = false) {
-      if (!navigator.onLine) {
-        if (manual && typeof showSyncBanner === "function") showSyncBanner("Offline — connect to internet to check for updates.");
-        return false;
-      }
-      let foundNewer = false;
-      // 1. Check centralized remote version.json (GitHub Pages / web host) bypassing all caches
+      if (updateCheckBusy || updateBusy || !navigator.onLine) return false;
+      updateCheckBusy = true;
       try {
-        if (/^https?:$/i.test(location.protocol)) {
-          const c = new AbortController();
-          const t = setTimeout(() => c.abort(), 5000);
-          const resp = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store", signal: c.signal });
-          clearTimeout(t);
-          if (resp.ok) {
-            const manifest = await resp.json().catch(() => null);
-            if (manifest && evaluateRemoteUpdateManifest(manifest, "version.json")) {
-              foundNewer = true;
-            }
-          }
-        }
-      } catch (e) {}
-      // 2. Check shared Cloud Vault for Developer-published updates
-      try {
-        if (typeof pullFromCloudVault === "function") {
-          await pullFromCloudVault();
-        }
-      } catch (e) {}
-      // 3. Check Service Worker waiting worker
-      try {
-        if ("serviceWorker" in navigator) {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) {
-            await reg.update().catch(() => {});
-            if (reg.waiting && !foundNewer) {
-              showGlobalUpdateBanner({
-                versionNum: getLocalLoadedVersionNum() + 1,
-                versionLabel: "New Build",
-                note: "A new version of UPSCMON has been downloaded. Tap Update & Reload Now to activate it."
-              });
-              foundNewer = true;
-            }
-          }
-        }
-      } catch (e) {}
-      if (_pendingGlobalUpdateMeta && isRemoteUpdateNewer(_pendingGlobalUpdateMeta)) {
-        showGlobalUpdateBanner(_pendingGlobalUpdateMeta);
-        foundNewer = true;
-      }
-      if (manual && !foundNewer && typeof showSyncBanner === "function") {
-        showSyncBanner("✓ You are already running the latest version of UPSCMON.");
-      }
-      return foundNewer;
+        const meta = await fetchHostedVersion();
+        const newer = evaluateRemoteUpdateManifest(meta,"version.json");
+        if (manual && !newer && typeof showSyncBanner === "function") showSyncBanner("You are running the latest hosted build.");
+        return newer;
+      } catch(e) { if(manual && typeof showSyncBanner === "function") showSyncBanner("Unable to check hosted version. Try again."); return false; }
+      finally { updateCheckBusy=false; }
     }
+    try { writeJsonLS(LOADED_VERSION_ACK_KEY,{versionNum:APP_RUNNING_VERSION_NUM,buildSig:APP_RUNNING_BUILD_SIG}); } catch(e) {}
+    setInterval(()=>checkForGlobalAppUpdates(false),60000);
 
     // Auto-check for global updates on load, visibility focus, and reconnect (only alerts logged-in users)
     setTimeout(() => { checkForGlobalAppUpdates(false); }, 2500);
@@ -18459,6 +18340,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     if (devEnterMainAppBtn) {
       devEnterMainAppBtn.addEventListener("click", () => {
+        const cur=getActiveSession(); if(!cur || cur.role!=="developer" || !isCurrentSessionStrictlyValid()) return;
+        developerPreviewSession=cur.loginTs;
+        if(headerDevConsoleBtn) headerDevConsoleBtn.hidden=false;
         if (devControlPage) devControlPage.classList.add("hidden");
         if (headerDevConsoleBtn) headerDevConsoleBtn.classList.remove("hidden");
         if (typeof showSplash === "function") showSplash();
@@ -18467,6 +18351,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devEnterDirectAppBtn = document.getElementById("dev-enter-direct-app-btn");
     if (devEnterDirectAppBtn) {
       devEnterDirectAppBtn.addEventListener("click", () => {
+        const cur=getActiveSession(); if(!cur || cur.role!=="developer" || !isCurrentSessionStrictlyValid()) return;
+        developerPreviewSession=cur.loginTs;
+        if(headerDevConsoleBtn) headerDevConsoleBtn.hidden=false;
         if (devControlPage) devControlPage.classList.add("hidden");
         if (headerDevConsoleBtn) headerDevConsoleBtn.classList.remove("hidden");
         document.body.classList.remove("splash-open");
@@ -18479,8 +18366,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (devLogoutBtn) devLogoutBtn.addEventListener("click", () => logoutCurrentSession("Developer logged out safely."));
     if (headerLogoutBtn) headerLogoutBtn.addEventListener("click", () => logoutCurrentSession("You have been logged out. Please verify Email & OTP to sign in again."));
     if (headerDevConsoleBtn) {
-      const syncDevReturn = () => { const cur = getActiveSession(); const allowed = !!(cur && cur.role === "developer" && isCurrentSessionStrictlyValid()); headerDevConsoleBtn.hidden = !allowed; headerDevConsoleBtn.classList.toggle("hidden", !allowed); };
-      headerDevConsoleBtn.addEventListener("click", openDevControlPage);
+      const syncDevReturn = () => { const cur = getActiveSession(); const allowed = !!(cur && cur.role === "developer" && developerPreviewSession === cur.loginTs && isCurrentSessionStrictlyValid() && devControlPage?.classList.contains("hidden")); headerDevConsoleBtn.hidden = !allowed; headerDevConsoleBtn.classList.toggle("hidden", !allowed); };
+      headerDevConsoleBtn.addEventListener("click", () => { syncDevReturn(); if(!headerDevConsoleBtn.hidden) { if(typeof exitMobileFeatureFocus === "function") exitMobileFeatureFocus(); openDevControlPage(); } });
       document.addEventListener("click", syncDevReturn, true); window.addEventListener("focus", syncDevReturn); setInterval(syncDevReturn, 1000); syncDevReturn();
     }
     const headerRefreshAppBtn = document.getElementById("header-refresh-app-btn");
@@ -19746,6 +19633,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     async function isAuthorizedDeveloperPatch(patchObj) {
       if (!patchObj) return false;
+      if (!isCurrentSessionStrictlyValid() || getActiveSession()?.role !== "developer") return false;
       if (patchObj.localOwnerVerified) return true;
       const prof = getDevProfile();
       if (!prof || !prof.passHash) return Boolean(typeof patchObj.devSig === "string" && /^[0-9a-f]{64}$/i.test(patchObj.devSig.trim()) && patchObj.id && patchObj.target);
@@ -20765,7 +20653,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (_cloudSyncPollInFlight || document.visibilityState !== "visible" || !navigator.onLine || typeof pullFromCloudVault !== "function") return;
       _cloudSyncPollInFlight = true;
       Promise.resolve(pullFromCloudVault()).catch(() => {}).finally(() => { _cloudSyncPollInFlight = false; });
-    }, 25000);
+    }, 12000);
 
     function bootAuthGate() {
       // Fresh-version cache buster & strict auth enforcement on Android when a new HTML version is opened
@@ -20780,7 +20668,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update().catch(() => {}))).catch(() => {});
           }
           if ("caches" in window && caches.keys) {
-            caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
+            /* Scoped cache cleanup is handled by the service worker. */
           }
           // Force fresh login on new web app version if session was from an older build or logged out
           const oldSess = getActiveSession();
@@ -21678,7 +21566,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     async function loadPaperBinaryBlob(p) {
-      if (!p) return null;
+      if (!p || readJsonLS("upscmon_deleted_papers_v1", []).includes(p.id)) return null;
       // 0. Check Chunked IndexedDB Large-File Storage first (supports 20MB-150MB+ PDFs smoothly)
       try {
         const chunkedBlob = await idbLoadLargeBlobChunked(p.id);
@@ -25012,5 +24900,40 @@ setTimeout(auto,5000);setInterval(auto,300000);
 })();
 </script>
 
+<script>
+(function(){
+const scope=()=>window.__UPSCMON_REPO_SCOPE||"root";
+const key="upscmon_live_command_receipts_v1_"+scope();
+let busy=false, last="Waiting for authenticated command backend", delay=5000, next=0;
+const session=()=>{try{return isCurrentSessionStrictlyValid()?getActiveSession():null}catch(e){return null}};
+const post=(action,body={})=>window.__upscmonPost({action,scope:scope(),...body},10000);
+const receipts=()=>{try{return JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){return {}}};
+function save(r){localStorage.setItem(key,JSON.stringify(r))}
+function status(t){last=t;const el=document.getElementById("live-command-status");if(el)el.textContent=t}
+async function poll(){const cur=session();if(busy||!cur||!navigator.onLine||document.hidden||Date.now()<next)return;busy=true;
+try{
+// Backend must validate a server-issued session credential; local role/device claims are not authorization.
+const credential=localStorage.getItem("upscmon_live_session_token")||"";
+if(!credential){status("Live commands unavailable: authenticated backend session token required");return}
+const r=await post("live_checkin",{sessionToken:credential,deviceId:getOrCreateDeviceId(),sessionId:cur.id});
+if(!r?.ok||!Array.isArray(r.commands))throw Error("Check-in rejected");
+status("Connected · "+new Date().toLocaleTimeString());delay=5000;
+for(const c of r.commands){if(!c||typeof c.id!=="string"||!c.id||c.id.length>128||!Number.isFinite(c.expiresAt)||c.expiresAt<=Date.now()||!(c.target==="all"||c.target===cur.id)||cur.role==="developer")continue;
+let seen=receipts(), result=seen[c.id];
+if(!result){if(!["refresh","sync_content","check_update"].includes(c.kind))continue;
+result={state:"started",at:Date.now()};seen[c.id]=result;save(seen);
+try{if(c.kind==="refresh"){result.state="reload_requested"}else if(c.kind==="sync_content"){await pullFromCloudVault();result.state="sync_requested"}else{await checkForGlobalAppUpdates(false);result.state="check_requested"}}catch(e){result.state="failed"}seen[c.id]=result;save(seen);
+if(c.kind==="refresh"&&result.state==="reload_requested"){try{await post("live_ack",{sessionToken:credential,id:c.id,state:result.state})}catch(e){}location.reload();return}}
+await post("live_ack",{sessionToken:credential,id:c.id,state:result.state});
+}
+if(cur.role==="developer"){const el=document.getElementById("live-command-results");if(el)el.textContent=JSON.stringify(r.status||[],null,2)}
+}catch(e){status("Live commands unavailable · retrying");delay=Math.min(60000,delay*2);next=Date.now()+delay}finally{busy=false}}
+function resume(){next=0;poll();if(session()&&navigator.onLine){pullFromCloudVault().catch(()=>{});checkForGlobalAppUpdates(false).catch(()=>{})}}
+function mount(){const anchor=document.getElementById("dev-admin-token-input");if(!anchor)return;const panel=document.createElement("section");panel.className="mt-3 p-3 rounded-xl border border-indigo-200";panel.innerHTML='<strong>Live developer commands</strong><p id="live-command-status" class="text-xs"></p><select id="live-command-kind"><option value="refresh">Force refresh</option><option value="sync_content">Repair content sync</option><option value="check_update">Check hosted update</option></select><select id="live-command-target"><option value="all">All online aspirants</option></select><button type="button" id="live-command-send" class="px-3 py-2 rounded bg-indigo-600 text-white">Send</button><pre id="live-command-results" style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre>';anchor.parentElement.after(panel);
+const target=panel.querySelector("#live-command-target");target.addEventListener("focus",()=>{const old=target.value;target.replaceChildren(new Option("All online aspirants","all"));getSessionsRegistry().filter(x=>x.role!=="developer"&&isLiveInstalledSession(x)).forEach(x=>target.add(new Option(x.name||x.id,x.id)));if([...target.options].some(o=>o.value===old))target.value=old});
+panel.querySelector("#live-command-send").onclick=async()=>{if(session()?.role!=="developer")return;const btn=panel.querySelector("#live-command-send");btn.disabled=true;try{const r=await post("live_publish",{kind:panel.querySelector("#live-command-kind").value,target:target.value});if(!r?.ok)throw Error("Rejected");status("Accepted by backend · awaiting device receipt");}catch(e){status("Command not published: backend unavailable or unauthorized")}finally{btn.disabled=false}};status(last)}
+setInterval(poll,5000);window.addEventListener("focus",resume);window.addEventListener("online",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume()});mount();setTimeout(resume,500);
+})();
+</script>
 </body>
 </html>

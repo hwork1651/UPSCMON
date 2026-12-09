@@ -1,7 +1,7 @@
 {
-  "versionNum": 24,
-  "versionLabel": "v2.4",
-  "buildSig": "upscmon-20261210-v11",
-  "note": "Chapter-specific UPSC CSE practice generation and validation",
-  "publishedAt": "2026-12-10T00:00:00+05:30"
+  "versionNum": 26,
+  "versionLabel": "v2.6",
+  "buildSig": "upscmon-20261210-v13",
+  "note": "Foreground live sync and authenticated command client",
+  "publishedAt": "2026-12-10T03:04:00+05:30"
 }
