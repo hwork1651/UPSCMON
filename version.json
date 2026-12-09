@@ -1,7 +1,7 @@
 {
-  "versionNum": 22,
-  "versionLabel": "v2.2",
-  "buildSig": "upscmon-20261209-v9",
-  "note": "Repo-isolated storage, SW cache, and cloud sync release",
+  "versionNum": 23,
+  "versionLabel": "v2.3",
+  "buildSig": "upscmon-20261209-v10",
+  "note": "Update, developer navigation, sync and PDF/OCR reliability fixes",
   "publishedAt": "2026-12-09T21:10:00+05:30"
 }

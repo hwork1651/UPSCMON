@@ -2294,6 +2294,7 @@ function doPost(e) {
 
   <!-- ==================== HEADER ==================== -->
   <header id="app-header-bar" class="bg-white border-b border-slate-200 sticky top-0 z-30">
+<button id="header-dev-console-btn" type="button" hidden class="hidden px-3 py-2 bg-indigo-700 text-white rounded-lg">Developer Section</button>
     <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="w-full flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -3451,14 +3452,15 @@ function doPost(e) {
               </select>
               <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Style"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none">
-                <option value="auto" selected>🎙️ Voice: Smart Clear (Auto)</option>
+                <option value="" selected>Choose voice (none selected)</option>
+                <option value="device">Device voice (explicit choice)</option>
                 <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
                 <option value="eris">🌸 Voice: Eris (Soft &amp; Clear)</option>
                 <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
               </select>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
-                🔊 Auto-Speak: ON
+                🔇 Auto-Speak: OFF
               </button>
               <button id="faculty-clear-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">New Session</button>
             </div>
@@ -3856,14 +3858,14 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 </script>
 <script>
 (function(){
-var CK="upscmon_feed_cursor",seen={},order=[],cur=null,started=false,RealES=window.EventSource;
+var CK="upscmon_feed_cursor_v2",seen={},order=[],cur=null,started=false,RealES=window.EventSource;
 function gas(){try{var c=getEmailGatewayConfig();return(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){return""}}
 function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.reject(new Error("no url"));var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
  return fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
 window.__upscmonPost=post;
 function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
-function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=0;try{since=Number(localStorage.getItem(CK))||0}catch(e){}if(!since)since=Date.now()-12*3600*1000;
- post({action:"feed_get",since:since}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
+function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=0;try{since=Number(localStorage.getItem(CK))||0}catch(e){}if(!since)since=0;
+ post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
 function startPoll(){if(started)return;started=true;setInterval(tick,30000);setTimeout(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
 if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(String(url)))return es;var user=null;
  Object.defineProperty(es,"onmessage",{configurable:true,get:function(){return user},set:function(f){user=f}});
@@ -3875,7 +3877,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261209-v9";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261209-v10";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -8131,7 +8133,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       const sysPrompt = `You are a Senior UPSC CSE IAS Faculty Editor & Proofreader. You will receive raw OCR text scanned from an NCERT book, reference textbook, or newspaper photo.
 STRICT RULES:
 1. ZERO ALIEN/GARBLED CHARACTERS: NEVER output any unreadable symbols, broken OCR letters, random foreign characters, or gibberish fragments.
-2. COMPLETE READABLE SENTENCES: Reconstruct every broken or half-scanned line into 100% grammatically correct, clear, meaningful sentences strictly in ${targetLang}.
+2. COMPLETE READABLE SENTENCES: Preserve source wording and original script; mark unreadable fragments [unclear]. Never reconstruct missing facts, translate the transcription, or invent words.
 3. UPSC CSE FOCUS: Ignore textbook cartoons, page numbers, and filler. Make the output directly useful for UPSC CSE Prelims & Mains preparation.
 4. Output strictly in clean Markdown with these exact sections:
 - **📖 Clean Corrected Text:** (The scanned content reconstructed into clean, easy-to-read sentences)
@@ -10424,8 +10426,7 @@ CRITICAL RULES:
             .filter((l) => l.length >= 2 && /[A-Za-z0-9\u0900-\u097F\u0980-\u09FF]/.test(l))
             .join("\n")
             .trim();
-          if (filtered && filtered.length >= 20 && filtered.length >= raw.length * 0.6) return filtered;
-          return raw.length > (filtered || "").length ? raw : (filtered || "");
+          return Number(ocrData?.confidence || 0) >= 50 ? (filtered || "") : "";
         };
 
         let result = await runOcrPass(sharpCanvas, selectedOcrLang, "🔍 Scanning sharpened micro-text...");
@@ -10441,7 +10442,7 @@ CRITICAL RULES:
           try { maskImagesAndEnhanceForOcr(enhCanvas); } catch (e) {}
           const result2 = await runOcrPass(enhCanvas, selectedOcrLang, "🔍 Deep-scanning minor letters & words...");
           const clean2 = extractBestText(result2?.data, selectedOcrLang);
-          if (clean2.length > cleanText.length) cleanText = clean2;
+          if (clean2 && Number(result2?.data?.confidence || 0) > avgConf) cleanText = clean2;
         }
 
         if (cleanText.length < 10) {
@@ -10623,7 +10624,7 @@ CRITICAL RULES:
     const facultyVoiceStatusText = document.getElementById("faculty-voice-status-text");
     const facultyVoiceCancelBtn = document.getElementById("faculty-voice-cancel-btn");
 
-    let facultyAutoSpeak = true;
+    let facultyAutoSpeak = false;
     let facultyRecognition = null;
     let isFacultyListening = false;
 
@@ -10944,7 +10945,7 @@ CRITICAL RULES:
     const FACULTY_SPEED_STEPS = [0.75, 0.9, 1.0, 1.15, 1.25];
     let facultySpeedIdx = 2; // 1.0x default
     let facultyVoiceSpeed = FACULTY_SPEED_STEPS[facultySpeedIdx];
-    const FACULTY_CLEAR_PITCH = 1.08; // Slightly higher, crisp & natural voice pitch
+    
     let activeFacultySpeechCtx = { active: false, sourceHtml: "", currentChunkIdx: 0, sessionId: 0 };
     let activeFacultyAudio = null;
     let speechPauseTimer = null;
@@ -11114,7 +11115,7 @@ CRITICAL RULES:
     // Engine 1: Official Gemini 2.5 Flash Neural TTS (only when user selects an explicit persona & API key is saved)
     async function tryPlayGeminiNativeTts(textToSpeak, persona = "auto") {
       const apiKey = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
-      if (!apiKey || !navigator.onLine || persona === "auto") return false;
+      if (!apiKey || !navigator.onLine || !(["lyra", "eris", "horizon"].includes(persona))) return false;
       const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
       try {
         const c = new AbortController();
@@ -11170,11 +11171,10 @@ CRITICAL RULES:
         const utter = new SpeechSynthesisUtterance(textChunk);
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
         // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
-        const chosenVoice = pickCleanNaturalVoice(shortLang);
-        if (chosenVoice) utter.voice = chosenVoice;
+        // Explicit device voice choice uses the operating system voice.
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = persona === "eris" ? 1.12 : persona === "horizon" ? 1.04 : FACULTY_CLEAR_PITCH;
+        utter.pitch = 1;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -11198,7 +11198,8 @@ CRITICAL RULES:
       const mySessionId = activeFacultySpeechCtx.sessionId + 1;
       try {
         const personaEl = document.getElementById("faculty-voice-tone");
-        const persona = personaEl ? (personaEl.value || "auto") : "auto";
+        const persona = personaEl ? personaEl.value : "";
+        if (!persona) return;
         const voiceLangSel = document.getElementById("faculty-voice-lang");
         const selVal = voiceLangSel ? voiceLangSel.value : "auto";
 
@@ -11290,6 +11291,7 @@ CRITICAL RULES:
 
         // 1. Official Gemini 2.5 Native TTS (Lyra/Aoede, Eris/Kore, Horizon/Leda) if user saved Gemini API key
         if (await tryPlayGeminiNativeTts(speechTextReady, persona)) return;
+        if (persona !== "device") { stopFacultySpeech(); return; }
         if (speechQueueCancelled) return;
 
         // 2. Google Studio Native Female Voice with ZERO-GAP PREFETCH PIPELINE
@@ -11842,7 +11844,7 @@ STRICT ANTI-HALLUCINATION RULES:
           const engConf = Number(engRes?.data?.confidence || 0);
           let bestScanned = extractCleanHighConfText(engRes?.data);
           const engRaw = fallbackRawText(engRes?.data);
-          if (engRaw.length > bestScanned.length + 12) bestScanned = engRaw;
+          
           let bestConf = engConf;
 
           // Pass 2: If English confidence is low (< 60%) OR too short (< 25 chars), try Hindi/Bengali + English pack
@@ -11855,15 +11857,15 @@ STRICT ANTI-HALLUCINATION RULES:
             const altConf = Number(altRes?.data?.confidence || 0);
             let altClean = extractCleanHighConfText(altRes?.data);
             const altRaw = fallbackRawText(altRes?.data);
-            if (altRaw.length > altClean.length + 12) altClean = altRaw;
-            if (altClean.length > bestScanned.length || altConf > engConf + 5) {
+            
+            if (altClean && altConf > engConf + 5) {
               bestScanned = altClean;
               bestConf = altConf;
             }
           }
 
           const meaningfulWordsTotal = (bestScanned.match(/[A-Za-z]{2,}|[\u0900-\u097F]{2,}|[\u0980-\u09FF]{2,}|\d{2,}/g) || []).length;
-          if (bestScanned.length < 10 || meaningfulWordsTotal < 2) {
+          if (bestConf < 55 || bestScanned.length < 10 || meaningfulWordsTotal < 2) {
             finalRes = {
               badge: `📷 Image Too Blurry / Unreadable`,
               html: `<p>Image se question ka text saaf read nahi ho paya (blurry ya low-light photo ho sakti hai). Kripya sirf question wale hisse ko crop karke clear photo upload karein — main galat guess karne ke bajay sahi scanned question hi solve karunga.</p>`
@@ -11876,7 +11878,7 @@ STRICT ANTI-HALLUCINATION RULES:
             const scanSlice = bestScanned.slice(0, isMainsEval ? 4500 : 2200);
             const solveUserPrompt = isMainsEval
               ? `${userPrompt ? "Aspirant's instruction: " + userPrompt + "\n\n" : ""}SCANNED MAINS ANSWER FROM IMAGE:\n"""\n${scanSlice}\n"""\n\nIMPORTANT: Treat the text above as the student's uploaded Mains answer. First present the cleaned line-by-line transcription (marking any garbled/illegible words as [unclear] instead of guessing), then give complete UPSC Mains Marks & Score Breakdown (Introduction, Body/Arguments, Examples/Data, Conclusion, Presentation/Structure), and finally list every factual/conceptual mistake, missed dimension, and concrete correction strictly in ${imgDetected.label}.`
-              : `${userPrompt ? "Aspirant's instruction: " + userPrompt + "\n\n" : ""}EXACT SCANNED QUESTION FROM IMAGE:\n"""\n${scanSlice}\n"""\n\nIMPORTANT: Solve ONLY this exact scanned question above. Fix any tiny OCR typo silently if obvious from context, verify every math step carefully, and give a crystal-clear, easy-to-understand explanation strictly in ${imgDetected.label}.`;
+              : `${userPrompt ? "Aspirant's instruction: " + userPrompt + "\n\n" : ""}EXACT SCANNED QUESTION FROM IMAGE:\n"""\n${scanSlice}\n"""\n\nIMPORTANT: Solve ONLY this exact scanned question above. Mark uncertain OCR text as [unclear]; never invent missing text, verify every math step carefully, and give a crystal-clear, easy-to-understand explanation strictly in ${imgDetected.label}.`;
 
             const dynSysPrompt = visionSysPrompt.replace(detected.label, imgDetected.label);
             const autoSol = await callAutonomousLiveAI(dynSysPrompt, solveUserPrompt, []);
@@ -13656,7 +13658,7 @@ ${qText}`, []);
     }
 
     async function postEventToCloudWithBackoff(cloudEvent, maxAttempts = 3) {
-      const { json } = compactCloudEventPayload(cloudEvent, 3600);
+      const json = ["push_notification","delete_notification","clear_all_notifications","publish_daily_paper","delete_daily_paper","app_update","apply_code_patch","remove_code_patch","clear_all_patches"].includes(cloudEvent.action) ? JSON.stringify(cloudEvent) : compactCloudEventPayload(cloudEvent, 3600).json;
       const delays = [0, 450, 1100];
       let lastReason = "Network error";
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -13889,13 +13891,14 @@ ${qText}`, []);
             return { ok: false, lines: [] };
           }
         };
-        const [snapRes, mainRes] = await Promise.all([
+        const [snapRes, mainRes, durableRes] = await Promise.all([
           fetchChannelLines(REALTIME_SNAPSHOT_CHANNEL),
-          fetchChannelLines(REALTIME_CLOUD_CHANNEL)
+          fetchChannelLines(REALTIME_CLOUD_CHANNEL),
+          window.__upscmonPost({action:"feed_get",since:0,scope:window.__UPSCMON_REPO_SCOPE||"root"},15000).then(r=>({ok:!!r?.ok,lines:(r?.events||[]).filter(e=>{try{return JSON.parse(e.msg)._scope===(window.__UPSCMON_REPO_SCOPE||"root")}catch(_){return false}}).map(e=>JSON.stringify({event:"message",message:e.msg}))})).catch(()=>({ok:false,lines:[]}))
         ]);
-        if (snapRes.ok || mainRes.ok) {
+        if (snapRes.ok || mainRes.ok || durableRes.ok) {
           // Replay snapshots first (oldest to newest), then live events chronologically
-          const lines = [...snapRes.lines, ...mainRes.lines];
+          const lines = [...snapRes.lines, ...mainRes.lines, ...durableRes.lines];
           const sessionMap = new Map();
           // Seed with local sessions first
           getSessionsRegistry().forEach((s) => { if (s && s.id) sessionMap.set(s.id, s); });
@@ -18092,13 +18095,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 21;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v9";
+    const APP_RUNNING_VERSION_NUM = 23;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v10";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
       const ack = readJsonLS(LOADED_VERSION_ACK_KEY, null);
-      return Math.max(APP_RUNNING_VERSION_NUM, Number(ack && ack.versionNum) || 0);
+      return APP_RUNNING_VERSION_NUM;
     }
 
     function isRemoteUpdateNewer(remoteMeta) {
@@ -18108,7 +18111,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const ack = readJsonLS(LOADED_VERSION_ACK_KEY, null);
       const localNum = getLocalLoadedVersionNum();
       if (rNum > localNum) return true;
-      if (rSig && rSig !== APP_RUNNING_BUILD_SIG && (!ack || ack.buildSig !== rSig)) return true;
+      if (rSig && rSig !== APP_RUNNING_BUILD_SIG && rNum >= APP_RUNNING_VERSION_NUM) return true;
       return false;
     }
 
@@ -18148,25 +18151,18 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           reloadBtn.disabled = true;
           reloadBtn.textContent = "⏳ Updating...";
           try {
-            writeJsonLS(LOADED_VERSION_ACK_KEY, {
-              versionNum: Number(meta.versionNum) || APP_RUNNING_VERSION_NUM,
-              versionLabel: meta.versionLabel || "",
-              buildSig: meta.buildSig || APP_RUNNING_BUILD_SIG,
-              loadedAt: Date.now()
-            });
             writeJsonLS(APP_UPDATE_KEY, meta);
             await idbSetVal(APP_UPDATE_KEY, meta).catch(() => {});
             if ("caches" in window) {
               const keys = await caches.keys().catch(() => []);
-              await Promise.all(keys.map((k) => caches.delete(k).catch(() => {})));
+              await Promise.all(keys.filter(k => k.startsWith("upscmon-") && k.endsWith("-" + (location.pathname.replace(/index\.html$/, "").replace(/[^a-zA-Z0-9]+/g,"_").replace(/^_|_$/g,"").toLowerCase() || "root"))).map((k) => caches.delete(k).catch(() => {})));
             }
             if ("serviceWorker" in navigator) {
               const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
               await Promise.all(regs.map((r) => r.update().catch(() => {})));
             }
           } catch (e) {}
-          const sep = location.search ? "&" : "?";
-          location.replace(`${location.pathname}${location.search.replace(/[?&]_u=\d+/g, "")}${sep}_u=${Date.now()}${location.hash || ""}`);
+          const next = new URL(location.href); next.searchParams.set("_u", Date.now()); location.replace(next.href);
         };
       }
       const checkBtn = document.getElementById("global-update-check-btn");
@@ -18482,7 +18478,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     if (devLogoutBtn) devLogoutBtn.addEventListener("click", () => logoutCurrentSession("Developer logged out safely."));
     if (headerLogoutBtn) headerLogoutBtn.addEventListener("click", () => logoutCurrentSession("You have been logged out. Please verify Email & OTP to sign in again."));
-    if (headerDevConsoleBtn) headerDevConsoleBtn.addEventListener("click", openDevControlPage);
+    if (headerDevConsoleBtn) {
+      const syncDevReturn = () => { const cur = getActiveSession(); const allowed = !!(cur && cur.role === "developer" && isCurrentSessionStrictlyValid()); headerDevConsoleBtn.hidden = !allowed; headerDevConsoleBtn.classList.toggle("hidden", !allowed); };
+      headerDevConsoleBtn.addEventListener("click", openDevControlPage);
+      document.addEventListener("click", syncDevReturn, true); window.addEventListener("focus", syncDevReturn); setInterval(syncDevReturn, 1000); syncDevReturn();
+    }
     const headerRefreshAppBtn = document.getElementById("header-refresh-app-btn");
     if (headerRefreshAppBtn) {
       let _refreshAppBusy = false;
@@ -21729,8 +21729,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (candidateUrls.length && navigator.onLine) {
         for (const baseU of candidateUrls) {
           const fetchAttempts = [
-            "GAS:" + baseU,
             baseU,
+            "GAS:" + baseU,
             `https://corsproxy.io/?url=${encodeURIComponent(baseU)}`,
             `https://api.allorigins.win/raw?url=${encodeURIComponent(baseU)}`,
             `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(baseU)}`
@@ -21738,7 +21738,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           for (const attemptUrl of fetchAttempts) {
             try {
               const c = new AbortController();
-              const dlTimeout = (Number(p.fileSize) || 0) > 20 * 1024 * 1024 ? 180000 : 75000;
+              const dlTimeout = 12000;
               const t = setTimeout(() => c.abort(), dlTimeout);
               const resp = await window.__paperFetch(attemptUrl, c.signal);
               clearTimeout(t);
@@ -21822,7 +21822,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           const n = _dpPending;
           _dpPending = null;
           try { await _renderDpOnce(n); } catch (e) {
-            if (!(e && e.name === "RenderingCancelledException")) console.warn("Paper render:", e);
+            if (!(e && e.name === "RenderingCancelledException")) { console.warn("Paper render:", e); dpInlinePdfCanvas?.classList.add("hidden"); dpInlineMissingBox?.classList.remove("hidden"); if(dpInlineFallbackBody) dpInlineFallbackBody.textContent = "PDF rendering failed. Use Download to open the original PDF."; }
           }
         }
       } finally {
@@ -22042,7 +22042,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             await renderInlineDpPdfPage(1);
           } catch (err) {
             const isAndroidUa = /Android/i.test(navigator.userAgent || "");
-            if (dpInlineExtFrame && (!isAndroidUa || extPdfUrl)) {
+            if (dpInlineExtFrame && (!isAndroidUa)) {
               dpInlineExtFrame.src = (isAndroidUa && extPdfUrl) ? extPdfUrl : `${activeDpBlobUrl}#toolbar=1&view=FitH`;
               dpInlineExtFrame.classList.remove("hidden");
             } else if (dpInlineMissingBox) {
@@ -22059,7 +22059,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           }
         } else if (dpInlineExtFrame) {
           const isAndroidUa = /Android/i.test(navigator.userAgent || "");
-          if (!isAndroidUa || extPdfUrl) {
+          if (!isAndroidUa) {
             dpInlineExtFrame.src = (isAndroidUa && extPdfUrl) ? extPdfUrl : `${activeDpBlobUrl}#toolbar=1&view=FitH`;
             dpInlineExtFrame.classList.remove("hidden");
           } else if (dpInlineMissingBox) {
@@ -22073,7 +22073,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         dpInlineImg.src = activeDpBlobUrl;
         dpInlineImg.classList.remove("hidden");
         if (dpInlineDownloadBtn) dpInlineDownloadBtn.classList.remove("hidden");
-      } else if (extPdfUrl && dpInlineExtFrame) {
+      } else if (extPdfUrl && dpInlineExtFrame && !/Android|wv\b/i.test(navigator.userAgent)) {
         if (dpInlineDownloadBtn) dpInlineDownloadBtn.classList.remove("hidden");
         dpInlineExtFrame.src = extPdfUrl;
         dpInlineExtFrame.classList.remove("hidden");
@@ -22816,7 +22816,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (dpInlineLoadingText) dpInlineLoadingText.textContent = `Loading ${p.source || "Newspaper"} PDF pages...`;
         if (dpInlineLoadingBox) dpInlineLoadingBox.classList.remove("hidden");
         if (dpInlineScanOutput) dpInlineScanOutput.innerHTML = `<p class="text-slate-600">Click <strong>🔊 Read Full Paper</strong> above to listen to the entire newspaper page-by-page with clear pronunciation, or pick <strong>🌐 हिन्दी / বাংলা</strong> to translate live!</p>`;
-        const binBlob = await loadPaperBinaryBlob(p);
+        const binBlob = await Promise.race([loadPaperBinaryBlob(p).catch(() => null), new Promise(resolve => setTimeout(() => resolve(null), 45000))]);
         if (dpUserClosedReader || mySeq !== _dpOpenSeq) return;
         if (dpInlineScanBadge) dpInlineScanBadge.textContent = "Page 1";
         await loadBlobIntoInlineDpReader(binBlob, p, autoScan);
@@ -24852,7 +24852,7 @@ function wrapPush(){if(typeof pushDevStateSnapshot!=="function"||pushDevStateSna
    updateCloudStatusPillFromQueue()}}catch(e){}return ok};
  w.__w=1;pushDevStateSnapshot=w}
 function wrapPill(){if(typeof updateCloudStatusPillFromQueue!=="function"||updateCloudStatusPillFromQueue.__w)return;var o=updateCloudStatusPillFromQueue;
- var w=function(){o.apply(this,arguments);var p=document.getElementById("dev-cloud-status-pill");if(p&&/Cloud Queue:\s*0 Pending/.test(p.textContent))p.textContent="\u26A0\uFE0F Sync delayed \u2014 auto-retrying";};w.__w=1;updateCloudStatusPillFromQueue=w}
+ var w=function(){o.apply(this,arguments);var p=document.getElementById("dev-cloud-status-pill");};w.__w=1;updateCloudStatusPillFromQueue=w}
 var f2=window.fetch;window.fetch=function(u){var p=f2.apply(this,arguments);try{if(/script\.google\.com\/macros/.test(String((u&&u.url)||u)))p.then(function(r){return r.clone().json()}).then(function(j){if(j&&j.error==="Unauthorized"&&!document.getElementById("cloud-auth-warn")){var d=document.createElement("div");d.id="cloud-auth-warn";d.textContent="\uD83D\uDD10 Backend rejected the request. Paste your ADMIN_TOKEN in Developer Console \u2192 Backend Admin Token.";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#fee2e2;color:#991b1b;padding:8px;text-align:center;font:13px sans-serif";document.body.appendChild(d);setTimeout(function(){d.remove()},9000)}}).catch(function(){})}catch(e){}return p};
 function init(){wrapPush();wrapPill()}init();setTimeout(init,1500);window.addEventListener("online",function(){tries=0;try{pushDevStateSnapshot(true)}catch(e){}});
 })();
@@ -24881,7 +24881,7 @@ window.isOtpCodeMatchX=async function(rec,entered,role){var key=role==="Develope
 (function(){
 if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
   window.addEventListener("load",function(){
-    navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(function(reg){
+    navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).then(function(reg){
       if(reg&&reg.waiting){try{reg.waiting.postMessage("skip")}catch(e){}}
     }).catch(function(){});
   });
@@ -24969,8 +24969,8 @@ function strip(o,d){if(d>8||!o||typeof o!=="object")return o;if(Array.isArray(o)
 function tok(){try{return localStorage.getItem("upscmon_admin_token")||""}catch(e){return""}}
 var f0=window.fetch;window.fetch=function(u,o){try{var url=String((u&&u.url)||u);
  if(o&&o.method==="POST"&&typeof o.body==="string"&&typeof REALTIME_CLOUD_CHANNEL!=="undefined"&&url===REALTIME_CLOUD_CHANNEL){var ev=null;try{ev=JSON.parse(o.body)}catch(e){}
-  if(ev&&ev.action&&tok()&&PUB[ev.action]&&o.body.length<=7000){var self=this;var _pl=strip(ev,0);_pl._scope=window.__UPSCMON_REPO_SCOPE||"root";return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(_pl)},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return f0.call(self,u,o)}).catch(function(){return f0.call(self,u,o)})}
-  if(ev&&ev.action&&tok()){return f0.apply(this,arguments).then(function(r){return r.status===429?new Response('{"event":"dropped_rate_limited"}',{status:200}):r})}}}catch(e){}
+  if(ev&&ev.action&&PUB[ev.action]&&tok()&&getActiveSession()?.role==="developer"&&isCurrentSessionStrictlyValid()){var self=this;var _pl=strip(ev,0);_pl._scope=window.__UPSCMON_REPO_SCOPE||"root";return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(_pl)},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return new Response("Backend publish rejected",{status:503})}).catch(function(){return new Response("Backend unavailable",{status:503})})}
+  if(ev&&PUB[ev.action])return Promise.resolve(new Response("Verified developer and backend token required",{status:403}));}}catch(e){}
  return f0.apply(this,arguments)};
 function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localStorage.getItem(k);return(k?k.length:0)+(v?v.length:0)}
 function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++)t+=rawLen(localStorage.key(i))}catch(e){return-1}return Math.round(t*2/1024)}
