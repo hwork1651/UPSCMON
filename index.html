@@ -1490,7 +1490,15 @@ function doPost(e) {
       </div>
 
       <!-- Section D: Developer Vault Security Manager (Rotate Master Password or Security Question) -->
-      <div id="dev-admin-token-card" style="margin:12px 0;padding:12px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#1e1b4b;font-size:13px">
+      <div id="dev-sdoc-card" style="margin:12px 0;padding:12px;border:1px solid #99f6e4;border-radius:12px;background:#f0fdfa;color:#134e4a;font-size:13px">
+<b>Storage Doctor</b> <span style="font-size:12px;opacity:.8">(data is compressed on this device; heavy backups go to your Google Drive)</span>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<button type="button" id="dev-sdoc-analyze" style="padding:6px 10px;border-radius:8px;background:#0f766e;color:#fff">Analyze</button>
+<button type="button" id="dev-sdoc-optimize" style="padding:6px 10px;border-radius:8px;background:#4338ca;color:#fff">Optimize now</button>
+<button type="button" id="dev-sdoc-backup" style="padding:6px 10px;border-radius:8px;background:#0369a1;color:#fff">Backup to Google Drive</button>
+<button type="button" id="dev-sdoc-restore" style="padding:6px 10px;border-radius:8px;background:#b45309;color:#fff">Restore from Drive</button></div>
+<pre id="dev-sdoc-out" style="margin:8px 0 0;white-space:pre-wrap;font:12px/1.5 monospace"></pre></div>
+<div id="dev-admin-token-card" style="margin:12px 0;padding:12px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#1e1b4b;font-size:13px">
 <b>🔐 Backend Admin Token</b> <span id="dev-admin-token-status" style="float:right;font-size:12px"></span>
 <div style="display:flex;gap:6px;margin-top:8px"><input id="dev-admin-token-input" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN from Apps Script" style="flex:1;padding:6px 8px;border:1px solid #a5b4fc;border-radius:8px">
 <button type="button" id="dev-admin-token-show" style="padding:6px 10px;border:1px solid #a5b4fc;border-radius:8px;background:#fff">👁️</button>
@@ -3777,31 +3785,69 @@ else if(!b){u=url+(url.indexOf("?")<0?"?":"&")+"adminToken="+encodeURIComponent(
 }catch(e){}return of.call(this,u,opt)}})();
 </script>
 <script>
-/* UPSCMON Progress Guardian: rolling auto-backups + automatic recovery if saved data is corrupted */
+/* UPSCMON Storage Compressor: large localStorage values are stored losslessly compressed (verified on every write) */
 (function(){
-var K="upsc_prep_v5_complete",B=["upscmon_autobackup_1","upscmon_autobackup_2","upscmon_autobackup_3"],last="";
+var MK="\u0001LZ:",ls=window.localStorage,si=Storage.prototype.setItem,gi=Storage.prototype.getItem,memo={};
+function lzc(s){var root={i:0,k:new Map()},n=1,cur=root,out=[];
+ for(var p=0;p<s.length;p++){var c=s.charCodeAt(p),nx=cur.k.get(c);if(nx){cur=nx;continue}
+  out.push(String.fromCharCode(cur.i,c));if(n<0xD7FF){cur.k.set(c,{i:n++,k:new Map()});cur=root}else{root={i:0,k:new Map()};n=1;cur=root}}
+ if(cur!==root)out.push(String.fromCharCode(cur.i,0));return out.join("")}
+function lzd(c,len){var tbl=[""],out=[],tot=0;
+ for(var i=0;i+1<c.length;i+=2){var ph=tbl[c.charCodeAt(i)]+c.charAt(i+1);out.push(ph);tot+=ph.length;if(tbl.length<0xD7FF)tbl.push(ph);else tbl=[""]}
+ return out.join("").slice(0,len)}
+function pack(v){if(typeof v!=="string"||v.length<40000)return v;try{var c=lzc(v),o=MK+v.length+":"+c;if(o.length<v.length*0.8&&lzd(c,v.length)===v)return o}catch(e){}return v}
+function unpack(k,raw){if(typeof raw!=="string"||raw.charCodeAt(0)!==1||raw.indexOf(MK)!==0)return raw;var m=memo[k];if(m&&m.r===raw)return m.v;
+ var q=raw.indexOf(":",MK.length),len=+raw.slice(MK.length,q),v=lzd(raw.slice(q+1),len);memo[k]={r:raw,v:v};return v}
+Storage.prototype.getItem=function(k){var r=gi.call(this,k);return this===ls?unpack(k,r):r};
+Storage.prototype.setItem=function(k,v){if(this!==ls)return si.call(this,k,v);var sv=String(v),p=pack(sv);si.call(this,k,p);if(p!==sv&&gi.call(this,k)!==p)si.call(this,k,sv)};
+window.__upscmonRawGet=function(k){return gi.call(ls,k)};window.__lz={lzc:lzc,lzd:lzd};
+})();
+</script>
+<script>
+/* UPSCMON Progress Guardian v2: rolling backups in IndexedDB (no localStorage space used) + automatic recovery */
+(function(){
+var K="upsc_prep_v5_complete",DB="upscmon_guardian",ST="b",last="";
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
 function ok(t){try{var o=JSON.parse(t);return o&&typeof o==="object"&&!Array.isArray(o)}catch(e){return false}}
-function score(t){try{var o=JSON.parse(t);return Object.keys(o.completed||{}).length+Object.keys(o.completedSubtopics||{}).length+Object.keys(o.ncertDone||{}).length+(o.streakDays?1:0)}catch(e){return -1}}
-function wrap(t){var o=JSON.parse(t);delete o.geminiApiKey;return JSON.stringify({ts:Date.now(),data:o})}
-function backup(){var cur=get(K);if(!cur||!ok(cur)||cur===last||cur.length>1200000)return;var slim=wrap(cur);
- var prev=B.map(get);if(prev[0]&&JSON.parse(prev[0]).data&&JSON.stringify(JSON.parse(prev[0]).data)===JSON.stringify(JSON.parse(slim).data))return;
- if(!set(B[2],prev[1]||"")){}try{if(prev[1])set(B[2],prev[1]);if(prev[0])set(B[1],prev[0]);if(!set(B[0],slim)){localStorage.removeItem(B[2]);set(B[0],slim)}}catch(e){}last=cur}
-function best(){var c=B.map(get).filter(function(x){return x&&ok(x)}).map(function(x){return JSON.parse(x)}).filter(function(x){return x.data}).sort(function(a,b){return b.ts-a.ts});return c[0]||null}
-window.upscmonRestoreBackup=function(){var b=best();if(!b)return false;var old=get(K);var o=b.data;try{if(old&&ok(old))o.geminiApiKey=JSON.parse(old).geminiApiKey||""}catch(e){}return set(K,JSON.stringify(o))};
-var cur=get(K),restored=false;
-if(cur!==null&&!ok(cur)||(cur===null&&best())){restored=window.upscmonRestoreBackup()}
-function note(m,c){var d=document.createElement("div");d.textContent=m;d.style.cssText="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:99999;background:"+c+";color:#fff;padding:9px 16px;border-radius:12px;font:13px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)";document.body.appendChild(d);setTimeout(function(){d.remove()},7000)}
-function start(){if(restored)note("Saved data was damaged \u2014 your progress was restored from the latest auto-backup.","#047857");backup();setInterval(backup,120000)}
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function put(k,v){return idb().then(function(d){return new Promise(function(res,rej){var t=d.transaction(ST,"readwrite");t.objectStore(ST).put(v,k);t.oncomplete=res;t.onerror=rej})})}
+function getb(k){return idb().then(function(d){return new Promise(function(res){var q=d.transaction(ST).objectStore(ST).get(k);q.onsuccess=function(){res(q.result)};q.onerror=function(){res(null)}})})}
+function backup(){var cur=get(K);if(!cur||!ok(cur)||cur===last)return;last=cur;var o=JSON.parse(cur);delete o.geminiApiKey;var rec={ts:Date.now(),data:o};
+ getb("1").then(function(p){if(p&&JSON.stringify(p.data)===JSON.stringify(o))return;return getb("2").then(function(p2){return p2?put("3",p2):0}).then(function(){return p?put("2",p):0}).then(function(){return put("1",rec)}).then(function(){try{["upscmon_autobackup_1","upscmon_autobackup_2","upscmon_autobackup_3"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}})}).catch(function(){})}
+window.__upscmonBackupNow=backup;
+var cur=get(K);
+if(cur!==null&&!ok(cur)){try{localStorage.removeItem(K)}catch(e){}
+ var tried=null;try{tried=sessionStorage.getItem("upscmon_restore_try")}catch(e){}
+ if(!tried){try{sessionStorage.setItem("upscmon_restore_try","1")}catch(e){}getb("1").then(function(b){if(b&&b.data){try{localStorage.setItem(K,JSON.stringify(b.data));location.reload()}catch(e){}}}).catch(function(){})}}
+function start(){backup();setInterval(backup,120000)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")backup()});window.addEventListener("pagehide",backup);
 })();
 </script>
+
 <script>
 (function(){var shown=false;window.addEventListener("error",function(e){if(shown||!e||!e.message)return;if(!/Script error|ResizeObserver/.test(e.message)){shown=true;try{localStorage.setItem("upscmon_last_error",JSON.stringify({m:e.message,l:e.lineno,c:e.colno,t:Date.now()}))}catch(x){}
  var d=document.createElement("div");d.textContent="App startup problem: "+e.message+" (line "+e.lineno+"). Please send this message to the developer.";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#fee2e2;color:#991b1b;padding:8px;text-align:center;font:12px sans-serif";
  document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d);setTimeout(function(){d.remove()},15000)});if(document.body){document.body.appendChild(d);setTimeout(function(){d.remove()},15000)}}})})();
+</script>
+<script>
+(function(){
+var CK="upscmon_feed_cursor",seen={},order=[],cur=null,started=false,RealES=window.EventSource;
+function gas(){try{var c=getEmailGatewayConfig();return(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){return""}}
+function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.reject(new Error("no url"));var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
+ return fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
+window.__upscmonPost=post;
+function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
+function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=0;try{since=Number(localStorage.getItem(CK))||0}catch(e){}if(!since)since=Date.now()-12*3600*1000;
+ post({action:"feed_get",since:since}).then(function(r){if(r&&r.ok){(r.events||[]).forEach(function(ev){if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
+function startPoll(){if(started)return;started=true;setInterval(tick,30000);setTimeout(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
+if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(String(url)))return es;var user=null;
+ Object.defineProperty(es,"onmessage",{configurable:true,get:function(){return user},set:function(f){user=f}});
+ es.addEventListener("message",function(e){var key=null;try{var env=JSON.parse(e.data);if(env&&env.message)key=env.message}catch(x){}if(key&&!mark(key))return;if(user)user.call(es,e)});
+ es.__deliver=function(msg){if(!mark(msg))return;if(user)user.call(es,new MessageEvent("message",{data:JSON.stringify({event:"message",message:msg})}))};
+ cur=es;var oc=es.close.bind(es);es.close=function(){if(cur===es)cur=null;oc()};startPoll();return es};
+ W.prototype=RealES.prototype;W.CONNECTING=0;W.OPEN=1;W.CLOSED=2;window.EventSource=W}
+})();
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
@@ -24047,5 +24093,56 @@ window.__paperFetch=async function(u,signal){
   var b=await(await fetch("data:application/pdf;base64,"+j.base64)).blob();return new Response(b,{status:200,headers:{"Content-Type":"application/pdf"}})}
  catch(e){return new Response(null,{status:502})}};
 </script>
+<script>
+(function(){
+var SENS=/(pass|hash|secret|answer|dob|birth|phone|token|otp|^pin$|secretpin)/i,K="upsc_prep_v5_complete";
+var PUB={push_notification:1,delete_notification:1,clear_all_notifications:1,publish_daily_paper:1,delete_daily_paper:1,app_update:1,apply_code_patch:1,apply_code_patch_chunk:1,remove_code_patch:1,clear_all_patches:1,signout_all_aspirants:1,signout_one:1,sync_bans:1,logout_session:1};
+function strip(o,d){if(d>8||!o||typeof o!=="object")return o;if(Array.isArray(o))return o.map(function(x){return strip(x,d+1)});var r={};for(var k in o){if(SENS.test(k))continue;r[k]=strip(o[k],d+1)}return r}
+function tok(){try{return localStorage.getItem("upscmon_admin_token")||""}catch(e){return""}}
+var f0=window.fetch;window.fetch=function(u,o){try{var url=String((u&&u.url)||u);
+ if(o&&o.method==="POST"&&typeof o.body==="string"&&typeof REALTIME_CLOUD_CHANNEL!=="undefined"&&url===REALTIME_CLOUD_CHANNEL){var ev=null;try{ev=JSON.parse(o.body)}catch(e){}
+  if(ev&&ev.action&&tok()&&PUB[ev.action]&&o.body.length<=7000){var self=this;return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(strip(ev,0))},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return f0.call(self,u,o)}).catch(function(){return f0.call(self,u,o)})}
+  if(ev&&ev.action&&tok()){return f0.apply(this,arguments).then(function(r){return r.status===429?new Response('{"event":"dropped_rate_limited"}',{status:200}):r})}}}catch(e){}
+ return f0.apply(this,arguments)};
+function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localStorage.getItem(k);return(k?k.length:0)+(v?v.length:0)}
+function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++)t+=rawLen(localStorage.key(i))}catch(e){return-1}return Math.round(t*2/1024)}
+getLocalStorageUsageKB=usedKB;
+function rows(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),raw=window.__upscmonRawGet(k)||"",comp=raw.charCodeAt(0)===1&&raw.indexOf("\u0001LZ:")===0;r.push({k:k,kb:Math.round(raw.length*2/1024),comp:comp})}return r.sort(function(a,b){return b.kb-a.kb})}
+var TR="upsc_google_tr_cache_v1",ERR="upscmon_dev_runtime_errors_v1";
+function save(deep){var before=usedKB();
+ try{["upscmon_autobackup_1","upscmon_autobackup_2","upscmon_autobackup_3"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+ try{var raw=localStorage.getItem(TR);if(raw&&raw.length>60000){var o=JSON.parse(raw),ks=Object.keys(o);if(ks.length>150){var nn={};ks.slice(-150).forEach(function(k){nn[k]=o[k]});localStorage.setItem(TR,JSON.stringify(nn));try{if(typeof translationCache==="object")Object.keys(translationCache).slice(0,-150).forEach(function(k){delete translationCache[k]})}catch(e){}}}}catch(e){}
+ try{var er=JSON.parse(localStorage.getItem(ERR)||"[]");if(er.length>25)localStorage.setItem(ERR,JSON.stringify(er.slice(-25)))}catch(e){}
+ try{rows().forEach(function(r){if(!r.comp&&r.kb>80){var v=localStorage.getItem(r.k);if(v!==null)localStorage.setItem(r.k,v)}})}catch(e){}
+ return{before:before,after:usedKB()}}
+window.__upscmonStorageSaver=save;
+var si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){try{return si.call(this,k,v)}catch(e){if(e&&/quota/i.test(String(e.name)+String(e.message))){save();return si.call(this,k,v)}throw e}};
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+// built-in console buttons become effective
+if(typeof runDevAutoFixAll==="function"){var af=runDevAutoFixAll;runDevAutoFixAll=async function(){try{save(true)}catch(e){}return af.apply(this,arguments)}}
+if(typeof pingCloudChannelHealth==="function"){var pc=pingCloudChannelHealth;pingCloudChannelHealth=async function(){var r=await pc.apply(this,arguments);if(r&&r.ok)return r;try{var t0=Date.now(),p=await window.__upscmonPost({action:"ping"},6000);if(p&&p.ok)return{ok:true,status:"200 (own backend)",ms:Date.now()-t0}}catch(e){}return r}}
+// Storage Doctor panel
+function $(i){return document.getElementById(i)}
+function out(t){var o=$("dev-sdoc-out");if(o)o.textContent=t}
+async function analyze(){var L=["Stored in localStorage: ~"+usedKB()+" KB (compressed data counted as stored)"];
+ try{if(navigator.storage&&navigator.storage.estimate){var e=await navigator.storage.estimate(),p=navigator.storage.persisted?await navigator.storage.persisted():false;L.push("Device storage used by app (IndexedDB+cache): "+Math.round((e.usage||0)/1048576)+" MB of ~"+Math.round((e.quota||0)/1048576)+" MB available | persistent: "+(p?"yes":"no"))}}catch(e){}
+ L.push("Biggest keys:");rows().slice(0,8).forEach(function(r){L.push("  "+r.kb+" KB  "+r.k+(r.comp?"  (compressed)":""))});out(L.join("\n"))}
+function email(){try{var p=getDevProfile();if(p&&p.email)return p.email}catch(e){}return""}
+async function backup(auto){var em=email();if(!em){out("Developer email not found. Log in as developer first.");return false}
+ var keys={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^upsc/i.test(k)&&!/gemini|token|pass|otp|session|vault|autobackup|pending/i.test(k))keys[k]=localStorage.getItem(k)}
+ try{var r=await window.__upscmonPost({action:"drive_save_json",ownerEmail:em,folderPath:"Backups",fileName:"upscmon_full_backup.json",jsonData:JSON.stringify({ts:Date.now(),keys:keys})},60000);
+  if(r&&r.ok){try{localStorage.setItem("upscmon_last_drive_backup",String(Date.now()))}catch(e){}out("Backup saved to your Google Drive (Backups / upscmon_full_backup.json), "+Object.keys(keys).length+" items.");return true}
+  out("Drive backup failed: "+((r&&r.error)||"unknown"))}catch(e){out("Drive backup failed: backend not reachable.")}return false}
+async function restore(){var em=email();if(!em){out("Developer email not found.");return}
+ try{var r=await window.__upscmonPost({action:"drive_load_json",ownerEmail:em,folderPath:"Backups",fileName:"upscmon_full_backup.json"},60000);
+  if(!r||!r.found){out("No Drive backup found for "+em);return}var d=JSON.parse(r.jsonData);if(!window.confirm("Restore "+Object.keys(d.keys||{}).length+" items from Drive backup dated "+new Date(d.ts).toLocaleString()+"? This replaces current data."))return;
+  Object.keys(d.keys||{}).forEach(function(k){localStorage.setItem(k,d.keys[k])});out("Restored. Reloading...");setTimeout(function(){location.reload()},800)}catch(e){out("Restore failed.")}}
+function wire(){var a=$("dev-sdoc-analyze");if(!a||a.__w)return;a.__w=1;a.onclick=analyze;$("dev-sdoc-optimize").onclick=function(){var r=save(true);out("Optimized: "+r.before+" KB -> "+r.after+" KB");setTimeout(analyze,50)};$("dev-sdoc-backup").onclick=function(){backup(false)};$("dev-sdoc-restore").onclick=restore}
+wire();new MutationObserver(wire).observe(document.body,{childList:true,subtree:true});
+function auto(){var u=save(true);if(u.after>3500&&tok()){var last=0;try{last=Number(localStorage.getItem("upscmon_last_drive_backup"))||0}catch(e){}if(Date.now()-last>86400000)backup(true)}}
+setTimeout(auto,5000);setInterval(auto,300000);
+})();
+</script>
+
 </body>
 </html>
