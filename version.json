@@ -1,7 +1,7 @@
 {
-  "versionNum": 23,
-  "versionLabel": "v2.3",
-  "buildSig": "upscmon-20261209-v10",
-  "note": "Update, developer navigation, sync and PDF/OCR reliability fixes",
-  "publishedAt": "2026-12-09T21:10:00+05:30"
+  "versionNum": 24,
+  "versionLabel": "v2.4",
+  "buildSig": "upscmon-20261210-v11",
+  "note": "Chapter-specific UPSC CSE practice generation and validation",
+  "publishedAt": "2026-12-10T00:00:00+05:30"
 }
