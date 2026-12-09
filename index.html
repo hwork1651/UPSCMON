@@ -3799,6 +3799,14 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 })();
 </script>
 <script>
+(function(){var shown=false;window.addEventListener("error",function(e){if(shown||!e||!e.message)return;if(!/Script error|ResizeObserver/.test(e.message)){shown=true;try{localStorage.setItem("upscmon_last_error",JSON.stringify({m:e.message,l:e.lineno,c:e.colno,t:Date.now()}))}catch(x){}
+ var d=document.createElement("div");d.textContent="App startup problem: "+e.message+" (line "+e.lineno+"). Please send this message to the developer.";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#fee2e2;color:#991b1b;padding:8px;text-align:center;font:12px sans-serif";
+ document.addEventListener("DOMContentLoaded",function(){document.body.appendChild(d);setTimeout(function(){d.remove()},15000)});if(document.body){document.body.appendChild(d);setTimeout(function(){d.remove()},15000)}}})})();
+</script>
+<script>
+const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261208-v7";
+
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
       en: {
@@ -20041,8 +20049,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     });
 
     // Boot Auth Gate, Cloud Hydration & SSE are invoked at the end of <script> after all const/let declarations are initialized (prevents TDZ ReferenceError crashes).
-    const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-    const CURRENT_APP_BUILD_SIG = "upscmon-20261208-v7";
+    // (APP_BUILD_SIG_KEY / CURRENT_APP_BUILD_SIG are now declared at the very top of this script)
     // Android foreground cloud sync heartbeat (ensures updates & notifications arrive within seconds even if Android suspends SSE!)
     let _cloudSyncPollInFlight = false;
     setInterval(() => {
