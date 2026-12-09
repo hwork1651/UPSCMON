@@ -3772,6 +3772,29 @@ function doPost(e) {
     <div id="live-tr-status" class="hidden text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-900/90 text-white shadow-md backdrop-blur">🌐 Google Translating...</div>
   </div>
 
+<script>
+/* UPSCMON Repo-Path Storage & Channel Isolation: keeps each GitHub Pages repo URL completely isolated on the same github.io origin */
+(function(){
+  try {
+    var p = (location.pathname || "/").replace(/\/index\.html?$/i, "").replace(/^\/+|\/+$/g, "");
+    var slug = p ? p.replace(/[^a-zA-Z0-9_-]+/g, "_").toLowerCase() : "root";
+    window.__UPSCMON_REPO_SCOPE = slug;
+    var h = 2166136261;
+    for (var i = 0; i < slug.length; i++) { h ^= slug.charCodeAt(i); h = Math.imul(h, 16777619); }
+    window.__UPSCMON_SCOPE_HASH = (h >>> 0).toString(16);
+    var PFX = "upsc_s_" + slug + "__";
+    window.__UPSCMON_LS_PREFIX = PFX;
+    var ls = window.localStorage;
+    if (ls && window.Storage && Storage.prototype) {
+      var _g = Storage.prototype.getItem, _s = Storage.prototype.setItem, _r = Storage.prototype.removeItem;
+      function sk(k) { var s = String(k); return s.indexOf(PFX) === 0 ? s : (PFX + s); }
+      Storage.prototype.getItem = function(k) { return _g.call(this, this === ls ? sk(k) : k); };
+      Storage.prototype.setItem = function(k, v) { return _s.call(this, this === ls ? sk(k) : k, v); };
+      Storage.prototype.removeItem = function(k) { return _r.call(this, this === ls ? sk(k) : k); };
+    }
+  } catch (e) {}
+})();
+</script>
   <script>
 (function(){var of=window.fetch;if(!of)return;
 var SENS=/(pass|hash|secret|answer|dob|birth|phone|token|otp|^pin$|secretpin)/i;
@@ -3807,7 +3830,7 @@ window.__upscmonRawGet=function(k){return gi.call(ls,k)};window.__lz={lzc:lzc,lz
 <script>
 /* UPSCMON Progress Guardian v2: rolling backups in IndexedDB (no localStorage space used) + automatic recovery */
 (function(){
-var K="upsc_prep_v5_complete",DB="upscmon_guardian",ST="b",last="";
+var K="upsc_prep_v5_complete",DB="upscmon_guardian_"+(window.__UPSCMON_REPO_SCOPE||"root"),ST="b",last="";
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function ok(t){try{var o=JSON.parse(t);return o&&typeof o==="object"&&!Array.isArray(o)}catch(e){return false}}
 function idb(){return new Promise(function(res,rej){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){r.result.createObjectStore(ST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
@@ -3840,7 +3863,7 @@ function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.rejec
 window.__upscmonPost=post;
 function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
 function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=0;try{since=Number(localStorage.getItem(CK))||0}catch(e){}if(!since)since=Date.now()-12*3600*1000;
- post({action:"feed_get",since:since}).then(function(r){if(r&&r.ok){(r.events||[]).forEach(function(ev){if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
+ post({action:"feed_get",since:since}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now)try{localStorage.setItem(CK,String(r.now-2000))}catch(e){}}}).catch(function(){}).then(function(){tick.b=0})}
 function startPoll(){if(started)return;started=true;setInterval(tick,30000);setTimeout(tick,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
 if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(String(url)))return es;var user=null;
  Object.defineProperty(es,"onmessage",{configurable:true,get:function(){return user},set:function(f){user=f}});
@@ -3852,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261208-v7";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261209-v9";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -8425,7 +8448,7 @@ STRICT RULES:
 
 
     // ==================== SUBJECT-WISE NCERT PDF LIBRARY (IndexedDB) ====================
-    const PDF_DB_NAME = "upsc_ncert_pdf_library_v1";
+    const PDF_DB_NAME = "upsc_ncert_pdf_library_v1_" + (window.__UPSCMON_REPO_SCOPE || "root");
     const PDF_STORE = "pdfs";
     let subjectPdfMeta = {}; // { Polity: [{id, name, sizeKb}], ... }
 
@@ -13365,7 +13388,7 @@ ${qText}`, []);
     // ==================== HYBRID CLOUD STORAGE (APPS SCRIPT CLOUD) + EXTRA DEVICE INDEXEDDB MIRROR ====================
     const INTRUDERS_KEY = "upscmon_intruder_log_v1";
     const PATCHES_KEY = "upscmon_live_code_patches_v1";
-    const CLOUD_IDB_NAME = "upscmon_lifelong_vault_idb_v1";
+    const CLOUD_IDB_NAME = "upscmon_lifelong_vault_idb_v1_" + (window.__UPSCMON_REPO_SCOPE || "root");
     const CLOUD_IDB_STORE = "kv_store";
 
     function idbSetVal(key, val) {
@@ -13454,8 +13477,9 @@ ${qText}`, []);
     }
 
     // Built-in Zero-Setup Real-Time Cross-Device Cloud Sync Channel (Works across ALL shared phones/PCs/Canvas with ZERO Apps Script redeploy!)
-    const REALTIME_CLOUD_CHANNEL = "https://ntfy.sh/upscmon_mr_cloud_v2_9f8a4c2e1b";
-    const REALTIME_SNAPSHOT_CHANNEL = "https://ntfy.sh/upscmon_mr_state_snap_v2_9f8a4c2e1b";
+    const _UPSCMON_CH_TAG = (window.__UPSCMON_SCOPE_HASH || "root");
+    const REALTIME_CLOUD_CHANNEL = "https://ntfy.sh/upscmon_mr_cloud_v2_9f8a4c2e1b_" + _UPSCMON_CH_TAG;
+    const REALTIME_SNAPSHOT_CHANNEL = "https://ntfy.sh/upscmon_mr_state_snap_v2_9f8a4c2e1b_" + _UPSCMON_CH_TAG;
     const LAST_SNAP_PUSH_KEY = "upscmon_last_snap_push_ts_v1";
     let lastPeerSnapReplyTs = 0;
 
@@ -18069,7 +18093,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
     const APP_RUNNING_VERSION_NUM = 21;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v8";
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261209-v9";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -20751,9 +20775,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           safeLSSet(APP_BUILD_SIG_KEY, CURRENT_APP_BUILD_SIG);
           if (typeof _geminiRespCache !== "undefined" && _geminiRespCache) _geminiRespCache.clear();
           if (typeof trAttemptedSession !== "undefined") trAttemptedSession.clear();
-          // Unregister any stale service workers & browser caches so Android never loads an old cached app shell
+          // Update existing service worker cleanly (never unregister, so Android PWA install stays valid!)
           if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
-            navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister())).catch(() => {});
+            navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.update().catch(() => {}))).catch(() => {});
           }
           if ("caches" in window && caches.keys) {
             caches.keys().then((ks) => ks.forEach((k) => caches.delete(k))).catch(() => {});
@@ -24855,14 +24879,62 @@ window.isOtpCodeMatchX=async function(rec,entered,role){var key=role==="Develope
 </script>
 <script>
 (function(){
-if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
-var dp=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;try{if(localStorage.getItem("upscmon_pwa_dismiss"))return}catch(x){}
- var b=document.createElement("div");b.id="pwa-install";b.style.cssText="position:fixed;left:12px;bottom:12px;z-index:99998;display:flex;gap:8px;align-items:center;background:linear-gradient(135deg,#4338ca,#0ea5e9);color:#fff;padding:9px 12px;border-radius:14px;font:600 13px sans-serif;box-shadow:0 10px 28px rgba(30,27,75,.4)";
- var t=document.createElement("button");t.type="button";t.textContent="Install UPSCMON App";t.style.cssText="background:none;border:0;color:#fff;font:inherit;cursor:pointer";
- var x=document.createElement("button");x.type="button";x.textContent="\u2715";x.setAttribute("aria-label","Dismiss");x.style.cssText="background:none;border:0;color:#fff;opacity:.8;cursor:pointer";
- t.onclick=function(){b.remove();dp.prompt()};x.onclick=function(){b.remove();try{localStorage.setItem("upscmon_pwa_dismiss","1")}catch(y){}};
- b.appendChild(t);b.appendChild(x);document.body.appendChild(b)});
-window.addEventListener("appinstalled",function(){var b=document.getElementById("pwa-install");if(b)b.remove()});
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("./sw.js",{scope:"./"}).then(function(reg){
+      if(reg&&reg.waiting){try{reg.waiting.postMessage("skip")}catch(e){}}
+    }).catch(function(){});
+  });
+}
+var dp=null;
+function removeInstallBar(){var old=document.getElementById("pwa-install");if(old)old.remove();}
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();
+  dp=e;
+  try{if(localStorage.getItem("upscmon_pwa_dismiss"))return;}catch(x){}
+  removeInstallBar();
+  var b=document.createElement("div");
+  b.id="pwa-install";
+  b.style.cssText="position:fixed;left:12px;bottom:12px;z-index:99998;display:flex;gap:8px;align-items:center;background:linear-gradient(135deg,#4338ca,#0ea5e9);color:#fff;padding:10px 14px;border-radius:14px;font:600 13px sans-serif;box-shadow:0 10px 28px rgba(30,27,75,.4)";
+  var t=document.createElement("button");
+  t.type="button";
+  t.textContent="Install UPSCMON App";
+  t.style.cssText="background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:2px 4px";
+  var x=document.createElement("button");
+  x.type="button";
+  x.textContent="\u2715";
+  x.setAttribute("aria-label","Dismiss");
+  x.style.cssText="background:none;border:0;color:#fff;opacity:.85;cursor:pointer;padding:2px 4px";
+  t.onclick=async function(){
+    if(!dp){
+      if(typeof showSyncBanner==="function")showSyncBanner("Tap browser menu (⋮) → Install app / Add to Home screen.");
+      return;
+    }
+    var promptEvent=dp;
+    dp=null;
+    t.disabled=true;
+    t.textContent="Installing...";
+    try{
+      await promptEvent.prompt();
+      var choice=await promptEvent.userChoice;
+      if(choice&&choice.outcome==="accepted"){
+        removeInstallBar();
+      }else{
+        t.disabled=false;
+        t.textContent="Install UPSCMON App";
+      }
+    }catch(err){
+      t.disabled=false;
+      t.textContent="Install UPSCMON App";
+      if(typeof showSyncBanner==="function")showSyncBanner("Tap browser menu (⋮) → Install app / Add to Home screen.");
+    }
+  };
+  x.onclick=function(){removeInstallBar();try{localStorage.setItem("upscmon_pwa_dismiss","1")}catch(y){}};
+  b.appendChild(t);
+  b.appendChild(x);
+  document.body.appendChild(b);
+});
+window.addEventListener("appinstalled",function(){dp=null;removeInstallBar();});
 })();
 </script>
 <script>
@@ -24897,7 +24969,7 @@ function strip(o,d){if(d>8||!o||typeof o!=="object")return o;if(Array.isArray(o)
 function tok(){try{return localStorage.getItem("upscmon_admin_token")||""}catch(e){return""}}
 var f0=window.fetch;window.fetch=function(u,o){try{var url=String((u&&u.url)||u);
  if(o&&o.method==="POST"&&typeof o.body==="string"&&typeof REALTIME_CLOUD_CHANNEL!=="undefined"&&url===REALTIME_CLOUD_CHANNEL){var ev=null;try{ev=JSON.parse(o.body)}catch(e){}
-  if(ev&&ev.action&&tok()&&PUB[ev.action]&&o.body.length<=7000){var self=this;return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(strip(ev,0))},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return f0.call(self,u,o)}).catch(function(){return f0.call(self,u,o)})}
+  if(ev&&ev.action&&tok()&&PUB[ev.action]&&o.body.length<=7000){var self=this;var _pl=strip(ev,0);_pl._scope=window.__UPSCMON_REPO_SCOPE||"root";return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(_pl)},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return f0.call(self,u,o)}).catch(function(){return f0.call(self,u,o)})}
   if(ev&&ev.action&&tok()){return f0.apply(this,arguments).then(function(r){return r.status===429?new Response('{"event":"dropped_rate_limited"}',{status:200}):r})}}}catch(e){}
  return f0.apply(this,arguments)};
 function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localStorage.getItem(k);return(k?k.length:0)+(v?v.length:0)}
@@ -24925,7 +24997,7 @@ async function analyze(){var L=["Stored in localStorage: ~"+usedKB()+" KB (compr
  L.push("Biggest keys:");rows().slice(0,8).forEach(function(r){L.push("  "+r.kb+" KB  "+r.k+(r.comp?"  (compressed)":""))});out(L.join("\n"))}
 function email(){try{var p=getDevProfile();if(p&&p.email)return p.email}catch(e){}return""}
 async function backup(auto){var em=email();if(!em){out("Developer email not found. Log in as developer first.");return false}
- var keys={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^upsc/i.test(k)&&!/gemini|token|pass|otp|session|vault|autobackup|pending/i.test(k))keys[k]=localStorage.getItem(k)}
+ var pfx=window.__UPSCMON_LS_PREFIX||"",keys={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(pfx&&k.indexOf(pfx)!==0)continue;var lk=pfx?k.slice(pfx.length):k;if(/^upsc/i.test(lk)&&!/gemini|token|pass|otp|session|vault|autobackup|pending/i.test(lk))keys[lk]=localStorage.getItem(lk)}
  try{var r=await window.__upscmonPost({action:"drive_save_json",ownerEmail:em,folderPath:"Backups",fileName:"upscmon_full_backup.json",jsonData:JSON.stringify({ts:Date.now(),keys:keys})},60000);
   if(r&&r.ok){try{localStorage.setItem("upscmon_last_drive_backup",String(Date.now()))}catch(e){}out("Backup saved to your Google Drive (Backups / upscmon_full_backup.json), "+Object.keys(keys).length+" items.");return true}
   out("Drive backup failed: "+((r&&r.error)||"unknown"))}catch(e){out("Drive backup failed: backend not reachable.")}return false}
