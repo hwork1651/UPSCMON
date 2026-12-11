@@ -7946,7 +7946,6 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
     }
 
     // Canvas zoom controls
-    let jarvisZoom = 1;
     if (jarvisZoomIn) jarvisZoomIn.addEventListener("click", () => setJarvisZoom(Math.min(3, jarvisZoom * 1.5)));
     if (jarvisZoomOut) jarvisZoomOut.addEventListener("click", () => setJarvisZoom(Math.max(0.3, jarvisZoom / 1.5)));
     if (jarvisResetView) jarvisResetView.addEventListener("click", () => setJarvisZoom(1));
@@ -14407,6 +14406,7 @@ ${qText}`, []);
         error: `Email OTP delivery failed (${channelErrors.join(" | ") || "all gateways failed"}). Re-deploy Google Apps Script Web App (Anyone) or add EmailJS keys in Developer Console (Page 2).`
       };
     }
+    window.sendRealEmailOtp = sendRealEmailOtp;
     const aspOtpInput = document.getElementById("asp-otp-input");
     const aspChangeEmailBtn = document.getElementById("asp-change-email-btn");
 
