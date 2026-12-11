@@ -1736,6 +1736,20 @@ function handleDriveChunkAction_(d) {
           </div>
         </div>
 
+        <div class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
+          <input id="dev-nano-banana-input" type="password" autocomplete="off" placeholder="Nano Banana API Key (AIza...)"
+            class="flex-1 min-w-[180px] max-w-sm px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400" />
+          <button id="dev-nano-banana-toggle" type="button" title="Show / Hide API Key"
+            class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">👁️</button>
+          <button id="dev-nano-banana-save-btn" type="button"
+            class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow">💾 Save</button>
+          <button id="dev-nano-banana-test-btn" type="button"
+            class="px-3 py-1.5 text-[11px] font-bold rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white shadow">🔌 Test</button>
+          <button id="dev-nano-banana-clear-btn" type="button"
+            class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-300 hover:text-white border border-slate-700">✕ Clear</button>
+          <span id="dev-nano-banana-status"
+            class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">Not Set</span>
+        </div>
         <div id="dev-patch-msg" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2 border"></div>
 
         <form id="dev-code-patch-form" class="space-y-4 text-xs">
@@ -3761,8 +3775,8 @@ function handleDriveChunkAction_(d) {
               </select>
               <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Style"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none">
-                <option value="" selected>Choose voice (none selected)</option>
-                <option value="device">Device voice (explicit choice)</option>
+                <option value="device" selected>🔊 Device Voice (Default — Auto Speak)</option>
+                <option value="">Voice Off (silent)</option>
                 <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
                 <option value="eris">🌸 Voice: Eris (Soft &amp; Clear)</option>
                 <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
@@ -8137,6 +8151,8 @@ Suggest 3 specific clarifying questions I should ask the user to generate a bett
                 class="w-full max-w-md px-4 py-2 text-sm rounded-lg bg-slate-800 border border-slate-600 text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
               <button onclick="submitJarvisFollowup('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
                 class="mt-2 px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white">Send Clarification</button>
+              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
+                class="mt-2 ml-2 px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white">🔎 Fetch from Google</button>
             </div>
           </div>`;
       } else {
@@ -8146,7 +8162,10 @@ Suggest 3 specific clarifying questions I should ask the user to generate a bett
             <svg class="upsc-ico mx-auto text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
             <p class="font-semibold">Generation Failed</p>
             <p class="text-sm">${errorMsg}</p>
-            <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'")}')" class="mt-3 px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white">Retry</button>
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+              <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'")}')" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white">Retry Generation</button>
+              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white">🔎 Fetch from Google</button>
+            </div>
           </div>`;
       }
     }
@@ -8171,6 +8190,145 @@ Suggest 3 specific clarifying questions I should ask the user to generate a bett
       const newPrompt = originalPrompt + " " + input.value.trim();
       document.getElementById('jarvis-text-input').value = newPrompt;
       generateJarvisImage(newPrompt);
+    };
+
+    // ===== Google Image Fallback (keyless, CORS-friendly) =====
+    const JARVIS_GOOGLE_FALLBACK_STOPWORDS = "a|an|the|of|in|on|for|with|and|or|to|show|draw|generate|create|make|give|me|image|diagram|picture|visual|please|detailed|labeled|labelled|explain|about";
+    function buildJarvisGoogleQuery(prompt) {
+      const cleaned = String(prompt || "")
+        .replace(new RegExp(`\\b(?:${JARVIS_GOOGLE_FALLBACK_STOPWORDS})\\b`, "gi"), " ")
+        .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return cleaned || String(prompt || "").trim();
+    }
+
+    async function fetchGoogleImageFallback(prompt) {
+      if (typeof fetch !== "function") return null;
+      const query = buildJarvisGoogleQuery(prompt);
+      if (!query) return null;
+      const enc = encodeURIComponent(query);
+      const imageUrls = [];
+
+      // Source 1 — Wikipedia page image (origin=* enables CORS)
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 15000);
+        const wRes = await Promise.race([
+          fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc}&gsrlimit=1&prop=pageimages&piprop=original%7Cthumbnail&pithumbsize=1000&format=json&origin=*`, { signal: ctrl.signal }),
+          new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 15000); })
+        ]);
+        clearTimeout(tid);
+        if (wRes && wRes.ok) {
+          const wData = await wRes.json().catch(() => null);
+          const pages = wData?.query?.pages || {};
+          for (const id of Object.keys(pages)) {
+            const src = pages[id]?.thumbnail?.source || pages[id]?.original?.source;
+            if (src) { imageUrls.push(src); break; }
+          }
+        }
+      } catch (e) { console.warn("Wikipedia image lookup failed:", e); }
+
+      // Source 2 — DuckDuckGo Instant Answer (CORS-enabled)
+      if (!imageUrls.length) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 15000);
+          const dRes = await Promise.race([
+            fetch(`https://api.duckduckgo.com/?q=${enc}&format=json&no_html=1&skip_disambig=1`, { signal: ctrl.signal }),
+            new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 15000); })
+          ]);
+          clearTimeout(tid);
+          if (dRes && dRes.ok) {
+            const dData = await dRes.json().catch(() => null);
+            let img = dData?.Image || "";
+            if (img && img.startsWith("/")) img = "https://duckduckgo.com" + img;
+            if (img) imageUrls.push(img);
+          }
+        } catch (e) { console.warn("DuckDuckGo image lookup failed:", e); }
+      }
+
+      // Fetch first valid image blob → data URL
+      for (const imgUrl of imageUrls) {
+        try {
+          const ctrl = new AbortController();
+          const tid = setTimeout(() => ctrl.abort(), 20000);
+          const res = await Promise.race([
+            fetch(imgUrl, { signal: ctrl.signal }),
+            new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 20000); })
+          ]);
+          clearTimeout(tid);
+          if (!res || !res.ok) continue;
+          const blob = await res.blob();
+          if (!blob || blob.size < 2000 || !/^image\//.test(blob.type || "")) continue;
+          const dataUrl = await new Promise((resolve, reject) => {
+            const fr = new FileReader();
+            fr.onload = () => resolve(fr.result);
+            fr.onerror = reject;
+            fr.readAsDataURL(blob);
+          });
+          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) return dataUrl;
+        } catch (e) { console.warn("Google fallback image fetch failed:", e); }
+      }
+      return null;
+    }
+
+    window.runJarvisGoogleFallback = async function(originalPrompt) {
+      if (window.__googleFallbackBusy) return;
+      window.__googleFallbackBusy = true;
+      const prompt = String(originalPrompt || jarvisTextInput?.value || "").trim();
+      try {
+        if (jarvisCanvasArea) {
+          jarvisCanvasArea.classList.remove("hidden");
+          jarvisCanvasArea.innerHTML = `
+            <div class="text-center text-amber-300 space-y-3 p-8">
+              <div class="animate-spin inline-block w-10 h-10 border-4 border-amber-500/30 border-t-amber-400 rounded-full"></div>
+              <p class="font-semibold">Fetching image from Google…</p>
+              <p class="text-xs text-slate-400">Searching Wikipedia / DuckDuckGo for: "${prompt.replace(/</g, "&lt;").replace(/>/g, "&gt;")}"</p>
+            </div>`;
+        }
+        const analysis = await analyzeJarvisRequest(prompt);
+        const dataUrl = await fetchGoogleImageFallback(prompt);
+        if (!dataUrl) { window.handleGoogleFallbackFailure(prompt); return; }
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        const svg = `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="google-fallback" data-details-en="${esc(prompt)} — image sourced from Google/Wikipedia search (may differ from AI generation)" data-details-hi="${esc(prompt)} — Google/विकिपीडिया खोज से प्राप्त चित्र (AI चित्र से भिन्न हो सकता है)" data-details-bn="${esc(prompt)} — Google/উইকিপিডিয়া সন্ধান থেকে প্রাপ্ত চিত্র (AI চিত্র থেকে ভিন্ন হতে পারে)"></g></svg>`;
+        await renderJarvisResult({ svg }, analysis);
+
+        // Amber fallback notice + Retry — inside the interactive canvas, not the hidden canvas area
+        if (jarvisInteractiveCanvas) {
+          const notice = document.createElement("div");
+          notice.className = "flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 border border-amber-500/40 px-3.5 py-2.5 text-xs text-amber-200 mb-3";
+          notice.innerHTML = `
+            <span class="font-semibold">📸 Showing result from Google (image generation fallback)</span>
+            <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
+              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 shadow">🔄 Retry Generation</button>`;
+          jarvisInteractiveCanvas.prepend(notice);
+        }
+      } catch (e) {
+        console.warn("Google fallback failed:", e);
+        window.handleGoogleFallbackFailure(prompt);
+      } finally {
+        window.__googleFallbackBusy = false;
+      }
+    };
+
+    window.handleGoogleFallbackFailure = function(originalPrompt) {
+      const prompt = String(originalPrompt || jarvisTextInput?.value || "").trim();
+      if (jarvisCanvasArea) {
+        jarvisCanvasArea.classList.remove("hidden");
+        jarvisCanvasArea.innerHTML = `
+          <div class="text-center text-rose-400 space-y-3 p-8">
+            <svg class="upsc-ico mx-auto text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            <p class="font-semibold">Google Image Fetch Failed</p>
+            <p class="text-sm text-slate-300 max-w-md mx-auto">No suitable image could be found from Google sources. Try rephrasing your request or generating again.</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
+                class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white">🔄 Retry Generation</button>
+              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
+                class="px-4 py-2 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40">🌐 Try Google Again</button>
+            </div>
+          </div>`;
+      }
     };
 
     // Analyze request for clarifications
@@ -8267,8 +8425,93 @@ Suggest 3 specific clarifying questions I should ask the user to generate a bett
       jarvisPendingClarification = { originalPrompt: jarvisTextInput?.value || "", questions };
     }
 
+    async function generateJarvisRasterImage(prompt, analysis) {
+      if (typeof fetch !== "function") return null;
+      const isMap = /map|geograph|relief|terrain/i.test(analysis.dimension || "") || (analysis.subject === "geography");
+      const is3d = /3d|model|structure|relief/i.test(analysis.dimension || prompt || "");
+      const styleHint = is3d ? "3D rendered view with realistic perspective, shading, lighting and elevation relief" : (isMap ? "accurate cartographic shaded-relief map" : "highly detailed labeled educational diagram");
+      const richPrompt = `Detailed accurate ${styleHint} for UPSC civil services exam preparation: ${prompt}. Use real proper names and correct facts, crisp readable labels, professional educational illustration style, no placeholder text.`;
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(richPrompt)}?width=1024&height=768&nologo=true&model=flux`;
+      let timeoutId = null;
+      try {
+        const res = await Promise.race([
+          fetch(url),
+          new Promise((_, rej) => { timeoutId = setTimeout(() => rej(new Error("timeout")), 45000); })
+        ]);
+        if (!res || !res.ok) return null;
+        const blob = await res.blob();
+        if (!blob || blob.size < 2000 || !/^image\//.test(blob.type || "")) return null;
+        const dataUrl = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(fr.result);
+          fr.onerror = reject;
+          fr.readAsDataURL(blob);
+        });
+        if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return null;
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        return `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="generated-visual" data-details-en="${esc(prompt)} — detailed AI-generated visual" data-details-hi="${esc(prompt)} — AI द्वारा बनाया गया विस्तृत चित्र" data-details-bn="${esc(prompt)} — AI দ্বারা তৈরি বিস্তারিত ছবি"></g></svg>`;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
+    async function generateJarvisNanoBananaImage(prompt, analysis) {
+      const apiKey = (typeof getActiveNanoBananaKey === "function") ? getActiveNanoBananaKey() : "";
+      if (!apiKey || !isValidNanoBananaKeyFormat(apiKey)) return null;
+      const isMap = /map|geograph|relief|terrain/i.test(analysis.dimension || "") || (analysis.subject === "geography");
+      const is3d = /3d|model|structure|relief/i.test(analysis.dimension || prompt || "");
+      const styleHint = is3d ? "3D rendered view with realistic perspective, shading, lighting and elevation relief" : (isMap ? "accurate cartographic shaded-relief map with correct boundaries and labeled features" : "highly detailed labeled educational diagram");
+      const richPrompt = `Generate a detailed accurate ${styleHint} for UPSC civil services exam preparation: ${prompt}. Use real proper names and correct facts, crisp readable labels, professional educational illustration style, no placeholder text.`;
+      let timeoutId = null;
+      try {
+        const ctrl = new AbortController();
+        timeoutId = setTimeout(() => ctrl.abort(), 45000);
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: richPrompt }] }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          }),
+          signal: ctrl.signal
+        });
+        if (!resp.ok) return null;
+        const data = await resp.json().catch(() => null);
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        let dataUrl = "";
+        for (const p of parts) {
+          if (p.inlineData && p.inlineData.data && /^image\//.test(p.inlineData.mimeType || "")) {
+            dataUrl = `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`;
+            break;
+          }
+        }
+        if (!dataUrl) return null;
+        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        return `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="generated-visual" data-details-en="${esc(prompt)} — detailed AI-generated visual" data-details-hi="${esc(prompt)} — AI द्वारा बनाया गया विस्तृत चित्र" data-details-bn="${esc(prompt)} — AI দ্বারা তৈরি বিস্তারিত ছবি"></g></svg>`;
+      } catch (e) {
+        console.warn("Nano Banana image generation error:", e);
+        return null;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+    }
+
     async function callJarvisImageGenerator(prompt, analysis) {
-      // Use the existing autonomous AI to generate SVG/image description
+      // STEP 0 — Nano Banana (Gemini 2.5 Flash Image) via saved developer key — first source for ALL users
+      try {
+        const nanoBananaSvg = await generateJarvisNanoBananaImage(prompt, analysis);
+        if (nanoBananaSvg) return { svg: nanoBananaSvg, analysis, source: "nano-banana" };
+      } catch (e) {
+        console.warn("Nano Banana generation failed:", e);
+      }
+      // 1) High-detail raster visual (Pollinations Flux keyless image model)
+      try {
+        const rasterSvg = await generateJarvisRasterImage(prompt, analysis);
+        if (rasterSvg) return { svg: rasterSvg, analysis, source: "pollinations" };
+      } catch (e) {
+        console.warn("Raster image generation failed, trying AI SVG:", e);
+      }
+      // 2) Use the existing autonomous AI to generate SVG/image description
       // This creates educational SVG diagrams programmatically
       const systemPrompt = `You are JARVIS, an elite educational visual generator for UPSC CSE.
 Generate an accurate, detailed educational SVG diagram/map for: ${prompt}
@@ -8303,7 +8546,7 @@ Return only the SVG string.`;
       }
 
       // Fallback: Generate basic educational SVG based on subject
-      return { svg: generateFallbackSVG(prompt, analysis), analysis };
+      return generateFallbackSVG(prompt, analysis);
     }
 
     function generateFallbackSVG(prompt, analysis) {
@@ -8312,10 +8555,10 @@ Return only the SVG string.`;
 
       // Basic template based on subject
       const templates = {
-        geography: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#f0f4f8"/><text x="400" y="50" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e3a5f">Geographic Map - ${prompt}</text><g data-region="region1" data-details-en="Major river system" data-details-hi="प्रमुख नदी तंत्र" data-details-bn="প্রধান নদী ব্যবস্থা"><path d="M100,300 Q200,250 300,300 Q400,350 500,300 Q600,250 700,300" stroke="#3b82f6" stroke-width="4" fill="none"/><text x="400" y="280" text-anchor="middle" font-size="14" fill="#1e40af">Major River</text></g><g data-region="region2" data-details-en="Mountain range" data-details-hi="पर्वत श्रृंखला" data-details-bn="পর্বত শৃঙ্খল"><path d="M150,200 Q180,150 220,180 Q260,120 300,160 Q340,100 380,140" stroke="#92400e" stroke-width="3" fill="none"/><text x="250" y="90" text-anchor="middle" font-size="12" fill="#78350f">Mountains</text></g></svg>`,
-        scitech: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#fafafa"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Scientific Diagram - ${prompt}</text><g data-region="nucleus" data-details-en="Cell nucleus contains DNA" data-details-hi="कोशिका नाभिक में DNA होता है" data-details-bn="কোষের নিউক্লিয়াসে DNA থাকে"><circle cx="400" cy="300" r="80" fill="#fee2e2" stroke="#ef4444" stroke-width="3"/><text x="400" y="305" text-anchor="middle" font-size="16" fill="#991b1b">Nucleus</text></g><g data-region="mitochondria" data-details-en="Powerhouse of the cell" data-details-hi="कोशिका का पावरहाउस" data-details-bn="কোষের পাওয়ারহাউস"><ellipse cx="300" cy="350" rx="30" ry="15" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><text x="300" y="355" text-anchor="middle" font-size="11" fill="#92400e">Mitochondria</text></g></svg>`,
-        history: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#fdf8f3"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#7c2d12">Historical Map - ${prompt}</text><g data-region="empire" data-details-en="Mauryan Empire at its peak" data-details-hi="मौर्य साम्राज्य अपने चरम पर" data-details-bn="মৌর্য সাম্রাজ্য তার শিখরে"><path d="M200,200 L250,150 L350,150 L400,200 L380,280 L300,320 L220,280 Z" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/><text x="300" y="220" text-anchor="middle" font-size="14" fill="#9a3412">Empire Extent</text></g><g data-region="capital" data-details-en="Capital: Pataliputra" data-details-hi="राजधानी: पाटलिपुत्र" data-details-bn="রাজধানী: পাটলিপুত্র"><circle cx="300" cy="240" r="8" fill="#dc2626"/><text x="300" y="230" text-anchor="middle" font-size="11" fill="#991b1b">Pataliputra</text></g></svg>`,
-        polity: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#f0fdf4"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#14532d">Polity Diagram - ${prompt}</text><g data-region="union" data-details-en="Union Government" data-details-hi="संघ सरकार" data-details-bn="যুক্তরাষ্ট্র সরকার"><rect x="250" y="80" width="300" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><text x="400" y="125" text-anchor="middle" font-size="16" fill="#15803d">Union Govt</text></g><g data-region="state" data-details-en="State Governments" data-details-hi="राज्य सरकारें" data-details-bn="রাজ্য সরকার"><rect x="100" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="225" y="260" text-anchor="middle" font-size="14" fill="#15803d">State Govt</text></g><g data-region="local" data-details-en="Local Bodies (Panchayats/Municipalities)" data-details-hi="स्थानीय निकाय (पंचायत/नगरपालिका)" data-details-bn="স্থানীয় সংস্থা (পঞ্চায়েত/মিউনিসিপ্যালিটি)"><rect x="450" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="575" y="260" text-anchor="middle" font-size="14" fill="#15803d">Local Bodies</text></g></svg>`
+        geography: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="terrGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c8b4e"/><stop offset="45%" stop-color="#b0955a"/><stop offset="100%" stop-color="#e8dcc0"/></linearGradient><linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs><rect width="800" height="600" fill="#dbe9f5"/><path d="M80,120 Q140,80 220,95 Q300,70 380,110 Q460,80 540,105 Q640,85 720,120 L740,300 Q700,380 720,460 L640,540 L160,540 L90,440 Q110,340 70,260 Z" fill="url(#terrGrad)" stroke="#5b6b3a" stroke-width="2"/><path d="M60,560 Q400,500 760,560 L800,600 L0,600 Z" fill="url(#seaGrad)"/><text x="400" y="585" text-anchor="middle" font-size="15" fill="#e0f2fe" font-weight="600">Indian Ocean / हिंद महासागर</text><path d="M120,150 L180,110 L240,130 L300,95 L360,115 L420,85 L480,110 L540,90 L600,120" stroke="#4d3f2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110,160 L170,122 L235,140 L295,108 L355,128 L415,98 L475,122 L535,102 L595,130" stroke="#8a7a55" stroke-width="2" fill="none" opacity="0.7"/><text x="360" y="75" text-anchor="middle" font-size="14" fill="#4d3f2a" font-weight="bold">Himalayas — Karakoram, Ladakh, Pir Panjal / हिमालय</text><path d="M170,510 Q260,480 340,500 Q430,470 520,495 Q610,470 700,500" stroke="#2563eb" stroke-width="6" fill="none" stroke-linecap="round"/><text x="430" y="530" text-anchor="middle" font-size="13" fill="#1e40af" font-weight="600">Ganga–Yamuna–Brahmaputra basin / गंगा–यमुना–ब्रह्मपुत्र</text><g data-region="ganga-plain" data-details-en="Indo-Gangetic Plain: alluvial fertile lowland formed by the Ganga, Yamuna and Brahmaputra rivers — India's agricultural heartland" data-details-hi="सिंधु-गंगा का मैदान: गंगा, यमुना और ब्रह्मपुत्र द्वारा निर्मित उपजाव जलोढ़ मैदान — भारत की कृषि हृदयभूमि" data-details-bn="সিন্ধু-গাঙ্গেয় সমভূমি: গঙ্গা, যমুনা ও ব্রহ্মপুত্র নদ দ্বারা গঠিত উর্বর পলল সমভূমি — ভারতের কৃষি হৃদয়ভূমি"><rect x="120" y="450" width="560" height="70" fill="transparent"/></g><g data-region="himalaya" data-details-en="Himalayan Range: young fold mountains with peaks like Everest (8849 m), K2 (8611 m), Kanchenjunga (8586 m); source of major rivers" data-details-hi="हिमालय श्रेणी: सगरमाथा (8849 मी), K2 (8611 मी), कंचनजंगा (8586 मी) जैसी चोटियों वाले नवीन वलित पर्वत; प्रमुख नदियों का उद्गम" data-details-bn="হিমালয় পর্বতমালা: এভারেস্ট (৮৮৪৯ মি), K2 (৮৬১১ মি), কাঞ্চনজঙ্ঘা (৮৫৮৬ মি) চূড়াসহ যুবক ভাঁজ পর্বত; প্রধান নদীর উৎস"><rect x="100" y="70" width="560" height="90" fill="transparent"/></g><g data-region="deccan" data-details-en="Deccan Plateau: ancient basalt lava plateau flanked by Western and Eastern Ghats, drained by Godavari, Krishna, Kaveri" data-details-hi="दक्कन पठार: पश्चिमी और पूर्वी घाट से घिरा प्राचीन बेसाल्ट लावा पठार; गोदावरी, कृष्णा, कावेरी से अपवाहित" data-details-bn="দাক্ষিণাত্য মালভূমি: পশ্চিম ও পূর্ব ঘাট দ্বারা বেষ্টিত প্রাচীন বেসাল্ট লাভা মালভূমি; গোদাবরী, কৃষ্ণা, কাবেরী নিষ্কাসিত"><rect x="240" y="270" width="360" height="150" fill="transparent"/></g><path d="M300,480 L340,540 L410,560 L480,540 L520,560" stroke="#7c3aed" stroke-width="3" fill="none" opacity="0.8"/><text x="420" y="500" text-anchor="middle" font-size="13" fill="#7c3aed" font-weight="600">Godavari • Krishna • Kaveri</text><text x="400" y="50" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e3a5f">Physical Relief of Peninsular India — ${prompt}</text><path d="M240,200 L320,240 L400,210 L480,250 L560,220" stroke="#92400e" stroke-width="3" fill="none" stroke-dasharray="6 4"/><text x="400" y="190" text-anchor="middle" font-size="12" fill="#78350f">Satpura • Vindhya • Chota Nagpur Uplands</text></svg>`,
+        scitech: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cytoplasmGrad" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#f0fdf4"/><stop offset="100%" stop-color="#dcfce7"/></radialGradient></defs><rect width="800" height="600" fill="#fafafa"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Animal Cell Structure — ${prompt}</text><ellipse cx="400" cy="330" rx="290" ry="200" fill="url(#cytoplasmGrad)" stroke="#16a34a" stroke-width="4"/><text x="400" y="560" text-anchor="middle" font-size="12" fill="#166534">Plasma membrane — phospholipid bilayer (fluid mosaic model)</text><g data-region="nucleus" data-details-en="Nucleus: control centre of the cell; contains DNA organised as chromosomes; surrounded by a double nuclear envelope with pores" data-details-hi="केंद्रक: कोशिका का नियंत्रण केंद्र; गुणसूत्रों के रूप में संगठित DNA; छिद्रों वाली द्विस्तरीय केंद्रक झिल्ली" data-details-bn="নিউক্লিয়াস: কোষের নিয়ন্ত্রণ কেন্দ্র; ক্রোমোজোম রূপে সাজানো DNA; ছিদ্রযুক্ত দ্বি-ঝিল্লি দ্বারা বেষ্টিত"><circle cx="410" cy="320" r="75" fill="#fee2e2" stroke="#ef4444" stroke-width="3"/><circle cx="410" cy="320" r="26" fill="#fecaca" stroke="#b91c1c" stroke-width="2"/><text x="410" y="325" text-anchor="middle" font-size="13" fill="#991b1b">Nucleolus</text></g><g data-region="mitochondria" data-details-en="Mitochondrion: double-membraned organelle with cristae; site of aerobic respiration and ATP production (Krebs cycle, oxidative phosphorylation)" data-details-hi="माइटोकॉन्ड्रिया: क्रिस्टी वाला द्विझ्ञिल्लीय अंगक; वायवीय श्वसन और ATP उत्पादन का स्थल (क्रेब्स चक्र)" data-details-bn="মাইটোকন্ড্রিয়া: ক্রিস্টাসহ দ্বি-ঝিল্লি অঙ্গাণু; বায়বীয় শ্বসন ও ATP উৎপাদনের স্থান (ক্রেবস চক্র)"><ellipse cx="240" cy="430" rx="48" ry="22" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><path d="M205,430 q10,-10 20,0 q10,10 20,0 q10,-10 20,0" stroke="#b45309" stroke-width="2" fill="none"/><text x="240" y="470" text-anchor="middle" font-size="11" fill="#92400e">Mitochondria</text></g><g data-region="ribosome" data-details-en="Ribosomes: 70S/80S granular structures on rough ER; protein synthesis by translation of mRNA" data-details-hi="राइबोसोम: खुरदरे ER पर 70S/80S कण; mRNA अनुवाद द्वारा प्रोटीन संश्लेषण" data-details-bn="রাইবোজোম: রুক্ষ ER-এ 70S/80S দানা; mRNA অনুবাদে প্রোটিন সংশ্লেষণ"><circle cx="560" cy="380" r="9" fill="#312e81"/><circle cx="580" cy="395" r="9" fill="#312e81"/><circle cx="555" cy="400" r="9" fill="#312e81"/><text x="570" y="430" text-anchor="middle" font-size="11" fill="#312e81">Ribosomes</text></g><g data-region="golgi" data-details-en="Golgi apparatus: stacked cisternae; modifies, sorts and packages proteins for secretion (exocytosis)" data-details-hi="गॉल्जी उपकरण: स्तरित किस्टर्नी; प्रोटीन को संशोधित, छाँटकर स्राव हेतु पैक करता है" data-details-bn="গলগি বস্তু: স্তরিত সিস্টার্নি; প্রোটিন পরিবর্তন, বাছাই ও নিঃসরণে সহায়ক"><path d="M520,260 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><path d="M520,285 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><path d="M520,310 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><text x="560" y="340" text-anchor="middle" font-size="11" fill="#4338ca">Golgi apparatus</text></g><g data-region="er" data-details-en="Endoplasmic reticulum: rough ER (ribosome-studded) synthesises proteins; smooth ER synthesises lipids and detoxifies" data-details-hi="अंतःप्रद्रव्यी जालिका: खुरदरा ER प्रोटीन, चिकना ER लिपिड संश्लेषण एवं विषहरण करता है" data-details-bn="এন্ডোপ্লাজমিক রেটিকুলাম: রুক্ষ ER প্রোটিন, মসৃণ ER লিপিড সংশ্লেষ ও বিষনিরোধ করে"><path d="M200,260 Q260,230 320,255 Q380,280 440,250" stroke="#0891b2" stroke-width="5" fill="none"/><path d="M195,285 Q255,255 315,280 Q375,305 435,275" stroke="#0891b2" stroke-width="5" fill="none"/><text x="320" y="235" text-anchor="middle" font-size="11" fill="#0e7490">Endoplasmic reticulum</text></g></svg>`,
+        history: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#fdf8f3"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#7c2d12">Mauryan Empire (321–185 BCE) — ${prompt}</text><text x="400" y="64" text-anchor="middle" font-size="12" fill="#9a3412">Reign of Chandragupta Maurya &amp; Ashoka • Capital: Pataliputra (modern Patna)</text><g data-region="empire" data-details-en="Mauryan Empire at its peak under Ashoka (c. 250 BCE): stretched from Afghanistan &amp; Balochistan in the northwest to Bengal in the east, and from Kashmir to Karnataka — first pan-Indian empire" data-details-hi="अशोक के अंतर्गत मौर्य साम्राज्य का चरम (ल. 250 ई.पू.): उत्तर-पश्चिम में अफगानिस्तान-बलूचिस्तान से पूर्व में बंगाल तक, कश्मीर से कर्नाटक तक — पहला सर्वभारतीय साम्राज्य" data-details-bn="অশোকের অধীনে মৌর্য সাম্রাজ্যের শিখর (আ. ২৫০ খ্রি.পূ.): উত্তর-পশ্চিমে আফগানিস্তান-বেলুচিস্তান থেকে পূর্বে বাংল পর্যন্ত, কাশ্মীর থেকে কর্ণাটক পর্যন্ত — প্রথম সর্বভারতীয় সাম্রাজ্য"><path d="M150,220 Q200,140 320,130 Q450,110 560,150 Q640,180 620,280 Q660,360 560,420 Q460,470 360,440 Q240,460 190,380 Q130,300 150,220 Z" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/><text x="390" y="300" text-anchor="middle" font-size="15" fill="#9a3412" font-weight="bold">Mauryan Empire (c. 250 BCE)</text></g><g data-region="capital" data-details-en="Pataliputra: Mauryan capital on the confluence of Ganga &amp; Son rivers (modern Patna, Bihar); centre of administration under Chanakya's guidance" data-details-hi="पाटलिपुत्र: गंगा-सोन संगम पर मौर्य राजधानी (वर्तमान पटना, बिहार); चाणक्य के मार्गदर्शन में प्रशासन का केंद्र" data-details-bn="পাটলিপুত্র: গঙ্গা-সোন সঙ্গমে মৌর্য রাজধানী (বর্তমান পাটনা, বিহার); চাণক্যের পরামর্শে প্রশাসনের কেন্দ্র"><circle cx="430" cy="350" r="10" fill="#dc2626"/><text x="430" y="332" text-anchor="middle" font-size="13" fill="#991b1b" font-weight="bold">Pataliputra (Patna)</text></g><g data-region="sanchi" data-details-en="Sanchi Stupa (Madhya Pradesh): commissioned by Ashoka, c. 3rd century BCE — great stupa of Buddhist architecture" data-details-hi="साँची स्तूप (मध्य प्रदेश): अशोक द्वारा निर्मित, ल. तीसरी शताब्दी ई.पू. — बौद्ध स्थापत्य का महास्तूप" data-details-bn="সাঁচি স্তূপ (মধ্যপ্রদেশ): অশোক নির্মিত, আ. তৃতীয় শতাব্দী খ্রি.পূ. — বৌদ্ধ স্থাপত্যের মহাস্তূপ"><circle cx="290" cy="260" r="8" fill="#7c3aed"/><text x="290" y="242" text-anchor="middle" font-size="12" fill="#5b21b6">Sanchi Stupa</text></g><g data-region="kalinga" data-details-en="Kalinga (coastal Odisha): site of Ashoka's 261 BCE war; its carnage led Ashoka to embrace Buddhism and Dhamma policy" data-details-hi="कलिंग (तटीय ओडिशा): अशोक के 261 ई.पू. युद्ध का स्थल; विनाश देखकर अशोक ने बौद्ध धर्म और धम्म नीति अपनाई" data-details-bn="কলিঙ্গ (উপকূলীয় ওড়িশা): অশোকের ২৬১ খ্রি.পূ. যুদ্ধের স্থান; হত্যাযজ্ঞ দেখে অশোক বৌদ্ধধর্ম ও ধম্ম নীতি গ্রহণ করেন"><circle cx="580" cy="400" r="8" fill="#b45309"/><text x="580" y="425" text-anchor="middle" font-size="12" fill="#92400e" font-weight="bold">Kalinga</text></g><path d="M170,470 Q400,430 640,470" stroke="#2563eb" stroke-width="4" fill="none"/><text x="400" y="495" text-anchor="middle" font-size="12" fill="#1e40af">Ganga river</text></svg>`,
+        polity: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#f0fdf4"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#14532d">Union &amp; State Government Structure — ${prompt}</text><g data-region="union" data-details-en="Union Government: Parliament (Lok Sabha + Rajya Sabha + President) makes laws on Union List subjects — defence, foreign affairs, currency, railways" data-details-hi="संघ सरकार: संसद (लोकसभा + राज्यसभा + राष्ट्रपति) संघ सूची विषयों पर कानून बनाती है — रक्षा, विदेश, मुद्रा, रेलवे" data-details-bn="কেন্দ্রীয় সরকার: সংসদ (লোকসভা + রাজ্যসভা + রাষ্ট্রপতি) কেন্দ্রীয় তালিকার বিষয়ে আইন করে — প্রতিরক্ষা, পররাষ্ট্র, মুদ্রা, রেল"><rect x="250" y="80" width="300" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><text x="400" y="112" text-anchor="middle" font-size="15" fill="#15803d" font-weight="bold">Union Government</text><text x="400" y="135" text-anchor="middle" font-size="11" fill="#166534">President • Lok Sabha • Rajya Sabha</text></g><g data-region="state" data-details-en="State Governments: Legislative Assembly + Council + Governor legislate on State List — police, public health, agriculture, land" data-details-hi="राज्य सरकारें: विधानसभा + विधान परिषद + राज्यपाल राज्य सूची पर — पुलिस, जनस्वास्थ्य, कृषि, भूमि" data-details-bn="রাজ্য সরকার: বিধানসভা + বিধান পরিষদ + রাজ্যপাল রাজ্য তালিকায় — পুলিশ, জনস্বাস্থ্য, কৃষি, ভূমি"><rect x="100" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="225" y="250" text-anchor="middle" font-size="14" fill="#15803d" font-weight="bold">State Governments</text><text x="225" y="272" text-anchor="middle" font-size="10" fill="#166534">Governor • Legislative Assembly</text></g><g data-region="local" data-details-en="Local Bodies: 73rd Amendment (Panchayati Raj, 1992) &amp; 74th Amendment (Municipalities) — three-tier grassroots self-government" data-details-hi="स्थानीय निकाय: 73वां संशोधन (पंचायती राज, 1992) और 74वां संशोधन (नगरपालिकाएँ) — त्रिस्तरीय जनप्रतिनिधि स्वशासन" data-details-bn="স্থানীয় সংস্থা: ৭৩তম সংশোধনী (পঞ্চায়েতি রাজ, ১৯৯২) ও ৭৪তম সংশোধনী (পুরসভা) — তিন-স্তরের স্থানীয় স্বশাসন"><rect x="450" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="575" y="250" text-anchor="middle" font-size="14" fill="#15803d" font-weight="bold">Local Bodies</text><text x="575" y="272" text-anchor="middle" font-size="10" fill="#166534">Panchayats • Municipalities</text></g><g data-region="concurrent" data-details-en="Concurrent List (Article 254): both Union &amp; States legislate — education, forests, marriage, bankruptcy; Union law prevails on conflict" data-details-hi="समवर्ती सूची (अनुच्छेद 254): संघ और राज्य दोनों — शिक्षा, वन, विवाह, दिवालियापन; टकराव पर संघ कानून मान्य" data-details-bn="সমবর্তী তালিকা (অনুচ্ছেদ ২৫৪): কেন্দ্র ও রাজ্য উভয়ে — শিক্ষা, বন, বিবাহ, দেউলিয়া; দ্বন্দ্বে কেন্দ্রীয় আইন প্রবল"><rect x="280" y="360" width="240" height="60" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/><text x="400" y="388" text-anchor="middle" font-size="13" fill="#854d0e" font-weight="bold">Concurrent List (Art. 254)</text></g><line x1="375" y1="160" x2="240" y2="215" stroke="#16a34a" stroke-width="2"/><line x1="425" y1="160" x2="560" y2="215" stroke="#16a34a" stroke-width="2"/><line x1="340" y1="290" x2="320" y2="355" stroke="#ca8a04" stroke-width="2" stroke-dasharray="5 4"/><line x1="460" y1="290" x2="480" y2="355" stroke="#ca8a04" stroke-width="2" stroke-dasharray="5 4"/><text x="400" y="480" text-anchor="middle" font-size="11" fill="#4d7c0f">Federal structure with unitary bias — Seventh Schedule (Union 97 • State 66 • Concurrent 47 entries)</text></svg>`
       };
 
       return { svg: templates[subject] || templates.geography, analysis };
@@ -10332,6 +10575,88 @@ STRICT RULES:
       return resolved;
     }
 
+    // ===== NANO BANANA (Gemini 2.5 Flash Image) =====
+    const DEV_NANO_BANANA_KEY = "upscmon_dev_nanobanana_key_v1";
+
+    function sanitizeNanoBananaKey(raw) {
+      const s = String(raw || "")
+        .replace(/[​-‍﻿]/g, "")
+        .trim()
+        .replace(/^(?:bearer\s+|api[_\s-]*key\s*[:=]\s*|key\s*[:=]\s*)/i, "")
+        .replace(/^["'`]+|["'`]+$/g, "")
+        .trim();
+      if (!s) return "";
+      const m = s.match(/AIza[A-Za-z0-9_-]{20,}/);
+      return m ? m[0] : s.replace(/\s+/g, "");
+    }
+
+    function isValidNanoBananaKeyFormat(raw) {
+      const k = sanitizeNanoBananaKey(raw);
+      return /^AIza[A-Za-z0-9_-]{20,}$/.test(k);
+    }
+
+    async function persistNanoBananaKeyEverywhere(cleanKey) {
+      const val = sanitizeNanoBananaKey(cleanKey || "");
+      state.nanoBananaApiKey = val;
+      try {
+        if (val) {
+          try { safeLSSet(DEV_NANO_BANANA_KEY, val); } catch (eQuota) {
+            try { safeLSRemove(TR_CACHE_KEY); } catch (e2) {}
+            try { safeLSSet(DEV_NANO_BANANA_KEY, val); } catch (e3) {}
+          }
+        } else {
+          safeLSRemove(DEV_NANO_BANANA_KEY);
+        }
+      } catch (e) {}
+      try {
+        if (typeof idbSetVal === "function") await idbSetVal(DEV_NANO_BANANA_KEY, val || "");
+      } catch (e) {}
+      saveState();
+      return val;
+    }
+
+    function getActiveNanoBananaKey() {
+      const devEl = document.getElementById("dev-nano-banana-input");
+      const devTyped = devEl ? sanitizeNanoBananaKey(devEl.value) : "";
+      let lsDirect = "";
+      try { lsDirect = sanitizeNanoBananaKey(safeLSGet(DEV_NANO_BANANA_KEY) || ""); } catch (e) {}
+      const resolved = devTyped || sanitizeNanoBananaKey(state.nanoBananaApiKey || "") || lsDirect;
+      if (resolved && resolved !== state.nanoBananaApiKey) {
+        state.nanoBananaApiKey = resolved;
+        try { safeLSSet(DEV_NANO_BANANA_KEY, resolved); } catch (e) {}
+        saveState();
+      }
+      return resolved;
+    }
+
+    async function testNanoBananaConnection(key) {
+      const cleanKey = sanitizeNanoBananaKey(key);
+      if (!isValidNanoBananaKeyFormat(cleanKey)) return { ok: false, reason: "invalid_key" };
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 30000);
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${cleanKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: "test" }] }], generationConfig: { responseModalities: ["TEXT", "IMAGE"] } }),
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
+        if (!resp.ok) {
+          if (resp.status === 400 || resp.status === 401 || resp.status === 403) return { ok: false, reason: "invalid_key" };
+          if (resp.status === 429) return { ok: false, reason: "rate_limited" };
+          return { ok: false, reason: `api_error_${resp.status}` };
+        }
+        const data = await resp.json().catch(() => null);
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const hasImage = parts.some(p => p.inlineData && p.inlineData.data);
+        return hasImage ? { ok: true } : { ok: false, reason: "no_image_in_response" };
+      } catch (e) {
+        if (e.name === "AbortError") return { ok: false, reason: "timeout" };
+        return { ok: false, reason: "network_error" };
+      }
+    }
+
     let _lastWorkingGeminiModel = "";
     let _cachedDiscoveredGeminiModels = null;
     const _geminiRespCache = new Map();
@@ -11859,7 +12184,16 @@ CRITICAL RULES:
         }, 1800);
       } catch (err) {
         stopLensCamera();
-        showSyncBanner("Camera permission unavailable in this preview — use 📸 Camera Photo or 🖼️ Upload Page Image instead.");
+        const blocked = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+        if (lensCamStatusEl) {
+          lensCamStatusEl.textContent = blocked
+            ? "❌ Camera permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Camera → Allow, then press ▶️ Start Camera again."
+            : "❌ Camera permission denied — no camera found or it is busy. Close other apps using the camera and press ▶️ Start Camera again, or use 📸 Camera Photo / 🖼️ Upload Page Image.";
+          lensCamStatusEl.classList.remove("hidden");
+        }
+        showSyncBanner(blocked
+          ? "📷 Camera permission denied — allow Camera in browser settings (🔒 icon → Permissions → Camera), then press ▶️ Start Camera again."
+          : "📷 Camera permission denied — no camera found or it is busy. Close other camera apps and try again, or use 📸 Camera Photo / 🖼️ Upload Page Image instead.");
       }
     }
 
@@ -12551,7 +12885,7 @@ CRITICAL RULES:
       const mySessionId = activeFacultySpeechCtx.sessionId + 1;
       try {
         const personaEl = document.getElementById("faculty-voice-tone");
-        const persona = personaEl ? personaEl.value : "";
+        const persona = personaEl ? personaEl.value : "device";
         if (!persona) return;
         const voiceLangSel = document.getElementById("faculty-voice-lang");
         const selVal = voiceLangSel ? voiceLangSel.value : "auto";
@@ -16700,12 +17034,17 @@ ${qText}`, []);
             permCamStatus.textContent = "✓ Allowed";
             permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0";
           }
+          showAuthBanner(permModalMsg, "📷 Camera allowed — you can now use Lens, OCR scan and Camera Photo features.", false);
         } catch (e) {
           appPermState.camera = "denied";
           if (permCamStatus) {
-            permCamStatus.textContent = "Denied (Ask Later)";
-            permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0";
+            permCamStatus.textContent = "Camera permission denied";
+            permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
           }
+          const blocked = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+          showAuthBanner(permModalMsg, blocked
+            ? "📷 Camera permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Camera → Allow, then press Allow again here."
+            : "📷 Camera permission denied — no camera found or it is busy. Close other apps using the camera and press Allow again.", true);
         } finally {
           permCamAllowBtn.disabled = false;
           permCamAllowBtn.textContent = "📷 Allow";
@@ -16716,9 +17055,10 @@ ${qText}`, []);
       permCamDenyBtn.addEventListener("click", () => {
         appPermState.camera = "denied";
         if (permCamStatus) {
-          permCamStatus.textContent = "Skipped (Ask Later)";
-          permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0";
+          permCamStatus.textContent = "Camera permission denied";
+          permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
         }
+        showAuthBanner(permModalMsg, "📷 Camera skipped — you can allow it later by pressing 📷 Allow here, or via browser settings (🔒 icon → Permissions → Camera).", true);
       });
     }
 
@@ -16738,12 +17078,17 @@ ${qText}`, []);
             permMicStatus.textContent = "✓ Allowed";
             permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0";
           }
+          showAuthBanner(permModalMsg, "🎙️ Mic allowed — you can now use voice search, AI Faculty voice and voice notes.", false);
         } catch (e) {
           appPermState.mic = "denied";
           if (permMicStatus) {
-            permMicStatus.textContent = "Denied (Ask Later)";
-            permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0";
+            permMicStatus.textContent = "Mic permission denied";
+            permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
           }
+          const blocked = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+          showAuthBanner(permModalMsg, blocked
+            ? "🎙️ Mic permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Microphone → Allow, then press Allow again here."
+            : "🎙️ Mic permission denied — no microphone found or it is busy. Close other apps using the mic and press Allow again.", true);
         } finally {
           permMicAllowBtn.disabled = false;
           permMicAllowBtn.textContent = "🎙️ Allow";
@@ -16754,9 +17099,10 @@ ${qText}`, []);
       permMicDenyBtn.addEventListener("click", () => {
         appPermState.mic = "denied";
         if (permMicStatus) {
-          permMicStatus.textContent = "Skipped (Ask Later)";
-          permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 shrink-0";
+          permMicStatus.textContent = "Mic permission denied";
+          permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
         }
+        showAuthBanner(permModalMsg, "🎙️ Mic skipped — you can allow it later by pressing 🎙️ Allow here, or via browser settings (🔒 icon → Permissions → Microphone).", true);
       });
     }
 
@@ -19238,13 +19584,34 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       });
     }
     if (devRefreshTelemetryBtn) devRefreshTelemetryBtn.addEventListener("click", async () => {
-      showDevActionToast("🔄 Syncing live Aspirant sessions, bans & signouts from Cloud...", "info");
-      pushToCloudVault({ action: "request_dev_snapshot", requesterDeviceId: getOrCreateDeviceId() }).catch(() => {});
-      await pullFromCloudVault();
-      renderDevControlTelemetry();
-      if (typeof renderDevAlertsPanel === "function") renderDevAlertsPanel();
-      pushDevStateSnapshot(true).catch(() => {});
-      showDevActionToast("✓ Telemetry, Bans & Sign-Out History synced across devices!", "success");
+      if (devRefreshTelemetryBtn.disabled) return;
+      devRefreshTelemetryBtn.disabled = true;
+      devRefreshTelemetryBtn.setAttribute("aria-busy", "true");
+      const telemetryOrigHtml = devRefreshTelemetryBtn.innerHTML;
+      devRefreshTelemetryBtn.innerHTML = "⟳ Refreshing...";
+      try {
+        showDevActionToast("🔄 Syncing live Aspirant sessions, bans & signouts from Cloud...", "info");
+        pushToCloudVault({ action: "request_dev_snapshot", requesterDeviceId: getOrCreateDeviceId() }).catch(() => {});
+        await pullFromCloudVault();
+        renderDevControlTelemetry();
+        if (typeof renderDevAlertsPanel === "function") renderDevAlertsPanel();
+        pushDevStateSnapshot(true).catch(() => {});
+        showDevActionToast("✓ Telemetry, Bans & Sign-Out History synced across devices!", "success");
+        devRefreshTelemetryBtn.innerHTML = "✓ Updated";
+      } catch (err) {
+        console.warn("Telemetry refresh:", err);
+        showDevActionToast("Telemetry sync failed — please retry.", "error");
+        devRefreshTelemetryBtn.innerHTML = "⟳ Retry";
+      } finally {
+        devRefreshTelemetryBtn.disabled = false;
+        devRefreshTelemetryBtn.removeAttribute("aria-busy");
+        const telemetryEndHtml = devRefreshTelemetryBtn.innerHTML;
+        setTimeout(() => {
+          if (devRefreshTelemetryBtn.isConnected && devRefreshTelemetryBtn.innerHTML === telemetryEndHtml) {
+            devRefreshTelemetryBtn.innerHTML = telemetryOrigHtml;
+          }
+        }, 1800);
+      }
     });
 
     const devEmailCfgForm = document.getElementById("dev-email-cfg-form");
@@ -19915,6 +20282,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         _refreshAppBusy = true;
         const origHtml = headerRefreshAppBtn.innerHTML;
         headerRefreshAppBtn.disabled = true;
+        headerRefreshAppBtn.setAttribute("aria-busy", "true");
         headerRefreshAppBtn.innerHTML = `<span class="inline-block animate-spin">⟳</span> Refreshing...`;
         try {
           if (typeof stopFacultySpeech === "function") stopFacultySpeech();
@@ -19942,12 +20310,20 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           if (typeof showSyncBanner === "function") {
             showSyncBanner("✓ App view and study state refreshed cleanly.");
           }
+          headerRefreshAppBtn.innerHTML = "✓ Updated";
         } catch (err) {
           console.warn("App refresh:", err);
+          headerRefreshAppBtn.innerHTML = "⟳ Retry";
         } finally {
           headerRefreshAppBtn.disabled = false;
-          headerRefreshAppBtn.innerHTML = origHtml;
+          headerRefreshAppBtn.removeAttribute("aria-busy");
+          const endHtml = headerRefreshAppBtn.innerHTML;
           _refreshAppBusy = false;
+          setTimeout(() => {
+            if (!_refreshAppBusy && headerRefreshAppBtn.isConnected && headerRefreshAppBtn.innerHTML === endHtml) {
+              headerRefreshAppBtn.innerHTML = origHtml;
+            }
+          }, 1800);
         }
       });
     }
@@ -20082,6 +20458,104 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         await persistGeminiKeyEverywhere("");
         syncDevGeminiKeyUi();
         showAuthBanner(devPatchMsg, "Gemini API Key cleared.", false);
+      });
+    }
+
+    // ==================== NANO BANANA API KEY (Developer Section) ====================
+    const devNanoBananaInput = document.getElementById("dev-nano-banana-input");
+    const devNanoBananaToggle = document.getElementById("dev-nano-banana-toggle");
+    const devNanoBananaSaveBtn = document.getElementById("dev-nano-banana-save-btn");
+    const devNanoBananaTestBtn = document.getElementById("dev-nano-banana-test-btn");
+    const devNanoBananaClearBtn = document.getElementById("dev-nano-banana-clear-btn");
+    const devNanoBananaStatus = document.getElementById("dev-nano-banana-status");
+
+    function syncDevNanoBananaUi() {
+      const k = typeof getActiveNanoBananaKey === "function" ? getActiveNanoBananaKey() : "";
+      if (devNanoBananaInput && sanitizeNanoBananaKey(devNanoBananaInput.value) !== k) devNanoBananaInput.value = k;
+      if (devNanoBananaStatus) {
+        if (k && isValidNanoBananaKeyFormat(k)) {
+          devNanoBananaStatus.textContent = "✓ Key Connected";
+          devNanoBananaStatus.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+        } else if (k) {
+          devNanoBananaStatus.textContent = "⚠️ Check Format";
+          devNanoBananaStatus.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
+        } else {
+          devNanoBananaStatus.textContent = "Not Set";
+          devNanoBananaStatus.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700";
+        }
+      }
+    }
+    syncDevNanoBananaUi();
+    if (typeof idbGetVal === "function") {
+      idbGetVal(DEV_NANO_BANANA_KEY).then((idbK) => {
+        const clean = sanitizeNanoBananaKey(idbK || "");
+        if (clean && !sanitizeNanoBananaKey(state.nanoBananaApiKey || "")) {
+          state.nanoBananaApiKey = clean;
+          try { safeLSSet(DEV_NANO_BANANA_KEY, clean); } catch (e) {}
+          syncDevNanoBananaUi();
+        }
+      }).catch(() => {});
+    }
+    if (devNanoBananaToggle && devNanoBananaInput) {
+      devNanoBananaToggle.addEventListener("click", () => {
+        devNanoBananaInput.type = devNanoBananaInput.type === "password" ? "text" : "password";
+      });
+    }
+    if (devNanoBananaSaveBtn && devNanoBananaInput) {
+      devNanoBananaSaveBtn.addEventListener("click", async () => {
+        if (window.__nanoBananaSaveBusy) return;
+        window.__nanoBananaSaveBusy = true;
+        try {
+          const val = sanitizeNanoBananaKey(devNanoBananaInput.value);
+          if (!val || !isValidNanoBananaKeyFormat(val)) {
+            showAuthBanner(devPatchMsg, "Invalid Nano Banana API Key format — paste a valid AIza... key with no spaces.", true);
+            devNanoBananaInput.focus();
+            return;
+          }
+          await persistNanoBananaKeyEverywhere(val);
+          syncDevNanoBananaUi();
+          showAuthBanner(devPatchMsg, "✓ Nano Banana API Key validated & saved durably (Local + IndexedDB)! All users can now generate accurate educational images.", false);
+        } finally {
+          window.__nanoBananaSaveBusy = false;
+        }
+      });
+    }
+    if (devNanoBananaTestBtn && devNanoBananaInput) {
+      devNanoBananaTestBtn.addEventListener("click", async () => {
+        if (window.__nanoBananaTestBusy) return;
+        window.__nanoBananaTestBusy = true;
+        if (devNanoBananaTestBtn) devNanoBananaTestBtn.disabled = true;
+        try {
+          const val = sanitizeNanoBananaKey(devNanoBananaInput.value);
+          const result = await testNanoBananaConnection(val);
+          if (result.ok) {
+            showAuthBanner(devPatchMsg, "✓ Nano Banana connection successful — key is valid and image generation works.", false);
+          } else {
+            const reason = result.reason || "unknown";
+            if (reason === "invalid_key") {
+              showAuthBanner(devPatchMsg, "✕ Invalid Nano Banana API Key — the key returned an authentication error.", true);
+            } else if (reason === "rate_limited") {
+              showAuthBanner(devPatchMsg, "✕ Rate limited — too many requests. Try again later.", true);
+            } else if (reason === "timeout") {
+              showAuthBanner(devPatchMsg, "✕ Connection timed out after 30 seconds. Check your network and try again.", true);
+            } else if (reason === "no_image_in_response") {
+              showAuthBanner(devPatchMsg, "✕ Key valid but no image returned. The key may have image generation restricted.", true);
+            } else {
+              showAuthBanner(devPatchMsg, `✕ Nano Banana test failed: ${reason}`, true);
+            }
+          }
+        } finally {
+          window.__nanoBananaTestBusy = false;
+          if (devNanoBananaTestBtn) devNanoBananaTestBtn.disabled = false;
+        }
+      });
+    }
+    if (devNanoBananaClearBtn) {
+      devNanoBananaClearBtn.addEventListener("click", async () => {
+        if (devNanoBananaInput) devNanoBananaInput.value = "";
+        await persistNanoBananaKeyEverywhere("");
+        syncDevNanoBananaUi();
+        showAuthBanner(devPatchMsg, "Nano Banana API Key cleared.", false);
       });
     }
 
@@ -20746,15 +21220,41 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         showAuthBanner(userOnedriveMsg, `✓ Cloud storage account switched to ${em}.`, false);
       });
     }
+    let _onedriveRefreshBusy = false;
     async function refreshUserOneDriveFiles() {
-      const cfg = getCloudStorageTargetConfig("user");
-      const res = await callAppsScriptDriveApi({ action: "drive_list_files", ownerEmail: cfg.email, folderPath: cfg.folder });
-      if (res && res.ok) {
-        renderOneDriveFilesInto(userOnedriveFilesList, res.files || [], "user");
-        showCloudStorageMeter(userOnedriveFilesList);
-        showAuthBanner(userOnedriveMsg, `✓ Synced ${(res.files || []).length} cloud file(s) for ${cfg.email}.`, false);
-      } else {
-        showAuthBanner(userOnedriveMsg, res?.error || "Could not load cloud files.", true);
+      const btn = userOnedriveRefreshBtn;
+      if (_onedriveRefreshBusy) return;
+      _onedriveRefreshBusy = true;
+      const origHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        btn.innerHTML = "⟳ Refreshing...";
+      }
+      try {
+        const cfg = getCloudStorageTargetConfig("user");
+        const res = await callAppsScriptDriveApi({ action: "drive_list_files", ownerEmail: cfg.email, folderPath: cfg.folder });
+        if (res && res.ok) {
+          renderOneDriveFilesInto(userOnedriveFilesList, res.files || [], "user");
+          showCloudStorageMeter(userOnedriveFilesList);
+          showAuthBanner(userOnedriveMsg, `✓ Synced ${(res.files || []).length} cloud file(s) for ${cfg.email}.`, false);
+          if (btn) btn.innerHTML = "✓ Updated";
+        } else {
+          showAuthBanner(userOnedriveMsg, res?.error || "Could not load cloud files.", true);
+          if (btn) btn.innerHTML = "⟳ Retry";
+        }
+      } catch (err) {
+        showAuthBanner(userOnedriveMsg, "Could not load cloud files — check connection.", true);
+        if (btn) btn.innerHTML = "⟳ Retry";
+      } finally {
+        _onedriveRefreshBusy = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+          setTimeout(() => { if (!_onedriveRefreshBusy && btn.isConnected) btn.innerHTML = "🔄 Files"; }, 1600);
+        } else {
+          void origHtml;
+        }
       }
     }
     if (userOnedriveRefreshBtn) userOnedriveRefreshBtn.addEventListener("click", refreshUserOneDriveFiles);
@@ -26056,12 +26556,17 @@ ${fbObj.message}`;
         rightBtn.disabled = maxScroll <= 6 || atEnd;
       };
 
-      leftBtn.addEventListener("click", () => {
-        navEl.scrollBy({ left: -170, behavior: "smooth" });
-      });
-      rightBtn.addEventListener("click", () => {
-        navEl.scrollBy({ left: 170, behavior: "smooth" });
-      });
+      const scrollStripBy = (dir) => {
+        if (navEl.hidden || navEl.offsetParent === null) return;
+        if (leftBtn.disabled && dir < 0) return;
+        if (rightBtn.disabled && dir > 0) return;
+        const maxScroll = Math.max(0, navEl.scrollWidth - navEl.clientWidth);
+        const step = Math.max(140, Math.round(navEl.clientWidth * 0.8));
+        const target = Math.max(0, Math.min(maxScroll, navEl.scrollLeft + dir * step));
+        navEl.scrollTo({ left: target, behavior: "smooth" });
+      };
+      leftBtn.addEventListener("click", () => { scrollStripBy(-1); });
+      rightBtn.addEventListener("click", () => { scrollStripBy(1); });
       navEl.addEventListener("scroll", updateArrows, { passive: true });
       window.addEventListener("resize", updateArrows);
       setTimeout(updateArrows, 150);

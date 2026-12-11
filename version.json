@@ -1,7 +1,7 @@
 {
-  "versionNum": 29,
-  "versionLabel": "v2.9",
-  "buildSig": "upscmon-20261210-v16",
-  "note": "Cloud uploads up to 1 GB with resume, cloud storage meter, accurate storage info, Smooth PDF Viewer",
-  "publishedAt": "2026-12-10T16:00:00+05:30"
+  "versionNum": 30,
+  "versionLabel": "v3.0",
+  "buildSig": "upscmon-20261212-v17",
+  "note": "Nano Banana (Gemini 2.5 Flash Image) developer key in Dev section with Save/Test/Clear, image generation first tries saved key for all users, automatic Google image fallback with Retry Generation when generation fails",
+  "publishedAt": "2026-12-12T12:00:00+05:30"
 }
