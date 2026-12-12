@@ -690,6 +690,13 @@
       header, #utility-streak-bar, #notif-drawer, #user-profile-drawer, #pro-cmd-modal, #mobile-focus-bar { display: none !important; }
     }
   </style>
+<style id="permission-state-colors">
+#app-permissions-modal button:is([id="perm-storage-allow-btn"],[id="perm-storage-once-btn"],[id="perm-loc-allow-btn"],[id="perm-loc-once-btn"],[id="perm-cam-allow-btn"],[id="perm-mic-allow-btn"],[id="perm-cam-deny-btn"],[id="perm-mic-deny-btn"]) {background:#e2e8f0!important;color:#334155!important;box-shadow:none!important;outline:none!important;}
+#app-permissions-modal button[data-permission-state="granted"] {background:#047857!important;color:#fff!important;outline:2px solid #6ee7b7!important;}
+#app-permissions-modal button[data-permission-state="skipped"] {background:#fee2e2!important;color:#991b1b!important;}
+#app-permissions-modal button[data-permission-state="region"] {background:#fef3c7!important;color:#92400e!important;}
+#app-permissions-modal button:focus-visible {outline:2px solid #2563eb!important;outline-offset:2px;}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -4065,7 +4072,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -4908,7 +4915,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
     }
 
     // ==================== LIVE GOOGLE TRANSLATE ENGINE (FULL APP + DAILY CA + NEW Qs) ====================
-    const TR_CACHE_KEY = "upsc_google_tr_cache_v1";
+    const TR_CACHE_KEY = "upsc_google_tr_cache_v2";
     let translationCache = {};
     try {
       const savedCache = safeLSGet(TR_CACHE_KEY);
@@ -4927,9 +4934,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
 
     function trCacheKey(text, targetLang) {
       const s = String(text || "");
-      return s.length > 260
-        ? `${targetLang}::len${s.length}::${s.slice(0, 140)}::${s.slice(-90)}`
-        : `${targetLang}::${s}`;
+      return `${targetLang}::${s}`;
     }
 
     function alreadyInTargetScript(text, targetLang) {
@@ -4944,14 +4949,15 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
       const enChars = (clean.match(/[A-Za-z]/g) || []).length;
       const totalLetters = hiChars + bnChars + enChars;
       if (totalLetters < 2) return true;
-      if (targetLang === "hi") return hiChars / totalLetters >= 0.50;
-      if (targetLang === "bn") return bnChars / totalLetters >= 0.50;
-      if (targetLang === "en") return enChars / totalLetters >= 0.65;
+      if (targetLang === "hi") return hiChars / totalLetters >= 0.85 && bnChars === 0;
+      if (targetLang === "bn") return bnChars / totalLetters >= 0.85 && hiChars === 0;
+      if (targetLang === "en") return hiChars === 0 && bnChars === 0;
       return false;
     }
 
     async function fetchGoogleTranslateRaw(payload, targetLang) {
-      const safePayload = String(payload || "").slice(0, 750);
+      const safePayload = String(payload || "");
+      if (safePayload.length > 750) throw new Error("Translation payload too long; split first");
 
       // Endpoint 1: Google Translate public gtx endpoint
       try {
@@ -5006,7 +5012,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
     async function translateBatchViaAutonomousAI(batchArr, targetLang) {
       if (!batchArr.length || !navigator.onLine || typeof callAutonomousLiveAI !== "function") return null;
       const langFull = targetLang === "hi" ? "Hindi (Devanagari)" : targetLang === "bn" ? "Bengali (বাংলা)" : "English";
-      const sys = `You are a precise ${langFull} translator. Translate every string in the input JSON array into natural ${langFull}. Keep UPSC acronyms (UPSC, IAS, GS, PYQ, NCERT, RBI, GDP, CA) intact. Return ONLY a valid JSON array of the exact same length with no markdown fences.`;
+      const sys = `You are a precise ${langFull} translator. Translate every string in the input JSON array into natural ${langFull}. Keep UPSC acronyms (UPSC, IAS, GS, PYQ, NCERT, RBI, GDP, CA) intact. Preserve every fact, negation, number, date, Article number, equation, unit, option label and answer key. Never solve, rewrite, summarize or add facts. Use standard UPSC academic terminology. Return ONLY a valid JSON array of the exact same length with no markdown fences.`;
       const res = await callAutonomousLiveAI(sys, JSON.stringify(batchArr), []);
       if (!res.ok || !res.text) return null;
       try {
@@ -5041,7 +5047,23 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         }
         if (cur.trim()) chunks.push({ text: cur.trim(), breakAfter: true });
       }
-      return chunks;
+      return chunks.flatMap(part => {
+        const pieces = []; let rest = part.text;
+        while (rest.length > maxChunk) {
+          let cut = rest.lastIndexOf(" ", maxChunk);
+          if (cut < 1) cut = maxChunk;
+          pieces.push({text: rest.slice(0, cut), breakAfter: false});
+          rest = rest.slice(cut).trimStart();
+        }
+        if (rest) pieces.push({text: rest, breakAfter: part.breakAfter});
+        return pieces;
+      });
+    }
+
+    function validTranslation(source, output, lang) {
+      if (typeof output !== "string" || !output.trim() || /\uFFFD/.test(output) || !alreadyInTargetScript(output, lang)) return false;
+      const nums = x => (x.replace(/[०-९০-৯]/g, c => String(c.charCodeAt(0) - (c.charCodeAt(0) >= 2534 ? 2534 : 2406))).match(/\d+(?:[.,]\d+)*/g) || []).sort().join("|");
+      return nums(source) === nums(output);
     }
 
     async function translateSingleShortChunk(clean, targetLang) {
@@ -5051,7 +5073,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
       }
       try {
         const translated = await fetchGoogleTranslateRaw(clean, targetLang);
-        if (translated && translated.trim()) {
+        if (validTranslation(clean, translated, targetLang)) {
           translationCache[key] = translated.trim();
           return translationCache[key];
         }
@@ -5061,13 +5083,13 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         const tid = setTimeout(() => c.abort(), 4500);
         const srcLang = /[\u0900-\u097F]/.test(clean) ? "hi" : /[\u0980-\u09FF]/.test(clean) ? "bn" : "en";
         if (srcLang !== targetLang) {
-          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean.slice(0, 440))}&langpair=${srcLang}|${targetLang}`;
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(clean)}&langpair=${srcLang}|${targetLang}`;
           const resp = await fetch(url, { signal: c.signal });
           clearTimeout(tid);
           if (resp.ok) {
             const j = await resp.json();
             const translated = j?.responseData?.translatedText;
-            if (translated && typeof translated === "string" && !/MYMEMORY WARNING|TOO MANY REQUESTS/i.test(translated)) {
+            if (validTranslation(clean, translated, targetLang) && !/MYMEMORY WARNING|TOO MANY REQUESTS/i.test(translated)) {
               translationCache[key] = translated.trim();
               return translationCache[key];
             }
@@ -5075,7 +5097,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         }
       } catch (e) {}
       const aiArr = await translateBatchViaAutonomousAI([clean], targetLang);
-      if (aiArr && aiArr[0]) {
+      if (aiArr && validTranslation(clean, aiArr[0], targetLang)) {
         translationCache[key] = String(aiArr[0]).trim();
         return translationCache[key];
       }
@@ -5103,7 +5125,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
           }));
         }
         const joined = outParts.join("").replace(/\n{3,}/g, "\n\n").trim();
-        if (joined && joined !== clean) {
+        if (joined && joined !== clean && parts.every((part, i) => validTranslation(part.text, outParts[i], targetLang))) {
           translationCache[fullKey] = joined;
           saveTranslationCache();
           return joined;
@@ -5139,7 +5161,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
           if (resp.ok) {
             const j = await resp.json();
             const translated = j?.responseData?.translatedText;
-            if (translated && typeof translated === "string" && !/MYMEMORY WARNING|TOO MANY REQUESTS/i.test(translated)) {
+            if (validTranslation(clean, translated, targetLang) && !/MYMEMORY WARNING|TOO MANY REQUESTS/i.test(translated)) {
               translationCache[key] = translated.trim();
               return translationCache[key];
             }
@@ -5149,7 +5171,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
 
       // Endpoint 5 Fallback: Autonomous AI POST (never hits URL length or CORS limits!)
       const aiArr = await translateBatchViaAutonomousAI([clean.slice(0, 800)], targetLang);
-      if (aiArr && aiArr[0]) {
+      if (aiArr && validTranslation(clean, aiArr[0], targetLang)) {
         translationCache[key] = String(aiArr[0]).trim();
         return translationCache[key];
       }
@@ -5158,7 +5180,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
     }
 
     async function googleTranslateBatch(uniqueTexts, targetLang) {
-      const resultMap = {};
+      const resultMap = Object.create(null);
       const missing = [];
       uniqueTexts.forEach((txt) => {
         const key = trCacheKey(txt, targetLang);
@@ -5208,7 +5230,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
             const joined = batch.map((x) => x.slice(0, 500)).join(SEP);
             const rawTr = await fetchGoogleTranslateRaw(joined, targetLang);
             const parts = rawTr.split(/\s*(?:999999|९९९९९९|৯৯৯৯৯৯)\s*/);
-            if (parts.length === batch.length) {
+            if (parts.length === batch.length && batch.every((orig, idx) => validTranslation(orig, parts[idx], targetLang))) {
               batch.forEach((orig, idx) => {
                 const val = (parts[idx] || "").trim() || orig;
                 if (val !== orig && alreadyInTargetScript(val, targetLang)) {
@@ -5222,8 +5244,8 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
           } catch (e) {}
 
           // Fast Autonomous AI JSON-Array POST Fallback (translates whole batch in 1 call!)
-          const aiBatch = await translateBatchViaAutonomousAI(batch.map((x) => x.slice(0, 450)), targetLang);
-          if (aiBatch) {
+          const aiBatch = await translateBatchViaAutonomousAI(batch, targetLang);
+          if (aiBatch && batch.every((orig, idx) => validTranslation(orig, aiBatch[idx], targetLang))) {
             batch.forEach((orig, idx) => {
               const val = String(aiBatch[idx] || "").trim() || orig;
               if (val !== orig && alreadyInTargetScript(val, targetLang)) {
@@ -5369,7 +5391,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         isApplyingLiveTr = true;
         nodesToTranslate.forEach((item) => {
           const val = trMap[item.origTrim];
-          if (val && val !== item.origTrim && item.node.isConnected) {
+          if (validTranslation(item.origTrim, val, lang) && val !== item.origTrim && item.node.isConnected) {
             const lead = item.origRaw.match(/^\s*/)[0];
             const trail = item.origRaw.match(/\s*$/)[0];
             item.node.nodeValue = lead + val + trail;
@@ -5378,7 +5400,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         });
         placeholdersToTranslate.forEach((item) => {
           const val = trMap[item.origPh];
-          if (val && val !== item.origPh && item.el.isConnected) {
+          if (validTranslation(item.origPh, val, lang) && val !== item.origPh && item.el.isConnected) {
             item.el.placeholder = val;
             count++;
           }
@@ -5387,17 +5409,18 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
         return count;
       };
 
-      const cachedMap = {};
+      const cachedMap = Object.create(null);
       const uncachedList = [];
+      let skippedFailed = 0;
       uniqueStrings.forEach((s) => {
-        if (!/[A-Za-z]{2,}/.test(s)) return; // Skip pure numbers, dates, emojis & symbols
+        if (alreadyInTargetScript(s, lang)) return;
         const key = trCacheKey(s, lang);
         const hit = translationCache[key];
         if (hit && hit !== s && alreadyInTargetScript(hit, lang)) {
           cachedMap[s] = hit;
         } else if (!trAttemptedSession.has(key)) {
           uncachedList.push(s);
-        }
+        } else { skippedFailed++; }
       });
       if (Object.keys(cachedMap).length) {
         applyFromMap(cachedMap);
@@ -5406,7 +5429,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
       const langLabel = lang === "hi" ? "हिन्दी" : lang === "bn" ? "বাংলা" : "English";
       if (!uncachedList.length) {
         if (runId === liveTranslateRunId) isTranslatingNow = false;
-        setLiveTrStatus(`✓ ${langLabel} Ready`, 1400);
+        setLiveTrStatus(skippedFailed ? "Translation incomplete — tap Sync to retry" : `✓ ${langLabel} Ready`, skippedFailed ? 6500 : 1400);
         return;
       }
 
@@ -5437,6 +5460,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
       if (cur.length) chunks.push(cur);
 
       let doneChunks = 0;
+      let failedStrings = skippedFailed;
       setLiveTrStatus(`🌐 Translating to ${langLabel}... 0%`);
 
       for (let i = 0; i < chunks.length; i += 3) {
@@ -5446,7 +5470,10 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
           const chunkMap = await googleTranslateBatch(batch, lang);
           if (runId !== liveTranslateRunId) return;
           // Mark every attempted string in this session so untranslatable acronyms/names NEVER cause an 80% <-> Translated blink loop!
-          batch.forEach((origS) => trAttemptedSession.add(trCacheKey(origS, lang)));
+          batch.forEach((origS) => {
+            trAttemptedSession.add(trCacheKey(origS, lang));
+            if (!validTranslation(origS, chunkMap[origS], lang)) failedStrings++;
+          });
           applyFromMap(chunkMap);
           doneChunks++;
           const pct = Math.min(100, Math.round((doneChunks / chunks.length) * 100));
@@ -5456,7 +5483,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v24";
 
       if (runId === liveTranslateRunId) {
         isTranslatingNow = false;
-        setLiveTrStatus(`✓ ${langLabel} Translated`, 1800);
+        setLiveTrStatus(failedStrings ? `Translation incomplete (${failedStrings} items) — tap Sync to retry` : `✓ ${langLabel} Translated`, failedStrings ? 6500 : 1800);
         if (pendingSameLangRescan) {
           pendingSameLangRescan = false;
           setTimeout(() => liveTranslateActiveView(state.lang), 220);
@@ -6728,71 +6755,64 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         fullLabel: totalDays > 0 ? `${parts.join(", ")} (~${totalDays} days / ${totalMonths} months) remaining until UPSC CSE ${yr} Prelims` : `UPSC CSE ${yr} exam window`
       };
     }
+    function studySessionTimes(slots){
+      const starts=[420,600,840,990,1140]; let end=0;
+      const fmt=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
+      return slots.map((n,i)=>{const start=Math.max(starts[i],end+15);end=start+n;return fmt(start)+'–'+fmt(end);});
+    }
+    function customScheduleValid(a){return Array.isArray(a)&&a.length===5&&a.every((x,i)=>x&&Number.isInteger(x.start)&&Number.isInteger(x.mins)&&x.start>=0&&x.mins>=1&&x.start+x.mins<=1440&&(!i||x.start>=a[i-1].start+a[i-1].mins))&&a.reduce((n,x)=>n+x.mins,0)<=600;}
+    function scheduleClock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+    function scheduleEditor(p){const names=['Primary GS','Second GS','CSAT','Current Affairs','Optional / Revision'];const r=p.rows[0];if(!r)return '';const values=p.custom||r.times.map((t,i)=>{const [h,m]=t.split('–')[0].split(':').map(Number);return {start:h*60+m,mins:r.slots[i]};});return `<details data-schedule-editor><summary aria-label="Add or edit custom study schedule" style="cursor:pointer;font-weight:700;display:inline-block;list-style:none;padding:6px 14px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81">＋ Add</summary><p class="text-xs">Set your available time and duration for each session. Total hours are calculated automatically (maximum 10 hours).</p>${values.map((v,i)=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0"><label>${names[i]} <input aria-label="${names[i]} start" data-start type="time" value="${scheduleClock(v.start)}" style="color:#172554;background:white"></label><label>Minutes <input aria-label="${names[i]} duration" data-mins type="number" min="1" max="600" value="${v.mins}" style="width:70px;color:#172554;background:white"></label></div>`).join('')}<p data-total></p><p data-schedule-error role="alert" style="color:#b91c1c"></p><button type="button" data-schedule-save>Save custom schedule</button> <button type="button" data-schedule-auto>Restore automatic schedule</button></details>`;}
+    function bindScheduleEditor(el,p){const ed=el.querySelector('[data-schedule-editor]');if(!ed)return;const read=()=>[...ed.querySelectorAll('[data-start]')].map((x,i)=>{const [h,m]=x.value.split(':').map(Number);return {start:x.value?h*60+m:NaN,mins:Number(ed.querySelectorAll('[data-mins]')[i].value)};});const total=()=>{const n=read().reduce((a,x)=>a+x.mins,0);ed.querySelector('[data-total]').textContent='Total: '+Math.floor(n/60)+' h '+n%60+' min';};ed.addEventListener('input',total);total();const save=auto=>{const a=read();if(!auto&&!customScheduleValid(a)){ed.querySelector('[data-schedule-error]').textContent='Enter valid, non-overlapping sessions in chronological order, within one day and 10 total hours.';return;}try{if(auto){localStorage.removeItem(p.scheduleKey);localStorage.removeItem(p.prefKey);}else localStorage.setItem(p.scheduleKey,JSON.stringify(a));}catch(e){ed.querySelector('[data-schedule-error]').textContent='Could not save on this device.';return;}const target=document.getElementById('daily-smart-target');if(target)target.dataset.signature='';ed.open=false;renderDailySmartTarget();renderSmartStudyPlanner();updateFacultySidebarPersonalization();};ed.querySelector('[data-schedule-save]').onclick=()=>save(false);ed.querySelector('[data-schedule-auto]').onclick=()=>save(true);}
     function smartStudyPlan() {
-      const cd = getExamCountdownInfo(), days = cd.totalDays;
-      const hours = Math.min(10, Math.max(1, Number(state.dailyGoalHours) || 6));
-      const suggested = days > 365 ? 5 : days > 180 ? 6 : days > 90 ? 7 : 8;
-      const phase = !days ? "Target date passed — confirm next exam stage or update year" : days > 180 ? "Foundation + integrated Mains" : days > 90 ? "Core coverage + PYQs" : days > 30 ? "Prelims revision + mocks" : "Final revision + error log";
-      const order = ["Indian Polity", "History & Art-Culture", "Geography", "Indian Economy", "Environment & Ecology", "Science & Technology", "IR & Current Affairs"];
-      const all = SYLLABUS_DATA.prelims.slice().sort((a,b)=>order.indexOf(a.subject.en)-order.indexOf(b.subject.en));
-      const pending = all.filter(x=>!state.completed[x.id]);
-      const pool = pending.length ? pending : all;
-      const rows = Array.from({length: Math.min(7,days)}, (_,i)=>{
-        const date = new Date(); date.setDate(date.getDate()+i);
-        const review = date.getDay()===0;
-        const chapter = pool[Math.min(pool.length-1, i)];
-        const mins = Math.round(hours*60*(review?.7:1));
-        const weights = days<=90 ? [.45,.25,.15] : [.5,.2,.15];
-        const a=Math.floor(mins*weights[0]), b=Math.floor(mins*weights[1]), c=Math.floor(mins*weights[2]);
-        return {date:date.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}), mins, chapter:review?'Weekly revision + mock analysis':(chapter ? chapter.subject.en+' — '+chapter.title.en : 'Syllabus revision'), slots:[a,b,c,mins-a-b-c]};
-      });
-      return {cd, hours, suggested, phase, rows, optional:getUserOptionalSubject() || 'Optional not selected', pending:pending.length};
-    }
-    function smartStudyPlanText() {
-      const p=smartStudyPlan();
-      return `UPSC ${p.cd.examYear} | ${p.cd.totalDays} days to Prelims (${p.cd.examYear==='2027'?'app calendar date; verify with UPSC':'estimated date; verify with UPSC'}) | ${p.phase} | Recommended ${p.suggested}h/day, selected ${p.hours}h/day | Optional: ${p.optional} | ${p.pending} unfinished Prelims chapters. Suggested slots: 07:00 core GS, 11:00 ${p.cd.totalDays<=90?'PYQs/mocks':'optional or Mains'}, 16:00 CSAT, 19:00 current affairs/revision. Adjust times to availability. `+p.rows.map(r=>`${r.date}: ${r.chapter}; ${r.mins} minutes (${r.slots.join('/')} min by slot)`).join(' | ');
-    }
-    function dailyTargetDate(d = new Date()) {
-      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    }
-    function renderDailySmartTarget() {
-      const el=document.getElementById('daily-smart-target'); if(!el)return;
-      const session=getActiveSession(); if(!session){el.hidden=true;return;}
-      const plan=smartStudyPlan(), today=dailyTargetDate(), year=plan.cd.examYear;
-      const key='upscmon_daily_target_v1:'+String(session.email).toLowerCase()+':'+year;
-      let log={}; try{const raw=JSON.parse(localStorage.getItem(key)||'{}'); if(raw && typeof raw==='object' && !Array.isArray(raw)) log=Object.fromEntries(Object.entries(raw).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&typeof v==='object'));}catch(e){}
-      const save=()=>{try{localStorage.setItem(key,JSON.stringify(log));}catch(e){}};
-      const all=SYLLABUS_DATA.prelims;
-      const order=['Indian Polity','History & Art-Culture','Geography','Indian Economy','Environment & Ecology','Science & Technology','IR & Current Affairs'];
-      const rank=x=>{const i=order.indexOf(x.subject.en);return i<0?99:i;};
-      const pool=all.slice().sort((a,b)=>rank(a)-rank(b));
-      const previous=Object.keys(log).filter(d=>d<today && log[d].id && !log[d].reviewed && !state.completed[log[d].id]).sort().pop();
-      if(!log[today]){
-        const carry=previous && pool.find(x=>x.id===log[previous].id);
-        const next=carry||pool.find(x=>!state.completed[x.id]);
-        log[today]={id:next?next.id:null,reviewed:false,mins:plan.rows[0]?.mins||Math.round(plan.hours*60),phase:plan.phase};
-        save();
+      const cd=getExamCountdownInfo(), days=cd.totalDays;
+      const suggested=!days?0:days>365?6:8;
+      const session=getActiveSession();
+      const prefKey='upscmon_routine_hours:'+String(session?.email||'guest').toLowerCase();
+      let manual=0;try{manual=Number(localStorage.getItem(prefKey))||0;}catch(e){}
+      const scheduleKey=prefKey+':schedule';let custom=null;try{const a=JSON.parse(localStorage.getItem(scheduleKey)||'null');if(customScheduleValid(a))custom=a;}catch(e){}
+      const hours=custom?custom.reduce((n,x)=>n+x.mins,0)/60:manual>0?Math.min(10,Math.max(.5,manual)):suggested;
+      const phase=!days?'Target date passed — update exam year':days>180?'Foundation + integrated Mains':days>90?'Core coverage + PYQs':days>30?'Prelims revision + mocks':'Final revision + error log';
+      const all=SYLLABUS_DATA.prelims, pending=all.filter(x=>!state.completed[x.id]);
+      const groups=new Map();for(const x of pending){const k=x.subject.en;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
+      const subjects=[...groups.keys()]; const rows=[];
+      for(let i=0;i<Math.min(7,days);i++){
+        const date=new Date();date.setDate(date.getDate()+i);
+        const review=date.getDay()===0, mins=Math.round(hours*60);
+        const chapters=[];const offset=subjects.length?Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000)%subjects.length:0;
+        for(let j=0;!review&&j<subjects.length&&chapters.length<2;j++){const g=groups.get(subjects[(offset+j)%subjects.length]);if(g.length)chapters.push(g.shift());}
+        const weights=review?[.25,.25,.1875,.125]:days<=90?[.25,.25,.25,.125]:[.3125,.25,.1875,.125];
+        const slots=custom?custom.map(x=>x.mins):weights.map(w=>Math.round(mins*w/5)*5);if(!custom)slots.push(mins-slots.reduce((a,b)=>a+b,0));
+        rows.push({date:date.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),mins,ids:chapters.map(x=>x.id),chapter:chapters.map(x=>x.subject.en+' — '+x.title.en).join(' / ')||'Revision + PYQs',slots,times:custom?custom.map(x=>scheduleClock(x.start)+"–"+scheduleClock(x.start+x.mins)):studySessionTimes(slots),review});
       }
-      const target=log[today]; const currentMins=plan.rows[0]?.mins||Math.round(plan.hours*60); if(target.mins!==currentMins||target.phase!==plan.phase){target.mins=currentMins;target.phase=plan.phase;save();} const chapter=pool.find(x=>x.id===target.id), done=!!(chapter&&state.completed[chapter.id]);
-      const lang=state.lang, name=x=>x?.[lang]||x?.en||'';
-      const title=chapter?name(chapter.title):'Revision, PYQs and mock analysis';
-      const subject=chapter?name(chapter.subject):'General Studies';
-      const reason=chapter?(plan.cd.totalDays<=90?'Prioritise remaining syllabus gaps and connect concepts to PYQs before Prelims.':'Build core concepts in syllabus order before moving to advanced questions and revision.'):'Consolidate completed topics and identify weak areas through practice.';
-      const old=previous&&pool.find(x=>x.id===log[previous].id);
-      const signature=JSON.stringify([key,today,target,done,previous,old?.id,state.todayMins,lang,plan.cd.totalDays]);
-      if(el.dataset.signature===signature&&!el.hidden)return;
-      el.dataset.signature=signature;el.hidden=false;
-      el.innerHTML=`<details ${target.collapsed?'':'open'}><summary style="cursor:pointer;font-weight:800">🎯 Daily Smart Target · ${escHtml(today)} · ${done?'✓ Completed':'UPSC '+escHtml(year)}</summary><div style="padding-top:8px"><strong>${escHtml(subject)} — ${escHtml(title)}</strong><p style="font-size:13px;margin:5px 0">Why today: ${escHtml(reason)}</p><p style="font-size:12px">Daily goal: ${target.mins} min · Logged timer study: ${Math.max(0,Number(state.todayMins)||0)} min · ${plan.cd.totalDays} days to planned Prelims date</p>${old?`<div style="margin:8px 0;padding:8px;background:#fff;border-radius:8px"><strong>Previous target (${escHtml(previous)}): ${escHtml(name(old.title))}</strong><p>Did you complete this chapter?</p><button data-dt="old-yes">Yes, completed</button> <button data-dt="old-no">Not yet</button></div>`:''}${chapter&&!done?'<p style="margin-top:8px">Have you completed today’s chapter?</p><button data-dt="yes">✓ Mark complete</button> <button data-dt="no">Not yet</button>':done?'<p style="color:#047857;font-weight:bold">✓ Chapter completion synced with Syllabus.</p>':''}${target.decision?`<p>Target decision: ${escHtml(target.decision)}</p><button data-dt="clear">Clear</button>`:'<p>Accept today’s study target?</p><button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px;margin-top:8px">Study time is based on timer logs, not chapter completion. Targets are saved on this device.</p></div></details>`;
-      el.querySelectorAll('button').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt, isOld=action.startsWith('old-'), entry=isOld?log[previous]:target;if(!entry)return;if(['accept','deny','clear'].includes(action)){if(action==='clear')delete target.decision;else target.decision=action==='accept'?'Accepted':'Denied';save();el.dataset.signature='';renderDailySmartTarget();return;}if(action.endsWith('yes')&&entry.id){state.completed[entry.id]=true;saveState();renderProgress();renderSyllabus();}if(isOld)entry.reviewed=true;else if(action==='no'){target.collapsed=true;}save();el.dataset.signature='';renderDailySmartTarget();};});
-      el.querySelector('details').addEventListener('toggle',e=>{target.collapsed=!e.target.open;save();});
+      return {cd,hours,suggested,phase,rows,optional:getUserOptionalSubject()||'Optional not selected',pending:pending.length,prefKey,manual,custom,scheduleKey};
+    }
+    function smartStudyPlanText(){const p=smartStudyPlan();return `UPSC ${p.cd.examYear}: ${p.cd.totalDays} days to planned Prelims; ${p.phase}; recommended ${p.suggested}h/day; routine ${p.hours}h/day; optional ${p.optional}. `+p.rows.map(r=>`${r.date}: ${r.chapter}; ${r.mins} min; GS1/GS2/CSAT/CA/Revision or Optional: ${r.slots.join('/')} min; suggested local time slots: ${r.times.join(', ')}`).join(' | ');}
+    function dailyTargetDate(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+    function renderDailySmartTarget(){
+      const el=document.getElementById('daily-smart-target');if(!el)return;
+      const session=getActiveSession();if(!session){el.hidden=true;return;}
+      const p=smartStudyPlan(),today=dailyTargetDate(),key='upscmon_daily_target_v1:'+String(session.email).toLowerCase()+':'+p.cd.examYear;
+      let log={};try{const raw=JSON.parse(localStorage.getItem(key)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))log=raw;}catch(e){}
+      const save=()=>{try{localStorage.setItem(key,JSON.stringify(log));}catch(e){}};
+      const all=SYLLABUS_DATA.prelims,find=id=>all.find(x=>x.id===id),ids=e=>Array.isArray(e?.ids)?e.ids:e?.id?[e.id]:[];
+      const row=p.rows[0];if(!row){el.hidden=false;el.textContent=p.phase;return;}
+      const prev=Object.keys(log).filter(d=>d<today&&log[d]&&!log[d].reviewed&&ids(log[d]).some(id=>find(id)&&!state.completed[id])).sort().pop();
+      if(!log[today]||!Array.isArray(log[today].ids)){
+        const old=log[today]||{}, carry=[...ids(old),...ids(log[prev])].filter(id=>find(id)&&!state.completed[id]);
+        const chosen=[];for(const id of (row.review?[]:[...carry,...row.ids,...all.filter(x=>!state.completed[x.id]).map(x=>x.id)])){if(chosen.length>=2)break;if(!chosen.some(v=>find(v).subject.en===find(id).subject.en))chosen.push(id);}
+        log[today]={...old,ids:chosen};save();
+      }
+      const t=log[today];if(t.cleared){el.hidden=true;return;}
+      const chapters=ids(t).map(find).filter(Boolean),lang=state.lang,name=x=>x?.[lang]||x?.en||'', done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
+      if(el.querySelector("[data-schedule-editor][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),state.todayMins,lang,p.hours,p.cd.totalDays]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
+      const labels=row.review?['Weekly GS revision','PYQs / mock test','CSAT practice','Current affairs revision','Mock analysis / error log']:['Core GS / revision','Second GS / PYQs','CSAT','Current affairs',p.cd.totalDays<=90?'Mock analysis / revision':'Optional / Mains + revision'];
+      el.innerHTML=`<details open><summary style="cursor:pointer;font-weight:800">🎯 Daily Smart Study Routine · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</summary><p>${escHtml(p.phase)} · ${p.cd.totalDays} days to planned Prelims</p><p>Recommended ${p.suggested} h/day · Today ${row.mins} min · Logged ${Math.max(0,Number(state.todayMins)||0)} min</p><p>Why today: study demanding concepts in the morning, practise CSAT after lunch, and consolidate learning in the evening. Suggested local times; gaps are breaks, not study time.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min</strong>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
+      el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear')t.cleared=true;else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);
     }
     setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
-    function renderSmartStudyPlanner() {
-      const el=document.getElementById('smart-study-planner'); if(!el)return;
-      const p=smartStudyPlan();
-      el.innerHTML=`<h3 class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p class="text-sm">${escHtml(p.phase)} · ${p.cd.totalDays} days remaining · ${p.pending} unfinished Prelims chapters</p><p class="text-xs text-slate-600">${p.cd.examYear==='2027'?'App calendar date':'Estimated exam date'} — confirm with UPSC. Suggested ${p.suggested} hours/day; your selected goal ${p.hours} hours/day. Change goal using existing study goal tool. Sunday is lighter. Times are adjustable suggestions.</p><p class="text-xs">Optional: ${escHtml(p.optional)}</p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>07:00 GS</th><th>11:00 ${p.cd.totalDays<=90?'PYQ/mock':'Optional/Mains'}</th><th>16:00 CSAT</th><th>19:00 CA/revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td class="p-2">${escHtml(r.date)} · ${r.mins/60}h</td><td class="p-2">${escHtml(r.chapter)} (${r.slots[0]}m)</td>${r.slots.slice(1).map(n=>`<td class="p-2">${n}m</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="text-xs text-slate-500">Auto-updates from saved exam year, study goal and completed chapters. Suggested roadmap, not a guarantee of coverage.</p>`;
-    }
-    setInterval(() => { const el=document.getElementById("utility-streak-bar"); if(el && !el.classList.contains("hidden")) renderSmartStudyPlanner(); }, 15000);
+    function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${p.cd.totalDays} days · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday keeps the same hours for revision and mock analysis. Confirm exam dates with UPSC.</p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>CSAT</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td>${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m<br>${escHtml(r.times[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${scheduleEditor(p)}`;bindScheduleEditor(el,p);}
+    setInterval(()=>{const el=document.getElementById('utility-streak-bar');if(el&&!el.classList.contains('hidden'))renderSmartStudyPlanner();},15000);
     function updateFacultySidebarPersonalization() {
       const cd = getExamCountdownInfo();
       const opt = getUserOptionalSubject();
@@ -6804,7 +6824,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       const ttChip = document.getElementById("faculty-timetable-chip");
       if (ttChip) {
         ttChip.textContent = `📅 ${cd.examYear} Timetable & Strategy`;
-        ttChip.dataset.fq = `UPSC CSE ${cd.examYear} ke liye aaj se bache hue ${cd.fullLabel} ke hisaab se best phase-wise timetable aur strategy bataiye (Optional: ${optLbl}, Daily Goal: ${state.dailyGoalHours || 6} hours/day)`;
+        ttChip.dataset.fq = `UPSC CSE ${cd.examYear} ke liye aaj se bache hue ${cd.fullLabel} ke hisaab se best phase-wise timetable aur strategy bataiye (Optional: ${optLbl}, Daily Goal: ${smartStudyPlan().hours} hours/day)`;
       }
       const optChip = document.getElementById("faculty-optional-chip");
       if (optChip) {
@@ -10696,7 +10716,7 @@ STRICT RULES:
       } else {
         const cdInfo = typeof getExamCountdownInfo === "function" ? getExamCountdownInfo() : { examYear: "2027", fullLabel: "upcoming UPSC CSE" };
         const userOptSub = typeof getUserOptionalSubject === "function" && getUserOptionalSubject() ? getPersonalizedOptionalLabel(getUserOptionalSubject()) : "Optional Subject";
-        const dailyHrs = state.dailyGoalHours || 6;
+        const dailyHrs = smartStudyPlan().hours;
         const aspirantCtx = `ASPIRANT LIVE PROFILE: Target Exam = UPSC CSE ${cdInfo.examYear} | Exact Time Remaining from Today (${new Date().toLocaleDateString("en-IN")}) = ${cdInfo.fullLabel} | Optional = ${userOptSub} | Daily Study Goal = ${dailyHrs} hours/day.`;
         const isPureStrategyAsk = facultyMode === "mentor" || /\b(timetable|time\s*table|schedule|routine|backlog|stress|tension|demotivat|anxiety|burnout|focus|consistency|revision\s*plan|bhool|forget|booklist|how\s*to\s*start|shuru\s*kaise|kaise\s*padhe|kibhabe\s*porbo|notes\s*kaise|negative\s*marking|answer\s*writing\s*tips|himmat|haar|dar|confused|overwhelm|distract|mann\s*nahi|strategy|ranniti)\b/i.test(query);
         if (isPureStrategyAsk) {
@@ -10726,24 +10746,37 @@ CRITICAL RULES:
 4. ADVANCE PRO FACT-VERIFICATION (ZERO WRONG ANSWERS): Internally cross-verify EVERY Constitutional Article, Amendment, Statutory Act, Supreme Court Judgment, Committee, Year, Report, and CSAT numerical step against standard UPSC sources (Constitution of India, NCERT, Laxmikanth, Economic Survey, PIB) BEFORE writing. For MCQ or numerical questions, verify that your final answer strictly matches your derivation — NEVER guess or fabricate fake Articles, years, or case names. If a rule has a constitutional exception, state it clearly.
 5. DIRECT CHAT ONLY: NEVER ask the user to upload an image, PDF, screenshot, or file. Always answer directly and completely right now.
 6. STRICT NO-MEDICINE RESTRICTION: NEVER suggest, recommend, name, or prescribe ANY medicine, drug, tablet, pill, syrup, capsule, supplement, dosage, or medical treatment/home remedy for any health issue or symptom (in English, Hindi, Hinglish, or Bengali). If asked for any medicine or treatment, strictly refuse and advise consulting a qualified doctor.`;
-      const fullRoleDirective = `${roleDirective}${reasoningBlueprint}\nMANDATORY: Professional academic tone only. Never flirt, use romantic pet names, or roleplay relationships. Check dates, articles, calculations and exceptions before answering. Distinguish established facts from uncertain claims; never invent sources or claim live verification without evidence. State uncertainty clearly.`;
+      const fullRoleDirective = `${roleDirective}${reasoningBlueprint}\nCSAT OVERRIDE: For quantitative aptitude and reasoning, omit unrelated GS/Mains discussion. Restate givens and what is asked, choose the simplest valid method, show every numerical substitution with units, then verify by reverse substitution or an independent method. Compare with supplied options, flag ambiguity or inconsistent options, never force a match. Give a short exam shortcut only if mathematically valid. Use exact fractions until final rounding. Never claim external verification. Explain in the selected language.\nMANDATORY: Professional academic tone only. Never flirt, use romantic pet names, or roleplay relationships. Check dates, articles, calculations and exceptions before answering. Distinguish established facts from uncertain claims; never invent sources or claim live verification without evidence. State uncertainty clearly.`;
       const fullPrompt = `${fullRoleDirective}\nLive study planner: ${smartStudyPlanText()}\nFor study planning questions give exact chapter sequence, realistic daily hours and time slots, phase priorities, and adjust to completed chapters. Do not treat estimated dates as official.${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}`;
 
       // Safe local deterministic arithmetic solver for CSAT/math edge-case verification & offline accuracy
       function trySolveExactArithmetic(rawQ) {
-        const stripped = String(rawQ || "").replace(/,/g, "").trim();
-        const exprMatch = stripped.match(/(?:what\s+is|solve|calculate|evaluate|=)?\s*([0-9.\s()+\-*/×÷^%]+)\s*\??$/i);
-        if (!exprMatch) return null;
-        let expr = exprMatch[1].replace(/×/g, "*").replace(/÷/g, "/").replace(/\^/g, "**").trim();
-        if (!/[+\-*/]/.test(expr) || !/^[0-9.\s()+\-*/]+$/.test(expr)) return null;
-        try {
-          const val = Function(`"use strict"; return (${expr});`)();
-          if (typeof val === "number" && Number.isFinite(val)) {
-            const rounded = Math.abs(val - Math.round(val)) < 1e-9 ? String(Math.round(val)) : Number(val.toFixed(6)).toString();
-            return { expr: exprMatch[1].trim(), value: rounded };
-          }
-        } catch (e) {}
-        return null;
+        const q=String(rawQ||'').trim().replace(/^(?:what is|solve|calculate|evaluate)\s+/i,'').replace(/[?=]\s*$/,'').replace(/×/g,'*').replace(/÷/g,'/');
+        if(q.length>180||!/[+*/^%-]/.test(q)||!/^[0-9.()+*/^%\s-]+$/.test(q))return null;
+        const tokens=q.match(/(?:\d+(?:\.\d*)?|\.\d+)|[()+*/^%-]/g)||[];let i=0;const steps=[];
+        function calc(a,op,b){const v=op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:op==='/'?a/b:a**b;if(!Number.isFinite(v))throw Error('undefined');steps.push(`${a} ${op} ${b} = ${Number(v.toPrecision(12))}`);return v;}
+        function atom(){let v;if(tokens[i]==='('){i++;v=sum();if(tokens[i++]!==')')throw Error('parenthesis');}else{const t=tokens[i++];if(!t||!/^\d|^\.\d/.test(t))throw Error('number');v=Number(t);}if(tokens[i]==='%'){i++;v=calc(v,'/',100);}return v;}
+        function power(){const a=atom();if(tokens[i]==='^'){i++;return calc(a,'^',unary());}return a;}
+        function unary(){if(tokens[i]==='-'){i++;return -unary();}if(tokens[i]==='+'){i++;return unary();}return power();}
+        function product(){let a=unary();while(['*','/'].includes(tokens[i])){const op=tokens[i++];a=calc(a,op,unary());}return a;}
+        function sum(){let a=product();while(['+','-'].includes(tokens[i])){const op=tokens[i++];a=calc(a,op,product());}return a;}
+        try{const v=sum();if(i!==tokens.length||!Number.isFinite(v)||Math.abs(v)>Number.MAX_SAFE_INTEGER)return null;return {expr:q,value:String(Number(v.toPrecision(12))),steps};}catch(e){return null;}
+      }
+      // Deterministic arithmetic before network AI
+      const exactMath = trySolveExactArithmetic(cleanQuery);
+      if (exactMath) {
+        const mathHtml = `
+          <div class="space-y-1.5">
+            <p class="font-bold text-indigo-950">🧮 Local Step-by-Step Calculation</p>
+            <p><strong>Step 1 (Expression):</strong> <code>${escHtml(exactMath.expr)}</code></p>
+            <p><strong>Step 2 (BODMAS Evaluation):</strong> Evaluating parentheses, powers, multiplication/division left-to-right, then addition/subtraction.</p>
+            ${exactMath.steps.map(x=>`<p><code>${escHtml(x)}</code></p>`).join('')}
+            <p class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">Final Answer (rounded if needed): ${escHtml(exactMath.value)}</p>
+          </div>`;
+        if (isMentorMode) {
+          facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: `Calculation ${exactMath.expr} = ${exactMath.value}` });
+        }
+        return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
       }
 
       // 1. If user explicitly saved a Gemini API key, try Gemini first
@@ -10784,22 +10817,6 @@ CRITICAL RULES:
         };
       }
 
-      // Deterministic offline math fallback if network AI is unavailable
-      const exactMath = trySolveExactArithmetic(cleanQuery);
-      if (exactMath) {
-        const mathHtml = `
-          <div class="space-y-1.5">
-            <p class="font-bold text-indigo-950">🧮 Verified Step-by-Step Calculation</p>
-            <p><strong>Step 1 (Expression):</strong> <code>${escHtml(exactMath.expr)}</code></p>
-            <p><strong>Step 2 (BODMAS Evaluation):</strong> Evaluating parentheses, powers, multiplication/division left-to-right, then addition/subtraction.</p>
-            <p class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 font-bold text-emerald-950">✓ Final Answer: ${escHtml(exactMath.value)}</p>
-          </div>`;
-        if (isMentorMode) {
-          facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: `Calculation ${exactMath.expr} = ${exactMath.value}` });
-        }
-        return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
-      }
-
       // 2. Built-in PRO Dynamic Knowledge + Critical-Thinking Synthesis (ZERO generic repetition — unique to every question!)
       const keyWarning = "";
 
@@ -10808,7 +10825,7 @@ CRITICAL RULES:
       if (isMentorMode && (facultyMode === "mentor" || isStrategyFallbackAsk)) {
         const cd = typeof getExamCountdownInfo === "function" ? getExamCountdownInfo() : { examYear: "2027", totalMonths: 12, totalDays: 365, fullLabel: "12 months remaining" };
         const optLbl = getUserOptionalSubject() ? getPersonalizedOptionalLabel(getUserOptionalSubject()) : "Optional Subject";
-        const hrs = state.dailyGoalHours || 6;
+        const hrs = smartStudyPlan().hours;
         const isTimeAsk = /\b(timetable|time\s*table|strategy|ranniti|schedule|routine|month|year|202\d|203\d|start|shuru)\b/i.test(query);
         const isStressAsk = /\b(stress|tension|demotivat|anxiety|burnout|backlog|himmat|haar|dar|confused|overwhelm|distract|mann\s*nahi|thak|fail)\b/i.test(query);
 
@@ -15824,13 +15841,26 @@ ${qText}`, []);
     appPermState.storageGranted = isDeviceStorageGranted();
 
     function updatePermContinueBtn() {
-      const paint=(btn,selected,label)=>{if(!btn)return;btn.style.backgroundColor=selected?"#047857":"";btn.style.color=selected?"white":"";btn.style.outline=selected?"2px solid #6ee7b7":"";btn.setAttribute("aria-pressed",String(selected));if(!btn.disabled)btn.textContent=(selected?"✓ ":"")+label;};
+      const paint = (btn, selected, label, skipped = false) => {
+        if (!btn) return;
+        btn.dataset.permissionState = selected ? (skipped ? "skipped" : "granted") : "pending";
+        btn.setAttribute("aria-pressed", String(selected));
+        if (!btn.disabled) btn.textContent = (selected ? (skipped ? "✕ " : "✓ ") : "") + label;
+      };
       paint(permStorageAllowBtn,appPermState.storageGranted&&appPermState.storageScope==="always","While using the app");
       paint(permStorageOnceBtn,appPermState.storageGranted&&appPermState.storageScope==="once","Only this time");
-      paint(permLocAllowBtn,appPermState.locationGranted&&appPermState.locationScope==="always","While using the app");
-      paint(permLocOnceBtn,appPermState.locationGranted&&appPermState.locationScope==="once","Only this time");
+      const regionOnly = /\((Network Region|Device Region)\)/i.test(appPermState.locationLabel || "");
+      paint(permLocAllowBtn,appPermState.locationGranted&&appPermState.locationScope==="always"&&!regionOnly,"While using the app");
+      paint(permLocOnceBtn,appPermState.locationGranted&&appPermState.locationScope==="once"&&!regionOnly,"Only this time");
+      if(regionOnly && appPermState.locationGranted){
+        const btn=appPermState.locationScope==="once"?permLocOnceBtn:permLocAllowBtn;
+        if(btn){btn.dataset.permissionState="region";if(!btn.disabled)btn.textContent="Region verified (GPS not granted)";}
+        if(permLocStatus)permLocStatus.textContent="Region only";
+      }
       paint(permCamAllowBtn,appPermState.camera==="granted","📷 Allow");
       paint(permMicAllowBtn,appPermState.mic==="granted","🎙️ Allow");
+      paint(permCamDenyBtn,appPermState.camera==="denied","Later",true);
+      paint(permMicDenyBtn,appPermState.mic==="denied","Later",true);
       if (!permContinueBtn) return;
       const ready = Boolean(appPermState.storageGranted && appPermState.locationGranted);
       permContinueBtn.disabled = !ready;
@@ -18864,8 +18894,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 39;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v24";
+    const APP_RUNNING_VERSION_NUM = 46;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v30";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26148,7 +26178,7 @@ function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localS
 function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++)t+=rawLen(localStorage.key(i))}catch(e){return-1}return Math.round(t*2/1024)}
 getLocalStorageUsageKB=usedKB;
 function rows(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),raw=window.__upscmonRawGet(k)||"",comp=raw.charCodeAt(0)===1&&raw.indexOf("\u0001LZ:")===0;r.push({k:k,kb:Math.round(raw.length*2/1024),comp:comp})}return r.sort(function(a,b){return b.kb-a.kb})}
-var TR="upsc_google_tr_cache_v1",ERR="upscmon_dev_runtime_errors_v1";
+var TR="upsc_google_tr_cache_v2",ERR="upscmon_dev_runtime_errors_v1";
 function save(deep){var before=usedKB();
  try{["upscmon_autobackup_1","upscmon_autobackup_2","upscmon_autobackup_3"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
  try{var raw=localStorage.getItem(TR);if(raw&&raw.length>60000){var o=JSON.parse(raw),ks=Object.keys(o);if(ks.length>150){var nn={};ks.slice(-150).forEach(function(k){nn[k]=o[k]});localStorage.setItem(TR,JSON.stringify(nn));try{if(typeof translationCache==="object")Object.keys(translationCache).slice(0,-150).forEach(function(k){delete translationCache[k]})}catch(e){}}}}catch(e){}

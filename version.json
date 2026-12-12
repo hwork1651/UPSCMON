@@ -1,7 +1,7 @@
 {
-  "versionNum": 39,
-  "versionLabel": "v3.9",
-  "buildSig": "upscmon-20261213-v24",
-  "note": "UPSC CSE PYQ-style question and option patterns",
-  "publishedAt": "2026-12-13T02:08:00+05:30"
+  "versionNum": 46,
+  "versionLabel": "v4.6",
+  "buildSig": "upscmon-20261213-v30",
+  "note": "Permission button state colors",
+  "publishedAt": "2026-12-13T03:10:00+05:30"
 }
