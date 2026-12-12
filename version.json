@@ -1,7 +1,7 @@
 {
-  "versionNum": 47,
-  "versionLabel": "v4.7",
-  "buildSig": "upscmon-20261213-v31",
-  "note": "Practice AI rate limit handling and resumable batches",
+  "versionNum": 48,
+  "versionLabel": "v4.8",
+  "buildSig": "upscmon-20261213-v32",
+  "note": "Optional Google Drive OAuth permission setup; backup not enabled",
   "publishedAt": "2026-12-13T03:10:00+05:30"
 }
