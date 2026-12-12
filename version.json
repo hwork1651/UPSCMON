@@ -1,7 +1,7 @@
 {
-  "versionNum": 31,
-  "versionLabel": "v3.1",
-  "buildSig": "upscmon-20261213-v18",
-  "note": "Structured AI practice generation, 30-question syllabus batches, Studio removal",
+  "versionNum": 33,
+  "versionLabel": "v3.3",
+  "buildSig": "upscmon-20261213-v20",
+  "note": "Smart study planner and default-off Tools",
   "publishedAt": "2026-12-13T02:08:00+05:30"
 }

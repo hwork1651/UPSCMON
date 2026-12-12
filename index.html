@@ -2517,7 +2517,7 @@ function handleDriveChunkAction_(d) {
           class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> AI Faculty
         </button>
-        <button id="toggle-tools-bar-btn" type="button" title="Show/Hide Study Timer, Sync & Tools Bar"
+        <button id="toggle-tools-bar-btn" aria-expanded="false" type="button" title="Show/Hide Study Timer, Sync & Tools Bar"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
         </button>
@@ -2743,7 +2743,7 @@ function handleDriveChunkAction_(d) {
 
   <main class="max-w-6xl mx-auto px-4 py-5 pb-24 space-y-5">
     <!-- ==================== REVISION TIMER, STREAK & AUTO-SYNC BAR ==================== -->
-    <section id="utility-streak-bar" class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-xl p-3.5 sm:px-5 shadow-sm space-y-3">
+    <section id="utility-streak-bar" class="hidden bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-xl p-3.5 sm:px-5 shadow-sm space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-3 sm:gap-5">
         <div class="flex items-center gap-2">
@@ -2839,6 +2839,7 @@ function handleDriveChunkAction_(d) {
           </button>
         </div>
       </div>
+    <div id="smart-study-planner" class="rounded-xl bg-white text-slate-900 p-4 space-y-3" aria-live="polite"></div>
     </section>
 
     <!-- Live Sync Status Banner -->
@@ -4062,7 +4063,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v18";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v20";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5652,13 +5653,13 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v18";
           routes.push({url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, headers: {"x-goog-api-key": key}, body: {contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.5,maxOutputTokens:16384,responseMimeType:"application/json"}}, gem:true});
         }
       }
-      routes.push({url:"https://gen.pollinations.ai/v1/chat/completions",headers:{},body:{model:"openai",messages:[{role:"user",content:prompt}],temperature:0.5,max_tokens:8192}});
+      if (!key) throw Error("AI setup required — save your own Gemini API key using the AI setup button");
       let reason = "No valid response";
       for (const route of routes) {
         const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 90000);
         try {
           const res = await fetch(route.url,{method:"POST",headers:{"Content-Type":"application/json",...route.headers},body:JSON.stringify(route.body),signal:ctrl.signal});
-          if (!res.ok) { reason = `HTTP ${res.status}`; continue; }
+          if (!res.ok) { reason = `HTTP ${res.status}`; if ([401,403].includes(res.status)) break; continue; }
           const data = await res.json();
           const candidate = data?.candidates?.[0];
           if (candidate?.finishReason === "MAX_TOKENS" || data?.choices?.[0]?.finish_reason === "length") { reason = "Truncated response"; continue; }
@@ -5669,7 +5670,14 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v18";
         } catch(e) { reason = e.name === "AbortError" ? "Request timed out" : "Network or response error"; }
         finally { clearTimeout(timer); }
       }
-      throw Error(reason + ". Configure a valid Gemini API key in the Developer settings and retry.");
+      throw Error(reason + ". Check AI setup: API key, model access, quota or network, then retry.");
+    }
+    function openPracticeAISetup() {
+      const dialog=document.createElement("dialog"); dialog.style.cssText="padding:20px;border-radius:16px;max-width:90vw;background:white;color:#172033;z-index:99999";
+      dialog.innerHTML='<form method="dialog"><h3 class="font-bold">AI setup (this device)</h3><p>Use your own Gemini API key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:#4338ca;text-decoration:underline">Get a key</a></p><input type="password" autocomplete="off" placeholder="Gemini API key" style="border:1px solid #aaa;padding:8px;width:100%;margin:12px 0"><p data-status></p><button type="button" data-save style="background:#4338ca;color:white;padding:8px;border-radius:8px">Test and save</button> <button>Close</button></form>';
+      document.body.appendChild(dialog); dialog.addEventListener("close",()=>dialog.remove()); dialog.showModal();
+      const input=dialog.querySelector("input"), status=dialog.querySelector("[data-status]"), btn=dialog.querySelector("[data-save]");
+      btn.onclick=async()=>{const key=sanitizeGeminiApiKey(input.value); if(!key){status.textContent="Enter a valid key format.";return;} btn.disabled=true; status.textContent="Testing connection…"; try {const c=new AbortController();const timer=setTimeout(()=>c.abort(),25000); let res;try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:"Reply OK"}]}]}),signal:c.signal});}finally{clearTimeout(timer);} if(!res.ok)throw Error("HTTP "+res.status); state.geminiApiKey=key; safeLSSet(DEV_GEMINI_API_KEY,key); for(const id of ["dev-gemini-key-input","gemini-key-input"]){const el=document.getElementById(id);if(el)el.value=key;} saveState(); status.textContent="Connected. Close and retry generation."; input.value="";}catch(e){status.textContent="Connection failed: "+e.message;}finally{btn.disabled=false;}};
     }
     function parsePracticeArray(raw) {
       try { const value = JSON.parse(String(raw||"").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "")); return Array.isArray(value) ? value : null; } catch (_) { return null; }
@@ -6691,6 +6699,36 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         fullLabel: totalDays > 0 ? `${parts.join(", ")} (~${totalDays} days / ${totalMonths} months) remaining until UPSC CSE ${yr} Prelims` : `UPSC CSE ${yr} exam window`
       };
     }
+    function smartStudyPlan() {
+      const cd = getExamCountdownInfo(), days = cd.totalDays;
+      const hours = Math.min(10, Math.max(1, Number(state.dailyGoalHours) || 6));
+      const suggested = days > 365 ? 5 : days > 180 ? 6 : days > 90 ? 7 : 8;
+      const phase = !days ? "Target date passed — confirm next exam stage or update year" : days > 180 ? "Foundation + integrated Mains" : days > 90 ? "Core coverage + PYQs" : days > 30 ? "Prelims revision + mocks" : "Final revision + error log";
+      const order = ["Indian Polity", "History & Art-Culture", "Geography", "Indian Economy", "Environment & Ecology", "Science & Technology", "IR & Current Affairs"];
+      const all = SYLLABUS_DATA.prelims.slice().sort((a,b)=>order.indexOf(a.subject.en)-order.indexOf(b.subject.en));
+      const pending = all.filter(x=>!state.completed[x.id]);
+      const pool = pending.length ? pending : all;
+      const rows = Array.from({length: Math.min(7,days)}, (_,i)=>{
+        const date = new Date(); date.setDate(date.getDate()+i);
+        const review = date.getDay()===0;
+        const chapter = pool[Math.min(pool.length-1, Math.floor(i*pool.length/Math.max(days, pool.length)))];
+        const mins = Math.round(hours*60*(review?.7:1));
+        const weights = days<=90 ? [.45,.25,.15] : [.5,.2,.15];
+        const a=Math.floor(mins*weights[0]), b=Math.floor(mins*weights[1]), c=Math.floor(mins*weights[2]);
+        return {date:date.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}), mins, chapter:review?'Weekly revision + mock analysis':(chapter ? chapter.subject.en+' — '+chapter.title.en : 'Syllabus revision'), slots:[a,b,c,mins-a-b-c]};
+      });
+      return {cd, hours, suggested, phase, rows, optional:getUserOptionalSubject() || 'Optional not selected', pending:pending.length};
+    }
+    function smartStudyPlanText() {
+      const p=smartStudyPlan();
+      return `UPSC ${p.cd.examYear} | ${p.cd.totalDays} days to Prelims (${p.cd.examYear==='2027'?'app calendar date; verify with UPSC':'estimated date; verify with UPSC'}) | ${p.phase} | Recommended ${p.suggested}h/day, selected ${p.hours}h/day | Optional: ${p.optional} | ${p.pending} unfinished Prelims chapters. Suggested slots: 07:00 core GS, 11:00 ${p.cd.totalDays<=90?'PYQs/mocks':'optional or Mains'}, 16:00 CSAT, 19:00 current affairs/revision. Adjust times to availability. `+p.rows.map(r=>`${r.date}: ${r.chapter}; ${r.mins} minutes (${r.slots.join('/')} min by slot)`).join(' | ');
+    }
+    function renderSmartStudyPlanner() {
+      const el=document.getElementById('smart-study-planner'); if(!el)return;
+      const p=smartStudyPlan();
+      el.innerHTML=`<h3 class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p class="text-sm">${escHtml(p.phase)} · ${p.cd.totalDays} days remaining · ${p.pending} unfinished Prelims chapters</p><p class="text-xs text-slate-600">${p.cd.examYear==='2027'?'App calendar date':'Estimated exam date'} — confirm with UPSC. Suggested ${p.suggested} hours/day; your selected goal ${p.hours} hours/day. Change goal using existing study goal tool. Sunday is lighter. Times are adjustable suggestions.</p><p class="text-xs">Optional: ${escHtml(p.optional)}</p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>07:00 GS</th><th>11:00 ${p.cd.totalDays<=90?'PYQ/mock':'Optional/Mains'}</th><th>16:00 CSAT</th><th>19:00 CA/revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td class="p-2">${escHtml(r.date)} · ${r.mins/60}h</td><td class="p-2">${escHtml(r.chapter)} (${r.slots[0]}m)</td>${r.slots.slice(1).map(n=>`<td class="p-2">${n}m</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="text-xs text-slate-500">Auto-updates from saved exam year, study goal and completed chapters. Suggested roadmap, not a guarantee of coverage.</p>`;
+    }
+    setInterval(() => { const el=document.getElementById("utility-streak-bar"); if(el && !el.classList.contains("hidden")) renderSmartStudyPlanner(); }, 15000);
     function updateFacultySidebarPersonalization() {
       const cd = getExamCountdownInfo();
       const opt = getUserOptionalSubject();
@@ -6864,7 +6902,11 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       const toolsBar = document.getElementById("utility-streak-bar");
       if (toolsBar) {
         // Auto-hide tools bar when opening dedicated sections so the chosen section appears IMMEDIATELY at the top without scrolling!
-        toolsBar.classList.toggle("hidden", state.activeNav !== "syllabus");
+        if (toolsBar.dataset.nav !== state.activeNav) {
+          toolsBar.classList.add("hidden");
+          document.getElementById("toggle-tools-bar-btn")?.setAttribute("aria-expanded", "false");
+          toolsBar.dataset.nav = state.activeNav;
+        }
       }
       if (document.body.classList.contains("mobile-feature-focus") && !document.body.classList.contains("mobile-focus-tools")) {
         const mTitle = document.getElementById("mobile-focus-title");
@@ -6883,13 +6925,14 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       toggleToolsBarBtn.addEventListener("click", () => {
         const toolsBar = document.getElementById("utility-streak-bar");
         if (toolsBar) {
-          if (typeof isMobileViewportOrDevice === "function" && isMobileViewportOrDevice()) {
-            toolsBar.classList.remove("hidden");
-            enterMobileFeatureFocus("tools", "⏱️ Study Timer & Tools");
-          } else {
-            toolsBar.classList.toggle("hidden");
-            if (!toolsBar.classList.contains("hidden")) window.scrollTo({ top: 0, behavior: "smooth" });
-          }
+          const opening = toolsBar.classList.contains("hidden");
+          toolsBar.classList.toggle("hidden", !opening);
+          toggleToolsBarBtn.setAttribute("aria-expanded", String(opening));
+          if (opening) {
+            renderSmartStudyPlanner();
+            if (typeof isMobileViewportOrDevice === "function" && isMobileViewportOrDevice()) enterMobileFeatureFocus("tools", "Study Planner & Tools");
+            else window.scrollTo({top:0, behavior:"smooth"});
+          } else if (document.body.classList.contains("mobile-focus-tools")) exitMobileFeatureFocus();
         }
       });
     }
@@ -7414,6 +7457,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       shieldRun("render:facultySidebar", () => {
         if (typeof updateFacultySidebarPersonalization === "function") updateFacultySidebarPersonalization();
       });
+      shieldRun("render:studyPlanner", () => renderSmartStudyPlanner());
       shieldRun("render:liveTranslate", () => scheduleLiveTranslate(state.lang, 100));
     }
 
@@ -9913,83 +9957,9 @@ STRICT RULES:
 
       let lastError = { reason: "unknown_error", status: null, message: "" };
 
-      // 1. Try high-intelligence models with generous 15s timeout so detailed UPSC answers never truncate!
-      const freeModels = ["openai", "openai-large", "openai-fast"];
-      for (const mName of freeModels) {
-        let tid = null;
-        try {
-          const c = new AbortController();
-          tid = setTimeout(() => c.abort(), mName === "openai-fast" ? 9000 : 15000);
-          const resp = await fetch("https://text.pollinations.ai/openai", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ model: mName, messages, temperature: 0.25, max_tokens: 2200, seed: Math.floor(Math.random() * 99999) }),
-            signal: c.signal
-          });
-          if (resp.ok) {
-            const data = await resp.json().catch(() => null);
-            const txt = (data?.choices?.[0]?.message?.content || "").trim();
-            if (!isBadAiText(txt)) return { ok: true, engine: `UPSCMON Gemini AI`, text: enforceGeminiIdentity(txt) };
-            // Response received but content was bad
-            lastError = { reason: "no_image_in_response", status: resp.status, message: "AI returned empty or invalid content" };
-          } else {
-            // HTTP error from API
-            const errText = await resp.text().catch(() => "");
-            lastError = {
-              reason: `api_error_${resp.status}`,
-              status: resp.status,
-              message: errText.slice(0, 200) || `HTTP ${resp.status}`
-            };
-            // Check for rate limiting
-            if (resp.status === 429 || /rate.?limit|too many requests/i.test(errText)) {
-              lastError.reason = "rate_limited";
-            }
-          }
-        } catch (e) {
-          if (e.name === "AbortError" || e.message?.includes("timeout")) {
-            lastError = { reason: "timeout", status: null, message: `Request to ${mName} timed out` };
-          } else if (!navigator.onLine) {
-            lastError = { reason: "network_error", status: null, message: "Network connection lost" };
-          } else {
-            lastError = { reason: "network_error", status: null, message: e.message || "Network error (CORS or fetch failed)" };
-          }
-        } finally {
-          if (tid) clearTimeout(tid);
-        }
-      }
-
-      // 2. Fallback: Pollinations direct GET endpoint (handles strict CORS/POST proxies)
-      let t2 = null;
-      try {
-        const compactPrompt = `${systemPrompt.slice(0, 900)}\n\nQuestion: ${userPrompt.slice(0, 900)}`;
-        const c2 = new AbortController();
-        t2 = setTimeout(() => c2.abort(), 14000);
-        const resp2 = await fetch(`https://text.pollinations.ai/${encodeURIComponent(compactPrompt)}?model=openai`, { signal: c2.signal });
-        if (resp2.ok) {
-          const txt2 = (await resp2.text()).trim();
-          if (!isBadAiText(txt2)) return { ok: true, engine: "UPSCMON Gemini AI", text: enforceGeminiIdentity(txt2) };
-          lastError = { reason: "no_image_in_response", status: resp2.status, message: "Fallback AI returned empty or invalid content" };
-        } else {
-          const errText = await resp2.text().catch(() => "");
-          lastError = {
-            reason: `api_error_${resp2.status}`,
-            status: resp2.status,
-            message: errText.slice(0, 200) || `HTTP ${resp2.status}`
-          };
-        }
-      } catch (e) {
-        if (e.name === "AbortError" || e.message?.includes("timeout")) {
-          lastError = { reason: "timeout", status: null, message: "Fallback request timed out" };
-        } else if (!navigator.onLine) {
-          lastError = { reason: "network_error", status: null, message: "Network connection lost" };
-        } else {
-          lastError = { reason: "network_error", status: null, message: e.message || "Network error (CORS or fetch failed)" };
-        }
-      } finally {
-        if (t2) clearTimeout(t2);
-      }
-
-      return { ok: false, reason: lastError.reason, text: "", engine: "UPSCMON Gemini AI", rawError: lastError.message };
+      const result = await callGeminiWithFallback([{text: messages.map(m=>m.role+": "+m.content).join("\n\n")}]);
+      if(result.ok && !isBadAiText(result.text)) return {ok:true,engine:"Gemini",text:result.text};
+      return {ok:false,reason:result.reason||"ai_unavailable",text:"",engine:"Gemini",rawError:"Configure a valid Gemini key or retry when service is available."};
     }
 
     // ==================== SMART HINGLISH/HINDI/ENGLISH KEYWORD EXTRACTOR + MULTI-SOURCE KNOWLEDGE ENGINE ====================
@@ -10594,58 +10564,8 @@ STRICT RULES:
     }
 
     async function buildCasualReply(query, detected, historySnippet, subject = null) {
-      const casualSys = `You are a warm, friendly, polite human-like AI companion and mentor.
-CRITICAL RULES:
-1. Reply strictly in ${detected.label}.
-2. The user is having a NORMAL EVERYDAY CONVERSATION (e.g., greeting, asking "kaise ho", saying thanks, or casual small talk) — NOT asking a UPSC exam question!
-3. Reply warmly, naturally, and briefly in 1 to 2 friendly sentences like a real person.
-4. DO NOT mention UPSC syllabus, Prelims, Mains, Constitutional Articles, study tips, or exam lectures unless the user asked about them!
-5. STRICT MEDICAL RESTRICTION: NEVER suggest, recommend, or name any medicine, tablet, syrup, dosage, or medical treatment for any health issue; always advise consulting a qualified doctor.
-${subject ? `6. Note: The user's previous queries suggest interest in ${subject}. If they transition to UPSC topics, seamlessly shift to academic mode.` : ''}`;
-
-      const gem = await callGeminiWithFallback([{ text: `${casualSys}${historySnippet}\n\nUser: ${query}` }]);
-      if (gem.ok && gem.text) {
-        const safeGemTxt = enforceNoMedicineOutputGuard(gem.text, detected.code);
-        const htmlOut = await ensureTargetScriptHtml(formatMarkdownToHtml(safeGemTxt), detected.code);
-        facultyHistory.push({ role: "user", text: query }, { role: "faculty", text: safeGemTxt });
-        if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
-        return { badge: `💬 Friendly Chat (${detected.code.toUpperCase()})`, html: htmlOut };
-      }
-
-      const autoAI = await callAutonomousLiveAI(casualSys, query, facultyHistory);
-      if (autoAI.ok && autoAI.text) {
-        const safeAutoTxt = enforceNoMedicineOutputGuard(autoAI.text, detected.code);
-        const htmlOut = await ensureTargetScriptHtml(formatMarkdownToHtml(safeAutoTxt), detected.code);
-        facultyHistory.push({ role: "user", text: query }, { role: "faculty", text: safeAutoTxt });
-        if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
-        return { badge: `💬 Friendly Chat (${detected.code.toUpperCase()})`, html: htmlOut };
-      }
-
-      // Clean warm instant fallback (zero UPSC forcing!)
-      const qL = query.toLowerCase();
-      let reply = "";
-      if (/thank|shukriya|dhanyavaad|dhanyabad/i.test(qL)) {
-        reply = detected.code === "hi" ? "आपका बहुत-बहुत स्वागत है! जब भी कोई बात करनी हो या मदद चाहिए, बेझिझक बताइए।"
-          : detected.code === "bn" ? "আপনাকে অনেক ধন্যবাদ! যখনই কথা বলতে বা সাহায্য চাইতে ইচ্ছে হবে, নির্দ্বিধায় বলুন।"
-          : detected.code === "en" ? "You're very welcome! Anytime you want to chat or need help with anything, just let me know."
-          : "Aapka bahut swagat hai! Jab bhi baat karni ho ya koi help chahiye, bejhijhak bataiye.";
-      } else if (/bye|good\s*night|gn\b/i.test(qL)) {
-        reply = detected.code === "hi" ? "शुभ रात्रि! अपना ख्याल रखिएगा, फिर मिलते हैं।"
-          : detected.code === "bn" ? "শুভ রাত্রি! নিজের খেয়াল রাখবেন, আবার কথা হবে।"
-          : detected.code === "en" ? "Take care and have a great rest! See you soon."
-          : "Take care! Apna khayal rakhiyega, phir milte hain.";
-      } else if (/naam|name|who are you|kaun ho|tumi ke/i.test(qL)) {
-        reply = detected.code === "hi" ? "नमस्ते! मैं आपका AI फैकल्टी और दोस्त हूँ। बताइए, आज आप कैसे हैं और क्या बात करना चाहते हैं?"
-          : detected.code === "bn" ? "নমস্কার! আমি আপনার AI মেন্টর ও বন্ধু। বলুন, আজ কেমন আছেন?"
-          : detected.code === "en" ? "Hello! I'm your AI Mentor and study companion. How are you doing today?"
-          : "Namaste! Main aapka AI Mentor aur dost hoon. Bataiye, aaj aap kaise hain?";
-      } else {
-        reply = detected.code === "hi" ? "नमस्ते! मैं बिल्कुल ठीक हूँ, धन्यवाद। आप कैसे हैं? बताइए, आज आपका दिन कैसा चल रहा है?"
-          : detected.code === "bn" ? "নমস্কার! আমি একদম ভালো আছি। আপনি কেমন আছেন? আজ দিনটা কেমন কাটছে?"
-          : detected.code === "en" ? "Hello! I'm doing great, thank you for asking. How are you doing today?"
-          : "Namaste! Main bilkul theek hoon, shukriya. Aap kaise hain? Aaj aapka din kaisa chal raha hai?";
-      }
-      return { badge: `💬 Friendly Chat (${detected.code.toUpperCase()})`, html: `<p class="leading-relaxed">${escHtml(reply)}</p>` };
+      const replies={hi:"नमस्ते! मैं आपका UPSC अध्ययन सहायक हूँ। अपना अध्ययन संबंधी प्रश्न पूछिए।",bn:"নমস্কার! আমি আপনার UPSC পড়াশোনার সহায়ক। আপনার পড়াশোনার প্রশ্ন করুন।",hinglish:"Namaste! Main aapka UPSC academic mentor hoon. Apna study question puchhiye.",banglish:"Nomoskar! Ami apnar UPSC study mentor. Porashonar proshno korun.",en:"Hello! I am your UPSC academic mentor. Please ask a study-related question."};
+      return {badge:"Professional AI Faculty",html:`<p>${escHtml(replies[detected.code]||replies.en)}</p>`};
     }
 
     async function buildFacultyOrConceptAnswer(query, isMentorMode) {
@@ -10663,6 +10583,10 @@ ${subject ? `6. Note: The user's previous queries suggest interest in ${subject}
           badge: "🎓 PRO AI Faculty",
           html: `<p class="text-slate-700">Please enter a clear question, topic, MCQ, or numerical problem to solve step-by-step.</p>`
         };
+      }
+      if (isMentorMode && /(?:timetable|study plan|study schedule|kitna time|kitna hours|kitne ghante|kaha se suru|kahan se shuru|kaise shuru|kya kya padhna|কত দিন|পড়ার রুটিন|समय सारणी|कितना समय)/i.test(cleanQuery)) {
+        const plan = await localizeHtmlForUserLang(`<p>${escHtml(smartStudyPlanText())}</p>`, detected.code);
+        return {badge:"Smart Study Planner",html:plan};
       }
       const historySnippet = (isMentorMode && facultyHistory.length)
         ? "\n\nRecent conversation context (use this to resolve follow-ups like 'explain more', 'give example', 'solve next'):\n" + facultyHistory.slice(-8).map((h) => `${h.role === "user" ? "Aspirant" : "Faculty"}: ${String(h.text || "").slice(0, 480)}`).join("\n")
@@ -10734,8 +10658,8 @@ CRITICAL RULES:
 4. ADVANCE PRO FACT-VERIFICATION (ZERO WRONG ANSWERS): Internally cross-verify EVERY Constitutional Article, Amendment, Statutory Act, Supreme Court Judgment, Committee, Year, Report, and CSAT numerical step against standard UPSC sources (Constitution of India, NCERT, Laxmikanth, Economic Survey, PIB) BEFORE writing. For MCQ or numerical questions, verify that your final answer strictly matches your derivation — NEVER guess or fabricate fake Articles, years, or case names. If a rule has a constitutional exception, state it clearly.
 5. DIRECT CHAT ONLY: NEVER ask the user to upload an image, PDF, screenshot, or file. Always answer directly and completely right now.
 6. STRICT NO-MEDICINE RESTRICTION: NEVER suggest, recommend, name, or prescribe ANY medicine, drug, tablet, pill, syrup, capsule, supplement, dosage, or medical treatment/home remedy for any health issue or symptom (in English, Hindi, Hinglish, or Bengali). If asked for any medicine or treatment, strictly refuse and advise consulting a qualified doctor.`;
-      const fullRoleDirective = `${roleDirective}${reasoningBlueprint}`;
-      const fullPrompt = `${fullRoleDirective}${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}`;
+      const fullRoleDirective = `${roleDirective}${reasoningBlueprint}\nMANDATORY: Professional academic tone only. Never flirt, use romantic pet names, or roleplay relationships. Check dates, articles, calculations and exceptions before answering. Distinguish established facts from uncertain claims; never invent sources or claim live verification without evidence. State uncertainty clearly.`;
+      const fullPrompt = `${fullRoleDirective}\nLive study planner: ${smartStudyPlanText()}\nFor study planning questions give exact chapter sequence, realistic daily hours and time slots, phase priorities, and adjust to completed chapters. Do not treat estimated dates as official.${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}`;
 
       // Safe local deterministic arithmetic solver for CSAT/math edge-case verification & offline accuracy
       function trySolveExactArithmetic(rawQ) {
@@ -10765,8 +10689,8 @@ CRITICAL RULES:
         const finalGemHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeGemText), detected.code);
         return {
           badge: isMentorMode
-            ? `🎓 PRO AI Faculty · ✓ Verified · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
-            : `✨ PRO UPSC AI · ✓ Verified (${detected.code.toUpperCase()})`,
+            ? `🎓 PRO AI Faculty · AI-generated · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
+            : `✨ PRO UPSC AI · AI-generated (${detected.code.toUpperCase()})`,
           html: finalGemHtml
         };
       }
@@ -10786,8 +10710,8 @@ CRITICAL RULES:
         const finalAutoHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeAutoText), detected.code);
         return {
           badge: isMentorMode
-            ? `🎓 PRO AI Faculty · ✓ Verified · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
-            : `✨ PRO UPSC AI · ✓ Verified (${detected.code.toUpperCase()})`,
+            ? `🎓 PRO AI Faculty · AI-generated · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
+            : `✨ PRO UPSC AI · AI-generated (${detected.code.toUpperCase()})`,
           html: finalAutoHtml
         };
       }
@@ -11936,6 +11860,7 @@ CRITICAL RULES:
       return false;
     }
 
+    let retainedFacultyUtterance = null;
     function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "auto", expectedSessionId = null) {
       return new Promise((resolve) => {
         if (speechQueueCancelled || (expectedSessionId !== null && expectedSessionId !== activeFacultySpeechCtx.sessionId) || typeof window === "undefined" || !("speechSynthesis" in window)) {
@@ -11947,19 +11872,21 @@ CRITICAL RULES:
         const done = (ok = true) => {
           if (doneFlag) return;
           doneFlag = true;
-          clearTimeout(safeTimer);
+          clearTimeout(safeTimer); clearTimeout(startWatch);
           resolve(ok);
         };
         const safeTimer = setTimeout(() => done(started), Math.max(9000, textChunk.length * 115));
+        const startWatch=setTimeout(()=>{if(!started)done(false);},3500);
         try {
           // Clear any stale paused/queued state before speaking
           window.speechSynthesis.cancel();
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         } catch (e) {}
-        const utter = new SpeechSynthesisUtterance(textChunk);
+        const utter = new SpeechSynthesisUtterance(textChunk); retainedFacultyUtterance = utter;
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
         // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
         // Explicit device voice choice uses the operating system voice.
+        refreshSpeechVoices(); const matchedVoice=cachedSpeechVoices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase()) || cachedSpeechVoices.find(v=>v.lang.toLowerCase().startsWith(shortLang)); if(matchedVoice)utter.voice=matchedVoice;
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
         utter.pitch = 1;
@@ -12171,7 +12098,7 @@ CRITICAL RULES:
               useBrowserVoiceDirectly = false;
               try {
                 await playPreparedAudio(makePrefetchedAudio(chunks[i]));
-              } catch (e2) {}
+              } catch (e2) { if(facultyVoiceStatus && facultyVoiceStatusText){facultyVoiceStatusText.textContent="Audio unavailable. Tap Listen to retry or check browser sound settings.";facultyVoiceStatus.classList.remove("hidden");} break; }
             }
             continue;
           }
@@ -12266,6 +12193,7 @@ CRITICAL RULES:
           stopFacultyMic();
           if (spokenText.length >= 2) {
             facultyInput.value = "";
+            if (!facultyAutoSpeak && facultyAutospeakBtn) facultyAutospeakBtn.click();
             askUpscFaculty(spokenText);
           }
         };
@@ -13099,6 +13027,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         if (requestId !== cpRequestId) return;
         cpBatchNum -= 1;
         cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Generic questions are not shown.`;
+        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="AI setup"; setup.onclick=openPracticeAISetup; cpEngineStatus.appendChild(setup);
       } finally {
         loader.remove();
         if (requestId === cpRequestId) {
@@ -15862,6 +15791,13 @@ ${qText}`, []);
     appPermState.storageGranted = isDeviceStorageGranted();
 
     function updatePermContinueBtn() {
+      const paint=(btn,selected,label)=>{if(!btn)return;btn.style.backgroundColor=selected?"#047857":"";btn.style.color=selected?"white":"";btn.style.outline=selected?"2px solid #6ee7b7":"";btn.setAttribute("aria-pressed",String(selected));if(!btn.disabled)btn.textContent=(selected?"✓ ":"")+label;};
+      paint(permStorageAllowBtn,appPermState.storageGranted&&appPermState.storageScope==="always","While using the app");
+      paint(permStorageOnceBtn,appPermState.storageGranted&&appPermState.storageScope==="once","Only this time");
+      paint(permLocAllowBtn,appPermState.locationGranted&&appPermState.locationScope==="always","While using the app");
+      paint(permLocOnceBtn,appPermState.locationGranted&&appPermState.locationScope==="once","Only this time");
+      paint(permCamAllowBtn,appPermState.camera==="granted","📷 Allow");
+      paint(permMicAllowBtn,appPermState.mic==="granted","🎙️ Allow");
       if (!permContinueBtn) return;
       const ready = Boolean(appPermState.storageGranted && appPermState.locationGranted);
       permContinueBtn.disabled = !ready;
@@ -15911,10 +15847,10 @@ ${qText}`, []);
       const alreadyLoc = Boolean((savedLoc && savedLoc.granted && savedLoc.label) || (appPermState && appPermState.locationGranted));
       appPermState = {
         storageGranted: alreadyStorage,
-        storageScope: alreadyStorage ? "always" : "unset",
+        storageScope: alreadyStorage ? (savedStor?.scope || appPermState.storageScope || "always") : "unset",
         locationGranted: alreadyLoc,
-        locationScope: alreadyLoc ? "always" : "unset",
-        locationLabel: alreadyLoc ? savedLoc.label : "",
+        locationScope: alreadyLoc ? (savedLoc?.scope || appPermState.locationScope || "always") : "unset",
+        locationLabel: alreadyLoc ? (savedLoc?.label || appPermState.locationLabel || "") : "",
         camera: "unset",
         mic: "unset"
       };
@@ -16149,13 +16085,13 @@ ${qText}`, []);
             : "📷 Camera permission denied — no camera found or it is busy. Close other apps using the camera and press Allow again.", true);
         } finally {
           permCamAllowBtn.disabled = false;
-          permCamAllowBtn.textContent = "📷 Allow";
+          permCamAllowBtn.textContent = "📷 Allow"; updatePermContinueBtn();
         }
       });
     }
     if (permCamDenyBtn) {
       permCamDenyBtn.addEventListener("click", () => {
-        appPermState.camera = "denied";
+        appPermState.camera = "denied"; updatePermContinueBtn();
         if (permCamStatus) {
           permCamStatus.textContent = "Camera permission denied";
           permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
@@ -16193,13 +16129,13 @@ ${qText}`, []);
             : "🎙️ Mic permission denied — no microphone found or it is busy. Close other apps using the mic and press Allow again.", true);
         } finally {
           permMicAllowBtn.disabled = false;
-          permMicAllowBtn.textContent = "🎙️ Allow";
+          permMicAllowBtn.textContent = "🎙️ Allow"; updatePermContinueBtn();
         }
       });
     }
     if (permMicDenyBtn) {
       permMicDenyBtn.addEventListener("click", () => {
-        appPermState.mic = "denied";
+        appPermState.mic = "denied"; updatePermContinueBtn();
         if (permMicStatus) {
           permMicStatus.textContent = "Mic permission denied";
           permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
@@ -18895,8 +18831,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 31;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v18";
+    const APP_RUNNING_VERSION_NUM = 33;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v20";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25619,7 +25555,8 @@ ${fbObj.message}`;
       document.body.classList.remove("mobile-focus-tools");
       const toolsBar = document.getElementById("utility-streak-bar");
       if (toolsBar && typeof state !== "undefined") {
-        toolsBar.classList.toggle("hidden", state.activeNav !== "syllabus");
+        toolsBar.classList.add("hidden");
+        document.getElementById("toggle-tools-bar-btn")?.setAttribute("aria-expanded", "false");
       }
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
     }
@@ -26152,11 +26089,6 @@ b.addEventListener("click",async function(){o.textContent="Checking...";try{var 
  else o.textContent="\u274C Backend replied with an error: "+((r&&r.error)||"unknown")}catch(e){o.textContent="\u274C Cannot reach backend: wrong /exec URL, not deployed as Access: Anyone, or you are offline."}})})();
 </script>
 <script>
-(function(){var f=window.fetch,bad={};window.fetch=function(u,o){var url=String((u&&u.url)||u);
- if(/(aiplatform|generativelanguage)\.googleapis\.com/.test(url)){var k=url.replace(/([?&])key=[^&]*/,"$1"),b=bad[k];
-  if(b&&Date.now()-b.t<600000)return Promise.resolve(new Response(JSON.stringify({error:{code:b.s,message:"Skipped: this Gemini request failed recently. Check your API key."}}),{status:b.s,headers:{"Content-Type":"application/json"}}));
-  return f.apply(this,arguments).then(function(r){if(r.status===403||r.status===404)bad[k]={s:r.status,t:Date.now()};return r})}
- return f.apply(this,arguments)}})();
 </script>
 <script>
 window.__paperFetch=async function(u,signal){
