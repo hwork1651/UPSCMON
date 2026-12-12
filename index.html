@@ -2534,6 +2534,8 @@ function handleDriveChunkAction_(d) {
     </div>
   </header>
 
+  <section id="daily-smart-target" hidden aria-label="Daily smart study target" style="margin:8px auto;max-width:1100px;padding:12px 16px;border:1px solid #a5b4fc;border-radius:12px;background:#eef2ff;color:#172554"></section>
+
   <!-- Left-Side Minimal User Profile Drawer (Name, Email, Editable Exam Year & Optional, Detailed Progress & Light-Red Logout) -->
   <div id="user-profile-backdrop" class="hidden fixed inset-0 z-[78] bg-slate-950/40 backdrop-blur-[1px]"></div>
   <aside id="user-profile-drawer" data-no-translate="true" aria-label="User Profile"
@@ -4063,7 +4065,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v20";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v21";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5662,7 +5664,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v20";
           if (!res.ok) { reason = `HTTP ${res.status}`; if ([401,403].includes(res.status)) break; continue; }
           const data = await res.json();
           const candidate = data?.candidates?.[0];
-          if (candidate?.finishReason === "MAX_TOKENS" || data?.choices?.[0]?.finish_reason === "length") { reason = "Truncated response"; continue; }
+          if ((candidate?.finishReason && candidate.finishReason !== "STOP") || data?.choices?.[0]?.finish_reason === "length") { reason = "Truncated response"; continue; }
           const raw = route.gem ? (candidate?.content?.parts || []).filter(p=>!p.thought).map(p=>p.text||"").join("\n") : data?.choices?.[0]?.message?.content;
           const items = validate(raw);
           if (items) return items;
@@ -5677,7 +5679,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v20";
       dialog.innerHTML='<form method="dialog"><h3 class="font-bold">AI setup (this device)</h3><p>Use your own Gemini API key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:#4338ca;text-decoration:underline">Get a key</a></p><input type="password" autocomplete="off" placeholder="Gemini API key" style="border:1px solid #aaa;padding:8px;width:100%;margin:12px 0"><p data-status></p><button type="button" data-save style="background:#4338ca;color:white;padding:8px;border-radius:8px">Test and save</button> <button>Close</button></form>';
       document.body.appendChild(dialog); dialog.addEventListener("close",()=>dialog.remove()); dialog.showModal();
       const input=dialog.querySelector("input"), status=dialog.querySelector("[data-status]"), btn=dialog.querySelector("[data-save]");
-      btn.onclick=async()=>{const key=sanitizeGeminiApiKey(input.value); if(!key){status.textContent="Enter a valid key format.";return;} btn.disabled=true; status.textContent="Testing connection…"; try {const c=new AbortController();const timer=setTimeout(()=>c.abort(),25000); let res;try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:"Reply OK"}]}]}),signal:c.signal});}finally{clearTimeout(timer);} if(!res.ok)throw Error("HTTP "+res.status); state.geminiApiKey=key; safeLSSet(DEV_GEMINI_API_KEY,key); for(const id of ["dev-gemini-key-input","gemini-key-input"]){const el=document.getElementById(id);if(el)el.value=key;} saveState(); status.textContent="Connected. Close and retry generation."; input.value="";}catch(e){status.textContent="Connection failed: "+e.message;}finally{btn.disabled=false;}};
+      btn.onclick=async()=>{const key=sanitizeGeminiApiKey(input.value); if(!key){status.textContent="Enter a valid key format.";return;} btn.disabled=true; status.textContent="Testing connection…"; try {const c=new AbortController();const timer=setTimeout(()=>c.abort(),25000); let res;try{res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{parts:[{text:"Reply OK"}]}]}),signal:c.signal});}finally{clearTimeout(timer);} if(!res.ok)throw Error("HTTP "+res.status); await persistGeminiKeyEverywhere(key); for(const id of ["dev-gemini-key-input","gemini-key-input"]){const el=document.getElementById(id);if(el)el.value=key;} saveState(); status.textContent="Connected. Close and retry generation."; input.value="";}catch(e){status.textContent="Connection failed: "+e.message;}finally{btn.disabled=false;}};
     }
     function parsePracticeArray(raw) {
       try { const value = JSON.parse(String(raw||"").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "")); return Array.isArray(value) ? value : null; } catch (_) { return null; }
@@ -6711,7 +6713,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       const rows = Array.from({length: Math.min(7,days)}, (_,i)=>{
         const date = new Date(); date.setDate(date.getDate()+i);
         const review = date.getDay()===0;
-        const chapter = pool[Math.min(pool.length-1, Math.floor(i*pool.length/Math.max(days, pool.length)))];
+        const chapter = pool[Math.min(pool.length-1, i)];
         const mins = Math.round(hours*60*(review?.7:1));
         const weights = days<=90 ? [.45,.25,.15] : [.5,.2,.15];
         const a=Math.floor(mins*weights[0]), b=Math.floor(mins*weights[1]), c=Math.floor(mins*weights[2]);
@@ -6723,6 +6725,41 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       const p=smartStudyPlan();
       return `UPSC ${p.cd.examYear} | ${p.cd.totalDays} days to Prelims (${p.cd.examYear==='2027'?'app calendar date; verify with UPSC':'estimated date; verify with UPSC'}) | ${p.phase} | Recommended ${p.suggested}h/day, selected ${p.hours}h/day | Optional: ${p.optional} | ${p.pending} unfinished Prelims chapters. Suggested slots: 07:00 core GS, 11:00 ${p.cd.totalDays<=90?'PYQs/mocks':'optional or Mains'}, 16:00 CSAT, 19:00 current affairs/revision. Adjust times to availability. `+p.rows.map(r=>`${r.date}: ${r.chapter}; ${r.mins} minutes (${r.slots.join('/')} min by slot)`).join(' | ');
     }
+    function dailyTargetDate(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function renderDailySmartTarget() {
+      const el=document.getElementById('daily-smart-target'); if(!el)return;
+      const session=getActiveSession(); if(!session){el.hidden=true;return;}
+      const plan=smartStudyPlan(), today=dailyTargetDate(), year=plan.cd.examYear;
+      const key='upscmon_daily_target_v1:'+String(session.email).toLowerCase()+':'+year;
+      let log={}; try{const raw=JSON.parse(localStorage.getItem(key)||'{}'); if(raw && typeof raw==='object' && !Array.isArray(raw)) log=Object.fromEntries(Object.entries(raw).filter(([d,v])=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&v&&typeof v==='object'));}catch(e){}
+      const save=()=>{try{localStorage.setItem(key,JSON.stringify(log));}catch(e){}};
+      const all=SYLLABUS_DATA.prelims;
+      const order=['Indian Polity','History & Art-Culture','Geography','Indian Economy','Environment & Ecology','Science & Technology','IR & Current Affairs'];
+      const rank=x=>{const i=order.indexOf(x.subject.en);return i<0?99:i;};
+      const pool=all.slice().sort((a,b)=>rank(a)-rank(b));
+      const previous=Object.keys(log).filter(d=>d<today && log[d].id && !log[d].reviewed && !state.completed[log[d].id]).sort().pop();
+      if(!log[today]){
+        const carry=previous && pool.find(x=>x.id===log[previous].id);
+        const next=carry||pool.find(x=>!state.completed[x.id]);
+        log[today]={id:next?next.id:null,reviewed:false,mins:plan.rows[0]?.mins||Math.round(plan.hours*60),phase:plan.phase};
+        save();
+      }
+      const target=log[today]; const currentMins=plan.rows[0]?.mins||Math.round(plan.hours*60); if(target.mins!==currentMins||target.phase!==plan.phase){target.mins=currentMins;target.phase=plan.phase;save();} const chapter=pool.find(x=>x.id===target.id), done=!!(chapter&&state.completed[chapter.id]);
+      const lang=state.lang, name=x=>x?.[lang]||x?.en||'';
+      const title=chapter?name(chapter.title):'Revision, PYQs and mock analysis';
+      const subject=chapter?name(chapter.subject):'General Studies';
+      const reason=chapter?(plan.cd.totalDays<=90?'Prioritise remaining syllabus gaps and connect concepts to PYQs before Prelims.':'Build core concepts in syllabus order before moving to advanced questions and revision.'):'Consolidate completed topics and identify weak areas through practice.';
+      const old=previous&&pool.find(x=>x.id===log[previous].id);
+      const signature=JSON.stringify([key,today,target,done,previous,old?.id,state.todayMins,lang,plan.cd.totalDays]);
+      if(el.dataset.signature===signature&&!el.hidden)return;
+      el.dataset.signature=signature;el.hidden=false;
+      el.innerHTML=`<details ${target.collapsed?'':'open'}><summary style="cursor:pointer;font-weight:800">🎯 Daily Smart Target · ${escHtml(today)} · ${done?'✓ Completed':'UPSC '+escHtml(year)}</summary><div style="padding-top:8px"><strong>${escHtml(subject)} — ${escHtml(title)}</strong><p style="font-size:13px;margin:5px 0">Why today: ${escHtml(reason)}</p><p style="font-size:12px">Daily goal: ${target.mins} min · Logged timer study: ${Math.max(0,Number(state.todayMins)||0)} min · ${plan.cd.totalDays} days to planned Prelims date</p>${old?`<div style="margin:8px 0;padding:8px;background:#fff;border-radius:8px"><strong>Previous target (${escHtml(previous)}): ${escHtml(name(old.title))}</strong><p>Did you complete this chapter?</p><button data-dt="old-yes">Yes, completed</button> <button data-dt="old-no">Not yet</button></div>`:''}${chapter&&!done?'<p style="margin-top:8px">Have you completed today’s chapter?</p><button data-dt="yes">✓ Mark complete</button> <button data-dt="no">Not yet</button>':done?'<p style="color:#047857;font-weight:bold">✓ Chapter completion synced with Syllabus.</p>':''}<p style="font-size:11px;margin-top:8px">Study time is based on timer logs, not chapter completion. Targets are saved on this device.</p></div></details>`;
+      el.querySelectorAll('button').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt, isOld=action.startsWith('old-'), entry=isOld?log[previous]:target;if(!entry)return;if(action.endsWith('yes')&&entry.id){state.completed[entry.id]=true;saveState();renderProgress();renderSyllabus();}if(isOld)entry.reviewed=true;else if(action==='no'){target.collapsed=true;}save();el.dataset.signature='';renderDailySmartTarget();};});
+      el.querySelector('details').addEventListener('toggle',e=>{target.collapsed=!e.target.open;save();});
+    }
+    setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
     function renderSmartStudyPlanner() {
       const el=document.getElementById('smart-study-planner'); if(!el)return;
       const p=smartStudyPlan();
@@ -7458,6 +7495,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         if (typeof updateFacultySidebarPersonalization === "function") updateFacultySidebarPersonalization();
       });
       shieldRun("render:studyPlanner", () => renderSmartStudyPlanner());
+      shieldRun("render:dailyTarget", () => renderDailySmartTarget());
       shieldRun("render:liveTranslate", () => scheduleLiveTranslate(state.lang, 100));
     }
 
@@ -9810,11 +9848,12 @@ STRICT RULES:
     async function callGeminiWithFallback(parts, preferredModel = "") {
       const apiKey = getActiveGeminiKey();
       if (!apiKey) return { ok: false, reason: "no_key", text: "" };
+      if (callGeminiWithFallback.activeKey !== apiKey) { _geminiRespCache.clear(); _cachedDiscoveredGeminiModels = null; _lastWorkingGeminiModel = ""; callGeminiWithFallback.activeKey = apiKey; }
       if (!navigator.onLine) return { ok: false, reason: "offline", text: "" };
 
       // Fast LRU cache for identical text-only queries (instant <5ms repeat answers!)
       const isTextOnly = Array.isArray(parts) && parts.every((p) => p && typeof p.text === "string" && !p.inlineData && !p.inline_data);
-      const cacheKey = isTextOnly ? `${preferredModel || "auto"}::${parts.map((p) => p.text).join("|").slice(0, 1200)}` : "";
+      const cacheKey = isTextOnly ? `${preferredModel || "auto"}::${JSON.stringify(parts.map(p => p.text))}` : "";
       if (cacheKey && _geminiRespCache.has(cacheKey)) {
         const hit = _geminiRespCache.get(cacheKey);
         if (hit && Date.now() - hit.ts < 300000) {
@@ -9823,7 +9862,7 @@ STRICT RULES:
         _geminiRespCache.delete(cacheKey);
       }
 
-      const baseModels = ["gemini-2.5-flash", "gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-latest", "gemini-2.5-flash"];
+      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash"];
       const ordered = [];
       const pushUnique = (m) => { if (m && m !== "auto" && !ordered.includes(m)) ordered.push(m); };
       if (preferredModel && preferredModel !== "auto") pushUnique(preferredModel);
@@ -9858,7 +9897,9 @@ STRICT RULES:
             if (endpoints.length === 1 || (resp.status !== 400 && resp.status !== 401 && resp.status !== 403 && resp.status !== 404)) break;
           }
           if (resp.ok) {
-            const txt = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("\n").trim();
+            const candidate = data?.candidates?.[0];
+            if (candidate?.finishReason && candidate.finishReason !== "STOP") return {ok:false,err:`Incomplete response (${candidate.finishReason})`};
+            const txt = (candidate?.content?.parts || []).filter(p=>!p.thought).map((p) => p.text || "").join("\n").trim();
             if (txt) return { ok: true, model, text: txt };
             const finishReason = data?.candidates?.[0]?.finishReason || "";
             return { ok: false, err: finishReason ? `Empty output (${finishReason})` : "Empty response from model" };
@@ -18831,8 +18872,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 33;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v20";
+    const APP_RUNNING_VERSION_NUM = 35;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v21";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
