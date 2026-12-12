@@ -1,7 +1,7 @@
 {
-  "versionNum": 35,
-  "versionLabel": "v3.5",
-  "buildSig": "upscmon-20261213-v21",
-  "note": "Regression audit: AI response validation, cache isolation and study planner fixes",
+  "versionNum": 39,
+  "versionLabel": "v3.9",
+  "buildSig": "upscmon-20261213-v24",
+  "note": "UPSC CSE PYQ-style question and option patterns",
   "publishedAt": "2026-12-13T02:08:00+05:30"
 }
