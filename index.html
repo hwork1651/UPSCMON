@@ -5822,7 +5822,28 @@ Output ONLY the JSON array.`;
 
       try {
         const result = await callAutonomousLiveAI("You are an Elite UPSC CSE Question Paper Setter.", prompt, []);
-        if (result.ok && result.text) {
+
+        if (!result.ok) {
+          // Surface detailed error from callAutonomousLiveAI
+          let reason = result.reason || "unknown_error";
+          let friendlyReason = "";
+          switch (reason) {
+            case "invalid_key": friendlyReason = "API key missing or invalid"; break;
+            case "rate_limited": friendlyReason = "Rate limited — too many requests"; break;
+            case "timeout": friendlyReason = "Request timed out"; break;
+            case "network_error": friendlyReason = navigator.onLine === false ? "Offline — no internet connection" : "Network error (CORS or fetch failed)"; break;
+            case "no_image_in_response": friendlyReason = "Empty response from AI"; break;
+            default:
+              if (reason.startsWith("api_error_")) {
+                friendlyReason = `API error (HTTP ${reason.replace("api_error_", "")})`;
+              } else {
+                friendlyReason = `Generation failed: ${reason}`;
+              }
+          }
+          return { error: true, reason: friendlyReason, rawReason: reason, engine: result.engine, rawError: result.rawError };
+        }
+
+        if (result.text) {
           let parsed = null;
           try {
             parsed = JSON.parse(result.text);
@@ -5843,17 +5864,110 @@ Output ONLY the JSON array.`;
               accuracy: "90% target (weightage-aligned, trap-tested)"
             }));
           }
+          // JSON parse failed but got text
+          return { error: true, reason: "Response format error — AI returned invalid JSON", rawReason: "json_parse_error", engine: result.engine };
         }
+        return { error: true, reason: "Empty response from AI", rawReason: "empty_response", engine: result.engine };
       } catch (e) {
         console.error("AI Paper generation error:", e);
+        return { error: true, reason: `Unexpected error: ${e.message}`, rawReason: "exception", engine: "unknown" };
       }
-      return null;
     }
+
+    // Store last generation params for retry
+    let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
 
     function renderAIPaperResults(paper) {
       const t = I18N[state.lang] || I18N.en;
       const aiPaperResults = document.getElementById("ai-paper-results");
       if (!aiPaperResults) return;
+
+      // Handle error object from generateAIPracticePaper
+      if (paper && paper.error) {
+        const reason = paper.reason || "Unknown error";
+        const rawReason = paper.rawReason || "unknown";
+        const engine = paper.engine || "unknown";
+
+        // Build retry handler
+        const retryHtml = `
+          <button id="ai-paper-retry-btn" class="mt-3 px-4 py-2 text-sm font-bold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition">
+            🔄 Retry with Same Settings
+          </button>
+          <button id="ai-paper-change-settings-btn" class="mt-2 px-4 py-2 text-sm font-medium rounded-lg bg-slate-200 text-slate-800 hover:bg-slate-300 transition">
+            ⚙️ Change Settings
+          </button>
+        `;
+
+        // Diagnostic details
+        const rawError = paper.rawError || "N/A";
+        const diagnosticHtml = `
+          <details class="mt-3 text-left text-xs">
+            <summary class="cursor-pointer text-rose-600 hover:text-rose-800">Show diagnostic details</summary>
+            <div class="mt-2 p-3 bg-rose-50 rounded border border-rose-200 font-mono text-[10px] text-rose-900 space-y-1">
+              <div><strong>Raw reason:</strong> ${escHtml(rawReason)}</div>
+              <div><strong>AI Engine:</strong> ${escHtml(engine)}</div>
+              <div><strong>Online:</strong> ${navigator.onLine ? "Yes" : "No (offline)"}</div>
+              <div><strong>Settings:</strong> ${escHtml(lastAIPaperParams.exam)} / ${escHtml(lastAIPaperParams.difficulty)} / ${escHtml(lastAIPaperParams.focus)}</div>
+              <div><strong>Raw error:</strong> ${escHtml(rawError)}</div>
+            </div>
+          </details>
+        `;
+
+        aiPaperResults.innerHTML = `<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center">
+          <p class="font-bold">Generation Failed</p>
+          <p class="text-sm mt-1">${escHtml(reason)}</p>
+          ${retryHtml}
+          ${diagnosticHtml}
+        </div>`;
+
+        // Wire retry button
+        const retryBtn = document.getElementById("ai-paper-retry-btn");
+        if (retryBtn) {
+          retryBtn.onclick = async () => {
+            const aiPaperGenerateBtn = document.getElementById("ai-paper-generate-btn");
+            const aiPaperProgress = document.getElementById("ai-paper-progress");
+            const aiPaperProgressBar = document.getElementById("ai-paper-progress-bar");
+
+            aiPaperGenerateBtn.disabled = true;
+            aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Retrying...`;
+            if (aiPaperProgress) aiPaperProgress.classList.remove("hidden");
+
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+              progress = Math.min(90, progress + Math.random() * 15);
+              if (aiPaperProgressBar) aiPaperProgressBar.style.width = `${progress}%`;
+            }, 300);
+
+            try {
+              const paper = await generateAIPracticePaper(lastAIPaperParams.exam, lastAIPaperParams.difficulty, lastAIPaperParams.focus);
+              clearInterval(progressInterval);
+              if (aiPaperProgressBar) aiPaperProgressBar.style.width = "100%";
+              await new Promise(r => setTimeout(r, 200));
+              if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
+              renderAIPaperResults(paper);
+            } catch (e) {
+              clearInterval(progressInterval);
+              if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
+              renderAIPaperResults({ error: true, reason: `Retry failed: ${e.message}`, rawReason: "retry_exception", engine: "unknown" });
+            } finally {
+              aiPaperGenerateBtn.disabled = false;
+              aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate Paper`;
+            }
+          };
+        }
+
+        // Wire change settings button
+        const changeBtn = document.getElementById("ai-paper-change-settings-btn");
+        if (changeBtn) {
+          changeBtn.onclick = () => {
+            // Scroll to settings
+            const examSelect = document.getElementById("ai-paper-exam");
+            if (examSelect) examSelect.focus();
+          };
+        }
+
+        return;
+      }
 
       if (!paper || !paper.length) {
         aiPaperResults.innerHTML = `<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center"><p class="font-bold">Generation Failed</p><p class="text-xs mt-1">Could not generate paper. Please check internet connection and try again.</p></div>`;
@@ -7755,6 +7869,9 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         const difficulty = aiPaperDifficulty?.value || "balanced";
         const focus = aiPaperFocus?.value || "auto";
 
+        // Store params for retry
+        lastAIPaperParams = { exam, difficulty, focus };
+
         aiPaperGenerateBtn.disabled = true;
         aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generating...`;
         if (aiPaperProgress) aiPaperProgress.classList.remove("hidden");
@@ -7776,7 +7893,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         } catch (e) {
           clearInterval(progressInterval);
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
-          renderAIPaperResults(null);
+          renderAIPaperResults({ error: true, reason: `Unexpected error: ${e.message}`, rawReason: "exception", engine: "unknown" });
         } finally {
           aiPaperGenerateBtn.disabled = false;
           aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate Paper`;
@@ -10836,7 +10953,7 @@ STRICT RULES:
 
     // Autonomous Keyless Live AI Engine — High-Depth UPSC Failover (openai -> openai-large -> openai-fast -> GET)
     async function callAutonomousLiveAI(systemPrompt, userPrompt, historyArr) {
-      if (!navigator.onLine) return { ok: false, text: "" };
+      if (!navigator.onLine) return { ok: false, reason: "network_error", text: "", engine: "none" };
 
       // Reject broken responses, HTML error pages, or accidental foreign-script bleed (Arabic/CJK/Cyrillic/Thai)
       const hasForeignScriptBleed = (t) => /[Ѐ-ӿ؀-ۿ฀-๿぀-ヿ一-鿿가-힯]{4,}/.test(t);
@@ -10855,6 +10972,8 @@ STRICT RULES:
       }
       messages.push({ role: "user", content: userPrompt.slice(0, 2600) });
 
+      let lastError = { reason: "unknown_error", status: null, message: "" };
+
       // 1. Try high-intelligence models with generous 15s timeout so detailed UPSC answers never truncate!
       const freeModels = ["openai", "openai-large", "openai-fast"];
       for (const mName of freeModels) {
@@ -10872,8 +10991,30 @@ STRICT RULES:
             const data = await resp.json().catch(() => null);
             const txt = (data?.choices?.[0]?.message?.content || "").trim();
             if (!isBadAiText(txt)) return { ok: true, engine: `UPSCMON Gemini AI`, text: enforceGeminiIdentity(txt) };
+            // Response received but content was bad
+            lastError = { reason: "no_image_in_response", status: resp.status, message: "AI returned empty or invalid content" };
+          } else {
+            // HTTP error from API
+            const errText = await resp.text().catch(() => "");
+            lastError = {
+              reason: `api_error_${resp.status}`,
+              status: resp.status,
+              message: errText.slice(0, 200) || `HTTP ${resp.status}`
+            };
+            // Check for rate limiting
+            if (resp.status === 429 || /rate.?limit|too many requests/i.test(errText)) {
+              lastError.reason = "rate_limited";
+            }
           }
-        } catch (e) {} finally {
+        } catch (e) {
+          if (e.name === "AbortError" || e.message?.includes("timeout")) {
+            lastError = { reason: "timeout", status: null, message: `Request to ${mName} timed out` };
+          } else if (!navigator.onLine) {
+            lastError = { reason: "network_error", status: null, message: "Network connection lost" };
+          } else {
+            lastError = { reason: "network_error", status: null, message: e.message || "Network error (CORS or fetch failed)" };
+          }
+        } finally {
           if (tid) clearTimeout(tid);
         }
       }
@@ -10888,12 +11029,28 @@ STRICT RULES:
         if (resp2.ok) {
           const txt2 = (await resp2.text()).trim();
           if (!isBadAiText(txt2)) return { ok: true, engine: "UPSCMON Gemini AI", text: enforceGeminiIdentity(txt2) };
+          lastError = { reason: "no_image_in_response", status: resp2.status, message: "Fallback AI returned empty or invalid content" };
+        } else {
+          const errText = await resp2.text().catch(() => "");
+          lastError = {
+            reason: `api_error_${resp2.status}`,
+            status: resp2.status,
+            message: errText.slice(0, 200) || `HTTP ${resp2.status}`
+          };
         }
-      } catch (e) {} finally {
+      } catch (e) {
+        if (e.name === "AbortError" || e.message?.includes("timeout")) {
+          lastError = { reason: "timeout", status: null, message: "Fallback request timed out" };
+        } else if (!navigator.onLine) {
+          lastError = { reason: "network_error", status: null, message: "Network connection lost" };
+        } else {
+          lastError = { reason: "network_error", status: null, message: e.message || "Network error (CORS or fetch failed)" };
+        }
+      } finally {
         if (t2) clearTimeout(t2);
       }
 
-      return { ok: false, text: "" };
+      return { ok: false, reason: lastError.reason, text: "", engine: "UPSCMON Gemini AI", rawError: lastError.message };
     }
 
     // ==================== SMART HINGLISH/HINDI/ENGLISH KEYWORD EXTRACTOR + MULTI-SOURCE KNOWLEDGE ENGINE ====================
