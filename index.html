@@ -4079,7 +4079,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v32";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18956,8 +18956,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 48;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v32";
+    const APP_RUNNING_VERSION_NUM = 49;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v33";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -18980,6 +18980,17 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const UPDATE_PENDING_KEY = "upscmon_update_pending_v1";
     let updateBusy = false;
     let updateCheckBusy = false;
+    let autoUpdateNext = 0, autoUpdateLastInput = Date.now();
+    for (const ev of ["pointerdown", "keydown", "input", "change"]) document.addEventListener(ev, () => { autoUpdateLastInput = Date.now(); }, true);
+    function canAutoApplyUpdate() {
+      if (!navigator.onLine || document.visibilityState !== "visible" || Date.now() < autoUpdateNext || Date.now() - autoUpdateLastInput < 60000) return false;
+      const a = document.activeElement;
+      if (a && (a.matches("input,textarea,select,[contenteditable=true]"))) return false;
+      // Never interrupt a signed-in study session; the manual update remains available.
+      if (typeof isCurrentSessionStrictlyValid !== "function" || isCurrentSessionStrictlyValid()) return false;
+      if (typeof practicePaperBusy !== "undefined" && practicePaperBusy) return false;
+      return true;
+    }
     let _updStatusTimer = null;
     const runningVersionLabel = () => "v" + (APP_RUNNING_VERSION_NUM / 10).toFixed(1);
 
@@ -19034,7 +19045,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       throw lastErr || Error("Update check failed");
     }
 
-    async function applyHostedUpdate() {
+    async function applyHostedUpdate(automatic = false) {
       if (updateBusy) return;
       updateBusy = true;
       const setBtn = (txt, dis) => { const b = document.getElementById("global-update-reload-btn"); if (b) { b.disabled = !!dis; b.textContent = txt; } };
@@ -19060,6 +19071,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         const sig = html.match(/const CURRENT_APP_BUILD_SIG\s*=\s*"([^"]+)"/);
         if (!n || Number(n[1]) !== Number(hosted.versionNum) || !sig || sig[1] !== hosted.buildSig) throw Error("The server is still publishing this update. Wait a minute and retry.");
 
+        if (automatic && !canAutoApplyUpdate()) { updateBusy = false; document.getElementById("update-status-pill")?.remove(); return; }
         setBtn("Applying…", true);
         setUpdateStatus("applying", `Applying update ${label}…`);
         // Remember the target so the next start can confirm success (or report that it did not apply).
@@ -19070,10 +19082,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) { await Promise.race([reg.update().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]); if (reg.waiting) reg.waiting.postMessage("skip"); }
         }
-        if ("caches" in window) {
-          const scope = (location.pathname.replace(/index\.html$/, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "").toLowerCase() || "root");
-          await Promise.all((await caches.keys()).filter((k) => k.startsWith("upscmon-") && k.endsWith("-" + scope)).map((k) => caches.delete(k)));
-        }
+        // Keep the offline shell intact; the new worker owns cache retirement.
         setUpdateStatus("reloading", `Update ${label} downloaded — restarting the app…`);
         await new Promise((r) => setTimeout(r, 700));
         setTimeout(() => {
@@ -19083,7 +19092,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           setBtn("⚡ Retry Update", false);
           setUpdateStatus("error", "The app did not restart. Close and reopen UPSCMON to finish the update.", { action: { label: "Retry", fn: () => applyHostedUpdate() } });
         }, 8000);
-        location.reload();
+        const restart = new URL(location.href); restart.searchParams.set("_u", String(Date.now())); location.replace(restart.href);
       } catch (e) {
         try { localStorage.removeItem(UPDATE_PENDING_KEY); } catch (e2) {}
         updateBusy = false;
@@ -19143,6 +19152,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) reg.update().catch(() => {}); } catch (e) {}
         const meta = await fetchHostedVersion();
         const newer = evaluateRemoteUpdateManifest(meta, "version.json");
+        if (newer && !manual && canAutoApplyUpdate()) { autoUpdateNext = Date.now() + 120000; await applyHostedUpdate(true); }
         if (manual) {
           if (!newer) setUpdateStatus("uptodate", `You are on the latest version (${runningVersionLabel()}).`);
           else if (document.getElementById("global-app-update-banner")) setUpdateStatus("available", "Update available.");
@@ -26134,17 +26144,8 @@ function registerSW(){
   swRegistered = true;
   navigator.serviceWorker.register("./sw.js", {scope: "./", updateViaCache: "none"}).then(function(reg){
     if(reg && reg.waiting){ try{reg.waiting.postMessage("skip")}catch(e){} }
-    reg.addEventListener("updatefound", function(){
-      var newWorker = reg.installing;
-      if(newWorker) newWorker.addEventListener("statechange", function(){
-        if(newWorker.state === "installed" && navigator.serviceWorker.controller){
-          if(!window._swReloaded){
-            window._swReloaded = true;
-            location.reload();
-          }
-        }
-      });
-    });
+    // Worker activation must not reload a user who is studying or uploading.
+    // The hosted-version updater handles verified restarts.
   }).catch(function(e){
     swRegistered = false;
   });

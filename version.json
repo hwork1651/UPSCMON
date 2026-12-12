@@ -1,7 +1,7 @@
 {
-  "versionNum": 48,
-  "versionLabel": "v4.8",
-  "buildSig": "upscmon-20261213-v32",
-  "note": "Optional Google Drive OAuth permission setup; backup not enabled",
+  "versionNum": 49,
+  "versionLabel": "v4.9",
+  "buildSig": "upscmon-20261213-v33",
+  "note": "Safe automatic update checks and idle signed-out installation",
   "publishedAt": "2026-12-13T03:10:00+05:30"
 }
