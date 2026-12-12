@@ -1,7 +1,7 @@
 {
-  "versionNum": 46,
-  "versionLabel": "v4.6",
-  "buildSig": "upscmon-20261213-v30",
-  "note": "Permission button state colors",
+  "versionNum": 47,
+  "versionLabel": "v4.7",
+  "buildSig": "upscmon-20261213-v31",
+  "note": "Practice AI rate limit handling and resumable batches",
   "publishedAt": "2026-12-13T03:10:00+05:30"
 }

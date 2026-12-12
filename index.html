@@ -4072,7 +4072,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v31";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5674,6 +5674,9 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
 
     // Structured practice requests use the configured Gemini key, then the current Pollinations gateway.
     let practiceModelCache = null;
+    const practiceCooldown = new Map();
+    let practicePaperDraft = null, practicePaperBusy = false;
+    function practiceWait(ms, signal) { return new Promise((resolve,reject)=>{ if(signal?.aborted) return reject(Error('Cancelled')); const stop=()=>{clearTimeout(t);reject(Error('Cancelled'));}; const t=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms); signal?.addEventListener('abort',stop,{once:true}); }); }
     async function requestPracticeJSON(prompt, validate, signal, keyOverride) {
       const key = keyOverride || getActiveGeminiKey();
       if (!key) throw Error("AI setup required — configure a valid Gemini API key");
@@ -5684,14 +5687,18 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
         signal?.addEventListener('abort',abort,{once:true});
         const t=setTimeout(abort,ms);
         try { const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','x-goog-api-key':key},...(body?{body:JSON.stringify(body)}:{}),signal:c.signal});
-          if(!r.ok){const e=Error('HTTP '+r.status);e.status=r.status;throw e;} return await r.json();
+          if(!r.ok){const data=await r.json().catch(()=>({})); const e=Error('HTTP '+r.status);e.status=r.status;
+            const retry=r.headers.get('Retry-After'); const detail=(data.error?.details||[]).find(d=>d.retryDelay)?.retryDelay;
+            e.wait=Math.max(1000, retry ? (Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now())||0 : 0, parseFloat(detail||'0')*1000||0, 15000);
+            e.hardQuota=(data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||''); throw e;} return await r.json();
         } finally {clearTimeout(t);signal?.removeEventListener('abort',abort);}
       }
       const base='https://generativelanguage.googleapis.com/v1beta/';
-      let models=practiceModelCache?.key===key?practiceModelCache.models:['models/gemini-flash-latest','models/gemini-2.5-flash'];
-      let reason='Invalid response', discovered=false;
+      let models=practiceModelCache?.key===key?practiceModelCache.models:['models/gemini-flash-latest','models/gemini-2.5-flash','models/gemini-2.5-flash-lite'];
+      let reason='Invalid response', discovered=false, limited=false, retried=false;
       for(let i=0;i<models.length && i<4;i++){
         if(signal?.aborted) throw Error('Cancelled');
+        const cooldownKey=key+'::'+models[i]; if((practiceCooldown.get(cooldownKey)||0)>Date.now()){limited=true;continue;}
         try {
           const data=await json(base+models[i]+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.4,maxOutputTokens:16384,responseMimeType:'application/json'}},45000);
           const c=data.candidates?.[0];
@@ -5700,10 +5707,14 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
           if(result){practiceModelCache={key,models:[models[i],...models.filter(m=>m!==models[i])]};return result;}
           reason='Invalid or incomplete question batch';
         } catch(e){reason=e.name==='AbortError'?'Request timed out':e.message;
-          if([401,403,429].includes(e.status)) break;
+          if(e.status===429){limited=true;practiceCooldown.set(cooldownKey,Date.now()+(e.hardQuota?Math.max(e.wait,3600000):e.wait));
+            if(!e.hardQuota && !retried && e.wait<=20000 && i===models.length-1){retried=true;await practiceWait(e.wait,signal);i--;}
+            continue;}
+          if([401,403].includes(e.status)) break;
           if(e.status===404 && !discovered){discovered=true;try{const list=await json(base+'models?pageSize=100',null,8000);const available=(list.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent') && /gemini.*flash/i.test(m.name) && !/image|audio|tts|live|embedding/i.test(m.name)).map(m=>m.name);models=[...models.slice(0,i+1),...new Set(available.concat(models.slice(i+1)))].filter((m,j,a)=>a.indexOf(m)===j);}catch(err){reason=err.message;}}
         }
       }
+      if(limited) throw Error('HTTP 429: AI quota or rate limit reached. Available models are cooling down. Wait before retrying or check Google AI Studio quota / billing. Completed paper batches are retained.');
       throw Error(reason+'. Check AI setup, model access, quota or network.');
     }
     function openPracticeAISetup() {
@@ -5729,7 +5740,12 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v30";
       const prelims = examType.includes("prelims");
       const total = examType === "full-prelims" ? 100 : examType === "full-mains" ? 20 : 10;
       const subjects = {"mains-gs1":"heritage, history, geography and society", "mains-gs2":"Constitution, polity, governance, social justice and international relations", "mains-gs3":"economy, agriculture, science, environment, disaster management and security", "mains-gs4":"ethics, integrity, aptitude and realistic administrative case studies", "mains-essay":"multidimensional philosophical and contemporary essay topics", "full-mains":"GS1–4, essay and optional-paper practice (state subject explicitly)"};
-      const out = []; const seen = new Set();
+      if(practicePaperBusy) return {error:true,reason:'A paper is already generating. Please wait.'};
+      practicePaperBusy=true;
+      const draftKey=JSON.stringify([examType,difficulty,focus,state.lang,getActiveGeminiKey()]);
+      const out=practicePaperDraft?.key===draftKey?practicePaperDraft.out:[];
+      practicePaperDraft={key:draftKey,out};
+      const seen=new Set(out.map(q=>q.question.trim().toLowerCase().replace(/\s+/g,' ')));
       try {
         while (out.length < total) {
           const count = Math.min(5,total-out.length);
@@ -5753,8 +5769,9 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
             } return arr;
           });
           for(const q of batch) { seen.add(q.question.trim().toLowerCase().replace(/\s+/g," ")); out.push({...q,id:`ai-paper-${Date.now()}-${out.length}`,type:prelims?"prelims":"mains",difficulty,year:2027,isAIGenerated:true,generatedAt:Date.now(),probability:"Practice"}); }
-        } return out;
-      } catch(e) { return {error:true,reason:e.message,rawReason:"practice_generation_failed",engine:"Structured practice AI"}; }
+        if(out.length<total) await practiceWait(1500);
+        } practicePaperDraft=null; return out;
+      } catch(e) { return {error:true,reason:e.message,rawReason:"practice_generation_failed",engine:"Structured practice AI",completed:out.length,total}; } finally {practicePaperBusy=false;}
     }
 
     // Store last generation params for retry
@@ -5799,6 +5816,7 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
         aiPaperResults.innerHTML = `<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center">
           <p class="font-bold">Generation Failed</p>
           <p class="text-sm mt-1">${escHtml(reason)}</p>
+          ${paper.completed?`<p>${paper.completed} / ${paper.total} questions retained. Retry resumes this paper.</p>`:""}
           ${retryHtml}
           ${diagnosticHtml}
         </div>`;
@@ -5807,6 +5825,7 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
         const retryBtn = document.getElementById("ai-paper-retry-btn");
         if (retryBtn) {
           retryBtn.onclick = async () => {
+            if(practicePaperBusy)return; retryBtn.disabled=true;
             const aiPaperGenerateBtn = document.getElementById("ai-paper-generate-btn");
             const aiPaperProgress = document.getElementById("ai-paper-progress");
             const aiPaperProgressBar = document.getElementById("ai-paper-progress-bar");
@@ -5845,7 +5864,7 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
           changeBtn.onclick = () => {
             // Scroll to settings
             const examSelect = document.getElementById("ai-paper-exam");
-            if (examSelect) examSelect.focus();
+            if (/429/.test(reason)) openPracticeAISetup(); else if (examSelect) examSelect.focus();
           };
         }
 
@@ -18894,8 +18913,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 46;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v30";
+    const APP_RUNNING_VERSION_NUM = 47;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v31";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
