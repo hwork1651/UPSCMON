@@ -1787,7 +1787,7 @@ function handleDriveChunkAction_(d) {
                     <option value="view-ca">📰 Daily CA Section (#view-ca)</option>
                     <option value="view-syllabus">📚 Syllabus Tracker (#view-syllabus)</option>
                     <option value="view-pyq">📝 PYQ Bank &amp; Mock Quiz (#view-pyq)</option>
-                    <option value="view-future">🔮 Future 2027 Trends (#view-future)</option>
+                    <option value="view-future">🔮 Expected 2027 Trends (#view-future)</option>
                     <option value="view-ncert">📖 NCERT Books Reader (#view-ncert)</option>
                     <option value="view-lens">📷 Lens Scan / OCR (#view-lens)</option>
                     <option value="view-faculty">🎓 AI Faculty Tutor (#view-faculty)</option>
@@ -2446,7 +2446,7 @@ function handleDriveChunkAction_(d) {
                 <span id="online-status-text">Online</span>
               </span>
             </div>
-            <p id="app-subtitle" class="text-xs text-slate-500 truncate">Full Syllabus · NCERT Books · PYQ · Future 2027 · Live CA</p>
+            <p id="app-subtitle" class="text-xs text-slate-500 truncate">Full Syllabus · NCERT Books · PYQ · Expected 2027 · Live CA</p>
           </div>
         </div>
         <!-- Top-Right Corner: Language Sign Badge + Notification Bell -->
@@ -2505,7 +2505,7 @@ function handleDriveChunkAction_(d) {
         </button>
         <button type="button" data-nav="future"
           class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-rose-100 text-rose-900 border-rose-300 hover:bg-rose-200">
-          Future 2027
+          Expected 2027
         </button>
         <button type="button" data-nav="ai-paper"
           class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-purple-600 text-white border-purple-600 hover:bg-purple-700 shadow-md">
@@ -2531,6 +2531,7 @@ function handleDriveChunkAction_(d) {
           class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> AI Faculty
         </button>
+        <button type="button" data-nav="planner" class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-blue-100 text-blue-900 border-blue-300 hover:bg-blue-200">📅 Planner</button>
         <button id="toggle-tools-bar-btn" aria-expanded="false" type="button" title="Show/Hide Study Timer, Sync & Tools Bar"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
@@ -2855,6 +2856,9 @@ function handleDriveChunkAction_(d) {
           </button>
         </div>
       </div>
+    </section>
+
+    <section id="view-planner" class="hidden space-y-3">
     <div id="smart-study-planner" class="rounded-xl bg-white text-slate-900 p-4 space-y-3" aria-live="polite"></div>
     </section>
 
@@ -3103,7 +3107,7 @@ function handleDriveChunkAction_(d) {
     <section id="view-future" class="hidden space-y-5">
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="future-heading" class="text-base font-bold text-slate-900">Future UPSC CSE 2027 — Auto-Updating High-Yield Questions</h2>
+          <h2 id="future-heading" class="text-base font-bold text-slate-900">Expected UPSC CSE 2027 — Auto-Updating High-Yield Questions</h2>
           <p id="future-sub" class="text-xs text-slate-500">Expected Prelims MCQs &amp; Mains questions — auto-refreshes with fresh online topics when internet is connected.</p>
         </div>
         <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
@@ -3913,7 +3917,7 @@ function handleDriveChunkAction_(d) {
       <div class="w-14 h-14 rounded-full border-4 border-indigo-100 border-t-indigo-600 border-r-emerald-500 animate-spin" style="animation-duration:1.2s;"></div>
       <div class="space-y-1">
         <p id="sync-loading-title" class="text-sm font-bold text-slate-900">Syncing &amp; Updating...</p>
-        <p id="sync-loading-sub" class="text-xs text-slate-500">Fetching latest UPSC Current Affairs &amp; Future 2027 Questions...</p>
+        <p id="sync-loading-sub" class="text-xs text-slate-500">Fetching latest UPSC Current Affairs &amp; Expected 2027 Questions...</p>
       </div>
     </div>
   </div>
@@ -4079,15 +4083,15 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v37";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
       en: {
         appTitle: "UPSC Preparation",
-        appSubtitle: "Full Syllabus · NCERT Books · PYQ · Future 2027 · Live CA",
+        appSubtitle: "Full Syllabus · NCERT Books · PYQ · Expected 2027 · Live CA",
         homeBtn: "🏠 Home",
-        nav: { syllabus: "Syllabus", pyq: "PYQ Bank", future: "Future 2027", ca: "Daily CA", ncert: "NCERT Books", lens: "📷 Lens Scan", faculty: "🎓 AI Faculty" },
+        nav: { planner: "📅 Planner", syllabus: "Syllabus", pyq: "PYQ Bank", future: "Expected 2027", ca: "Daily CA", ncert: "NCERT Books", lens: "📷 Lens Scan", faculty: "🎓 AI Faculty" },
         tabPrelims: "Prelims Syllabus",
         tabMains: "Mains Syllabus",
         syllabusPrelimsHeading: "Prelims GS Paper I — All 7 Subjects (102 Chapters)",
@@ -4124,7 +4128,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
         allSubjects: "All Subjects",
         questionsWord: "Questions",
         noPyqs: "No PYQs found for this combination of filters.",
-        futureHeading: "Future UPSC CSE 2027 — Auto-Updating High-Yield Questions",
+        futureHeading: "Expected UPSC CSE 2027 — Auto-Updating High-Yield Questions",
         futureSub: "Expected Prelims MCQs & Mains questions — refreshes automatically when online.",
         futureAll: "All",
         futurePrelims: "Prelims MCQ",
@@ -4195,7 +4199,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
         appTitle: "यूपीएससी तैयारी (UPSC Preparation)",
         appSubtitle: "संपूर्ण सिलेबस · NCERT किताबें · PYQ · संभावित 2027 · लाइव CA",
         homeBtn: "🏠 होम",
-        nav: { syllabus: "सिलेबस", pyq: "PYQ बैंक", future: "संभावित 2027", ca: "दैनिक CA", ncert: "NCERT किताबें", lens: "📷 लेंस स्कैन", faculty: "🎓 AI फैकल्टी" },
+        nav: { planner: "📅 अध्ययन योजना", syllabus: "सिलेबस", pyq: "PYQ बैंक", future: "संभावित 2027", ca: "दैनिक CA", ncert: "NCERT किताबें", lens: "📷 लेंस स्कैन", faculty: "🎓 AI फैकल्टी" },
         tabPrelims: "प्रीलिम्स सिलेबस",
         tabMains: "मेन्स सिलेबस",
         syllabusPrelimsHeading: "प्रीलिम्स GS पेपर-1 — सभी 7 विषय (कुल 102 चैप्टर्स)",
@@ -4232,7 +4236,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
         allSubjects: "सभी विषय",
         questionsWord: "प्रश्न",
         noPyqs: "इस फ़िल्टर के लिए कोई PYQ नहीं मिला।",
-        futureHeading: "आगामी UPSC CSE 2027 — ऑटो-अपडेटिंग संभावित प्रश्न",
+        futureHeading: "संभावित UPSC CSE 2027 — ऑटो-अपडेटिंग संभावित प्रश्न",
         futureSub: "इंटरनेट जुड़ते ही नए संभावित प्रीलिम्स MCQ और मेन्स प्रश्न स्वतः अपडेट होते हैं।",
         futureAll: "सभी",
         futurePrelims: "प्रीलिम्स MCQ",
@@ -4303,7 +4307,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
         appTitle: "UPSC প্রস্তুতি (UPSC Preparation)",
         appSubtitle: "সম্পূর্ণ সিলেবাস · NCERT বই · PYQ · সম্ভাব্য ২০২৭ · লাইভ CA",
         homeBtn: "🏠 হোম",
-        nav: { syllabus: "সিলেবাস", pyq: "PYQ ব্যাংক", future: "সম্ভাব্য ২০২৭", ca: "দৈনিক CA", ncert: "NCERT বই", lens: "📷 লেন্স স্ক্যান", faculty: "🎓 AI ফ্যাকাল্টি" },
+        nav: { planner: "📅 পড়ার পরিকল্পনা", syllabus: "সিলেবাস", pyq: "PYQ ব্যাংক", future: "সম্ভাব্য ২০২৭", ca: "দৈনিক CA", ncert: "NCERT বই", lens: "📷 লেন্স স্ক্যান", faculty: "🎓 AI ফ্যাকাল্টি" },
         tabPrelims: "প্রিলিমস সিলেবাস",
         tabMains: "মেইনস সিলেবাস",
         syllabusPrelimsHeading: "প্রিলিমস GS পেপার-১ — সব ৭টি বিষয় (মোট ১০২টি অধ্যায়)",
@@ -4340,7 +4344,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
         allSubjects: "সব বিষয়",
         questionsWord: "প্রশ্ন",
         noPyqs: "এই ফিল্টারে কোনো PYQ পাওয়া যায়নি।",
-        futureHeading: "আসন্ন UPSC CSE 2027 — অটো-আপডেটিং সম্ভাব্য প্রশ্ন",
+        futureHeading: "সম্ভাব্য UPSC CSE 2027 — অটো-আপডেটিং সম্ভাব্য প্রশ্ন",
         futureSub: "ইন্টারনেট সংযুক্ত হলে নতুন সম্ভাব্য প্রিলিমস ও মেইনস প্রশ্ন স্বয়ংক্রিয়ভাবে আপডেট হয়।",
         futureAll: "সব",
         futurePrelims: "প্রিলিমস MCQ",
@@ -5682,6 +5686,9 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
     // Structured practice requests use the configured Gemini key, then the current Pollinations gateway.
     let practiceModelCache = null;
     const practiceCooldown = new Map();
+    function aiCooldownKey(key,model){return key+'::'+String(model).replace(/^models\//,'');}
+    function aiCooldownDelay(r,data){const h=r.headers.get('Retry-After'); const d=(data.error?.details||[]).find(x=>x.retryDelay)?.retryDelay; return Math.max(15000,h?(Number.isFinite(Number(h))?Number(h)*1000:Date.parse(h)-Date.now())||0:0,parseFloat(d||'0')*1000||0);}
+    function aiHardQuota(data){return (data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||'');}
     let practicePaperDraft = null, practicePaperBusy = false;
     function practiceWait(ms, signal) { return new Promise((resolve,reject)=>{ if(signal?.aborted) return reject(Error('Cancelled')); const stop=()=>{clearTimeout(t);reject(Error('Cancelled'));}; const t=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms); signal?.addEventListener('abort',stop,{once:true}); }); }
     async function requestPracticeJSON(prompt, validate, signal, keyOverride) {
@@ -5700,12 +5707,13 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
             e.hardQuota=(data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||''); throw e;} return await r.json();
         } finally {clearTimeout(t);signal?.removeEventListener('abort',abort);}
       }
-      const base='https://generativelanguage.googleapis.com/v1beta/';
+      const vertex=key.startsWith('AQ.');
+      const base=vertex?'https://aiplatform.googleapis.com/v1/publishers/google/':'https://generativelanguage.googleapis.com/v1beta/';
       let models=practiceModelCache?.key===key?practiceModelCache.models:['models/gemini-flash-latest','models/gemini-2.5-flash','models/gemini-2.5-flash-lite'];
       let reason='Invalid response', discovered=false, limited=false, retried=false;
       for(let i=0;i<models.length && i<4;i++){
         if(signal?.aborted) throw Error('Cancelled');
-        const cooldownKey=key+'::'+models[i]; if((practiceCooldown.get(cooldownKey)||0)>Date.now()){limited=true;continue;}
+        const cooldownKey=aiCooldownKey(key,models[i]); if((practiceCooldown.get(cooldownKey)||0)>Date.now()){limited=true;continue;}
         try {
           const data=await json(base+models[i]+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.4,maxOutputTokens:16384,responseMimeType:'application/json'}},45000);
           const c=data.candidates?.[0];
@@ -5717,8 +5725,8 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v33";
           if(e.status===429){limited=true;practiceCooldown.set(cooldownKey,Date.now()+(e.hardQuota?Math.max(e.wait,3600000):e.wait));
             if(!e.hardQuota && !retried && e.wait<=20000 && i===models.length-1){retried=true;await practiceWait(e.wait,signal);i--;}
             continue;}
-          if([401,403].includes(e.status)) break;
-          if(e.status===404 && !discovered){discovered=true;try{const list=await json(base+'models?pageSize=100',null,8000);const available=(list.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent') && /gemini.*flash/i.test(m.name) && !/image|audio|tts|live|embedding/i.test(m.name)).map(m=>m.name);models=[...models.slice(0,i+1),...new Set(available.concat(models.slice(i+1)))].filter((m,j,a)=>a.indexOf(m)===j);}catch(err){reason=err.message;}}
+          if([401,403].includes(e.status)) {limited=false;break;}
+          if(e.status===404 && !discovered && !vertex){discovered=true;try{const list=await json(base+'models?pageSize=100',null,8000);const available=(list.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent') && /gemini.*flash/i.test(m.name) && !/image|audio|tts|live|embedding/i.test(m.name)).map(m=>m.name);models=[...models.slice(0,i+1),...new Set(available.concat(models.slice(i+1)))].filter((m,j,a)=>a.indexOf(m)===j);}catch(err){reason=err.message;}}
         }
       }
       if(limited) throw Error('HTTP 429: AI quota or rate limit reached. Available models are cooling down. Wait before retrying or check Google AI Studio quota / billing. Completed paper batches are retained.');
@@ -6208,7 +6216,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       }
       const syncStartMs = Date.now();
       if (manual) {
-        setSyncOverlay(true, "Syncing & Updating...", "Fetching live newspapers & generating unlimited Future 2027 Questions...");
+        setSyncOverlay(true, "Syncing & Updating...", "Fetching live newspapers & generating unlimited Expected 2027 Questions...");
       }
       try {
 
@@ -6335,7 +6343,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         }
         showSyncBanner(
           addedCA.length > 0
-            ? `Live Sync Complete (${state.lastSyncTime}): +${addedCA.length} New Current Affairs & +${addedFutures.length} Future Questions added!`
+            ? `Live Sync Complete (${state.lastSyncTime}): +${addedCA.length} New Current Affairs & +${addedFutures.length} Expected Questions added!`
             : `Daily CA Up to Date (${state.lastSyncTime}): Verified ${liveCollected.length} latest newspaper headlines.`
         );
         return;
@@ -6431,6 +6439,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       ncert: document.getElementById("view-ncert"),
       lens: document.getElementById("view-lens"),
       faculty: document.getElementById("view-faculty"),
+      planner: document.getElementById("view-planner"),
       "ai-paper": document.getElementById("view-ai-paper"),
     };
 
@@ -6838,7 +6847,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     }
     setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
     function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${p.cd.totalDays} days · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday keeps the same hours for revision and mock analysis. Confirm exam dates with UPSC.</p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>CSAT</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td>${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m<br>${escHtml(r.times[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${scheduleEditor(p)}`;bindScheduleEditor(el,p);}
-    setInterval(()=>{const el=document.getElementById('utility-streak-bar');if(el&&!el.classList.contains('hidden'))renderSmartStudyPlanner();},15000);
+    setInterval(()=>{const el=document.getElementById('view-planner');if(el&&!el.classList.contains('hidden'))renderSmartStudyPlanner();},15000);
     function updateFacultySidebarPersonalization() {
       const cd = getExamCountdownInfo();
       const opt = getUserOptionalSubject();
@@ -6990,6 +6999,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         renderDailyPapers(false);
       }
       const NAV_PALETTE = {
+        planner: { active: "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-300", idle: "bg-blue-100 text-blue-900 border-blue-300 hover:bg-blue-200" },
         syllabus: { active: "bg-indigo-600 text-white border-indigo-600 shadow-md ring-2 ring-indigo-300", idle: "bg-indigo-100 text-indigo-900 border-indigo-300 hover:bg-indigo-200" },
         pyq:      { active: "bg-amber-600 text-white border-amber-600 shadow-md ring-2 ring-amber-300",   idle: "bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200" },
         future:   { active: "bg-rose-600 text-white border-rose-600 shadow-md ring-2 ring-rose-300",     idle: "bg-rose-100 text-rose-900 border-rose-300 hover:bg-rose-200" },
@@ -7009,6 +7019,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       Object.entries(views).forEach(([key, el]) => {
         el.classList.toggle("hidden", key !== state.activeNav);
       });
+      if (state.activeNav === "planner") renderSmartStudyPlanner();
       const toolsBar = document.getElementById("utility-streak-bar");
       if (toolsBar) {
         // Auto-hide tools bar when opening dedicated sections so the chosen section appears IMMEDIATELY at the top without scrolling!
@@ -7039,8 +7050,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           toolsBar.classList.toggle("hidden", !opening);
           toggleToolsBarBtn.setAttribute("aria-expanded", String(opening));
           if (opening) {
-            renderSmartStudyPlanner();
-            if (typeof isMobileViewportOrDevice === "function" && isMobileViewportOrDevice()) enterMobileFeatureFocus("tools", "Study Planner & Tools");
+            if (typeof isMobileViewportOrDevice === "function" && isMobileViewportOrDevice()) enterMobileFeatureFocus("tools", "Study Timer & Tools");
             else window.scrollTo({top:0, behavior:"smooth"});
           } else if (document.body.classList.contains("mobile-focus-tools")) exitMobileFeatureFocus();
         }
@@ -9735,6 +9745,14 @@ STRICT RULES:
 
     // ==================== UNIFIED GEMINI AI MULTI-MODEL ENGINE + REAL WIKIPEDIA/UPSC FALLBACK ====================
     const DEV_GEMINI_API_KEY = "upscmon_dev_gemini_key_v1";
+    const BUNDLED_GEMINI_KEY = "AQ.Ab8RN6Ihkdu9cWxSBuKfc2CYMyWiyHOcOOwU1x7YTagXkEQKVw";
+    const BUNDLED_GEMINI_RELEASE = "upscmon_bundled_key_v53";
+    if (safeLSGet(BUNDLED_GEMINI_RELEASE) !== "1") {
+      state.geminiApiKey = BUNDLED_GEMINI_KEY;
+      safeLSSet(DEV_GEMINI_API_KEY, BUNDLED_GEMINI_KEY);
+      safeLSSet(BUNDLED_GEMINI_RELEASE, "1");
+      saveState();
+    }
 
     function sanitizeGeminiApiKey(raw) {
       const s = String(raw || "")
@@ -9935,7 +9953,7 @@ STRICT RULES:
         _geminiRespCache.delete(cacheKey);
       }
 
-      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash"];
+      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
       const ordered = [];
       const pushUnique = (m) => { if (m && m !== "auto" && !ordered.includes(m)) ordered.push(m); };
       if (preferredModel && preferredModel !== "auto") pushUnique(preferredModel);
@@ -9943,6 +9961,8 @@ STRICT RULES:
       baseModels.forEach(pushUnique);
 
       const tryModel = async (model) => {
+        const cooldownKey=aiCooldownKey(apiKey,model);
+        if((practiceCooldown.get(cooldownKey)||0)>Date.now()) return {ok:false,quotaExceeded:true,status:429,err:"Model cooling down after quota limit"};
         let tid = null;
         try {
           const c = new AbortController();
@@ -9985,6 +10005,7 @@ STRICT RULES:
             return { ok: false, invalidKey: true, status: resp.status, err: errMsg };
           }
           if (resp.status === 429 || /quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(errMsg)) {
+            practiceCooldown.set(cooldownKey,Date.now()+Math.max(aiCooldownDelay(resp,data),aiHardQuota(data)?3600000:0));
             return { ok: false, quotaExceeded: true, status: 429, err: errMsg };
           }
           if (resp.status === 403 || /PERMISSION_DENIED|referer|not enabled/i.test(errMsg)) {
@@ -10017,12 +10038,13 @@ STRICT RULES:
         if (out.ok) return recordSuccess(out.model, out.text);
         if (out.invalidKey) return { ok: false, reason: "invalid_key", error: out.err, text: "" };
         if (out.quotaExceeded) lastReason = "quota_exceeded";
-        else if (out.permissionDenied) lastReason = "permission_denied";
+        else if (out.permissionDenied && lastReason!=="quota_exceeded") lastReason = "permission_denied";
         lastErr = out.err || lastErr;
       }
 
       // Dynamic discovery fallback (cached per session so /models is fetched at most once)
       try {
+        if (lastReason === "quota_exceeded" || apiKey.startsWith("AQ.")) return {ok:false,reason:lastReason,error:lastErr,text:""};
         if (!_cachedDiscoveredGeminiModels) {
           const cList = new AbortController();
           const tList = setTimeout(() => cList.abort(), 9000);
@@ -10041,6 +10063,7 @@ STRICT RULES:
           const out = await tryModel(discovered);
           if (out.ok) return recordSuccess(out.model, out.text);
           if (out.invalidKey) return { ok: false, reason: "invalid_key", error: out.err, text: "" };
+          if(out.quotaExceeded) lastReason="quota_exceeded"; else if(out.permissionDenied && lastReason!=="quota_exceeded") lastReason="permission_denied";
           lastErr = out.err || lastErr;
         }
       } catch (e) {}
@@ -18956,8 +18979,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 49;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v33";
+    const APP_RUNNING_VERSION_NUM = 53;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v37";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -20499,7 +20522,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       "view-ca": { name: "Daily CA Section", anchor: "#view-ca", nav: "ca" },
       "view-syllabus": { name: "Syllabus Section", anchor: "#view-syllabus", nav: "syllabus" },
       "view-pyq": { name: "PYQ Bank Section", anchor: "#view-pyq", nav: "pyq" },
-      "view-future": { name: "Future 2027 Section", anchor: "#view-future", nav: "future" },
+      "view-future": { name: "Expected 2027 Section", anchor: "#view-future", nav: "future" },
       "view-ncert": { name: "NCERT Books Section", anchor: "#view-ncert", nav: "ncert" },
       "view-lens": { name: "Lens Scan Section", anchor: "#view-lens", nav: "lens" },
       "view-faculty": { name: "AI Faculty Section", anchor: "#view-faculty", nav: "faculty" },
@@ -20615,7 +20638,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         ["view-ca", /\b(daily\s*ca|current\s*affairs)\b/],
         ["view-syllabus", /\b(syllabus|prelims|mains\s*tracker)\b/],
         ["view-pyq", /\b(pyq|mock\s*quiz|previous\s*year)\b/],
-        ["view-future", /\b(future\s*2027|predictions|trends)\b/],
+        ["view-future", /\b((?:future|expected)\s*2027|predictions|trends)\b/],
         ["view-ncert", /\b(ncert|books\s*section)\b/],
         ["view-lens", /\b(lens\s*scan|camera\s*scan|ocr\s*scan)\b/],
         ["view-faculty", /\b(ai\s*faculty|tutor\s*section)\b/],
@@ -25396,7 +25419,7 @@ ${fbObj.message}`;
       const quickNavs = [
         { kind: "nav", id: "syllabus", label: "📚 Syllabus (187 Chapters)", sub: "Prelims & Mains subject tracker" },
         { kind: "nav", id: "pyq", label: "📝 PYQ Bank (2011–2025)", sub: "Topic-wise previous year questions" },
-        { kind: "nav", id: "future", label: `🔮 Future UPSC ${getUserExamYear()}`, sub: "High-probability expected questions" },
+        { kind: "nav", id: "future", label: `🔮 Expected UPSC ${getUserExamYear()}`, sub: "High-probability expected questions" },
         { kind: "nav", id: "ca", label: "📰 Daily Current Affairs", sub: "Full news + authentic UPSC MCQs" },
         { kind: "nav", id: "dailypaper", label: "🗞️ Daily Newspaper Desk", sub: "Developer-uploaded daily editions" },
         { kind: "nav", id: "ncert", label: "📖 NCERT & Book Library", sub: "16 subjects + PDF reader & notes" },
@@ -25665,12 +25688,13 @@ ${fbObj.message}`;
     const MOBILE_FEATURE_LABELS = {
       syllabus: "📚 UPSC Syllabus",
       pyq: "📝 PYQ Bank",
-      future: "🎯 Expected Questions",
+      future: "🎯 Expected 2027",
       ca: "📰 Daily Current Affairs",
       dailypaper: "🗞️ Daily Paper",
       ncert: "📖 NCERT Books",
       lens: "🔍 Smart Lens",
       faculty: "🎓 AI Faculty",
+      planner: "📅 Planner",
       tools: "⏱️ Study Timer & Tools"
     };
 

@@ -1,7 +1,7 @@
 {
-  "versionNum": 49,
-  "versionLabel": "v4.9",
-  "buildSig": "upscmon-20261213-v33",
-  "note": "Safe automatic update checks and idle signed-out installation",
+  "versionNum": 53,
+  "versionLabel": "v5.3",
+  "buildSig": "upscmon-20261213-v37",
+  "note": "Default Vertex API configuration",
   "publishedAt": "2026-12-13T03:10:00+05:30"
 }
