@@ -1,7 +1,7 @@
 {
-  "versionNum": 30,
-  "versionLabel": "v3.0",
-  "buildSig": "upscmon-20261212-v17",
-  "note": "Nano Banana (Gemini 2.5 Flash Image) developer key in Dev section with Save/Test/Clear, image generation first tries saved key for all users, automatic Google image fallback with Retry Generation when generation fails",
-  "publishedAt": "2026-12-12T12:00:00+05:30"
+  "versionNum": 31,
+  "versionLabel": "v3.1",
+  "buildSig": "upscmon-20261213-v18",
+  "note": "Structured AI practice generation, 30-question syllabus batches, Studio removal",
+  "publishedAt": "2026-12-13T02:08:00+05:30"
 }

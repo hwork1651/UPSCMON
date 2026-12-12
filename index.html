@@ -1777,7 +1777,6 @@ function handleDriveChunkAction_(d) {
                     <option value="view-ncert">📖 NCERT Books Reader (#view-ncert)</option>
                     <option value="view-lens">📷 Lens Scan / OCR (#view-lens)</option>
                     <option value="view-faculty">🎓 AI Faculty Tutor (#view-faculty)</option>
-                    <option value="view-jarvis-studio">🤖 JARVIS Studio (#view-jarvis-studio)</option>
                     <option value="view-ai-paper">📋 AI Paper Suggestion (#view-ai-paper)</option>
                   </optgroup>
                   <optgroup label="Minor App UI, Header, Modals &amp; Drawers">
@@ -2518,10 +2517,6 @@ function handleDriveChunkAction_(d) {
           class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> AI Faculty
         </button>
-        <button type="button" data-nav="jarvis-studio"
-          class="nav-tab px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg border transition-all bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 text-white border-slate-700 hover:brightness-110 shadow-lg ring-2 ring-blue-500/50">
-          <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="M8 14c0 2.2 1.8 4 4 4s4-1.8 4-4"/></svg> JARVIS Studio
-        </button>
         <button id="toggle-tools-bar-btn" type="button" title="Show/Hide Study Timer, Sync & Tools Bar"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
@@ -3030,13 +3025,13 @@ function handleDriveChunkAction_(d) {
       <div id="pyq-bank-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- ==================== SECTION 3: AI QUESTION PAPER SUGGESTION (90% ACCURACY TARGET) ==================== -->
+    <!-- ==================== SECTION 3: AI QUESTION PAPER SUGGESTION ==================== -->
     <section id="view-ai-paper" class="hidden space-y-5">
       <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-5 shadow-lg space-y-4 text-white">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-bold">📋 AI Question Paper Suggestion Engine</h2>
-            <p class="text-purple-100 text-xs mt-1">Generates UPSC-style practice papers aligned with syllabus weightage, pattern, difficulty & current trends — targeting ~90% exam alignment accuracy.</p>
+            <p class="text-purple-100 text-xs mt-1">Generates UPSC-style practice papers aligned with syllabus weightage, pattern, difficulty & current trends — for advanced exam practice.</p>
           </div>
           <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-white/20 border border-white/30">🎯 High-Yield</span>
         </div>
@@ -3074,7 +3069,7 @@ function handleDriveChunkAction_(d) {
           <div class="flex items-center gap-2 text-xs">
             <span class="upsc-spinner" aria-hidden="true"></span>
             <span>Generating high-accuracy practice paper...</span>
-            <span class="text-purple-200">(Aligning with syllabus weightage, PYQ patterns & 2024-25 current affairs)</span>
+            <span class="text-purple-200">(Aligning with syllabus weightage, PYQ patterns & relevant current affairs)</span>
           </div>
           <div class="h-1.5 rounded-full bg-white/20 overflow-hidden mt-2">
             <div id="ai-paper-progress-bar" class="h-full w-0 rounded-full bg-white transition-all duration-500"></div>
@@ -3085,144 +3080,6 @@ function handleDriveChunkAction_(d) {
       <div id="ai-paper-results" class="space-y-4"></div>
     </section>
 
-    <!-- ==================== SECTION 4: JARVIS EDUCATIONAL IMAGE & MAP STUDIO ==================== -->
-    <section id="view-jarvis-studio" class="hidden space-y-5" data-no-translate="true">
-      <!-- Header with Back Button -->
-      <div class="bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 rounded-xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-3 text-white">
-        <div class="flex items-center gap-3">
-          <button id="jarvis-back-btn" type="button" title="Back to App" aria-label="Back to App"
-            class="w-10 h-10 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold text-lg flex items-center justify-center shrink-0 cursor-pointer transition-all">←</button>
-          <div>
-            <h2 class="text-lg font-bold">🤖 JARVIS Educational Image &amp; Map Studio</h2>
-            <p class="text-blue-100 text-xs mt-1">Generate accurate 2D/3D educational visuals &amp; maps for UPSC CSE — Geography, Sci-Tech, History, Polity, Economy &amp; more. Voice input enabled.</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="px-3 py-1 text-[11px] font-bold rounded-full bg-white/20 border border-white/30">🎯 High-Accuracy</span>
-          <span id="jarvis-voice-status" class="px-2.5 py-1 text-[10px] font-semibold rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-200">🎤 Ready</span>
-        </div>
-      </div>
-
-      <!-- Voice Assistant & Controls -->
-      <div class="bg-slate-900/95 rounded-xl border border-slate-700 p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3 min-w-0">
-            <button id="jarvis-voice-btn" type="button" title="Voice Input (Hold to Speak)"
-              class="w-12 h-12 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg flex items-center justify-center font-bold transition-all active:scale-95"
-              aria-label="Start voice input">
-              <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-            </button>
-            <div class="flex-1 min-w-[200px]">
-              <input id="jarvis-text-input" type="text" placeholder="Describe the image or map you want (e.g., '3D map of Indian monsoon regions', '2D diagram of cell organelles', 'Historical map of Mauryan Empire')..."
-                class="w-full px-4 py-2.5 text-sm rounded-lg bg-slate-800 border border-slate-600 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
-            </div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <select id="jarvis-dimension" class="px-3 py-2 text-xs rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="auto">Auto (2D/3D)</option>
-              <option value="2d">2D Diagram</option>
-              <option value="3d">3D Visualization</option>
-              <option value="map">Map/Geospatial</option>
-            </select>
-            <select id="jarvis-subject" class="px-3 py-2 text-xs rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="auto">Auto-Detect Subject</option>
-              <option value="geography">🌍 Geography</option>
-              <option value="scitech">🔬 Science &amp; Technology</option>
-              <option value="history">📜 History</option>
-              <option value="polity">🏛️ Polity</option>
-              <option value="economy">💰 Economy</option>
-              <option value="environment">🌿 Environment</option>
-              <option value="ir">🌐 International Relations</option>
-            </select>
-            <button id="jarvis-generate-btn" type="button"
-              class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-md transition-all flex items-center gap-1.5">
-              <span class="upsc-spinner" aria-hidden="true"></span> Generate
-            </button>
-          </div>
-        </div>
-
-        <!-- Clarification Panel (shown when AI needs more details) -->
-        <div id="jarvis-clarification-panel" class="hidden p-3 rounded-lg bg-amber-900/30 border border-amber-500/40 space-y-2">
-          <div class="flex items-center gap-2 text-amber-200">
-            <svg class="upsc-ico w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            <span class="font-semibold">JARVIS needs clarification</span>
-          </div>
-          <p id="jarvis-clarification-text" class="text-amber-100 text-sm">Please provide more details...</p>
-          <div id="jarvis-clarification-options" class="flex flex-wrap gap-2"></div>
-        </div>
-      </div>
-
-      <!-- Generated Image/Map Display Area -->
-      <div id="jarvis-canvas-area" class="bg-slate-900/50 rounded-xl border border-slate-700 p-4 min-h-[400px] flex flex-col items-center justify-center">
-        <div class="text-center text-slate-500 space-y-3">
-          <svg class="upsc-ico mx-auto text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:64px;height:64px;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/><path d="M8 14c0 2.2 1.8 4 4 4s4-1.8 4-4"/></svg>
-          <div>
-            <p class="text-lg font-semibold text-slate-300">JARVIS Studio Ready</p>
-            <p class="text-sm">Describe an educational image or map above, or use voice input 🎤</p>
-            <p class="text-xs text-slate-600">Examples: "3D map of Himalayan rivers", "2D cross-section of volcano", "Historical map of Chola empire trade routes", "Diagram of human heart chambers"</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Interactive Canvas (hidden until generation) -->
-      <div id="jarvis-interactive-canvas" class="hidden relative">
-        <div id="jarvis-canvas-wrapper" class="relative bg-white rounded-lg border border-slate-200 overflow-hidden shadow-xl">
-          <canvas id="jarvis-canvas" class="block cursor-crosshair touch-none" style="touch-action: none;"></canvas>
-          <!-- Region Tooltip -->
-          <div id="jarvis-region-tooltip" class="hidden absolute z-20 px-3 py-2 rounded-lg bg-slate-900 text-white text-xs shadow-lg pointer-events-none max-w-xs whitespace-pre-line"></div>
-        </div>
-        <!-- Canvas Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mt-3 p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-          <div class="flex items-center gap-3">
-            <button id="jarvis-zoom-in" type="button" class="w-9 h-9 rounded-lg bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center transition-colors" title="Zoom In">+</button>
-            <button id="jarvis-zoom-out" type="button" class="w-9 h-9 rounded-lg bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center transition-colors" title="Zoom Out">−</button>
-            <button id="jarvis-reset-view" type="button" class="w-9 h-9 rounded-lg bg-slate-700 hover:bg-slate-600 text-white flex items-center justify-center transition-colors" title="Reset View">⟳</button>
-            <span class="text-xs text-slate-400 px-2">Zoom: <span id="jarvis-zoom-level" class="font-mono text-white">100%</span></span>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="jarvis-explanation-lang" class="px-3 py-1.5 text-xs rounded-lg bg-slate-700 border border-slate-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="en">🇺🇸 English</option>
-              <option value="hi">🇮🇳 हिन्दी</option>
-              <option value="bn">🇧🇩 বাংলা</option>
-            </select>
-            <button id="jarvis-speak-explanation" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white transition-all" title="Speak Explanation">🔊 Speak</button>
-            <button id="jarvis-regenerate" type="button" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white transition-all" title="Regenerate">🔄 Regenerate</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Educational Explanation Below Image -->
-      <div id="jarvis-explanation-panel" class="hidden bg-slate-900/95 rounded-xl border border-slate-700 p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
-          <h3 class="text-lg font-bold text-white">📚 Educational Explanation</h3>
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400">Language:</span>
-            <select id="jarvis-explanation-lang-main" class="px-3 py-1.5 text-xs rounded-lg bg-slate-800 border border-slate-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="en">🇺🇸 English</option>
-              <option value="hi">🇮🇳 हिन्दी</option>
-              <option value="bn">🇧🇩 বাংলা</option>
-            </select>
-          </div>
-        </div>
-        <div id="jarvis-explanation-content" class="text-slate-200 text-sm leading-relaxed space-y-3 max-h-[300px] overflow-y-auto">
-          <!-- Explanation content rendered here -->
-        </div>
-        <div id="jarvis-click-hint" class="text-center text-xs text-slate-500 italic pt-2 border-t border-slate-700">
-          💡 Hover or click regions on the image/map above for detailed information
-        </div>
-      </div>
-
-      <!-- Generation Progress -->
-      <div id="jarvis-progress" class="hidden bg-slate-900/95 rounded-xl border border-blue-500/30 p-4 space-y-3">
-        <div class="flex items-center gap-3 text-blue-200">
-          <span class="upsc-spinner" style="width:24px;height:24px;border-width:2px;border-color:rgba(59,130,246,0.2);border-top-color:#3b82f6;"></span>
-          <span id="jarvis-progress-text" class="font-semibold">Analyzing request &amp; preparing generation...</span>
-        </div>
-        <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-          <div id="jarvis-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500"></div>
-        </div>
-        <p id="jarvis-progress-detail" class="text-xs text-slate-400">Initializing...</p>
-      </div>
     </section>
 
     <!-- ==================== SECTION 5: HIGH-PROBABILITY FUTURE QUESTIONS ==================== -->
@@ -4205,7 +4062,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261212-v17";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v18";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5785,93 +5642,59 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261212-v17";
       }
     };
 
-    async function generateAIPracticePaper(examType, difficulty, focus) {
-      const t = I18N[state.lang] || I18N.en;
-      const weightage = PYQ_WEIGHTAGE[examType.startsWith("mains") ? "mains" : "prelims"];
-      const isPrelims = examType.startsWith("prelims") || examType === "full-prelims";
-      const isMains = examType.startsWith("mains") || examType === "full-mains";
-      const totalQuestions = (examType === "full-prelims") ? 100 : (examType === "full-mains") ? 20 : 10;
-
-      // Build prompt based on exam type and weightage
-      const subjects = Object.entries(weightage).map(([sub, w]) => `${sub}: ${Math.round(w * 100)}%`);
-      const subjectList = subjects.join(", ");
-
-      const prompt = `You are an Elite UPSC CSE Question Paper Setter with 20+ years experience. Generate a ${isPrelims ? "Prelims-style MCQ" : "Mains-style analytical"} practice paper for UPSC CSE 2027.
-
-EXAM: ${examType.toUpperCase()}
-DIFFICULTY: ${difficulty}
-FOCUS: ${focus}
-TOTAL QUESTIONS: ${totalQuestions}
-SYLLABUS WEIGHTAGE: ${subjectList}
-
-CRITICAL REQUIREMENTS:
-1. Each question MUST match actual UPSC pattern, difficulty, and trap style
-2. Distribute questions EXACTLY per the weightage above
-3. For Prelims: Include classic statement-based MCQs, assertion-reason, match-the-following
-4. For Mains: Include 10/15 mark analytical questions with model answer structure
-5. Embed 2024-25 current affairs, latest govt schemes, SC judgments, international events
-6. NO generic "read NCERT" questions — every question must test SPECIFIC concept
-7. Include negative-marking traps for Prelims (statement elimination, extreme wording, partial truth)
-8. Return valid JSON array with this structure:
-[
-  {"id": "q1", "type": "prelims/mains", "subject": "Subject", "topic": "Specific Topic", "probability": "High/Medium", "question": "Full question text", "options": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "Detailed explanation with UPSC trap analysis", "year": 2027},
-  {"id": "q2", "type": "mains", "subject": "GS-2", "topic": "Federalism", "probability": "High", "question": "Analytical question", "modelPoints": ["Point 1", "Point 2", "Point 3"], "year": 2027}
-]
-
-Output ONLY the JSON array.`;
-
-      try {
-        const result = await callAutonomousLiveAI("You are an Elite UPSC CSE Question Paper Setter.", prompt, []);
-
-        if (!result.ok) {
-          // Surface detailed error from callAutonomousLiveAI
-          let reason = result.reason || "unknown_error";
-          let friendlyReason = "";
-          switch (reason) {
-            case "invalid_key": friendlyReason = "API key missing or invalid"; break;
-            case "rate_limited": friendlyReason = "Rate limited — too many requests"; break;
-            case "timeout": friendlyReason = "Request timed out"; break;
-            case "network_error": friendlyReason = navigator.onLine === false ? "Offline — no internet connection" : "Network error (CORS or fetch failed)"; break;
-            case "no_image_in_response": friendlyReason = "Empty response from AI"; break;
-            default:
-              if (reason.startsWith("api_error_")) {
-                friendlyReason = `API error (HTTP ${reason.replace("api_error_", "")})`;
-              } else {
-                friendlyReason = `Generation failed: ${reason}`;
-              }
-          }
-          return { error: true, reason: friendlyReason, rawReason: reason, engine: result.engine, rawError: result.rawError };
+    // Structured practice requests use the configured Gemini key, then the current Pollinations gateway.
+    async function requestPracticeJSON(prompt, validate) {
+      if (!navigator.onLine) throw Error("Offline — connect to the internet and retry.");
+      const key = getActiveGeminiKey();
+      const routes = [];
+      if (key) {
+        for (const model of ["gemini-flash-latest", "gemini-2.5-flash"]) {
+          routes.push({url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, headers: {"x-goog-api-key": key}, body: {contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.5,maxOutputTokens:16384,responseMimeType:"application/json"}}, gem:true});
         }
-
-        if (result.text) {
-          let parsed = null;
-          try {
-            parsed = JSON.parse(result.text);
-          } catch (e) {
-            // Try to extract JSON from markdown
-            const jsonMatch = result.text.match(/\[[\s\S]*\]/);
-            if (jsonMatch) {
-              try { parsed = JSON.parse(jsonMatch[0]); } catch (e2) {}
-            }
-          }
-          if (parsed && Array.isArray(parsed)) {
-            // Enhance with metadata
-            return parsed.map((q, i) => ({
-              ...q,
-              id: q.id || `ai-paper-${Date.now()}-${i}`,
-              generatedAt: Date.now(),
-              isAIGenerated: true,
-              accuracy: "90% target (weightage-aligned, trap-tested)"
-            }));
-          }
-          // JSON parse failed but got text
-          return { error: true, reason: "Response format error — AI returned invalid JSON", rawReason: "json_parse_error", engine: result.engine };
-        }
-        return { error: true, reason: "Empty response from AI", rawReason: "empty_response", engine: result.engine };
-      } catch (e) {
-        console.error("AI Paper generation error:", e);
-        return { error: true, reason: `Unexpected error: ${e.message}`, rawReason: "exception", engine: "unknown" };
       }
+      routes.push({url:"https://gen.pollinations.ai/v1/chat/completions",headers:{},body:{model:"openai",messages:[{role:"user",content:prompt}],temperature:0.5,max_tokens:8192}});
+      let reason = "No valid response";
+      for (const route of routes) {
+        const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 90000);
+        try {
+          const res = await fetch(route.url,{method:"POST",headers:{"Content-Type":"application/json",...route.headers},body:JSON.stringify(route.body),signal:ctrl.signal});
+          if (!res.ok) { reason = `HTTP ${res.status}`; continue; }
+          const data = await res.json();
+          const candidate = data?.candidates?.[0];
+          if (candidate?.finishReason === "MAX_TOKENS" || data?.choices?.[0]?.finish_reason === "length") { reason = "Truncated response"; continue; }
+          const raw = route.gem ? (candidate?.content?.parts || []).filter(p=>!p.thought).map(p=>p.text||"").join("\n") : data?.choices?.[0]?.message?.content;
+          const items = validate(raw);
+          if (items) return items;
+          reason = "Invalid or incomplete question batch";
+        } catch(e) { reason = e.name === "AbortError" ? "Request timed out" : "Network or response error"; }
+        finally { clearTimeout(timer); }
+      }
+      throw Error(reason + ". Configure a valid Gemini API key in the Developer settings and retry.");
+    }
+    function parsePracticeArray(raw) {
+      try { const value = JSON.parse(String(raw||"").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "")); return Array.isArray(value) ? value : null; } catch (_) { return null; }
+    }
+    async function generateAIPracticePaper(examType, difficulty, focus) {
+      const prelims = examType.includes("prelims");
+      const total = examType === "full-prelims" ? 100 : examType === "full-mains" ? 20 : 10;
+      const subjects = {"mains-gs1":"heritage, history, geography and society", "mains-gs2":"Constitution, polity, governance, social justice and international relations", "mains-gs3":"economy, agriculture, science, environment, disaster management and security", "mains-gs4":"ethics, integrity, aptitude and realistic administrative case studies", "mains-essay":"multidimensional philosophical and contemporary essay topics", "full-mains":"GS1–4, essay and optional-paper practice (state subject explicitly)"};
+      const out = []; const seen = new Set();
+      try {
+        while (out.length < total) {
+          const count = Math.min(5,total-out.length);
+          const prompt = `Generate exactly ${count} ORIGINAL UPSC CSE 2027 practice questions, not official PYQs or predictions. Exam ${examType}; difficulty ${difficulty}; focus ${focus}; language ${state.lang}. Scope: ${subjects[examType] || JSON.stringify(PYQ_WEIGHTAGE.prelims)}. For balanced and hard use advanced conceptual and multi-dimensional analysis; foundation may be simpler but never superficial. Link static concepts with reliably known current affairs; never invent events, judgments or data. ${prelims ? 'Mix multi-statement, assertion-reason, matching and application MCQs with four distinct options, unique correctIndex (0–3), and explanation of every trap.' : 'Use analytical directives, competing perspectives, constitutional/institutional reasoning where relevant, 10/15 marks and word limits, and realistic case studies where appropriate; essay questions should be essay topics.'} Avoid these previous questions: ${JSON.stringify(out.map(q=>q.question))}. Return only JSON array of objects with subject, topic, question, ${prelims ? 'options, correctIndex, explanation' : 'modelPoints (array of substantive strings)'} fields.`;
+          const batch = await requestPracticeJSON(prompt, raw => {
+            const arr = parsePracticeArray(raw); if (!arr || arr.length !== count) return null;
+            const local = new Set(seen);
+            for (const q of arr) {
+              if (!q || ![q.question,q.subject,q.topic].every(v=>typeof v==="string" && v.trim()) || q.question.length<20) return null;
+              const norm=q.question.trim().toLowerCase().replace(/\s+/g," "); if(local.has(norm)) return null; local.add(norm);
+              if(prelims ? (!Array.isArray(q.options)||q.options.length!==4||q.options.some(v=>typeof v!=="string"||!v.trim())||new Set(q.options.map(v=>v.trim().toLowerCase())).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3||typeof q.explanation!=="string"||!q.explanation.trim()) : (!Array.isArray(q.modelPoints)||q.modelPoints.length<2||q.modelPoints.some(v=>typeof v!=="string"||!v.trim()))) return null;
+            } return arr;
+          });
+          for(const q of batch) { seen.add(q.question.trim().toLowerCase().replace(/\s+/g," ")); out.push({...q,id:`ai-paper-${Date.now()}-${out.length}`,type:prelims?"prelims":"mains",difficulty,year:2027,isAIGenerated:true,generatedAt:Date.now(),probability:"Practice"}); }
+        } return out;
+      } catch(e) { return {error:true,reason:e.message,rawReason:"practice_generation_failed",engine:"Structured practice AI"}; }
     }
 
     // Store last generation params for retry
@@ -5986,7 +5809,7 @@ Output ONLY the JSON array.`;
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="font-bold text-lg">✅ Practice Paper Generated (${paper.length} Questions)</p>
-              <p class="text-purple-100 text-xs">Target: ~90% exam alignment | Weightage-aligned | Trap-tested | Current affairs integrated</p>
+              <p class="text-purple-100 text-xs">Original AI practice | Syllabus-focused | Analytical questions | Verify current affairs independently</p>
             </div>
             <div class="flex gap-2">
               <button id="ai-paper-download-btn" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-purple-700 hover:bg-purple-50">📥 Download JSON</button>
@@ -6519,7 +6342,6 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       lens: document.getElementById("view-lens"),
       faculty: document.getElementById("view-faculty"),
       "ai-paper": document.getElementById("view-ai-paper"),
-      "jarvis-studio": document.getElementById("view-jarvis-studio")
     };
 
     const tabPrelims = document.getElementById("tab-prelims");
@@ -7007,6 +6829,7 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
     }
 
     function renderNavigation() {
+      if (!Object.prototype.hasOwnProperty.call(views, state.activeNav)) state.activeNav = "syllabus";
       if (state.activeNav !== "lens" && typeof stopLensCamera === "function") stopLensCamera();
       if (state.activeNav !== "faculty") { if (typeof stopFacultySpeech === "function") stopFacultySpeech(); if (typeof stopFacultyMic === "function") stopFacultyMic(); }
       if (state.activeNav !== "dailypaper") {
@@ -7028,7 +6851,6 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
         lens:     { active: "bg-teal-600 text-white border-teal-600 shadow-md ring-2 ring-teal-300",     idle: "bg-teal-100 text-teal-900 border-teal-300 hover:bg-teal-200" },
         faculty:  { active: "bg-purple-600 text-white border-purple-600 shadow-md ring-2 ring-purple-300", idle: "bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200" },
         "ai-paper": { active: "bg-purple-600 text-white border-purple-600 shadow-md ring-2 ring-purple-300", idle: "bg-purple-100 text-purple-900 border-purple-300 hover:bg-purple-200" },
-        "jarvis-studio": { active: "bg-slate-900 text-white border-slate-700 shadow-md ring-2 ring-blue-500", idle: "bg-gradient-to-r from-slate-900 via-blue-900 to-slate-900 text-white border-slate-700 hover:brightness-110 shadow-lg ring-2 ring-blue-500/50" }
       };
       navTabs.forEach((btn) => {
         const key = btn.dataset.nav;
@@ -7901,889 +7723,6 @@ Analyze the news item below and return ONLY a strict valid JSON object (no markd
       });
     }
 
-    // ==================== JARVIS STUDIO EVENT LISTENERS ====================
-    const jarvisBackBtn = document.getElementById("jarvis-back-btn");
-    const jarvisVoiceBtn = document.getElementById("jarvis-voice-btn");
-    const jarvisTextInput = document.getElementById("jarvis-text-input");
-    const jarvisGenerateBtn = document.getElementById("jarvis-generate-btn");
-    const jarvisDimension = document.getElementById("jarvis-dimension");
-    const jarvisSubject = document.getElementById("jarvis-subject");
-    const jarvisCanvasArea = document.getElementById("jarvis-canvas-area");
-    const jarvisInteractiveCanvas = document.getElementById("jarvis-interactive-canvas");
-    const jarvisCanvas = document.getElementById("jarvis-canvas");
-    const jarvisExplanationPanel = document.getElementById("jarvis-explanation-panel");
-    const jarvisExplanationContent = document.getElementById("jarvis-explanation-content");
-    const jarvisClarificationPanel = document.getElementById("jarvis-clarification-panel");
-    const jarvisClarificationText = document.getElementById("jarvis-clarification-text");
-    const jarvisClarificationOptions = document.getElementById("jarvis-clarification-options");
-    const jarvisProgress = document.getElementById("jarvis-progress");
-    const jarvisProgressBar = document.getElementById("jarvis-progress-bar");
-    const jarvisProgressText = document.getElementById("jarvis-progress-text");
-    const jarvisProgressDetail = document.getElementById("jarvis-progress-detail");
-    const jarvisVoiceStatus = document.getElementById("jarvis-voice-status");
-    const jarvisExplanationLang = document.getElementById("jarvis-explanation-lang");
-    const jarvisExplanationLangMain = document.getElementById("jarvis-explanation-lang-main");
-    const jarvisSpeakExplanation = document.getElementById("jarvis-speak-explanation");
-    const jarvisRegenerate = document.getElementById("jarvis-regenerate");
-    const jarvisZoomIn = document.getElementById("jarvis-zoom-in");
-    const jarvisZoomOut = document.getElementById("jarvis-zoom-out");
-    const jarvisResetView = document.getElementById("jarvis-reset-view");
-    const jarvisZoomLevel = document.getElementById("jarvis-zoom-level");
-    const jarvisRegionTooltip = document.getElementById("jarvis-region-tooltip");
-    const jarvisCanvasWrapper = document.getElementById("jarvis-canvas-wrapper");
-
-    let jarvisRecognition = null;
-    let jarvisIsListening = false;
-    let jarvisCurrentImage = null;
-    let jarvisCurrentRegions = [];
-    let jarvisZoom = 1;
-    let jarvisPanX = 0;
-    let jarvisPanY = 0;
-    let jarvisPendingClarification = null;
-
-    // Back button
-    if (jarvisBackBtn) {
-      jarvisBackBtn.addEventListener("click", () => {
-        const previousNav = "syllabus"; // Default fallback
-        state.activeNav = previousNav;
-        renderNavigation();
-        if (jarvisRecognition && jarvisIsListening) {
-          jarvisRecognition.stop();
-          jarvisIsListening = false;
-        }
-      });
-    }
-
-    // Voice Input - Hold to speak
-    if (jarvisVoiceBtn && 'webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      jarvisRecognition = new SpeechRecognition();
-      jarvisRecognition.continuous = false;
-      jarvisRecognition.interimResults = true;
-      jarvisRecognition.lang = 'en-IN';
-
-      jarvisRecognition.onstart = () => {
-        jarvisIsListening = true;
-        jarvisVoiceBtn.classList.add('bg-red-500', 'animate-pulse');
-        jarvisVoiceBtn.innerHTML = `<svg class="upsc-ico" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14.1 6.7 11.1H5.7c0 3.4 2.74 6.1 6 6.1 2.8 0 5.1-2.1 5.8-4.9H17.3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>`;
-        if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "🎤 Listening...";
-      };
-
-      jarvisRecognition.onresult = (event) => {
-        const transcript = Array.from(event.results)
-          .map(r => r[0].transcript)
-          .join('');
-        if (jarvisTextInput) jarvisTextInput.value = transcript;
-      };
-
-      jarvisRecognition.onend = () => {
-        jarvisIsListening = false;
-        jarvisVoiceBtn.classList.remove('bg-red-500', 'animate-pulse');
-        jarvisVoiceBtn.innerHTML = `<svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
-        if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "🎤 Ready";
-      };
-
-      jarvisRecognition.onerror = (e) => {
-        console.warn('Speech recognition error:', e.error);
-        jarvisIsListening = false;
-        jarvisVoiceBtn.classList.remove('bg-red-500', 'animate-pulse');
-        jarvisVoiceBtn.innerHTML = `<svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
-        if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "🎤 Ready";
-      };
-
-      // Hold to speak
-      const startListening = () => {
-        if (!jarvisIsListening) {
-          try {
-            jarvisRecognition.start();
-          } catch (e) {
-            console.warn('Speech recognition start failed:', e);
-          }
-        }
-      };
-
-      const stopListening = () => {
-        if (jarvisIsListening) {
-          try {
-            jarvisRecognition.stop();
-          } catch (e) {}
-        }
-      };
-
-      jarvisVoiceBtn.addEventListener('mousedown', startListening);
-      jarvisVoiceBtn.addEventListener('touchstart', (e) => { e.preventDefault(); startListening(); }, { passive: false });
-      window.addEventListener('mouseup', stopListening);
-      window.addEventListener('touchend', stopListening);
-    } else if (jarvisVoiceBtn) {
-      // Speech recognition not supported
-      jarvisVoiceBtn.disabled = true;
-      jarvisVoiceBtn.title = "Speech recognition not supported on this device";
-      jarvisVoiceBtn.classList.add('opacity-40', 'cursor-not-allowed');
-      jarvisVoiceBtn.innerHTML = `<svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="23" x2="16" y2="23"/></svg>`;
-      if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "🎤 Unsupported";
-    }
-
-    // Generate button
-    if (jarvisGenerateBtn) {
-      jarvisGenerateBtn.addEventListener("click", async () => {
-        const prompt = jarvisTextInput?.value?.trim();
-        if (!prompt) {
-          if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "⚠️ Enter a description";
-          setTimeout(() => { if (jarvisVoiceStatus) jarvisVoiceStatus.textContent = "🎤 Ready"; }, 2000);
-          return;
-        }
-        await generateJarvisImage(prompt);
-      });
-    }
-
-    // Text input Enter key
-    if (jarvisTextInput) {
-      jarvisTextInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          if (jarvisGenerateBtn) jarvisGenerateBtn.click();
-        }
-      });
-    }
-
-    // Explanation language change
-    if (jarvisExplanationLang) {
-      jarvisExplanationLang.addEventListener("change", () => {
-        if (jarvisCurrentImage) {
-          renderJarvisExplanation(jarvisCurrentImage.lang || "en");
-        }
-      });
-    }
-    if (jarvisExplanationLangMain) {
-      jarvisExplanationLangMain.addEventListener("change", () => {
-        if (jarvisCurrentImage) {
-          renderJarvisExplanation(jarvisExplanationLangMain.value);
-        }
-      });
-    }
-
-    // Speak explanation
-    if (jarvisSpeakExplanation) {
-      jarvisSpeakExplanation.addEventListener("click", () => {
-        if (jarvisCurrentImage && jarvisCurrentImage.explanation) {
-          const lang = jarvisExplanationLang?.value || jarvisExplanationLangMain?.value || "en";
-          speakJarvisExplanation(jarvisCurrentImage.explanation[lang] || jarvisCurrentImage.explanation.en || "");
-        }
-      });
-    }
-
-    // Regenerate
-    if (jarvisRegenerate) {
-      jarvisRegenerate.addEventListener("click", () => {
-        if (jarvisTextInput?.value?.trim()) {
-          generateJarvisImage(jarvisTextInput.value.trim());
-        }
-      });
-    }
-
-    // Canvas zoom controls
-    if (jarvisZoomIn) jarvisZoomIn.addEventListener("click", () => setJarvisZoom(Math.min(3, jarvisZoom * 1.5)));
-    if (jarvisZoomOut) jarvisZoomOut.addEventListener("click", () => setJarvisZoom(Math.max(0.3, jarvisZoom / 1.5)));
-    if (jarvisResetView) jarvisResetView.addEventListener("click", () => setJarvisZoom(1));
-
-    // Interactive canvas hover/click
-    if (jarvisCanvas) {
-      jarvisCanvas.addEventListener("mousemove", (e) => handleJarvisCanvasHover(e));
-      jarvisCanvas.addEventListener("click", (e) => handleJarvisCanvasClick(e));
-      jarvisCanvas.addEventListener("mouseleave", () => {
-        if (jarvisRegionTooltip) jarvisRegionTooltip.classList.add("hidden");
-      });
-    }
-
-    // Clarification option buttons (delegated)
-    if (jarvisClarificationOptions) {
-      jarvisClarificationOptions.addEventListener("click", (e) => {
-        const btn = e.target.closest("button");
-        if (!btn) return;
-        const response = btn.dataset.response;
-        if (response && jarvisPendingClarification) {
-          jarvisClarificationPanel.classList.add("hidden");
-          const updatedPrompt = jarvisPendingClarification.originalPrompt + " " + response;
-          jarvisPendingClarification = null;
-          if (jarvisTextInput) jarvisTextInput.value = updatedPrompt;
-          generateJarvisImage(updatedPrompt);
-        }
-      });
-    }
-
-    // Canvas interaction functions
-    function setJarvisZoom(newZoom) {
-      jarvisZoom = newZoom;
-      if (jarvisCanvasWrapper) {
-        jarvisCanvasWrapper.style.transform = `scale(${jarvisZoom})`;
-      }
-      if (jarvisZoomLevel) jarvisZoomLevel.textContent = `${Math.round(jarvisZoom * 100)}%`;
-    }
-
-    function handleJarvisCanvasHover(e) {
-      if (!jarvisCurrentRegions.length || !jarvisRegionTooltip) return;
-      const rect = jarvisCanvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / jarvisZoom;
-      const y = (e.clientY - rect.top) / jarvisZoom;
-
-      for (const region of jarvisCurrentRegions) {
-        if (x >= region.x && x <= region.x + region.w && y >= region.y && y <= region.y + region.h) {
-          const lang = jarvisExplanationLang?.value || "en";
-          const detail = region.details[lang] || region.details.en || "";
-          jarvisRegionTooltip.textContent = `${region.name}: ${detail}`;
-          jarvisRegionTooltip.style.left = `${e.clientX - rect.left + 10}px`;
-          jarvisRegionTooltip.style.top = `${e.clientY - rect.top - 40}px`;
-          jarvisRegionTooltip.classList.remove("hidden");
-          return;
-        }
-      }
-      jarvisRegionTooltip.classList.add("hidden");
-    }
-
-    function handleJarvisCanvasClick(e) {
-      if (!jarvisCurrentRegions.length) return;
-      const rect = jarvisCanvas.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / jarvisZoom;
-      const y = (e.clientY - rect.top) / jarvisZoom;
-
-      for (const region of jarvisCurrentRegions) {
-        if (x >= region.x && x <= region.x + region.w && y >= region.y && y <= region.y + region.h) {
-          const lang = jarvisExplanationLang?.value || "en";
-          const detail = region.details[lang] || region.details.en || "";
-          speakJarvisExplanation(`${region.name}. ${detail}`);
-          // Also show in explanation panel
-          renderJarvisExplanation(lang, { title: region.name, detail });
-          break;
-        }
-      }
-    }
-
-    // Core generation function
-    async function generateJarvisImage(prompt) {
-      if (!prompt.trim()) return;
-
-      // Show progress
-      jarvisCanvasArea.classList.add("hidden");
-      jarvisInteractiveCanvas.classList.add("hidden");
-      jarvisExplanationPanel.classList.add("hidden");
-      jarvisClarificationPanel.classList.add("hidden");
-      jarvisProgress.classList.remove("hidden");
-      jarvisProgressBar.style.width = "0%";
-      jarvisProgressText.textContent = "Analyzing request...";
-      jarvisProgressDetail.textContent = "Understanding your request...";
-      jarvisGenerateBtn.disabled = true;
-      jarvisGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generating...`;
-
-      try {
-        // Step 1: Analyze intent and check for clarifications needed
-        jarvisProgressBar.style.width = "20%";
-        jarvisProgressText.textContent = "Analyzing intent...";
-        jarvisProgressDetail.textContent = "Checking if clarification needed...";
-
-        const analysis = await analyzeJarvisRequest(prompt);
-
-        if (analysis.needsClarification) {
-          jarvisProgress.classList.add("hidden");
-          showJarvisClarification(analysis.questions);
-          jarvisGenerateBtn.disabled = false;
-          jarvisGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate`;
-          return;
-        }
-
-        // Step 2: Generate image via AI
-        jarvisProgressBar.style.width = "50%";
-        jarvisProgressText.textContent = "Generating visual...";
-        jarvisProgressDetail.textContent = `Creating ${analysis.dimension} ${analysis.subject} visual...`;
-
-        const imageData = await callJarvisImageGenerator(prompt, analysis);
-
-        // Step 3: Render result
-        jarvisProgressBar.style.width = "80%";
-        jarvisProgressText.textContent = "Rendering interactive canvas...";
-        jarvisProgressDetail.textContent = "Preparing hover/click regions...";
-
-        await renderJarvisResult(imageData, analysis);
-
-        jarvisProgressBar.style.width = "100%";
-        jarvisProgressText.textContent = "Complete!";
-        jarvisProgressDetail.textContent = "Ready for exploration";
-
-        await new Promise(r => setTimeout(r, 500));
-        jarvisProgress.classList.add("hidden");
-
-      } catch (e) {
-        console.error("JARVIS generation error:", e);
-        jarvisProgress.classList.add("hidden");
-
-        // Smart fallback: Try to have a conversation instead of just showing error
-        await handleGenerationFailure(prompt, e);
-      } finally {
-        jarvisGenerateBtn.disabled = false;
-        jarvisGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate`;
-      }
-    }
-
-    // Smart failure handler - tries to understand what went wrong and asks user
-    async function handleGenerationFailure(prompt, error) {
-      const errorMsg = error.message || "Unknown error";
-      const isNetworkError = /network|fetch|timeout|abort/i.test(errorMsg);
-      const isApiError = /rate limit|502|503|403|429/i.test(errorMsg);
-
-      // Try to get AI to help understand the request better
-      let suggestions = [];
-      try {
-        const helpPrompt = `The user asked for: "${prompt}"
-The image generation failed with: "${errorMsg}"
-Suggest 3 specific clarifying questions I should ask the user to generate a better UPSC educational diagram. Return as JSON array of strings.`;
-        const result = await callAutonomousLiveAI("You are a helpful UPSC study assistant. Return only valid JSON array.", helpPrompt, []);
-        if (result.ok && result.text) {
-          const match = result.text.match(/\[[\s\S]*\]/);
-          if (match) {
-            suggestions = JSON.parse(match[0]);
-          }
-        }
-      } catch (e) {
-        // Fallback suggestions
-        suggestions = [
-          "Should this be a 2D diagram, 3D visualization, or a map?",
-          "Which UPSC subject does this relate to (Geography, Polity, History, Science, Economy, Environment, IR)?",
-          "What specific aspects should the diagram focus on?"
-        ];
-      }
-
-      jarvisCanvasArea.classList.remove("hidden");
-
-      if (suggestions.length > 0) {
-        // Show conversational fallback with suggestions
-        jarvisCanvasArea.innerHTML = `
-          <div class="text-center text-blue-400 space-y-4 p-8">
-            <svg class="upsc-ico mx-auto text-blue-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            <p class="font-semibold text-lg">I need a bit more detail to create an accurate diagram</p>
-            <p class="text-sm text-slate-300 max-w-md mx-auto">${isNetworkError ? "Network issue - AI service unavailable. " : isApiError ? "AI service busy. " : ""}Please help me understand better:</p>
-            <div class="space-y-2 max-w-md mx-auto text-left" id="jarvis-smart-suggestions">
-              ${suggestions.map((s, i) => `
-                <button onclick="handleSmartSuggestion(${i}, '${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-                  class="w-full px-4 py-2 text-sm font-medium rounded-lg bg-slate-800/50 border border-slate-700 hover:border-blue-500 hover:bg-slate-800 text-left transition-all">
-                  ${s}
-                </button>
-              `).join('')}
-            </div>
-            <div class="pt-4 border-t border-slate-700">
-              <input type="text" id="jarvis-followup-input" placeholder="Or type your clarification here..."
-                class="w-full max-w-md px-4 py-2 text-sm rounded-lg bg-slate-800 border border-slate-600 text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
-              <button onclick="submitJarvisFollowup('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-                class="mt-2 px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white">Send Clarification</button>
-              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-                class="mt-2 ml-2 px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white">🔎 Fetch from Google</button>
-            </div>
-          </div>`;
-      } else {
-        // Original error display
-        jarvisCanvasArea.innerHTML = `
-          <div class="text-center text-rose-400 space-y-3 p-8">
-            <svg class="upsc-ico mx-auto text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            <p class="font-semibold">Generation Failed</p>
-            <p class="text-sm">${errorMsg}</p>
-            <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
-              <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'")}')" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white">Retry Generation</button>
-              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')" class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 text-white">🔎 Fetch from Google</button>
-            </div>
-          </div>`;
-      }
-    }
-
-    // Handle user clicking a smart suggestion
-    window.handleSmartSuggestion = function(index, originalPrompt) {
-      const suggestionsEl = document.getElementById('jarvis-smart-suggestions');
-      if (!suggestionsEl) return;
-      const buttons = suggestionsEl.querySelectorAll('button');
-      if (buttons[index]) {
-        const suggestion = buttons[index].textContent.trim();
-        const newPrompt = originalPrompt + " " + suggestion;
-        document.getElementById('jarvis-text-input').value = newPrompt;
-        generateJarvisImage(newPrompt);
-      }
-    };
-
-    // Handle user typing custom clarification
-    window.submitJarvisFollowup = function(originalPrompt) {
-      const input = document.getElementById('jarvis-followup-input');
-      if (!input || !input.value.trim()) return;
-      const newPrompt = originalPrompt + " " + input.value.trim();
-      document.getElementById('jarvis-text-input').value = newPrompt;
-      generateJarvisImage(newPrompt);
-    };
-
-    // ===== Google Image Fallback (keyless, CORS-friendly) =====
-    const JARVIS_GOOGLE_FALLBACK_STOPWORDS = "a|an|the|of|in|on|for|with|and|or|to|show|draw|generate|create|make|give|me|image|diagram|picture|visual|please|detailed|labeled|labelled|explain|about";
-    function buildJarvisGoogleQuery(prompt) {
-      const cleaned = String(prompt || "")
-        .replace(new RegExp(`\\b(?:${JARVIS_GOOGLE_FALLBACK_STOPWORDS})\\b`, "gi"), " ")
-        .replace(/[^\p{L}\p{N}\s-]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      return cleaned || String(prompt || "").trim();
-    }
-
-    async function fetchGoogleImageFallback(prompt) {
-      if (typeof fetch !== "function") return null;
-      const query = buildJarvisGoogleQuery(prompt);
-      if (!query) return null;
-      const enc = encodeURIComponent(query);
-      const imageUrls = [];
-
-      // Source 1 — Wikipedia page image (origin=* enables CORS)
-      try {
-        const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 15000);
-        const wRes = await Promise.race([
-          fetch(`https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc}&gsrlimit=1&prop=pageimages&piprop=original%7Cthumbnail&pithumbsize=1000&format=json&origin=*`, { signal: ctrl.signal }),
-          new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 15000); })
-        ]);
-        clearTimeout(tid);
-        if (wRes && wRes.ok) {
-          const wData = await wRes.json().catch(() => null);
-          const pages = wData?.query?.pages || {};
-          for (const id of Object.keys(pages)) {
-            const src = pages[id]?.thumbnail?.source || pages[id]?.original?.source;
-            if (src) { imageUrls.push(src); break; }
-          }
-        }
-      } catch (e) { console.warn("Wikipedia image lookup failed:", e); }
-
-      // Source 2 — DuckDuckGo Instant Answer (CORS-enabled)
-      if (!imageUrls.length) {
-        try {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 15000);
-          const dRes = await Promise.race([
-            fetch(`https://api.duckduckgo.com/?q=${enc}&format=json&no_html=1&skip_disambig=1`, { signal: ctrl.signal }),
-            new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 15000); })
-          ]);
-          clearTimeout(tid);
-          if (dRes && dRes.ok) {
-            const dData = await dRes.json().catch(() => null);
-            let img = dData?.Image || "";
-            if (img && img.startsWith("/")) img = "https://duckduckgo.com" + img;
-            if (img) imageUrls.push(img);
-          }
-        } catch (e) { console.warn("DuckDuckGo image lookup failed:", e); }
-      }
-
-      // Fetch first valid image blob → data URL
-      for (const imgUrl of imageUrls) {
-        try {
-          const ctrl = new AbortController();
-          const tid = setTimeout(() => ctrl.abort(), 20000);
-          const res = await Promise.race([
-            fetch(imgUrl, { signal: ctrl.signal }),
-            new Promise((_, rej) => { tid && setTimeout(() => rej(new Error("timeout")), 20000); })
-          ]);
-          clearTimeout(tid);
-          if (!res || !res.ok) continue;
-          const blob = await res.blob();
-          if (!blob || blob.size < 2000 || !/^image\//.test(blob.type || "")) continue;
-          const dataUrl = await new Promise((resolve, reject) => {
-            const fr = new FileReader();
-            fr.onload = () => resolve(fr.result);
-            fr.onerror = reject;
-            fr.readAsDataURL(blob);
-          });
-          if (typeof dataUrl === "string" && dataUrl.startsWith("data:image/")) return dataUrl;
-        } catch (e) { console.warn("Google fallback image fetch failed:", e); }
-      }
-      return null;
-    }
-
-    window.runJarvisGoogleFallback = async function(originalPrompt) {
-      if (window.__googleFallbackBusy) return;
-      window.__googleFallbackBusy = true;
-      const prompt = String(originalPrompt || jarvisTextInput?.value || "").trim();
-      try {
-        if (jarvisCanvasArea) {
-          jarvisCanvasArea.classList.remove("hidden");
-          jarvisCanvasArea.innerHTML = `
-            <div class="text-center text-amber-300 space-y-3 p-8">
-              <div class="animate-spin inline-block w-10 h-10 border-4 border-amber-500/30 border-t-amber-400 rounded-full"></div>
-              <p class="font-semibold">Fetching image from Google…</p>
-              <p class="text-xs text-slate-400">Searching Wikipedia / DuckDuckGo for: "${prompt.replace(/</g, "&lt;").replace(/>/g, "&gt;")}"</p>
-            </div>`;
-        }
-        const analysis = await analyzeJarvisRequest(prompt);
-        const dataUrl = await fetchGoogleImageFallback(prompt);
-        if (!dataUrl) { window.handleGoogleFallbackFailure(prompt); return; }
-        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        const svg = `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="google-fallback" data-details-en="${esc(prompt)} — image sourced from Google/Wikipedia search (may differ from AI generation)" data-details-hi="${esc(prompt)} — Google/विकिपीडिया खोज से प्राप्त चित्र (AI चित्र से भिन्न हो सकता है)" data-details-bn="${esc(prompt)} — Google/উইকিপিডিয়া সন্ধান থেকে প্রাপ্ত চিত্র (AI চিত্র থেকে ভিন্ন হতে পারে)"></g></svg>`;
-        await renderJarvisResult({ svg }, analysis);
-
-        // Amber fallback notice + Retry — inside the interactive canvas, not the hidden canvas area
-        if (jarvisInteractiveCanvas) {
-          const notice = document.createElement("div");
-          notice.className = "flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 border border-amber-500/40 px-3.5 py-2.5 text-xs text-amber-200 mb-3";
-          notice.innerHTML = `
-            <span class="font-semibold">📸 Showing result from Google (image generation fallback)</span>
-            <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-900 shadow">🔄 Retry Generation</button>`;
-          jarvisInteractiveCanvas.prepend(notice);
-        }
-      } catch (e) {
-        console.warn("Google fallback failed:", e);
-        window.handleGoogleFallbackFailure(prompt);
-      } finally {
-        window.__googleFallbackBusy = false;
-      }
-    };
-
-    window.handleGoogleFallbackFailure = function(originalPrompt) {
-      const prompt = String(originalPrompt || jarvisTextInput?.value || "").trim();
-      if (jarvisCanvasArea) {
-        jarvisCanvasArea.classList.remove("hidden");
-        jarvisCanvasArea.innerHTML = `
-          <div class="text-center text-rose-400 space-y-3 p-8">
-            <svg class="upsc-ico mx-auto text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:48px;height:48px;"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-            <p class="font-semibold">Google Image Fetch Failed</p>
-            <p class="text-sm text-slate-300 max-w-md mx-auto">No suitable image could be found from Google sources. Try rephrasing your request or generating again.</p>
-            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button onclick="generateJarvisImage('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-                class="px-4 py-2 text-xs font-bold rounded-lg bg-gradient-to-r from-rose-600 to-red-600 text-white">🔄 Retry Generation</button>
-              <button onclick="runJarvisGoogleFallback('${prompt.replace(/'/g, "\\'").replace(/"/g, '\\"')}')"
-                class="px-4 py-2 text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-500/40">🌐 Try Google Again</button>
-            </div>
-          </div>`;
-      }
-    };
-
-    // Analyze request for clarifications
-    async function analyzeJarvisRequest(prompt) {
-      const dimension = jarvisDimension?.value || "auto";
-      const subject = jarvisSubject?.value || "auto";
-
-      // Simple heuristic analysis - in production this would call an AI
-      const lower = prompt.toLowerCase();
-      let needsClarification = false;
-      const questions = [];
-
-      // Check for 2D/3D ambiguity
-      if (dimension === "auto" && !/2d|3d|two.?d|three.?d|flat|diagram|map|visual/i.test(lower)) {
-        needsClarification = true;
-        questions.push({
-          question: "Should this be a 2D diagram or 3D visualization?",
-          options: [
-            { label: "2D Diagram", response: " [2D diagram]" },
-            { label: "3D Visualization", response: " [3D visualization]" },
-            { label: "Map/Geospatial", response: " [map]" }
-          ]
-        });
-      }
-
-      // Check for subject ambiguity
-      let detected = null;
-      if (subject === "auto") {
-        const subjKeywords = {
-          geography: /map|river|mountain|climate|monsoon|region|physical|geograph/i,
-          scitech: /cell|atom|molecule|dna|protein|physics|chemistry|space|rocket|satellite|organelle/i,
-          history: /empire|dynasty|ancient|medieval|battle|king|ruler|trade|route|harappa|maurya|gupta|mughal/i,
-          polity: /constitution|parliament|article|fundamental right|directive|federal|state|union|panchayat/i,
-          economy: /gdp|inflation|budget|tax|bank|rbi|trade|export|import|poverty|unemployment/i,
-          environment: /forest|wildlife|biodiversity|conservation|pollution|climate|carbon|species/i,
-          ir: /international|border|treaty|organization|un|brics|saarc|quad|bilateral/i
-        };
-        for (const [subj, regex] of Object.entries(subjKeywords)) {
-          if (regex.test(lower)) { detected = subj; break; }
-        }
-        if (!detected) {
-          needsClarification = true;
-          questions.push({
-            question: "Which UPSC subject does this relate to?",
-            options: [
-              { label: "🌍 Geography", response: " [geography]" },
-              { label: "🔬 Science & Tech", response: " [science & technology]" },
-              { label: "📜 History", response: " [history]" },
-              { label: "🏛️ Polity", response: " [polity]" },
-              { label: "💰 Economy", response: " [economy]" },
-              { label: "🌿 Environment", response: " [environment]" },
-              { label: "🌐 International Relations", response: " [international relations]" }
-            ]
-          });
-        }
-      }
-
-      // Check for specific focus ambiguity
-      if (/map/i.test(lower) && !/political|physical|thematic|river|climate|resource|population/i.test(lower)) {
-        needsClarification = true;
-        questions.push({
-          question: "What type of map?",
-          options: [
-            { label: "Political Map", response: " [political map]" },
-            { label: "Physical Map", response: " [physical map]" },
-            { label: "Thematic Map (rivers/climate/resources)", response: " [thematic map]" },
-            { label: "Historical Map", response: " [historical map]" }
-          ]
-        });
-      }
-
-      return {
-        needsClarification,
-        questions,
-        dimension: dimension === "auto" ? (/3d|three.?d|visualization/i.test(lower) ? "3d" : /map/i.test(lower) ? "map" : "2d") : dimension,
-        subject: subject === "auto" ? (detected || "general") : subject
-      };
-    }
-
-    function showJarvisClarification(questions) {
-      jarvisClarificationPanel.classList.remove("hidden");
-      jarvisClarificationText.textContent = questions[0]?.question || "Please provide more details.";
-      jarvisClarificationOptions.innerHTML = "";
-
-      (questions[0]?.options || []).forEach(opt => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.dataset.response = opt.response;
-        btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white transition-all";
-        btn.textContent = opt.label;
-        jarvisClarificationOptions.appendChild(btn);
-      });
-
-      jarvisPendingClarification = { originalPrompt: jarvisTextInput?.value || "", questions };
-    }
-
-    async function generateJarvisRasterImage(prompt, analysis) {
-      if (typeof fetch !== "function") return null;
-      const isMap = /map|geograph|relief|terrain/i.test(analysis.dimension || "") || (analysis.subject === "geography");
-      const is3d = /3d|model|structure|relief/i.test(analysis.dimension || prompt || "");
-      const styleHint = is3d ? "3D rendered view with realistic perspective, shading, lighting and elevation relief" : (isMap ? "accurate cartographic shaded-relief map" : "highly detailed labeled educational diagram");
-      const richPrompt = `Detailed accurate ${styleHint} for UPSC civil services exam preparation: ${prompt}. Use real proper names and correct facts, crisp readable labels, professional educational illustration style, no placeholder text.`;
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(richPrompt)}?width=1024&height=768&nologo=true&model=flux`;
-      let timeoutId = null;
-      try {
-        const res = await Promise.race([
-          fetch(url),
-          new Promise((_, rej) => { timeoutId = setTimeout(() => rej(new Error("timeout")), 45000); })
-        ]);
-        if (!res || !res.ok) return null;
-        const blob = await res.blob();
-        if (!blob || blob.size < 2000 || !/^image\//.test(blob.type || "")) return null;
-        const dataUrl = await new Promise((resolve, reject) => {
-          const fr = new FileReader();
-          fr.onload = () => resolve(fr.result);
-          fr.onerror = reject;
-          fr.readAsDataURL(blob);
-        });
-        if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return null;
-        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        return `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="generated-visual" data-details-en="${esc(prompt)} — detailed AI-generated visual" data-details-hi="${esc(prompt)} — AI द्वारा बनाया गया विस्तृत चित्र" data-details-bn="${esc(prompt)} — AI দ্বারা তৈরি বিস্তারিত ছবি"></g></svg>`;
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-      }
-    }
-
-    async function generateJarvisNanoBananaImage(prompt, analysis) {
-      const apiKey = (typeof getActiveNanoBananaKey === "function") ? getActiveNanoBananaKey() : "";
-      if (!apiKey || !isValidNanoBananaKeyFormat(apiKey)) return null;
-      const isMap = /map|geograph|relief|terrain/i.test(analysis.dimension || "") || (analysis.subject === "geography");
-      const is3d = /3d|model|structure|relief/i.test(analysis.dimension || prompt || "");
-      const styleHint = is3d ? "3D rendered view with realistic perspective, shading, lighting and elevation relief" : (isMap ? "accurate cartographic shaded-relief map with correct boundaries and labeled features" : "highly detailed labeled educational diagram");
-      const richPrompt = `Generate a detailed accurate ${styleHint} for UPSC civil services exam preparation: ${prompt}. Use real proper names and correct facts, crisp readable labels, professional educational illustration style, no placeholder text.`;
-      let timeoutId = null;
-      try {
-        const ctrl = new AbortController();
-        timeoutId = setTimeout(() => ctrl.abort(), 45000);
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: richPrompt }] }],
-            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
-          }),
-          signal: ctrl.signal
-        });
-        if (!resp.ok) return null;
-        const data = await resp.json().catch(() => null);
-        const parts = data?.candidates?.[0]?.content?.parts || [];
-        let dataUrl = "";
-        for (const p of parts) {
-          if (p.inlineData && p.inlineData.data && /^image\//.test(p.inlineData.mimeType || "")) {
-            dataUrl = `data:${p.inlineData.mimeType};base64,${p.inlineData.data}`;
-            break;
-          }
-        }
-        if (!dataUrl) return null;
-        const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        return `<svg viewBox="0 0 1024 768" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><image x="0" y="0" width="1024" height="768" href="${dataUrl}" xlink:href="${dataUrl}" preserveAspectRatio="xMidYMid meet"/><g data-region="generated-visual" data-details-en="${esc(prompt)} — detailed AI-generated visual" data-details-hi="${esc(prompt)} — AI द्वारा बनाया गया विस्तृत चित्र" data-details-bn="${esc(prompt)} — AI দ্বারা তৈরি বিস্তারিত ছবি"></g></svg>`;
-      } catch (e) {
-        console.warn("Nano Banana image generation error:", e);
-        return null;
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-      }
-    }
-
-    async function callJarvisImageGenerator(prompt, analysis) {
-      // STEP 0 — Nano Banana (Gemini 2.5 Flash Image) via saved developer key — first source for ALL users
-      try {
-        const nanoBananaSvg = await generateJarvisNanoBananaImage(prompt, analysis);
-        if (nanoBananaSvg) return { svg: nanoBananaSvg, analysis, source: "nano-banana" };
-      } catch (e) {
-        console.warn("Nano Banana generation failed:", e);
-      }
-      // 1) High-detail raster visual (Pollinations Flux keyless image model)
-      try {
-        const rasterSvg = await generateJarvisRasterImage(prompt, analysis);
-        if (rasterSvg) return { svg: rasterSvg, analysis, source: "pollinations" };
-      } catch (e) {
-        console.warn("Raster image generation failed, trying AI SVG:", e);
-      }
-      // 2) Use the existing autonomous AI to generate SVG/image description
-      // This creates educational SVG diagrams programmatically
-      const systemPrompt = `You are JARVIS, an elite educational visual generator for UPSC CSE.
-Generate an accurate, detailed educational SVG diagram/map for: ${prompt}
-
-Subject: ${analysis.subject}
-Dimension: ${analysis.dimension}
-
-REQUIREMENTS:
-1. Output ONLY valid SVG code (no markdown, no explanation)
-2. Factually accurate for UPSC CSE - no fabricated data
-3. Clear labels, legends, scale bars where appropriate
-4. Professional educational style with proper colors
-5. Include interactive regions with data-region attributes for hover/click
-6. For maps: accurate boundaries, major features labeled
-7. For diagrams: cross-sections, processes, structures with part labels
-8. SVG viewBox="0 0 800 600" or appropriate
-9. Include data-region="regionName" on interactive elements
-10. Add data-details-en, data-details-hi, data-details-bn attributes for explanations
-
-Return only the SVG string.`;
-
-      try {
-        const result = await callAutonomousLiveAI(systemPrompt, prompt, []);
-        if (result.ok && result.text) {
-          const svgMatch = result.text.match(/<svg[\s\S]*<\/svg>/i);
-          if (svgMatch) {
-            return { svg: svgMatch[0], analysis };
-          }
-        }
-      } catch (e) {
-        console.warn("AI SVG generation failed, using fallback:", e);
-      }
-
-      // Fallback: Generate basic educational SVG based on subject
-      return generateFallbackSVG(prompt, analysis);
-    }
-
-    function generateFallbackSVG(prompt, analysis) {
-      const subject = analysis.subject;
-      const dim = analysis.dimension;
-
-      // Basic template based on subject
-      const templates = {
-        geography: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="terrGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7c8b4e"/><stop offset="45%" stop-color="#b0955a"/><stop offset="100%" stop-color="#e8dcc0"/></linearGradient><linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#3b82f6"/></linearGradient></defs><rect width="800" height="600" fill="#dbe9f5"/><path d="M80,120 Q140,80 220,95 Q300,70 380,110 Q460,80 540,105 Q640,85 720,120 L740,300 Q700,380 720,460 L640,540 L160,540 L90,440 Q110,340 70,260 Z" fill="url(#terrGrad)" stroke="#5b6b3a" stroke-width="2"/><path d="M60,560 Q400,500 760,560 L800,600 L0,600 Z" fill="url(#seaGrad)"/><text x="400" y="585" text-anchor="middle" font-size="15" fill="#e0f2fe" font-weight="600">Indian Ocean / हिंद महासागर</text><path d="M120,150 L180,110 L240,130 L300,95 L360,115 L420,85 L480,110 L540,90 L600,120" stroke="#4d3f2a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110,160 L170,122 L235,140 L295,108 L355,128 L415,98 L475,122 L535,102 L595,130" stroke="#8a7a55" stroke-width="2" fill="none" opacity="0.7"/><text x="360" y="75" text-anchor="middle" font-size="14" fill="#4d3f2a" font-weight="bold">Himalayas — Karakoram, Ladakh, Pir Panjal / हिमालय</text><path d="M170,510 Q260,480 340,500 Q430,470 520,495 Q610,470 700,500" stroke="#2563eb" stroke-width="6" fill="none" stroke-linecap="round"/><text x="430" y="530" text-anchor="middle" font-size="13" fill="#1e40af" font-weight="600">Ganga–Yamuna–Brahmaputra basin / गंगा–यमुना–ब्रह्मपुत्र</text><g data-region="ganga-plain" data-details-en="Indo-Gangetic Plain: alluvial fertile lowland formed by the Ganga, Yamuna and Brahmaputra rivers — India's agricultural heartland" data-details-hi="सिंधु-गंगा का मैदान: गंगा, यमुना और ब्रह्मपुत्र द्वारा निर्मित उपजाव जलोढ़ मैदान — भारत की कृषि हृदयभूमि" data-details-bn="সিন্ধু-গাঙ্গেয় সমভূমি: গঙ্গা, যমুনা ও ব্রহ্মপুত্র নদ দ্বারা গঠিত উর্বর পলল সমভূমি — ভারতের কৃষি হৃদয়ভূমি"><rect x="120" y="450" width="560" height="70" fill="transparent"/></g><g data-region="himalaya" data-details-en="Himalayan Range: young fold mountains with peaks like Everest (8849 m), K2 (8611 m), Kanchenjunga (8586 m); source of major rivers" data-details-hi="हिमालय श्रेणी: सगरमाथा (8849 मी), K2 (8611 मी), कंचनजंगा (8586 मी) जैसी चोटियों वाले नवीन वलित पर्वत; प्रमुख नदियों का उद्गम" data-details-bn="হিমালয় পর্বতমালা: এভারেস্ট (৮৮৪৯ মি), K2 (৮৬১১ মি), কাঞ্চনজঙ্ঘা (৮৫৮৬ মি) চূড়াসহ যুবক ভাঁজ পর্বত; প্রধান নদীর উৎস"><rect x="100" y="70" width="560" height="90" fill="transparent"/></g><g data-region="deccan" data-details-en="Deccan Plateau: ancient basalt lava plateau flanked by Western and Eastern Ghats, drained by Godavari, Krishna, Kaveri" data-details-hi="दक्कन पठार: पश्चिमी और पूर्वी घाट से घिरा प्राचीन बेसाल्ट लावा पठार; गोदावरी, कृष्णा, कावेरी से अपवाहित" data-details-bn="দাক্ষিণাত্য মালভূমি: পশ্চিম ও পূর্ব ঘাট দ্বারা বেষ্টিত প্রাচীন বেসাল্ট লাভা মালভূমি; গোদাবরী, কৃষ্ণা, কাবেরী নিষ্কাসিত"><rect x="240" y="270" width="360" height="150" fill="transparent"/></g><path d="M300,480 L340,540 L410,560 L480,540 L520,560" stroke="#7c3aed" stroke-width="3" fill="none" opacity="0.8"/><text x="420" y="500" text-anchor="middle" font-size="13" fill="#7c3aed" font-weight="600">Godavari • Krishna • Kaveri</text><text x="400" y="50" text-anchor="middle" font-size="24" font-weight="bold" fill="#1e3a5f">Physical Relief of Peninsular India — ${prompt}</text><path d="M240,200 L320,240 L400,210 L480,250 L560,220" stroke="#92400e" stroke-width="3" fill="none" stroke-dasharray="6 4"/><text x="400" y="190" text-anchor="middle" font-size="12" fill="#78350f">Satpura • Vindhya • Chota Nagpur Uplands</text></svg>`,
-        scitech: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="cytoplasmGrad" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#f0fdf4"/><stop offset="100%" stop-color="#dcfce7"/></radialGradient></defs><rect width="800" height="600" fill="#fafafa"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">Animal Cell Structure — ${prompt}</text><ellipse cx="400" cy="330" rx="290" ry="200" fill="url(#cytoplasmGrad)" stroke="#16a34a" stroke-width="4"/><text x="400" y="560" text-anchor="middle" font-size="12" fill="#166534">Plasma membrane — phospholipid bilayer (fluid mosaic model)</text><g data-region="nucleus" data-details-en="Nucleus: control centre of the cell; contains DNA organised as chromosomes; surrounded by a double nuclear envelope with pores" data-details-hi="केंद्रक: कोशिका का नियंत्रण केंद्र; गुणसूत्रों के रूप में संगठित DNA; छिद्रों वाली द्विस्तरीय केंद्रक झिल्ली" data-details-bn="নিউক্লিয়াস: কোষের নিয়ন্ত্রণ কেন্দ্র; ক্রোমোজোম রূপে সাজানো DNA; ছিদ্রযুক্ত দ্বি-ঝিল্লি দ্বারা বেষ্টিত"><circle cx="410" cy="320" r="75" fill="#fee2e2" stroke="#ef4444" stroke-width="3"/><circle cx="410" cy="320" r="26" fill="#fecaca" stroke="#b91c1c" stroke-width="2"/><text x="410" y="325" text-anchor="middle" font-size="13" fill="#991b1b">Nucleolus</text></g><g data-region="mitochondria" data-details-en="Mitochondrion: double-membraned organelle with cristae; site of aerobic respiration and ATP production (Krebs cycle, oxidative phosphorylation)" data-details-hi="माइटोकॉन्ड्रिया: क्रिस्टी वाला द्विझ्ञिल्लीय अंगक; वायवीय श्वसन और ATP उत्पादन का स्थल (क्रेब्स चक्र)" data-details-bn="মাইটোকন্ড্রিয়া: ক্রিস্টাসহ দ্বি-ঝিল্লি অঙ্গাণু; বায়বীয় শ্বসন ও ATP উৎপাদনের স্থান (ক্রেবস চক্র)"><ellipse cx="240" cy="430" rx="48" ry="22" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/><path d="M205,430 q10,-10 20,0 q10,10 20,0 q10,-10 20,0" stroke="#b45309" stroke-width="2" fill="none"/><text x="240" y="470" text-anchor="middle" font-size="11" fill="#92400e">Mitochondria</text></g><g data-region="ribosome" data-details-en="Ribosomes: 70S/80S granular structures on rough ER; protein synthesis by translation of mRNA" data-details-hi="राइबोसोम: खुरदरे ER पर 70S/80S कण; mRNA अनुवाद द्वारा प्रोटीन संश्लेषण" data-details-bn="রাইবোজোম: রুক্ষ ER-এ 70S/80S দানা; mRNA অনুবাদে প্রোটিন সংশ্লেষণ"><circle cx="560" cy="380" r="9" fill="#312e81"/><circle cx="580" cy="395" r="9" fill="#312e81"/><circle cx="555" cy="400" r="9" fill="#312e81"/><text x="570" y="430" text-anchor="middle" font-size="11" fill="#312e81">Ribosomes</text></g><g data-region="golgi" data-details-en="Golgi apparatus: stacked cisternae; modifies, sorts and packages proteins for secretion (exocytosis)" data-details-hi="गॉल्जी उपकरण: स्तरित किस्टर्नी; प्रोटीन को संशोधित, छाँटकर स्राव हेतु पैक करता है" data-details-bn="গলগি বস্তু: স্তরিত সিস্টার্নি; প্রোটিন পরিবর্তন, বাছাই ও নিঃসরণে সহায়ক"><path d="M520,260 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><path d="M520,285 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><path d="M520,310 q40,-14 80,0 q-40,14 -80,0 Z" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/><text x="560" y="340" text-anchor="middle" font-size="11" fill="#4338ca">Golgi apparatus</text></g><g data-region="er" data-details-en="Endoplasmic reticulum: rough ER (ribosome-studded) synthesises proteins; smooth ER synthesises lipids and detoxifies" data-details-hi="अंतःप्रद्रव्यी जालिका: खुरदरा ER प्रोटीन, चिकना ER लिपिड संश्लेषण एवं विषहरण करता है" data-details-bn="এন্ডোপ্লাজমিক রেটিকুলাম: রুক্ষ ER প্রোটিন, মসৃণ ER লিপিড সংশ্লেষ ও বিষনিরোধ করে"><path d="M200,260 Q260,230 320,255 Q380,280 440,250" stroke="#0891b2" stroke-width="5" fill="none"/><path d="M195,285 Q255,255 315,280 Q375,305 435,275" stroke="#0891b2" stroke-width="5" fill="none"/><text x="320" y="235" text-anchor="middle" font-size="11" fill="#0e7490">Endoplasmic reticulum</text></g></svg>`,
-        history: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#fdf8f3"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#7c2d12">Mauryan Empire (321–185 BCE) — ${prompt}</text><text x="400" y="64" text-anchor="middle" font-size="12" fill="#9a3412">Reign of Chandragupta Maurya &amp; Ashoka • Capital: Pataliputra (modern Patna)</text><g data-region="empire" data-details-en="Mauryan Empire at its peak under Ashoka (c. 250 BCE): stretched from Afghanistan &amp; Balochistan in the northwest to Bengal in the east, and from Kashmir to Karnataka — first pan-Indian empire" data-details-hi="अशोक के अंतर्गत मौर्य साम्राज्य का चरम (ल. 250 ई.पू.): उत्तर-पश्चिम में अफगानिस्तान-बलूचिस्तान से पूर्व में बंगाल तक, कश्मीर से कर्नाटक तक — पहला सर्वभारतीय साम्राज्य" data-details-bn="অশোকের অধীনে মৌর্য সাম্রাজ্যের শিখর (আ. ২৫০ খ্রি.পূ.): উত্তর-পশ্চিমে আফগানিস্তান-বেলুচিস্তান থেকে পূর্বে বাংল পর্যন্ত, কাশ্মীর থেকে কর্ণাটক পর্যন্ত — প্রথম সর্বভারতীয় সাম্রাজ্য"><path d="M150,220 Q200,140 320,130 Q450,110 560,150 Q640,180 620,280 Q660,360 560,420 Q460,470 360,440 Q240,460 190,380 Q130,300 150,220 Z" fill="#fed7aa" stroke="#ea580c" stroke-width="3"/><text x="390" y="300" text-anchor="middle" font-size="15" fill="#9a3412" font-weight="bold">Mauryan Empire (c. 250 BCE)</text></g><g data-region="capital" data-details-en="Pataliputra: Mauryan capital on the confluence of Ganga &amp; Son rivers (modern Patna, Bihar); centre of administration under Chanakya's guidance" data-details-hi="पाटलिपुत्र: गंगा-सोन संगम पर मौर्य राजधानी (वर्तमान पटना, बिहार); चाणक्य के मार्गदर्शन में प्रशासन का केंद्र" data-details-bn="পাটলিপুত্র: গঙ্গা-সোন সঙ্গমে মৌর্য রাজধানী (বর্তমান পাটনা, বিহার); চাণক্যের পরামর্শে প্রশাসনের কেন্দ্র"><circle cx="430" cy="350" r="10" fill="#dc2626"/><text x="430" y="332" text-anchor="middle" font-size="13" fill="#991b1b" font-weight="bold">Pataliputra (Patna)</text></g><g data-region="sanchi" data-details-en="Sanchi Stupa (Madhya Pradesh): commissioned by Ashoka, c. 3rd century BCE — great stupa of Buddhist architecture" data-details-hi="साँची स्तूप (मध्य प्रदेश): अशोक द्वारा निर्मित, ल. तीसरी शताब्दी ई.पू. — बौद्ध स्थापत्य का महास्तूप" data-details-bn="সাঁচি স্তূপ (মধ্যপ্রদেশ): অশোক নির্মিত, আ. তৃতীয় শতাব্দী খ্রি.পূ. — বৌদ্ধ স্থাপত্যের মহাস্তূপ"><circle cx="290" cy="260" r="8" fill="#7c3aed"/><text x="290" y="242" text-anchor="middle" font-size="12" fill="#5b21b6">Sanchi Stupa</text></g><g data-region="kalinga" data-details-en="Kalinga (coastal Odisha): site of Ashoka's 261 BCE war; its carnage led Ashoka to embrace Buddhism and Dhamma policy" data-details-hi="कलिंग (तटीय ओडिशा): अशोक के 261 ई.पू. युद्ध का स्थल; विनाश देखकर अशोक ने बौद्ध धर्म और धम्म नीति अपनाई" data-details-bn="কলিঙ্গ (উপকূলীয় ওড়িশা): অশোকের ২৬১ খ্রি.পূ. যুদ্ধের স্থান; হত্যাযজ্ঞ দেখে অশোক বৌদ্ধধর্ম ও ধম্ম নীতি গ্রহণ করেন"><circle cx="580" cy="400" r="8" fill="#b45309"/><text x="580" y="425" text-anchor="middle" font-size="12" fill="#92400e" font-weight="bold">Kalinga</text></g><path d="M170,470 Q400,430 640,470" stroke="#2563eb" stroke-width="4" fill="none"/><text x="400" y="495" text-anchor="middle" font-size="12" fill="#1e40af">Ganga river</text></svg>`,
-        polity: `<svg viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="600" fill="#f0fdf4"/><text x="400" y="40" text-anchor="middle" font-size="22" font-weight="bold" fill="#14532d">Union &amp; State Government Structure — ${prompt}</text><g data-region="union" data-details-en="Union Government: Parliament (Lok Sabha + Rajya Sabha + President) makes laws on Union List subjects — defence, foreign affairs, currency, railways" data-details-hi="संघ सरकार: संसद (लोकसभा + राज्यसभा + राष्ट्रपति) संघ सूची विषयों पर कानून बनाती है — रक्षा, विदेश, मुद्रा, रेलवे" data-details-bn="কেন্দ্রীয় সরকার: সংসদ (লোকসভা + রাজ্যসভা + রাষ্ট্রপতি) কেন্দ্রীয় তালিকার বিষয়ে আইন করে — প্রতিরক্ষা, পররাষ্ট্র, মুদ্রা, রেল"><rect x="250" y="80" width="300" height="80" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/><text x="400" y="112" text-anchor="middle" font-size="15" fill="#15803d" font-weight="bold">Union Government</text><text x="400" y="135" text-anchor="middle" font-size="11" fill="#166534">President • Lok Sabha • Rajya Sabha</text></g><g data-region="state" data-details-en="State Governments: Legislative Assembly + Council + Governor legislate on State List — police, public health, agriculture, land" data-details-hi="राज्य सरकारें: विधानसभा + विधान परिषद + राज्यपाल राज्य सूची पर — पुलिस, जनस्वास्थ्य, कृषि, भूमि" data-details-bn="রাজ্য সরকার: বিধানসভা + বিধান পরিষদ + রাজ্যপাল রাজ্য তালিকায় — পুলিশ, জনস্বাস্থ্য, কৃষি, ভূমি"><rect x="100" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="225" y="250" text-anchor="middle" font-size="14" fill="#15803d" font-weight="bold">State Governments</text><text x="225" y="272" text-anchor="middle" font-size="10" fill="#166534">Governor • Legislative Assembly</text></g><g data-region="local" data-details-en="Local Bodies: 73rd Amendment (Panchayati Raj, 1992) &amp; 74th Amendment (Municipalities) — three-tier grassroots self-government" data-details-hi="स्थानीय निकाय: 73वां संशोधन (पंचायती राज, 1992) और 74वां संशोधन (नगरपालिकाएँ) — त्रिस्तरीय जनप्रतिनिधि स्वशासन" data-details-bn="স্থানীয় সংস্থা: ৭৩তম সংশোধনী (পঞ্চায়েতি রাজ, ১৯৯২) ও ৭৪তম সংশোধনী (পুরসভা) — তিন-স্তরের স্থানীয় স্বশাসন"><rect x="450" y="220" width="250" height="70" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/><text x="575" y="250" text-anchor="middle" font-size="14" fill="#15803d" font-weight="bold">Local Bodies</text><text x="575" y="272" text-anchor="middle" font-size="10" fill="#166534">Panchayats • Municipalities</text></g><g data-region="concurrent" data-details-en="Concurrent List (Article 254): both Union &amp; States legislate — education, forests, marriage, bankruptcy; Union law prevails on conflict" data-details-hi="समवर्ती सूची (अनुच्छेद 254): संघ और राज्य दोनों — शिक्षा, वन, विवाह, दिवालियापन; टकराव पर संघ कानून मान्य" data-details-bn="সমবর্তী তালিকা (অনুচ্ছেদ ২৫৪): কেন্দ্র ও রাজ্য উভয়ে — শিক্ষা, বন, বিবাহ, দেউলিয়া; দ্বন্দ্বে কেন্দ্রীয় আইন প্রবল"><rect x="280" y="360" width="240" height="60" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/><text x="400" y="388" text-anchor="middle" font-size="13" fill="#854d0e" font-weight="bold">Concurrent List (Art. 254)</text></g><line x1="375" y1="160" x2="240" y2="215" stroke="#16a34a" stroke-width="2"/><line x1="425" y1="160" x2="560" y2="215" stroke="#16a34a" stroke-width="2"/><line x1="340" y1="290" x2="320" y2="355" stroke="#ca8a04" stroke-width="2" stroke-dasharray="5 4"/><line x1="460" y1="290" x2="480" y2="355" stroke="#ca8a04" stroke-width="2" stroke-dasharray="5 4"/><text x="400" y="480" text-anchor="middle" font-size="11" fill="#4d7c0f">Federal structure with unitary bias — Seventh Schedule (Union 97 • State 66 • Concurrent 47 entries)</text></svg>`
-      };
-
-      return { svg: templates[subject] || templates.geography, analysis };
-    }
-
-    async function renderJarvisResult(imageData, analysis) {
-      jarvisCurrentImage = {
-        svg: imageData.svg,
-        subject: analysis.subject,
-        dimension: analysis.dimension,
-        prompt: jarvisTextInput?.value || "",
-        explanation: extractExplanationsFromSVG(imageData.svg)
-      };
-
-      jarvisCanvasArea.classList.add("hidden");
-      jarvisInteractiveCanvas.classList.remove("hidden");
-      jarvisExplanationPanel.classList.remove("hidden");
-
-      // Parse SVG and extract regions
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(imageData.svg, "image/svg+xml");
-      const svgElement = doc.querySelector("svg");
-      if (svgElement) {
-        // Set canvas size
-        const viewBox = svgElement.getAttribute("viewBox") || "0 0 800 600";
-        const [, , vbWidth, vbHeight] = viewBox.split(" ").map(Number);
-        jarvisCanvas.width = vbWidth || 800;
-        jarvisCanvas.height = vbHeight || 600;
-
-        // Draw SVG on canvas
-        const ctx = jarvisCanvas.getContext("2d");
-        const img = new Image();
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, jarvisCanvas.width, jarvisCanvas.height);
-        };
-        img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(imageData.svg)));
-
-        // Extract interactive regions
-        jarvisCurrentRegions = [];
-        const regionElements = doc.querySelectorAll("[data-region]");
-        regionElements.forEach(el => {
-          const bbox = el.getBBox ? el.getBBox() : { x: 0, y: 0, width: 100, height: 100 };
-          jarvisCurrentRegions.push({
-            name: el.getAttribute("data-region"),
-            x: bbox.x,
-            y: bbox.y,
-            w: bbox.width,
-            h: bbox.height,
-            details: {
-              en: el.getAttribute("data-details-en") || "",
-              hi: el.getAttribute("data-details-hi") || "",
-              bn: el.getAttribute("data-details-bn") || ""
-            }
-          });
-        });
-      }
-
-      // Render explanation in default language
-      renderJarvisExplanation("en");
-    }
-
-    function extractExplanationsFromSVG(svg) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(svg, "image/svg+xml");
-      const explanations = { en: "", hi: "", bn: "" };
-      const regionElements = doc.querySelectorAll("[data-region]");
-      regionElements.forEach(el => {
-        const name = el.getAttribute("data-region");
-        const en = el.getAttribute("data-details-en") || "";
-        const hi = el.getAttribute("data-details-hi") || "";
-        const bn = el.getAttribute("data-details-bn") || "";
-        if (en) {
-          explanations.en += `**${name}**: ${en}\n\n`;
-          explanations.hi += `**${name}**: ${hi}\n\n`;
-          explanations.bn += `**${name}**: ${bn}\n\n`;
-        }
-      });
-      return explanations;
-    }
-
-    function renderJarvisExplanation(lang, override = null) {
-      if (!jarvisExplanationContent) return;
-      const content = override || jarvisCurrentImage?.explanation?.[lang] || jarvisCurrentImage?.explanation?.en || "No explanation available.";
-      // Simple markdown-like rendering
-      jarvisExplanationContent.innerHTML = content
-        .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white">$1</strong>')
-        .replace(/\n\n/g, '</p><p class="mt-2">')
-        .replace(/\n/g, '<br>')
-        .replace(/^/, '<p class="mt-2">')
-        .replace(/$/, '</p>');
-    }
-
-    function speakJarvisExplanation(text) {
-      if (!text.trim()) return;
-      if ('speechSynthesis' in window) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = 'en-IN';
-        utterance.rate = 0.9;
-        utterance.pitch = 1;
-        speechSynthesis.cancel();
-        speechSynthesis.speak(utterance);
-      }
-    }
 
     futureList.addEventListener("click", (e) => {
       const optBtn = e.target.closest(".future-opt-btn");
@@ -13993,7 +12932,7 @@ STRICT ANTI-HALLUCINATION RULES:
       cpResetScoreBtn.classList.remove("hidden");
     }
 
-    async function fetchAiChapterPracticeBatch(chapter, mode, batchIndex) {
+    async function fetchAiChapterPracticeChunk(chapter, mode, batchIndex, expected, previous) {
       if (!navigator.onLine) return null;
 
       const chTitle = L(chapter.title);
@@ -14004,23 +12943,22 @@ STRICT ANTI-HALLUCINATION RULES:
 
       let prompt = "";
       if (mode === "prelims") {
-        prompt = `Act as an experienced UPSC Civil Services Examination (CSE) Prelims question setter. Generate 4 authentic, exam-grade (Batch #${batchIndex}) MCQs strictly aligned with Subject: "${subName}", Chapter: "${chTitle}", Topics: ${subs} in ${langName}.
+        prompt = `Act as an experienced UPSC Civil Services Examination (CSE) Prelims question setter. Generate ${expected} advanced, exam-grade (Batch #${batchIndex}) MCQs strictly aligned with Subject: "${subName}", Chapter: "${chTitle}", Topics: ${subs} in ${langName}.
 Follow these strict rules:
 1. Subject & Topic Lock: Every question MUST directly belong to "${subName} — ${chTitle}". NEVER generate off-topic, vague, confusing, or nonsensical questions, and NEVER ask meta-questions like "which subject is this related to?".
 2. Real UPSC Prelims Format: Mix genuine UPSC Prelims patterns — multi-statement analysis ("Consider the following statements..."), pair-matching ("How many pairs given above are correctly matched?"), assertion-reason, and conceptual application grounded in NCERTs, the Constitution of India, standard UPSC reference books, and official frameworks.
 3. Plausible Options & Clear Answer: Provide exactly 4 clear, distinct options (a, b, c, d), mark the exact 0-based "correctIdx" (0-3), and write a concise, accurate "exp" explaining why the correct option holds and why common UPSC traps fail.
 4. Clean Structured Output: Return ONLY a strict, machine-parseable JSON array with no markdown fences, broken characters, or missing fields: [{"q":"...","options":["(a) ...","(b) ...","(c) ...","(d) ..."],"correctIdx":0,"exp":"Concise accurate explanation of correct answer and traps","autopsy":"🔬 Autopsy: ... \\n🛡️ Red Team Trap Check: ..."}]`;
       } else if (mode === "essay") {
-        prompt = `You are a Senior UPSC CSE Essay Faculty using Backdoor Autopsy & Red Team review. Generate 2 authentic, fresh (Batch #${batchIndex}) UPSC Paper I Essay topics inspired by "${chTitle}" (${subs}) in ${langName}. For EACH topic include BOTH: (a) "howToWrite" (step-by-step essay strategy), (b) "fullAnswer" (an actual well-written, multi-paragraph 350–450 word UPSC-style Model Essay prose — NOT bullet points!), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
+        prompt = `You are a Senior UPSC CSE Essay Faculty using Backdoor Autopsy & Red Team review. Generate ${expected} advanced, fresh (Batch #${batchIndex}) UPSC Paper I Essay topics inspired by "${chTitle}" (${subs}) in ${langName}. For EACH topic include BOTH: (a) "howToWrite" (step-by-step essay strategy), (b) "fullAnswer" (an actual well-written, multi-paragraph 350–450 word UPSC-style Model Essay prose — NOT bullet points!), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
       } else if (mode === "ethics") {
-        prompt = `You are a Senior UPSC CSE GS-4 Ethics Faculty using Backdoor Autopsy & Red Team review. Generate 2 authentic, fresh (Batch #${batchIndex}) GS-4 Ethics questions strictly from Chapter "${chTitle}" (${subs}) in ${langName}: Question 1 = Ethics Theory/Quote (10 Marks · 150w), Question 2 = realistic IAS District Magistrate Ethical Dilemma Case Study (20 Marks · 250w). For EACH include: (a) "howToWrite" (exact examiner strategy), (b) "fullAnswer" (complete UPSC-style written Model Answer with 2nd ARC/Nolan/Thinkers/Action Plan), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
+        prompt = `You are a Senior UPSC CSE GS-4 Ethics Faculty using Backdoor Autopsy & Red Team review. Generate ${expected} advanced, fresh (Batch #${batchIndex}) GS-4 Ethics questions strictly from Chapter "${chTitle}" (${subs}) in ${langName}: Mix Ethics Theory/Quote (10 Marks · 150w) and realistic administrative Ethical Dilemma Case Studies (20 Marks · 250w). For EACH include: (a) "howToWrite" (exact examiner strategy), (b) "fullAnswer" (complete UPSC-style written Model Answer with 2nd ARC/Nolan/Thinkers/Action Plan), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
       } else {
-        prompt = `You are a Senior UPSC CSE Mains Faculty using Backdoor Autopsy & Red Team review. Generate 2 authentic, fresh (Batch #${batchIndex}) UPSC Mains questions (10-mark 150w & 15-mark 250w) strictly from ${paperName} Chapter "${chTitle}" (${subName}; Topics: ${subs}) in ${langName}. For EACH include: (a) "howToWrite" (approach & structure), (b) "fullAnswer" (complete UPSC-style written Model Answer with Intro, numbered Body, Articles/Data/Committees, Way Forward Conclusion), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
+        prompt = `You are a Senior UPSC CSE Mains Faculty using Backdoor Autopsy & Red Team review. Generate ${expected} advanced, fresh (Batch #${batchIndex}) UPSC Mains questions (10-mark 150w & 15-mark 250w) strictly from ${paperName} Chapter "${chTitle}" (${subName}; Topics: ${subs}) in ${langName}. For EACH include: (a) "howToWrite" (approach & structure), (b) "fullAnswer" (complete UPSC-style written Model Answer with Intro, numbered Body, Articles/Data/Committees, Way Forward Conclusion), and (c) "autopsy" (🔬 Autopsy + 🛡️ Red Team examiner check). Return ONLY a valid JSON array with no markdown fences: [{"q":"...","howToWrite":"...","fullAnswer":"...","autopsy":"..."}]`;
       }
 
       prompt += `
-Generate ORIGINAL practice questions, not claimed official PYQs. Use the selected chapter's actual factual concepts, not advice about preparation. Each item must include a "topic" field copied exactly from this list: ${JSON.stringify((L(chapter.subtopics) || []).concat([chTitle]))}. The question and answer must directly test that topic. Use subject-appropriate facts; never invent statistics, articles, committees or recent events. For CSAT use solvable quantitative, reasoning or comprehension questions with worked solutions, not GS trivia. For MCQs verify each statement and the unique correct option; vary answer positions. For Mains use analytical directives and answer the exact question; no generic filler. Return exactly ${mode === "prelims" ? 4 : 2} items. Avoid repeating these previous questions: ${JSON.stringify(cpSeenQuestions.slice(-24))}.`;
-      const expected = mode === "prelims" ? 4 : 2;
+Generate ORIGINAL practice questions, not claimed official PYQs. Use the selected chapter's actual factual concepts, not advice about preparation. Each item must include a "topic" field copied exactly from this list: ${JSON.stringify((L(chapter.subtopics) || []).concat([chTitle]))}. The question and answer must directly test that topic. Use subject-appropriate facts; never invent statistics, articles, committees or recent events. For CSAT use solvable quantitative, reasoning or comprehension questions with worked solutions, not GS trivia. For MCQs verify each statement and the unique correct option; vary answer positions. For Mains use analytical directives and answer the exact question; no generic filler. Return exactly ${expected} items. Avoid repeating these previous questions: ${JSON.stringify(previous)}.`;
       const topics = (L(chapter.subtopics) || []).concat([chTitle]);
       const normalize = v => String(v || "").normalize("NFKC").trim().toLowerCase().replace(/\s+/g, " ");
       const parse = raw => {
@@ -14028,7 +12966,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
           const clean = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
           const items = JSON.parse(clean);
           if (!Array.isArray(items) || items.length !== expected) return null;
-          const seen = new Set(cpSeenQuestions.map(normalize));
+          const seen = new Set(previous.map(normalize));
           for (const it of items) {
             if (!it || typeof it.q !== "string" || it.q.trim().length < 20 || !topics.some(t => normalize(t) === normalize(it.topic))) return null;
             const q = normalize(it.q);
@@ -14041,17 +12979,19 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
           return items;
         } catch (_) { return null; }
       };
-      try {
-        const gem = await callGeminiWithFallback([{ text: prompt }]);
-        const items = gem.ok && parse(gem.text);
-        if (items) return {items, model: gem.model || "Gemini"};
-      } catch (_) {}
-      try {
-        const auto = await callAutonomousLiveAI("Generate original UPSC CSE practice questions. Return only valid JSON. Check factual correctness and chapter relevance before responding.", prompt, []);
-        const items = auto.ok && parse(auto.text);
-        if (items) return {items, model: "Autonomous AI Faculty"};
-      } catch (_) {}
-      return null;
+      return requestPracticeJSON(prompt, parse);
+    }
+    async function fetchAiChapterPracticeBatch(chapter, mode, batchIndex, requestId) {
+      const items = [], previous = cpSeenQuestions.slice(-60);
+      while (items.length < 30) {
+        if (requestId !== cpRequestId) return null;
+        const count = Math.min(mode === "prelims" ? 5 : 3, 30-items.length);
+        const chunk = await fetchAiChapterPracticeChunk(chapter, mode, batchIndex, count, previous.concat(items.map(it=>it.q)));
+        if (!chunk) throw Error("No valid questions received");
+        items.push(...chunk);
+        if (requestId === cpRequestId) cpEngineStatus.textContent = `Generating questions: ${items.length}/30`;
+      }
+      return {items,model:"Structured practice AI"};
     }
 
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
@@ -14059,7 +12999,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       const wrapper = document.createElement("div");
       wrapper.className = "space-y-3";
 
-      wrapper.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"><span>Batch #${batchIndex} · ${escHtml(sourceLabel)}</span><span class="text-rose-700">🔬 Autopsy + 🛡️ Red Team Verified</span></div>` +
+      wrapper.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"><span>Batch #${batchIndex} · ${escHtml(sourceLabel)}</span><span class="text-rose-700">🔬 AI-generated review</span></div>` +
         items.map((item, idx) => {
           const qNum = startNum + idx;
           if (mode === "prelims") {
@@ -14149,7 +13089,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       const requestId = ++cpRequestId;
       const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
       try {
-        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch);
+        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
         if (requestId !== cpRequestId) return;
         if (!aiRes || !aiRes.items) throw new Error("No valid chapter-specific batch");
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
@@ -14158,7 +13098,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       } catch (err) {
         if (requestId !== cpRequestId) return;
         cpBatchNum -= 1;
-        cpEngineStatus.textContent = "No valid chapter-specific questions received. Check AI connection and retry. Generic questions are not shown.";
+        cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Generic questions are not shown.`;
       } finally {
         loader.remove();
         if (requestId === cpRequestId) {
@@ -19955,8 +18895,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 30;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261212-v17";
+    const APP_RUNNING_VERSION_NUM = 31;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v18";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -21496,7 +20436,6 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       "utility-streak-bar": { name: "Streak & Timer Bar", anchor: "#utility-streak-bar", nav: "syllabus" },
       "user-profile-drawer": { name: "User Profile Drawer", anchor: "#user-profile-drawer", nav: "" },
       "notif-drawer": { name: "Notification Drawer", anchor: "#notif-drawer", nav: "" },
-      "view-jarvis-studio": { name: "JARVIS Studio", anchor: "#view-jarvis-studio", nav: "jarvis-studio" },
       "view-ai-paper": { name: "AI Paper Suggestion", anchor: "#view-ai-paper", nav: "ai-paper" },
       "dev-sec-telemetry": { name: "Dev: Users, Bans & Intruder Log", anchor: "#dev-sec-telemetry", nav: "", isDev: true },
       "dev-sec-diagnostics": { name: "Dev: Diagnostics & @Autopsy", anchor: "#dev-sec-diagnostics", nav: "", isDev: true },
@@ -21601,7 +20540,6 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         ["dev-sec-updater", /\b(update\s*studio|code\s*studio|developer\s*updater)\b/],
         ["dev-control-page", /\b(developer\s*(console|page|section|dashboard))\b/],
         ["view-dailypaper", /\b(daily\s*paper|newspaper|the\s*hindu|pdf\s*reader|live\s*reader)\b/],
-        ["view-jarvis-studio", /\b(jarvis\s*studio|image\s*&\s*map\s*studio|image\s*studio)\b/],
         ["view-ai-paper", /\b(ai\s*paper\s*suggestion|question\s*paper\s*suggestion|paper\s*suggestion|papers\s*engine)\b/],
         ["view-ca", /\b(daily\s*ca|current\s*affairs)\b/],
         ["view-syllabus", /\b(syllabus|prelims|mains\s*tracker)\b/],
