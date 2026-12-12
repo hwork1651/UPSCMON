@@ -56,6 +56,9 @@
       color: #0f172a;
     }
     /* PRO Slim Scrollbars & Smooth UX */
+    select option { background-color: #ffffff; color: #1e293b; }
+    select option:checked { background-color: #4f46e5; color: #ffffff; }
+    body.pro-night-mode select option { background-color: #0f172a; color: #f8fafc; }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
@@ -1774,6 +1777,8 @@ function handleDriveChunkAction_(d) {
                     <option value="view-ncert">📖 NCERT Books Reader (#view-ncert)</option>
                     <option value="view-lens">📷 Lens Scan / OCR (#view-lens)</option>
                     <option value="view-faculty">🎓 AI Faculty Tutor (#view-faculty)</option>
+                    <option value="view-jarvis-studio">🤖 JARVIS Studio (#view-jarvis-studio)</option>
+                    <option value="view-ai-paper">📋 AI Paper Suggestion (#view-ai-paper)</option>
                   </optgroup>
                   <optgroup label="Minor App UI, Header, Modals &amp; Drawers">
                     <option value="splash-screen">🏠 Home / Splash Page (#splash-screen)</option>
@@ -3037,7 +3042,7 @@ function handleDriveChunkAction_(d) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <select id="ai-paper-exam" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-white/50">
+          <select id="ai-paper-exam" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50">
             <option value="prelims">Prelims (GS Paper I)</option>
             <option value="mains-gs1">Mains GS-1</option>
             <option value="mains-gs2">Mains GS-2</option>
@@ -3047,13 +3052,13 @@ function handleDriveChunkAction_(d) {
             <option value="full-prelims">Full Prelims Mock (100 Q)</option>
             <option value="full-mains">Full Mains Mock (7 Papers)</option>
           </select>
-          <select id="ai-paper-difficulty" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-white/50">
+          <select id="ai-paper-difficulty" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50">
             <option value="balanced">Balanced (Real Exam Mix)</option>
             <option value="easy">Foundation / NCERT Level</option>
             <option value="moderate">Standard UPSC Level</option>
             <option value="hard">Topper / Advanced Level</option>
           </select>
-          <select id="ai-paper-focus" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-white/50">
+          <select id="ai-paper-focus" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50">
             <option value="auto">Auto (Weightage-Based)</option>
             <option value="current">Current Affairs Heavy</option>
             <option value="static">Static / Core Syllabus</option>
@@ -21334,6 +21339,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       "utility-streak-bar": { name: "Streak & Timer Bar", anchor: "#utility-streak-bar", nav: "syllabus" },
       "user-profile-drawer": { name: "User Profile Drawer", anchor: "#user-profile-drawer", nav: "" },
       "notif-drawer": { name: "Notification Drawer", anchor: "#notif-drawer", nav: "" },
+      "view-jarvis-studio": { name: "JARVIS Studio", anchor: "#view-jarvis-studio", nav: "jarvis-studio" },
+      "view-ai-paper": { name: "AI Paper Suggestion", anchor: "#view-ai-paper", nav: "ai-paper" },
       "dev-sec-telemetry": { name: "Dev: Users, Bans & Intruder Log", anchor: "#dev-sec-telemetry", nav: "", isDev: true },
       "dev-sec-diagnostics": { name: "Dev: Diagnostics & @Autopsy", anchor: "#dev-sec-diagnostics", nav: "", isDev: true },
       "dev-sec-doctor": { name: "Dev: App Doctor & Fix Guide", anchor: "#dev-sec-doctor", nav: "", isDev: true },
@@ -21437,6 +21444,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         ["dev-sec-updater", /\b(update\s*studio|code\s*studio|developer\s*updater)\b/],
         ["dev-control-page", /\b(developer\s*(console|page|section|dashboard))\b/],
         ["view-dailypaper", /\b(daily\s*paper|newspaper|the\s*hindu|pdf\s*reader|live\s*reader)\b/],
+        ["view-jarvis-studio", /\b(jarvis\s*studio|image\s*&\s*map\s*studio|image\s*studio)\b/],
+        ["view-ai-paper", /\b(ai\s*paper\s*suggestion|question\s*paper\s*suggestion|paper\s*suggestion|papers\s*engine)\b/],
         ["view-ca", /\b(daily\s*ca|current\s*affairs)\b/],
         ["view-syllabus", /\b(syllabus|prelims|mains\s*tracker)\b/],
         ["view-pyq", /\b(pyq|mock\s*quiz|previous\s*year)\b/],
