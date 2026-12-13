@@ -4087,7 +4087,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v54";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v55";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -15891,7 +15891,7 @@ ${qText}`, []);
     }
 
     // Public OAuth client ID; configure in Google Cloud before deployment.
-    const UPSCMON_DRIVE_CLIENT_ID = ""; // REQUIRED: public Google OAuth web client ID
+    const UPSCMON_DRIVE_CLIENT_ID = String(window.UPSCMON_DRIVE_CLIENT_ID || "").trim(); // REQUIRED: public Google OAuth web client ID
     let driveToken = null, driveExpiry = 0, driveOwner = "", driveAttempt = 0, driveTimer;
     function isDriveGranted() { return !!driveToken && Date.now() < driveExpiry && driveOwner === getActiveSession()?.email; }
     function paintDrivePermission(message) {
@@ -15899,7 +15899,9 @@ ${qText}`, []);
       const b = document.getElementById("perm-drive-allow");
       b.className = "px-3 py-2 rounded-lg text-xs font-bold " + (active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-800");
       b.textContent = active ? "✓ Connected" : "Connect Google Drive";
-      document.getElementById("perm-drive-status").textContent = message || (active ? "Authorized" : "Required — not connected");
+      const status = document.getElementById("perm-drive-status");
+      status.textContent = message || (active ? "✓ Authorized" : (!UPSCMON_DRIVE_CLIENT_ID ? "Admin setup required: OAuth client ID" : "Required — not connected"));
+      status.className = "text-xs font-semibold rounded-full px-2 py-1 " + (active ? "bg-emerald-100 text-emerald-800" : message ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800");
       updatePermContinueBtn();
     }
     function clearDrivePermission(revoke=false) {
@@ -15926,6 +15928,18 @@ ${qText}`, []);
         }catch(e){paintDrivePermission("Account verification failed");}
       }}).requestAccessToken();
     };
+    function paintMediaPermission(name, state) {
+      const camera = name === "camera", status = camera ? permCamStatus : permMicStatus, btn = camera ? permCamAllowBtn : permMicAllowBtn;
+      const granted = state === "granted", denied = state === "denied";
+      appPermState[camera ? "camera" : "mic"] = state;
+      if(status){status.textContent = granted ? "✓ Allowed" : denied ? (camera ? "Camera permission denied" : "Mic permission denied") : "Optional"; status.className = "text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 " + (granted ? "bg-emerald-100 text-emerald-800" : denied ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-600");}
+      if(btn){btn.textContent = granted ? "✓ Allowed" : camera ? "📷 Allow" : "🎙️ Allow"; btn.className = "px-3 py-2 rounded-lg text-xs font-bold " + (granted ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800");}
+    }
+    async function refreshMediaPermissions(){
+      if(!navigator.permissions?.query) return;
+      for(const name of ["camera","microphone"]){try{const p=await navigator.permissions.query({name}); const apply=()=>paintMediaPermission(name,p.state === "prompt" ? "unset" : p.state); apply(); p.onchange=apply;}catch(e){}}
+    }
+    window.addEventListener("focus",()=>{if(appPermModal && !appPermModal.classList.contains("hidden")) refreshMediaPermissions();});
     function openAppPermissionsModal() {
       paintDrivePermission();
       const savedStor = readAnyPermRec(DEVICE_STORAGE_PERM_KEY);
@@ -15980,6 +15994,7 @@ ${qText}`, []);
       }
       if (permCamStatus) { permCamStatus.textContent = "Optional"; permCamStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"; }
       if (permMicStatus) { permMicStatus.textContent = "Optional"; permMicStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"; }
+      paintMediaPermission("camera", "unset"); paintMediaPermission("microphone", "unset"); refreshMediaPermissions();
       if (permAllowAllBtn) { permAllowAllBtn.disabled = false; permAllowAllBtn.textContent = "Allow All and Continue →"; }
       updatePermContinueBtn();
       // Lock background scroll & hide splash screen so scrolling down can NEVER bypass the Permissions gate!
@@ -16172,7 +16187,7 @@ ${qText}`, []);
             : "📷 Camera permission denied — no camera found or it is busy. Close other apps using the camera and press Allow again.", true);
         } finally {
           permCamAllowBtn.disabled = false;
-          permCamAllowBtn.textContent = "📷 Allow"; updatePermContinueBtn();
+          paintMediaPermission("camera", appPermState.camera); updatePermContinueBtn();
         }
       });
     }
@@ -16216,7 +16231,7 @@ ${qText}`, []);
             : "🎙️ Mic permission denied — no microphone found or it is busy. Close other apps using the mic and press Allow again.", true);
         } finally {
           permMicAllowBtn.disabled = false;
-          permMicAllowBtn.textContent = "🎙️ Allow"; updatePermContinueBtn();
+          paintMediaPermission("microphone", appPermState.mic); updatePermContinueBtn();
         }
       });
     }
@@ -18919,8 +18934,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 70;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v54";
+    const APP_RUNNING_VERSION_NUM = 71;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v55";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {

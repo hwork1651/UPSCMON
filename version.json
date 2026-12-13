@@ -1,12 +1,12 @@
 {
-  "versionNum": 70,
-  "versionLabel": "v7.0",
-  "buildSig": "upscmon-20261213-v54",
-  "note": "Mandatory Google Drive authorization; OAuth client configuration required",
+  "versionNum": 71,
+  "versionLabel": "v7.1",
+  "buildSig": "upscmon-20261213-v55",
+  "note": "Permission status refresh and centralized public Drive OAuth configuration",
   "publishedAt": "2026-12-13T19:09:00+05:30",
   "shellHashes": {
-    "./index.html": "79719a08a649376d720b085b3a007a0d56fa4e9a38bab8011438604d1e76ba5f",
-    "./ai-config.js": "58803ac7aab21891bd0eaf192426926541f648f841ed95cce43812c3af261958",
+    "./index.html": "8d0bec79d784c6209a0d3e80c0a96af0eea172e82a033e17602a4b07466f6469",
+    "./ai-config.js": "8b4def19cd3bb15ca24e3395d0b29f2777b72a349731e5700eed7eaed9c3440e",
     "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
     "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
     "./icon-512.png?v=36": "6b63c3738e6371163e7e170683f81d7aff0c2f9adce1109d45c3a830b9029069",
