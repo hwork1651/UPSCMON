@@ -1,16 +1,16 @@
 {
-  "versionNum": 79,
-  "versionLabel": "v7.9",
-  "buildSig": "upscmon-20261213-v79",
-  "note": "Independent update detection and fresh navigation recovery",
+  "versionNum": 80,
+  "versionLabel": "v8.0",
+  "buildSig": "upscmon-20261213-v80",
+  "note": "App icon replacement only",
   "publishedAt": "2026-12-13T22:24:00+05:30",
   "shellHashes": {
-    "./index.html": "29b732594e285cb797e3bbc9753646b1389b0d885f282afab649a7e35ce7e7e8",
+    "./index.html": "19c87e91b58eb01e743837d28ed0e98fee18bae8ea4f424eb182f880007912a3",
     "./ai-config.js": "bb4885d91cd0ba3d960eb2d551713bd4e13db12680a2114c179cbf68ee357146",
-    "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
-    "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
-    "./icon-512.png?v=36": "6b63c3738e6371163e7e170683f81d7aff0c2f9adce1109d45c3a830b9029069",
-    "./maskable-512.png?v=36": "e37854052a7c81b81ab27e3aa2491aee3c8df81de380772b59ecffd6082c5ea4",
-    "./apple-touch-icon.png?v=36": "b29c6c4a46a262c205c4cc5acc6b46abdbdf853099462907717f11a35c3d061c"
+    "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
+    "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
+    "./icon-512.png?v=80": "6b63c3738e6371163e7e170683f81d7aff0c2f9adce1109d45c3a830b9029069",
+    "./maskable-512.png?v=80": "8e1464b7fb291c3db95d9f5627079ca22267148f3a7c15d7a278bc9f0de598ff",
+    "./apple-touch-icon.png?v=80": "be7492e95a70b63c8862d0a285855a7752a4f94de4e001d5cc468e033218d691"
   }
 }

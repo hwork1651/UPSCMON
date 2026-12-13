@@ -8,8 +8,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="UPSCMON">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=36">
-<link rel="icon" type="image/png" href="icon-192.png?v=36">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=80">
+<link rel="icon" type="image/png" href="icon-192.png?v=80">
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -766,7 +766,7 @@
     <div class="w-full max-w-md flex flex-col items-center text-center my-auto space-y-5">
       <!-- Centered UPSCMON Logo (Black outer corners seamlessly blended into pure white!) -->
       <div class="flex flex-col items-center space-y-2.5">
-        <img src="icon-512.png?v=36"
+        <img src="icon-512.png?v=80"
           alt="UPSCMON Logo"
           class="w-40 h-40 sm:w-48 sm:h-48 rounded-full object-cover select-none pointer-events-none" />
         <p class="text-xs sm:text-sm font-black uppercase tracking-[0.22em] text-sky-900">
@@ -3877,7 +3877,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v79";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v80";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18672,8 +18672,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 79;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v79";
+    const APP_RUNNING_VERSION_NUM = 80;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v80";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -21522,7 +21522,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             if (typeof playIncomingNotificationSound === "function") playIncomingNotificationSound();
             new Notification("UPSCMON Alerts Active", {
               body: "Device notifications are enabled and working properly.",
-              icon: "./icon-192.png?v=36",
+              icon: "./icon-192.png?v=80",
               tag: "upscmon-perm-verify"
             });
           } catch (e) {}
@@ -25924,7 +25924,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=79, build="upscmon-20261213-v79";
+const version=80, build="upscmon-20261213-v80";
 let busy=false, checking=false, target=null;
 const base=new URL('./',location.href);
 async function fresh(file){const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r;}
