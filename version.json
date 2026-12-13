@@ -1,7 +1,7 @@
 {
-  "versionNum": 54,
-  "versionLabel": "v5.4",
-  "buildSig": "upscmon-20261213-v38",
-  "note": "Virtual Doraemon study companion",
-  "publishedAt": "2026-12-13T03:10:00+05:30"
+  "versionNum": 57,
+  "versionLabel": "v5.7",
+  "buildSig": "upscmon-20261213-v41",
+  "note": "Audit: offline fallback, companion initialization and voice account guard",
+  "publishedAt": "2026-12-13T15:15:00+05:30"
 }
