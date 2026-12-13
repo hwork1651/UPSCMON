@@ -700,6 +700,22 @@
 #app-permissions-modal button:focus-visible {outline:2px solid #2563eb!important;outline-offset:2px;}
 </style>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script id="password-visibility-fix">
+(function(){
+ document.addEventListener('click', function(event){
+  var button = event.target.closest && event.target.closest('button[data-eye-target]');
+  if (!button) return;
+  var field = document.getElementById(button.getAttribute('data-eye-target'));
+  if (!field || !['password','text'].includes(field.type)) return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  var show = field.type === 'password';
+  field.type = show ? 'text' : 'password';
+  button.textContent = show ? '🙈' : '👁️';
+  button.setAttribute('aria-pressed', String(show));
+  button.setAttribute('aria-label', show ? 'Hide password or code' : 'Show password or code');
+ }, true);
+})();
+</script>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -4094,7 +4110,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v59";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v76";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -16472,15 +16488,7 @@ ${qText}`, []);
     });
     if (devLoginCloseBtn) devLoginCloseBtn.addEventListener("click", () => devLoginModal.classList.add("hidden"));
 
-    document.querySelectorAll(".pwd-eye-btn").forEach((eyeBtn) => {
-      eyeBtn.addEventListener("click", () => {
-        const targetEl = document.getElementById(eyeBtn.dataset.eyeTarget);
-        if (!targetEl) return;
-        const isHidden = targetEl.type === "password";
-        targetEl.type = isHidden ? "text" : "password";
-        eyeBtn.textContent = isHidden ? "🙈" : "👁️";
-      });
-    });
+
 
     if (devSendOtpBtn) {
       devSendOtpBtn.addEventListener("click", async (e) => {
@@ -18975,8 +18983,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 75;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v59";
+    const APP_RUNNING_VERSION_NUM = 76;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v76";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
