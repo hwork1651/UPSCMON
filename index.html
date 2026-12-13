@@ -4094,7 +4094,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v58";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v59";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -15898,7 +15898,7 @@ ${qText}`, []);
     }
 
     // Public OAuth client ID; configure in Google Cloud before deployment.
-    let UPSCMON_DRIVE_CLIENT_ID = String(window.UPSCMON_DRIVE_CLIENT_ID || "").trim(); // REQUIRED: public Google OAuth web client ID
+    let UPSCMON_DRIVE_CLIENT_ID = String(window.UPSCMON_DRIVE_CLIENT_ID || "152365671560-c1gadq3i73n37t4da4eejtrujucuedih.apps.googleusercontent.com").trim(); // REQUIRED: public Google OAuth web client ID
     const normalizeDriveEmail = value => String(value || "").trim().toLowerCase();
     let driveToken = null, driveExpiry = 0, driveOwner = "", driveAttempt = 0, driveTimer;
     function isDriveGranted() { return !!driveToken && Date.now() < driveExpiry && driveOwner === normalizeDriveEmail(getActiveSession()?.email); }
@@ -18975,8 +18975,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 74;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v58";
+    const APP_RUNNING_VERSION_NUM = 75;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v59";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {

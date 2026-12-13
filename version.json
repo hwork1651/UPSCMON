@@ -1,11 +1,11 @@
 {
-  "versionNum": 74,
-  "versionLabel": "v7.4",
-  "buildSig": "upscmon-20261213-v58",
-  "note": "Admin OAuth configuration export and public config loading",
+  "versionNum": 75,
+  "versionLabel": "v7.5",
+  "buildSig": "upscmon-20261213-v59",
+  "note": "Default Drive OAuth fallback and service worker release signature fix",
   "publishedAt": "2026-12-13T21:20:00+05:30",
   "shellHashes": {
-    "./index.html": "21f9630ef17ead1769a9bce9f1c1068b5d8fe206e96d343ff33dec73da97d921",
+    "./index.html": "a4c3e27195146206c53e41c804f2c3f37a90a8977c66949b36927aa39c27c59c",
     "./ai-config.js": "fbf45d792822175549bcd045b4fcf47b311f3327f8858520f1eb73367af013b3",
     "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
     "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
