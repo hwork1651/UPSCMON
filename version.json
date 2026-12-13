@@ -1,11 +1,11 @@
 {
-  "versionNum": 80,
-  "versionLabel": "v8.0",
-  "buildSig": "upscmon-20261213-v80",
-  "note": "App icon replacement only",
-  "publishedAt": "2026-12-13T22:24:00+05:30",
+  "versionNum": 83,
+  "versionLabel": "v8.3",
+  "buildSig": "upscmon-20261213-v83",
+  "note": "Update detection compatibility and release integrity fixes",
+  "publishedAt": "2026-12-13T22:45:00+05:30",
   "shellHashes": {
-    "./index.html": "19c87e91b58eb01e743837d28ed0e98fee18bae8ea4f424eb182f880007912a3",
+    "./index.html": "7ae0ac6257197d96f0e16f6e7f374b01e2fe26722d768214b21a2f2ade517105",
     "./ai-config.js": "bb4885d91cd0ba3d960eb2d551713bd4e13db12680a2114c179cbf68ee357146",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

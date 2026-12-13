@@ -3877,7 +3877,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v80";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v83";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5538,17 +5538,18 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v80";
     function questionMetaFluff(q) {
       return /direct relevance to India|connects static UPSC|which subject is this related|which syllabus|important for UPSC|prelims focus area|how to prepare for UPSC/i.test(String(q||''));
     }
+    const LOCAL_ORIGINAL_MCQS = [["pre-his-1", "Which Harappan site is famous for its dockyard?", "Lothal", "Dholavira", "Kalibangan", "Rakhigarhi", "Lothal in Gujarat is associated with a dockyard."], ["pre-his-2", "Which Veda contains the oldest collection of Vedic hymns?", "Rigveda", "Samaveda", "Yajurveda", "Atharvaveda", "The Rigveda is the oldest Vedic collection."], ["pre-his-3", "Which doctrine is associated with Jainism?", "Anekantavada", "Dependent origination", "Divine right of kings", "Advaita Vedanta", "Anekantavada emphasizes the many-sided nature of reality."], ["pre-his-4", "Which ruler issued inscriptions describing Dhamma?", "Ashoka", "Samudragupta", "Harsha", "Kanishka", "Ashoka communicated Dhamma through rock and pillar edicts."], ["pre-his-6", "The Allahabad Pillar inscription praises which ruler?", "Samudragupta", "Chandragupta Maurya", "Harsha", "Bindusara", "Harishena composed the inscription praising Samudragupta."], ["pre-his-5", "Which dynasty is associated with Kanishka?", "Kushana", "Gupta", "Chola", "Shunga", "Correct answer: Kushana."], ["pre-his-7", "Which dynasty built the Brihadisvara temple at Thanjavur?", "Chola", "Pallava", "Gupta", "Maurya", "Correct answer: Chola."], ["pre-his-8", "Which monument is a Buddhist stupa?", "Sanchi", "Qutub Minar", "Charminar", "India Gate", "Correct answer: Sanchi."], ["pre-his-9", "Which classical dance originated in Kerala?", "Kathakali", "Kathak", "Odissi", "Manipuri", "Correct answer: Kathakali."], ["pre-his-10", "Which city was contested in the Tripartite Struggle?", "Kannauj", "Madurai", "Surat", "Puri", "Correct answer: Kannauj."], ["pre-his-11", "Who introduced token currency in the Delhi Sultanate?", "Muhammad bin Tughlaq", "Balban", "Iltutmish", "Qutbuddin Aibak", "Correct answer: Muhammad bin Tughlaq."], ["pre-his-12", "Hampi was the capital of which empire?", "Vijayanagara", "Maurya", "Gupta", "Mughal", "Correct answer: Vijayanagara."], ["pre-his-13", "Kabir is associated with which tradition?", "Nirguna Bhakti", "Ajivika", "Charvaka", "Zoroastrianism", "Correct answer: Nirguna Bhakti."], ["pre-his-14", "Which Mughal system ranked officials by zat and sawar?", "Mansabdari", "Ryotwari", "Mahalwari", "Permanent Settlement", "Correct answer: Mansabdari."], ["pre-his-15", "Who was crowned at Raigad in 1674?", "Shivaji", "Baji Rao I", "Balaji Vishwanath", "Shahu", "Correct answer: Shivaji."], ["pre-his-16", "In which year was the Battle of Buxar fought?", "1764", "1757", "1773", "1793", "Correct answer: 1764."], ["pre-his-17", "Who introduced the Permanent Settlement in Bengal in 1793?", "Cornwallis", "Dalhousie", "Curzon", "Wellesley", "Correct answer: Cornwallis."], ["pre-his-18", "Where did the 1857 uprising begin among sepoys in May?", "Meerut", "Bombay", "Madras", "Calcutta", "Correct answer: Meerut."], ["pre-his-19", "Who founded the Brahmo Sabha in 1828?", "Raja Rammohan Roy", "Dayanand Saraswati", "Vivekananda", "Jyotirao Phule", "Correct answer: Raja Rammohan Roy."], ["pre-his-20", "Where was the first INC session held in 1885?", "Bombay", "Calcutta", "Madras", "Lahore", "Correct answer: Bombay."], ["pre-his-21", "Which movement began with the Dandi March?", "Civil Disobedience", "Quit India", "Non-Cooperation", "Swadeshi", "Correct answer: Civil Disobedience."], ["pre-his-22", "Who founded the Forward Bloc in 1939?", "Subhas Chandra Bose", "Gopal Krishna Gokhale", "Dadabhai Naoroji", "Bal Gangadhar Tilak", "Correct answer: Subhas Chandra Bose."], ["pre-his-23", "Which act ended the East India Company's commercial activities?", "Charter Act 1833", "Regulating Act 1773", "Pitt's India Act 1784", "Charter Act 1793", "Correct answer: Charter Act 1833."], ["pre-his-24", "Which mission proposed a three-tier constitutional arrangement in 1946?", "Cabinet Mission", "Cripps Mission", "Simon Commission", "Hunter Commission", "Correct answer: Cabinet Mission."], ["pre-pol-1", "When was the Constitution adopted?", "26 November 1949", "26 January 1950", "15 August 1947", "9 December 1946", "Correct answer: 26 November 1949."], ["pre-pol-2", "Which amendment added Socialist and Secular to the Preamble?", "42nd", "44th", "73rd", "86th", "Correct answer: 42nd."], ["pre-pol-3", "Which article empowers Parliament to form new states?", "Article 3", "Article 14", "Article 21", "Article 32", "Correct answer: Article 3."], ["pre-pol-4", "Which part of the Constitution deals with citizenship at commencement?", "Part II", "Part III", "Part IV", "Part V", "Correct answer: Part II."], ["pre-pol-5", "Which article guarantees constitutional remedies?", "Article 32", "Article 40", "Article 51", "Article 110", "Correct answer: Article 32."], ["pre-pol-6", "Which part contains Directive Principles?", "Part IV", "Part II", "Part III", "Part VI", "Correct answer: Part IV."], ["pre-pol-7", "Which article lists Fundamental Duties?", "51A", "32", "21A", "368", "Correct answer: 51A."], ["pre-pol-8", "Which case established the basic structure doctrine?", "Kesavananda Bharati", "Golaknath", "Minerva Mills", "Maneka Gandhi", "Correct answer: Kesavananda Bharati."], ["pre-pol-9", "The Union Council of Ministers is collectively responsible to which house?", "Lok Sabha", "Rajya Sabha", "Both houses jointly", "State assemblies", "Correct answer: Lok Sabha."], ["pre-pol-10", "Which article provides for an Inter-State Council?", "263", "280", "324", "356", "Correct answer: 263."], ["pre-pol-11", "Which article concerns financial emergency?", "360", "352", "356", "365", "Correct answer: 360."], ["pre-pol-12", "Who appoints the Prime Minister?", "President", "Chief Justice", "Speaker", "Election Commission", "Correct answer: President."], ["pre-pol-13", "Where can a Money Bill be introduced?", "Lok Sabha only", "Rajya Sabha only", "Either house", "Joint sitting", "Correct answer: Lok Sabha only."], ["pre-pol-14", "Who appoints a state Governor?", "President", "Chief Minister", "Speaker", "High Court", "Correct answer: President."], ["pre-pol-15", "Which article gives High Courts writ jurisdiction?", "226", "110", "123", "280", "Correct answer: 226."], ["pre-pol-16", "Which amendment constitutionalized Panchayats?", "73rd", "74th", "42nd", "44th", "Correct answer: 73rd."], ["pre-pol-17", "Which schedule concerns tribal areas in Assam, Meghalaya, Tripura and Mizoram?", "Sixth", "Fifth", "Seventh", "Tenth", "Correct answer: Sixth."], ["pre-pol-18", "Which article provides for the Finance Commission?", "280", "324", "148", "315", "Correct answer: 280."], ["pre-pol-19", "Which schedule contains anti-defection provisions?", "Tenth", "Ninth", "Eighth", "Eleventh", "Correct answer: Tenth."], ["pre-geo-1", "How many degrees of longitude correspond to one hour of solar time?", "15", "10", "20", "30", "Correct answer: 15."], ["pre-geo-2", "Which seismic waves cannot travel through liquids?", "S waves", "P waves", "Both P and S waves", "Neither P nor S waves", "Correct answer: S waves."], ["pre-geo-3", "Which landform is produced by river deposition at a mouth?", "Delta", "Cirque", "Yardang", "Moraine", "Correct answer: Delta."], ["pre-geo-4", "In which atmospheric layer does most weather occur?", "Troposphere", "Stratosphere", "Mesosphere", "Thermosphere", "Correct answer: Troposphere."], ["pre-geo-5", "Trade winds generally blow toward which pressure belt?", "Equatorial low", "Polar high", "Subtropical high", "Subpolar low", "Correct answer: Equatorial low."], ["pre-geo-6", "What type of rainfall occurs when moist air rises over mountains?", "Orographic", "Convectional only", "Frontal only", "Cyclonic only", "Correct answer: Orographic."], ["pre-geo-7", "In Köppen classification, what does Af denote?", "Tropical rainforest", "Hot desert", "Tundra", "Mediterranean", "Correct answer: Tropical rainforest."], ["pre-geo-8", "Which force primarily drives ocean tides?", "Gravitational attraction of Moon and Sun", "Earth's magnetic field", "Volcanic heat", "River discharge", "Correct answer: Gravitational attraction of Moon and Sun."], ["pre-geo-9", "Which range separates the Kashmir Valley from Jammu plains?", "Pir Panjal", "Aravalli", "Satpura", "Nilgiri", "Correct answer: Pir Panjal."], ["pre-geo-10", "Which river flows west into the Arabian Sea?", "Narmada", "Godavari", "Krishna", "Mahanadi", "Correct answer: Narmada."], ["pre-geo-11", "El Niño involves unusual warming in which ocean region?", "Equatorial Pacific", "North Atlantic", "Arctic Ocean", "Southern Indian Ocean", "Correct answer: Equatorial Pacific."], ["pre-geo-12", "Which soil is commonly associated with Deccan basalt?", "Black soil", "Laterite only", "Desert sand", "Peat only", "Correct answer: Black soil."], ["pre-geo-13", "Which crop is generally a kharif crop in India?", "Rice", "Wheat", "Mustard", "Gram", "Correct answer: Rice."], ["pre-geo-14", "Which is a renewable energy source?", "Solar", "Coal", "Petroleum", "Natural gas", "Correct answer: Solar."], ["pre-geo-15", "Which industry uses bauxite as its principal ore?", "Aluminium", "Steel", "Cement", "Copper", "Correct answer: Aluminium."], ["pre-geo-16", "Which desert lies along the Pacific coast of northern Chile?", "Atacama", "Gobi", "Sahara", "Thar", "Correct answer: Atacama."], ["pre-geo-17", "Which strait connects the Red Sea to the Gulf of Aden?", "Bab el-Mandeb", "Hormuz", "Malacca", "Bering", "Correct answer: Bab el-Mandeb."], ["pre-geo-18", "Which sea borders Ukraine to the south?", "Black Sea", "Baltic Sea", "Red Sea", "Arabian Sea", "Correct answer: Black Sea."], ["pre-eco-1", "GDP measures production within which boundary?", "Domestic economic territory", "Citizens abroad only", "Government sector only", "Export sector only", "Correct answer: Domestic economic territory."], ["pre-eco-2", "Which institution issues most Indian currency notes?", "RBI", "SEBI", "NABARD", "SIDBI", "Correct answer: RBI."], ["pre-eco-3", "CRR is maintained by banks with which institution?", "RBI", "SEBI", "Finance Commission", "Stock exchanges", "Correct answer: RBI."], ["pre-eco-4", "What is stagflation?", "High inflation with stagnant growth", "Falling prices with rapid growth", "Zero inflation with full employment", "Budget surplus only", "Correct answer: High inflation with stagnant growth."], ["pre-eco-5", "Fiscal deficit equals total expenditure minus receipts excluding what?", "Borrowings", "Tax revenue", "Non-tax revenue", "Disinvestment receipts", "Correct answer: Borrowings."], ["pre-eco-6", "GST is primarily what type of tax?", "Indirect tax", "Direct income tax", "Wealth tax", "Corporate profit tax", "Correct answer: Indirect tax."], ["pre-eco-7", "Treasury bills belong to which market?", "Money market", "Real estate market", "Commodity spot market", "Labour market", "Correct answer: Money market."], ["pre-eco-8", "Goods exports are recorded in which balance of payments account?", "Current account", "Financial account", "Capital account only", "Official reserves only", "Correct answer: Current account."], ["pre-eco-9", "Other things equal, rupee depreciation makes dollar-priced imports what?", "More expensive in rupees", "Cheaper in rupees", "Free", "Unchanged in rupees", "Correct answer: More expensive in rupees."], ["pre-eco-10", "Which institution administers multilateral trade agreements?", "WTO", "WHO", "UNESCO", "ILO", "Correct answer: WTO."], ["pre-eco-11", "NITI Aayog replaced which body?", "Planning Commission", "Finance Commission", "Election Commission", "UPSC", "Correct answer: Planning Commission."], ["pre-eco-12", "Which agency is associated with central foodgrain procurement and storage?", "FCI", "SEBI", "IRDAI", "TRAI", "Correct answer: FCI."], ["pre-eco-13", "What does PPP mean in infrastructure investment?", "Public-private partnership", "Purchasing price parity", "Public pension payment", "Private profit policy", "Correct answer: Public-private partnership."], ["pre-eco-14", "Which dimension is included in HDI?", "Life expectancy", "Military spending", "Foreign reserves", "Land area", "Correct answer: Life expectancy."], ["pre-env-1", "Which organisms occupy the first trophic level?", "Producers", "Primary consumers", "Secondary consumers", "Top predators", "Correct answer: Producers."], ["pre-env-2", "Mangroves are adapted primarily to which habitat?", "Saline coastal intertidal zones", "Alpine glaciers", "Deep ocean trenches", "Dry inland deserts", "Correct answer: Saline coastal intertidal zones."], ["pre-env-3", "An endemic species is naturally restricted to what?", "A particular geographic region", "All continents", "Only zoos", "All oceans", "Correct answer: A particular geographic region."], ["pre-env-4", "Which conservation method protects species in their natural habitat?", "In situ", "Ex situ", "Cryopreservation only", "Seed bank only", "Correct answer: In situ."], ["pre-env-5", "Which IUCN category indicates higher extinction risk than Endangered?", "Critically Endangered", "Vulnerable", "Near Threatened", "Least Concern", "Correct answer: Critically Endangered."], ["pre-env-6", "Excess nutrients in water can cause what?", "Eutrophication", "Desertification", "Ozone depletion", "Salinization of air", "Correct answer: Eutrophication."], ["pre-env-7", "Which gas is a major anthropogenic greenhouse gas?", "Carbon dioxide", "Nitrogen", "Oxygen", "Argon", "Correct answer: Carbon dioxide."], ["pre-env-8", "Which process removes atmospheric carbon dioxide into biomass?", "Photosynthesis", "Combustion", "Respiration", "Calcination", "Correct answer: Photosynthesis."], ["pre-env-9", "Which Indian act was enacted in 1986 for environmental protection?", "Environment Protection Act", "Forest Rights Act", "Biological Diversity Act", "National Green Tribunal Act", "Correct answer: Environment Protection Act."], ["pre-env-10", "Which body adjudicates specified environmental disputes in India?", "NGT", "UPSC", "ECI", "CAG", "Correct answer: NGT."], ["pre-env-11", "Ramsar Convention concerns what?", "Wetlands", "Ozone layer", "Nuclear safety", "International labour", "Correct answer: Wetlands."], ["pre-env-12", "Which SDG concerns climate action?", "13", "2", "5", "9", "Correct answer: 13."], ["pre-sci-1", "A geostationary satellite orbits above which plane?", "Equatorial plane", "Polar plane", "Any inclined plane", "Ecliptic only", "Correct answer: Equatorial plane."], ["pre-sci-2", "CRISPR-Cas9 is chiefly used for what?", "Genome editing", "Protein digestion", "Radio transmission", "Water filtration", "Correct answer: Genome editing."], ["pre-sci-3", "Antibiotics directly target which infectious agents?", "Bacteria", "All viruses", "All genetic disorders", "All allergies", "Correct answer: Bacteria."], ["pre-sci-4", "What is the basic unit of quantum information?", "Qubit", "Byte only", "Pixel", "Hertz", "Correct answer: Qubit."], ["pre-sci-5", "Radar primarily uses what to detect objects?", "Radio waves", "Sound in vacuum", "Visible light only", "Gravity waves", "Correct answer: Radio waves."], ["pre-sci-6", "Nuclear fission involves what?", "Splitting a heavy nucleus", "Joining light nuclei", "Electron transfer only", "Chemical combustion", "Correct answer: Splitting a heavy nucleus."], ["pre-sci-7", "One nanometre equals how many metres?", "10^-9", "10^-6", "10^-3", "10^-12", "Correct answer: 10^-9."], ["pre-sci-8", "A hydrogen fuel cell using oxygen produces electricity and what main reaction product?", "Water", "Carbon dioxide", "Methane", "Sulfur dioxide", "Correct answer: Water."], ["pre-sci-9", "A geographical indication identifies goods linked to what?", "Geographical origin and associated qualities", "Any software password", "A company share price", "A personal identity number", "Correct answer: Geographical origin and associated qualities."], ["pre-sci-10", "Which organelle is a major site of ATP production in eukaryotic cells?", "Mitochondrion", "Golgi apparatus", "Nucleus", "Lysosome", "Correct answer: Mitochondrion."], ["pre-ir-1", "Which country shares a land border with India?", "Bhutan", "Thailand", "Vietnam", "Indonesia", "Correct answer: Bhutan."], ["pre-ir-2", "Which UN organ has five permanent members?", "Security Council", "General Assembly", "ECOSOC", "Secretariat", "Correct answer: Security Council."], ["pre-ir-3", "MGNREGA primarily guarantees what to eligible rural households?", "Wage employment on demand", "Universal urban housing", "Free university education", "Export subsidies", "Correct answer: Wage employment on demand."], ["pre-ir-4", "Which organization publishes the Human Development Report?", "UNDP", "WTO", "IMF", "FAO", "Correct answer: UNDP."], ["pre-ir-5", "National Science Day in India commemorates which discovery?", "Raman effect", "Photoelectric effect", "Electron discovery", "Penicillin", "Correct answer: Raman effect."]];
     function localPracticeBank(chapters, mode) {
+      mode=mode==='prelims'?'prelims':'mains';
       const ids=new Set(chapters.map(c=>c.id)), rows=[], seen=new Set();
       const text=x=>typeof x==='string'?x:(x?.[state.lang]||x?.en||'');
-      const all=getAllPYQs().filter(q=>ids.has(q.chapterId)&&q.exam===mode&&!state.importedPYQs.includes(q));
-      for(const q of all){const c=chapters.find(c=>c.id===q.chapterId), question=text(q.question), answer=text(q.answer), topic=text(q.subtopic)||text(c.title);if(!question||!answer||seen.has(question)||questionMetaFluff(question))continue;
-        const opts=q.options?.[state.lang]||q.options?.en||q.options;let options=Array.isArray(opts)?opts.map(String):null;let idx=q.correctIndex;
-        if(mode==='prelims'&&(!options||options.length!==4||new Set(options).size!==4||!Number.isInteger(idx)||idx<0||idx>3))continue;
-        seen.add(question);rows.push({question,topic,chapterId:c.id,chapter:text(c.title),subject:text(c.subject),paper:text(c.paper),type:mode,options,correctIndex:idx,explanation:answer,modelPoints:[answer],probability:'Bank practice',source:'Existing app question bank'});
-      }return rows;
+      const add=(c,question,answer,options,idx,source,topic)=>{if(!question||!answer||seen.has(question)||questionMetaFluff(question))return;seen.add(question);rows.push({question,topic:topic||text(c.title),chapterId:c.id,chapter:text(c.title),subject:text(c.subject),paper:text(c.paper),type:mode,options,correctIndex:idx,explanation:answer,modelPoints:[answer],probability:'Practice',source});};
+      for(const q of getAllPYQs()){if(!ids.has(q.chapterId)||q.exam!==mode||(state.importedPYQs||[]).includes(q))continue;const c=chapters.find(c=>c.id===q.chapterId);const opts=q.options?.[state.lang]||q.options?.en||q.options;const idx=q.correctIndex;if(mode==='prelims'&&(!Array.isArray(opts)||opts.length!==4||new Set(opts).size!==4||!Number.isInteger(idx)||idx<0||idx>3))continue;add(c,text(q.question),text(q.answer),opts,idx,'Existing app bank',text(q.subtopic));}
+      if(mode==='prelims'){for(const [id,q,a,b,c,d,exp] of LOCAL_ORIGINAL_MCQS){if(!ids.has(id))continue;const opts=[a,b,c,d];for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}add(chapters.find(x=>x.id===id),q,exp,opts,opts.indexOf(a),'Original offline practice');}}
+      else for(const c of chapters){const topic=text(c.title).replace(/^\d+\.\s*/, '');const essay=/essay/i.test(c.paper.en);const prompts=essay?['Education and the freedom to think','Technology and human responsibility','Justice and social progress','The relationship between development and sustainability','The value of disagreement in democracy','Science and ethical responsibility','Resilience in times of uncertainty','Equality and opportunity','Knowledge and wisdom','Individual freedom and collective welfare']:[`Explain the key concepts and significance of ${topic}.`,`Critically examine the major challenges associated with ${topic}.`,`Discuss the relationship between ${topic} and relevant institutions or social outcomes.`,`Evaluate competing perspectives on ${topic} with suitable examples.`];for(const q of prompts)add(c,q,'Answer-writing outline (not a full model answer): define the central issue, develop relevant arguments with verified examples, consider counterarguments and conclude with a balanced assessment.',null,null,'Original syllabus writing prompt',topic);}
+      return rows;
     }
-    function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+a,correct+b,correct+a+b];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
+    function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+1,correct+2,correct+3];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
     function localPaper(examType,difficulty,focus){const mode=examType.includes('prelims')?'prelims':'mains';const count=examType==='full-prelims'?100:examType==='full-mains'?20:10;let rows=examType==='prelims-csat'?localCsat(count):localPracticeBank(questionScopeRows(examType),mode);if(examType!=='prelims-csat')rows=rows.sort(()=>Math.random()-.5).slice(0,count);return rows.map((q,i)=>({...q,id:`local-${Date.now()}-${i}`,difficulty:'Bank / calculated',year:2027}));}
     async function generateAIPracticePaper(examType,difficulty,focus){return localPaper(examType,difficulty,focus);}
 
@@ -12785,7 +12786,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       const wrapper = document.createElement("div");
       wrapper.className = "space-y-3";
 
-      wrapper.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"><span>Batch #${batchIndex} · ${escHtml(sourceLabel)}</span><span class="text-rose-700">🔬 AI-generated review</span></div>` +
+      wrapper.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"><span>Batch #${batchIndex} · ${escHtml(sourceLabel)}</span><span class="text-rose-700">🔬 Local practice review</span></div>` +
         items.map((item, idx) => {
           const qNum = startNum + idx;
           if (mode === "prelims") {
@@ -12811,10 +12812,10 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
           const fullAns = item.fullAnswer || item.sol || "";
           const autopsyBox = item.autopsy || "";
           const ansTitle = mode === "essay"
-            ? "✍️ Complete UPSC-Style Written Model Essay"
+            ? "✍️ Essay answer-writing outline"
             : mode === "ethics"
-              ? "⚖️ Complete UPSC-Style Ethics Model Answer"
-              : "✍️ Complete UPSC-Style Mains Model Answer";
+              ? "⚖️ Ethics answer-writing outline"
+              : "✍️ Mains answer-writing outline";
 
           return `
             <div class="rounded-xl border border-indigo-200 bg-white p-4 space-y-3 shadow-sm">
@@ -12879,7 +12880,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       try {
         const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
         if (requestId !== cpRequestId) return;
-        if (!aiRes || !aiRes.items) throw new Error("No valid chapter-specific batch");
+        if (!aiRes || !aiRes.items || !aiRes.items.length) { cpBatchNum -= 1; cpEngineStatus.textContent = "All available local questions shown. Reopen this chapter to revise."; return; }
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
         cpEngineStatus.textContent = `Local UPSC practice · ${aiRes.model}`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
@@ -16416,16 +16417,16 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     function isLiveInstalledSession(s) {
       const age = Date.now()-Number(s?.presenceAt || 0);
-      return !!s && s.status === "active" && s.installedContext === true && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
+      return !!s && s.status === "active" && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
     }
     async function sendInstalledPresence() {
-      if(presenceBusy || !navigator.onLine || document.visibilityState !== "visible" || !installedAppContext() || !isCurrentSessionStrictlyValid()) return;
+      if(presenceBusy || !navigator.onLine || document.visibilityState !== "visible" || !isCurrentSessionStrictlyValid()) return;
       const cur=getActiveSession(); if(!cur || readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(cur.id)) return;
       const old=getSessionsRegistry().find(s=>s.id===cur.id);
       if(old && (old.status!=="active" || Number(old.loginTs)>Number(cur.loginTs))) return;
       presenceBusy=true;
       try {
-        const now=Date.now(); const entry={...cur,installedContext:true,presenceAt:now,updatedAt:now};
+        const now=Date.now(); const entry={...cur,installedContext:installedAppContext(),presenceAt:now,updatedAt:now};
         const result=await postEventToCloudWithBackoff({action:"upsert_session",ts:now,session:entry},1);
         if(result.ok && getActiveSession()?.loginTs===cur.loginTs) {
           const list=getSessionsRegistry(); const idx=list.findIndex(s=>s.id===cur.id);
@@ -16451,7 +16452,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
       const list = getSessionsRegistry();
       const ban = getBannedRegistry();
-      const activeList = list.filter(isLiveInstalledSession);
+      const activeList = list.filter(s=>s && s.status==="active" && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role==="developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0))));
       const activeCnt = activeList.length;
       const bannedCnt = new Set([...(ban.devices || []), ...(ban.emails || [])]).size;
 
@@ -18640,7 +18641,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           } else if (msg.type === "DELETE_NOTIFICATION" && msg.id && typeof deleteNotificationById === "function") {
             deleteNotificationById(msg.id, false);
           } else if (msg.type === "CLEAR_ALL_NOTIFICATIONS" && typeof clearAllAspirantNotifications === "function") {
-            clearAllAspirantNotifications(false);
+            clearAllAspirantNotifications(false, msg.clearedAt);
           } else if (msg.type === "FORCE_LOGOUT") {
             try { safeLSRemove(ACTIVE_SESSION_KEY); } catch (e) {}
             if (typeof bootAuthGate === "function") bootAuthGate();
@@ -18672,8 +18673,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 80;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v80";
+    const APP_RUNNING_VERSION_NUM = 83;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v83";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -18766,6 +18767,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     async function applyHostedUpdate(automatic = false) {
+      if (window.__upscmonInstallAvailable) return window.__upscmonInstallAvailable();
       if (updateBusy) return;
       updateBusy = true;
       const setBtn = (txt, dis) => { for(const id of ["global-update-reload-btn","header-update-available"]){const b=document.getElementById(id); if(b){b.disabled=!!dis;b.textContent=txt;}} };
@@ -19294,13 +19296,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
-    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,(sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey()));showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,k);await persistGeminiKeyEverywhere(k);delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
 
 
     function syncDevGeminiKeyUi() {
       const k = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : sanitizeGeminiApiKey(state.geminiApiKey || "");
       if (k === "upscmon-proxy") { if(devGeminiKeyStatus) devGeminiKeyStatus.textContent="Shared gateway configured (not tested)"; return; }
-      if (devGeminiKeyInput && sanitizeGeminiApiKey(devGeminiKeyInput.value) !== k) devGeminiKeyInput.value = k;
+      if (devGeminiKeyInput && !devGeminiKeyInput.dataset.dirty && sanitizeGeminiApiKey(devGeminiKeyInput.value) !== k) devGeminiKeyInput.value = k;
       if (typeof geminiKeyInput !== "undefined" && geminiKeyInput && sanitizeGeminiApiKey(geminiKeyInput.value) !== k) geminiKeyInput.value = k;
       if (devGeminiKeyStatus) {
         if (k && isValidGeminiKeyFormat(k)) {
@@ -19315,6 +19317,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         }
       }
     }
+    devGeminiKeyInput?.addEventListener("input",()=>{devGeminiKeyInput.dataset.dirty="1";});
     syncDevGeminiKeyUi();
     if (typeof idbGetVal === "function") {
       idbGetVal(DEV_GEMINI_API_KEY).then((idbK) => {
@@ -19331,8 +19334,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         devGeminiKeyInput.type = devGeminiKeyInput.type === "password" ? "text" : "password";
       });
     }
-    if(devGeminiKeyClearBtn) devGeminiKeyClearBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;await persistGeminiKeyEverywhere("");syncDevGeminiKeyUi();};
-    if(devGeminiKeySaveBtn) devGeminiKeySaveBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;const k=sanitizeGeminiApiKey(devGeminiKeyInput.value);if(!isValidGeminiKeyFormat(k)){showAuthBanner(devPatchMsg,"Invalid key format",true);return;}await persistGeminiKeyEverywhere(k);syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,"Developer key saved on this device",false);};
+    if(devGeminiKeyClearBtn) devGeminiKeyClearBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;await persistGeminiKeyEverywhere("");delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();};
+    if(devGeminiKeySaveBtn) devGeminiKeySaveBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;const k=sanitizeGeminiApiKey(devGeminiKeyInput.value);if(!isValidGeminiKeyFormat(k)){showAuthBanner(devPatchMsg,"Paste the complete Gemini API key from Google AI Studio, not masked dots or a client ID.",true);return;}await persistGeminiKeyEverywhere(k);delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,"Developer key saved on this device",false);};
     // ==================== NANO BANANA API KEY (Developer Section) ====================
     const devNanoBananaInput = document.getElementById("dev-nano-banana-input");
     const devNanoBananaToggle = document.getElementById("dev-nano-banana-toggle");
@@ -20702,7 +20705,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             devPatchLabel.value = promptText.slice(0, 56);
           }
           const insp = renderCodeToSectionInspection(true);
-          if (autoPublish && insp && insp.check && insp.check.ok && devCodePatchForm) {
+          if (autoPublish && genChecksOk && insp && insp.check && insp.check.ok && devCodePatchForm && confirm("Publish reviewed generated code to the selected section?")) {
             devCodePatchForm.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
             return;
           }
@@ -21134,7 +21137,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             } else if (ev.action === "delete_notification" && ev.removeNotifId && typeof deleteNotificationById === "function") {
               deleteNotificationById(ev.removeNotifId, false);
             } else if (ev.action === "clear_all_notifications" && typeof clearAllAspirantNotifications === "function") {
-              clearAllAspirantNotifications(false);
+              clearAllAspirantNotifications(false, ev.clearedAt || ev.ts);
             }
             pullFromCloudVault();
           } else if (ev.action === "app_update" && ev.meta) {
@@ -21382,20 +21385,22 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       return getNotificationsRegistry();
     }
 
-    function clearAllAspirantNotifications(pushCloud = true) {
-      const nowTs = Date.now();
+    function clearAllAspirantNotifications(pushCloud = true, clearedAt = Date.now()) {
+      if(pushCloud && getActiveSession()?.role!=="developer") return;
+      const nowTs = Math.max(getNotifClearedAt(), Number(clearedAt)||0);
       const existing = readJsonLS(NOTIFS_KEY, []);
       const delIds = new Set(readJsonLS(NOTIF_DELETED_IDS_KEY, []));
       if (Array.isArray(existing)) {
-        existing.forEach((n) => { if (n && n.id) delIds.add(n.id); });
+        existing.forEach((n) => { if (n && n.id && Number(n.ts)<=nowTs) delIds.add(n.id); });
       }
       const delArr = Array.from(delIds).slice(-200);
       writeJsonLS(NOTIF_DELETED_IDS_KEY, delArr);
       idbSetVal(NOTIF_DELETED_IDS_KEY, delArr).catch(() => {});
       writeJsonLS(NOTIF_CLEARED_AT_KEY, nowTs);
       idbSetVal(NOTIF_CLEARED_AT_KEY, nowTs).catch(() => {});
-      writeJsonLS(NOTIFS_KEY, []);
-      idbSetVal(NOTIFS_KEY, []).catch(() => {});
+      const remaining = existing.filter(n=>n && Number(n.ts)>nowTs);
+      writeJsonLS(NOTIFS_KEY, remaining);
+      idbSetVal(NOTIFS_KEY, remaining).catch(() => {});
       renderNotificationsDrawer();
       if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
       if (pushCloud) {
@@ -21409,7 +21414,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     function deleteNotificationById(notifId, pushCloud = true) {
-      if (!notifId) return;
+      if (!notifId || (pushCloud && getActiveSession()?.role!=="developer")) return;
       const delIds = new Set(readJsonLS(NOTIF_DELETED_IDS_KEY, []));
       delIds.add(notifId);
       const delArr = Array.from(delIds).slice(-200);
@@ -21613,7 +21618,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     syncNotifPrefsUI();
 
     function saveLocalNotification(notifObj, suppressDeviceAlert = false) {
-      if (!isAllowedAspirantNotification(notifObj)) return;
+      if (!isAllowedAspirantNotification(notifObj) || readJsonLS(NOTIF_DELETED_IDS_KEY, []).includes(notifObj.id)) return;
       if ((Number(notifObj.ts) || 0) <= getNotifClearedAt()) return;
       const existing = getNotificationsRegistry();
       const isBrandNew = !existing.some((n) => n && n.id === notifObj.id);
@@ -21635,6 +21640,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }, 60000);
 
     function broadcastDeveloperNotification({ kind = "announcement", title, body, targetNav = "" }) {
+      if(getActiveSession()?.role!=="developer") return null;
       const notifObj = {
         id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         kind,
@@ -21651,7 +21657,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         .then(() => pushDevStateSnapshot(true))
         .catch(() => {});
       // INSTANT SYNC: Push notification to all User apps immediately
-      if (typeof pushInstantSync === "function") pushInstantSync("notification", notifObj).catch(() => {});
+      // Authenticated feed publication above is the sole cross-device notification path.
       return notifObj;
     }
 
@@ -23756,14 +23762,14 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (!btn) return;
         const id = btn.getAttribute("data-del-notif-id");
         deleteNotificationById(id, true);
-        showAuthBanner(devPaperMsg, "🗑️ Notification deleted from Developer Console & all Aspirants!", false);
+        showAuthBanner(devPaperMsg, "Deleted locally; remote deletion queued for authenticated sync.", false);
       });
     }
     const devClearAllNotifsBtn = document.getElementById("dev-clear-all-notifs-btn");
     if (devClearAllNotifsBtn) {
       devClearAllNotifsBtn.addEventListener("click", () => {
         clearAllAspirantNotifications(true);
-        showAuthBanner(devPaperMsg, "🧹 All notifications cleared from Developer Console & all Aspirants!", false);
+        showAuthBanner(devPaperMsg, "Cleared locally; remote deletion queued for authenticated sync.", false);
       });
     }
 
@@ -23858,7 +23864,7 @@ ${usrP}` }]),
           renderDevSentNotifications();
           devNotifTitle.value = "";
           devNotifBody.value = "";
-          showAuthBanner(devPaperMsg, `🔔 Grammar-checked live notification "${t}" sent to all Aspirants!`, false);
+          showAuthBanner(devPaperMsg, `Notification "${t}" saved locally; remote delivery pending authenticated sync.`, false);
         } finally {
           if (devNotifSendBtn) {
             devNotifSendBtn.disabled = false;
@@ -25924,16 +25930,16 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=80, build="upscmon-20261213-v80";
+const version=83, build="upscmon-20261213-v83";
 let busy=false, checking=false, target=null;
 const base=new URL('./',location.href);
-async function fresh(file){const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return r;}
+async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return r;}finally{clearTimeout(timer);}}
 function button(){let b=document.getElementById('upscmon-independent-update');if(!b){b=document.createElement('button');b.id='upscmon-independent-update';b.type='button';b.setAttribute('data-no-translate','true');b.style.cssText='position:fixed;top:10px;right:10px;z-index:2147483646;background:#047857;color:white;border:1px solid #065f46;border-radius:999px;padding:9px 13px;font:700 12px system-ui;box-shadow:0 2px 8px #0004';document.body.appendChild(b);b.onclick=install;}return b;}
-async function check(){if(busy||checking||!navigator.onLine)return;checking=true;try{const m=await (await fresh('version.json')).json();const n=Number(m.versionNum);if(!Number.isSafeInteger(n)||!m.buildSig)throw Error('Invalid release');if(n>version||(n===version&&m.buildSig!==build)){target=m;button().textContent='⬇ Update Available · '+(m.versionLabel||n);const old=document.getElementById('guest-update-button');if(old)old.remove();}else{target=null;document.getElementById('upscmon-independent-update')?.remove();}}catch(e){console.warn('UPSCMON update check:',e);}finally{checking=false;}}
-async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();const html=await (await fresh('index.html')).text();if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(base.href);if(reg){await reg.update();const end=Date.now()+45000;while(reg.installing&&!reg.waiting&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');}}
+async function check(){if(busy||checking||navigator.onLine===false)return;checking=true;try{const m=await (await fresh('version.json')).json();const n=Number(m.versionNum);if(!Number.isSafeInteger(n)||!m.buildSig)throw Error('Invalid release');if(n>version||(n===version&&m.buildSig!==build)){target=m;button().textContent='⬇ Update Available · '+(m.versionLabel||n);const old=document.getElementById('guest-update-button');if(old)old.remove();}else{target=null;document.getElementById('upscmon-independent-update')?.remove();}}catch(e){console.warn('UPSCMON update check:',e);}finally{checking=false;}}
+async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(base.href);if(reg){await reg.update();const end=Date.now()+45000;while(reg.installing&&!reg.waiting&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');}}
 const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash;u.searchParams.set('_u',Date.now());location.replace(u.href);
 }catch(e){b.textContent='Retry Update';b.title=e.message;alert('Update failed: '+e.message);busy=false;b.disabled=false;}}
-function start(){check();setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
+function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
