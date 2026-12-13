@@ -1,12 +1,12 @@
 {
-  "versionNum": 67,
-  "versionLabel": "v6.7",
-  "buildSig": "upscmon-20261213-v51",
-  "note": "Single shared AI gateway including image AI; no personal key setup",
+  "versionNum": 68,
+  "versionLabel": "v6.8",
+  "buildSig": "upscmon-20261213-v52",
+  "note": "Google Apps Script gateway option",
   "publishedAt": "2026-12-13T19:09:00+05:30",
   "shellHashes": {
-    "./index.html": "a14ee5b223bdcca203aa714ec36cab854f02406b439b3e8467c8e8b3441dd072",
-    "./ai-config.js": "67a330ed1db6f95a257cf25e480f62519724ea5e98fe389bd86c83d971819ca1",
+    "./index.html": "b93ec2d740ded281c61aad5316c8eae8eab71d17cc294dfdf01a8bdf13a754ca",
+    "./ai-config.js": "58803ac7aab21891bd0eaf192426926541f648f841ed95cce43812c3af261958",
     "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
     "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
     "./icon-512.png?v=36": "6b63c3738e6371163e7e170683f81d7aff0c2f9adce1109d45c3a830b9029069",

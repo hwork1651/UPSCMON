@@ -3,7 +3,7 @@
 <head>
 <script src="./ai-config.js"></script>
 <script>
-(()=>{const original=window.fetch.bind(window);window.fetch=(input,init)=>{if(typeof input==='string'){let u;try{u=new URL(input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)){if(!window.UPSCMON_AI_PROXY)return Promise.resolve(new Response(JSON.stringify({error:{message:'Shared AI gateway not configured'}}),{status:503,headers:{'Content-Type':'application/json'}}));const target=new URL(window.UPSCMON_AI_PROXY);target.searchParams.set('path',u.pathname);return original(target.toString(),init);}}return original(input,init);};})();
+(()=>{const original=window.fetch.bind(window);window.sharedAI=async(path,body)=>{if(!window.UPSCMON_AI_PROXY)throw Error('Administrator must deploy Google Apps Script and configure ai-config.js');const r=await original(window.UPSCMON_AI_PROXY,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path,...body}),redirect:'follow',credentials:'omit'});const j=await r.json();return new Response(JSON.stringify(j.data||{error:{message:j.error||'Gateway error'}}),{status:j.status||502,headers:{'Content-Type':'application/json'}});};window.fetch=async(input,init)=>{let u;try{u=new URL(input instanceof Request?input.url:input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)){try{return await window.sharedAI(u.pathname,{payload:init?.body?JSON.parse(init.body):null});}catch(e){return new Response(JSON.stringify({error:{message:e.message}}),{status:503});}}return original(input,init);};})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4338ca">
@@ -4090,7 +4090,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v51";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v52";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18951,8 +18951,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 67;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v51";
+    const APP_RUNNING_VERSION_NUM = 68;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v52";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19614,7 +19614,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const session=getActiveSession(); if(!session || session.role!=='developer')return; const key=sanitizeGeminiApiKey(devGeminiKeyInput.value); if(!key || !window.UPSCMON_AI_PROXY){showAuthBanner(devPatchMsg,'Valid key and deployed shared gateway required.',true);return;}
       const token=prompt('Enter gateway administrator token'); if(!token)return;
       devGeminiKeySaveBtn.disabled=true;
-      try{const u=new URL(window.UPSCMON_AI_PROXY);u.searchParams.set('path','/admin/key');const r=await fetch(u.toString(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({key})});const j=await r.json();if(!r.ok)throw Error(j.error?.message||'HTTP '+r.status);devGeminiKeyInput.value='';if(devGeminiKeyStatus)devGeminiKeyStatus.textContent='Master key saved centrally';showAuthBanner(devPatchMsg,'Master key saved centrally. Allow up to 60 seconds for propagation.',false);}catch(e){showAuthBanner(devPatchMsg,'Save failed: '+e.message,true);}finally{devGeminiKeySaveBtn.disabled=false;}
+      try{const r=await window.sharedAI('/admin/key',{key,token});const j=await r.json();if(!r.ok)throw Error(j.error?.message||'HTTP '+r.status);devGeminiKeyInput.value='';if(devGeminiKeyStatus)devGeminiKeyStatus.textContent='Master key saved centrally';showAuthBanner(devPatchMsg,'Master key saved centrally. Allow up to 60 seconds for propagation.',false);}catch(e){showAuthBanner(devPatchMsg,'Save failed: '+e.message,true);}finally{devGeminiKeySaveBtn.disabled=false;}
     });
 
     // ==================== NANO BANANA API KEY (Developer Section) ====================
