@@ -1,11 +1,11 @@
 {
-  "versionNum": 68,
-  "versionLabel": "v6.8",
-  "buildSig": "upscmon-20261213-v52",
-  "note": "Google Apps Script gateway option",
+  "versionNum": 70,
+  "versionLabel": "v7.0",
+  "buildSig": "upscmon-20261213-v54",
+  "note": "Mandatory Google Drive authorization; OAuth client configuration required",
   "publishedAt": "2026-12-13T19:09:00+05:30",
   "shellHashes": {
-    "./index.html": "b93ec2d740ded281c61aad5316c8eae8eab71d17cc294dfdf01a8bdf13a754ca",
+    "./index.html": "79719a08a649376d720b085b3a007a0d56fa4e9a38bab8011438604d1e76ba5f",
     "./ai-config.js": "58803ac7aab21891bd0eaf192426926541f648f841ed95cce43812c3af261958",
     "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
     "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

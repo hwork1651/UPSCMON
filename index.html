@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script src="./ai-config.js"></script>
-<script>
-(()=>{const original=window.fetch.bind(window);window.sharedAI=async(path,body)=>{if(!window.UPSCMON_AI_PROXY)throw Error('Administrator must deploy Google Apps Script and configure ai-config.js');const r=await original(window.UPSCMON_AI_PROXY,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path,...body}),redirect:'follow',credentials:'omit'});const j=await r.json();return new Response(JSON.stringify(j.data||{error:{message:j.error||'Gateway error'}}),{status:j.status||502,headers:{'Content-Type':'application/json'}});};window.fetch=async(input,init)=>{let u;try{u=new URL(input instanceof Request?input.url:input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)){try{return await window.sharedAI(u.pathname,{payload:init?.body?JSON.parse(init.body):null});}catch(e){return new Response(JSON.stringify({error:{message:e.message}}),{status:503});}}return original(input,init);};})();
-</script>
+
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4338ca">
 <meta name="mobile-web-app-capable" content="yes">
@@ -970,10 +967,10 @@
           </div>
         </div>
         <div class="p-3.5 space-y-2">
-          <div class="flex items-center justify-between"><p class="text-sm font-bold">☁️ Google Drive <span class="text-xs font-normal">(Optional)</span></p><span id="perm-drive-status" class="text-xs">Not connected</span></div>
+          <div class="flex items-center justify-between"><p class="text-sm font-bold">☁️ Google Drive <span class="text-xs font-normal">(Mandatory)</span></p><span id="perm-drive-status" class="text-xs">Not connected</span></div>
           <p class="text-xs text-slate-500">Authorize access to files created by UPSCMON only. Backup is not enabled in this release.</p>
           <button type="button" id="perm-drive-allow" class="px-3 py-2 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">Connect Google Drive</button>
-          <button type="button" id="perm-drive-later" class="px-3 py-2 text-xs">Later / Disconnect</button>
+          <button type="button" id="perm-drive-later" class="px-3 py-2 text-xs">Disconnect</button>
         </div>
       </div>
 
@@ -984,7 +981,7 @@
         </button>
         <button id="perm-continue-btn" type="button" disabled
           class="w-full py-2 text-xs font-bold rounded-xl bg-slate-200 text-slate-500 cursor-not-allowed transition-all">
-          🔒 Grant Storage &amp; Location to Continue
+          🔒 Grant Storage, Location &amp; Google Drive to Continue
         </button>
       </div>
     </div>
@@ -1751,7 +1748,7 @@ function handleDriveChunkAction_(d) {
             <button id="dev-gemini-key-toggle" type="button" title="Show / Hide API Key"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">👁️</button>
             <button id="dev-gemini-key-save-btn" type="button"
-              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow">💾 Save &amp; Sync All Users</button>
+              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow">💾 Save Developer Key</button>
             <button id="dev-gemini-key-clear-btn" type="button"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-300 hover:text-white border border-slate-700">✕ Clear</button>
           </div>
@@ -3072,8 +3069,8 @@ function handleDriveChunkAction_(d) {
             <option value="mains-gs3">Mains GS-3</option>
             <option value="mains-gs4">Mains GS-4 (Ethics)</option>
             <option value="mains-essay">Mains Essay</option>
-            <option value="full-prelims">Full Prelims Mock (100 Q)</option>
-            <option value="full-mains">Full Mains Mock (7 Papers)</option>
+            <option value="prelims-csat">CSAT Calculated Practice</option><option value="full-prelims">Prelims bank practice (up to 100 Q)</option>
+            <option value="full-mains">Mains bank practice (up to 20 Q)</option>
           </select>
           <select id="ai-paper-difficulty" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50">
             <option value="balanced">Balanced (Real Exam Mix)</option>
@@ -4090,7 +4087,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v52";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v54";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5754,44 +5751,19 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v52";
     function questionMetaFluff(q) {
       return /direct relevance to India|connects static UPSC|which subject is this related|which syllabus|important for UPSC|prelims focus area|how to prepare for UPSC/i.test(String(q||''));
     }
-    async function generateAIPracticePaper(examType, difficulty, focus) {
-      const prelims = examType.includes("prelims");
-      const total = examType === "full-prelims" ? 100 : examType === "full-mains" ? 20 : 10;
-      const subjects = {"mains-gs1":"heritage, history, geography and society", "mains-gs2":"Constitution, polity, governance, social justice and international relations", "mains-gs3":"economy, agriculture, science, environment, disaster management and security", "mains-gs4":"ethics, integrity, aptitude and realistic administrative case studies", "mains-essay":"multidimensional philosophical and contemporary essay topics", "full-mains":"GS1–4, essay and optional-paper practice (state subject explicitly)"};
-      if(practicePaperBusy) return {error:true,reason:'A paper is already generating. Please wait.'};
-      practicePaperBusy=true;
-      const draftKey=JSON.stringify([examType,difficulty,focus,state.lang,getFeatureAIKey("paper")]);
-      const out=practicePaperDraft?.key===draftKey?practicePaperDraft.out:[];
-      practicePaperDraft={key:draftKey,out};
-      const seen=new Set(out.map(q=>q.question.trim().toLowerCase().replace(/\s+/g,' ')));
-      try {
-        while (out.length < total) {
-          const count = Math.min(prelims?5:3,total-out.length);
-          const scope = questionScopeRows(examType); if(!scope.length) throw Error('No syllabus chapters available for this paper');
-          const offset = out.length;
-          const selected = Array.from({length:Math.min(count,scope.length)},(_,i)=>scope[(Math.floor((offset+i)*scope.length/total))%scope.length]);
-          const allowed = new Map(selected.map(c=>[c.id,c]));
-          const scopeText = JSON.stringify(selected.map(c=>({chapterId:c.id,paper:c.paper.en,subject:c.subject.en,chapter:c.title.en,topics:c.subtopics.en})));
-          const prompt = `Generate exactly ${count} ORIGINAL UPSC CSE 2027 practice questions, not official PYQs or predictions. Exam ${examType}; difficulty ${difficulty}; focus ${focus}; language ${state.lang}. Scope: ${subjects[examType] || JSON.stringify(PYQ_WEIGHTAGE.prelims)}. For balanced and hard use advanced conceptual and multi-dimensional analysis; foundation may be simpler but never superficial. Link static concepts with reliably known current affairs; never invent events, judgments or data. ${prelims ? 'Mix multi-statement, assertion-reason, matching and application MCQs with four distinct options, unique correctIndex (0–3), and explanation of every trap.' : 'Use analytical directives, competing perspectives, constitutional/institutional reasoning where relevant, 10/15 marks and word limits, and realistic case studies where appropriate; essay questions should be essay topics.'} Use distinct reasoning patterns and plausible near-miss distractors. For hard difficulty require at least two conceptual steps where appropriate. For current affairs focus use only established facts, not invented recent updates. Avoid these previous questions: ${JSON.stringify(out.slice(-30).map(q=>q.question))}. Return only JSON array of objects with subject, topic, question, ${prelims ? 'options, correctIndex, explanation' : 'modelPoints (array of substantive strings)'} fields. ${QUESTION_CONSTRUCTION_RULES}
-${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${scopeText}. Include chapterId and topic copied exactly from its topics or chapter title (English metadata even when question is translated). Each question must directly test that topic, not ask which subject it belongs to.`;
-          const batch = await requestPracticeJSON(prompt, raw => {
-            const arr = parsePracticeArray(raw); if (!arr || arr.length !== count) return null;
-            const local = new Set(seen);
-            for (const q of arr) {
-              if (!q || ![q.question,q.subject,q.topic].every(v=>typeof v==="string" && v.trim()) || q.question.length<20) return null;
-              const chapter=allowed.get(q.chapterId);
-              const normTopic=v=>String(v||'').normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
-              if(!chapter || ![chapter.title.en,...chapter.subtopics.en].some(t=>normTopic(t)===normTopic(q.topic)) || questionMetaFluff(q.question)) return null;
-              q.subject=L(chapter.subject); q.paper=L(chapter.paper); q.chapter=L(chapter.title);
-              const norm=q.question.trim().toLowerCase().replace(/\s+/g," "); if(local.has(norm)) return null; local.add(norm);
-              if(prelims ? (!Array.isArray(q.options)||q.options.length!==4||q.options.some(v=>typeof v!=="string"||!v.trim())||new Set(q.options.map(v=>v.trim().toLowerCase())).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3||typeof q.explanation!=="string"||!q.explanation.trim()) : (!Array.isArray(q.modelPoints)||q.modelPoints.length<2||q.modelPoints.some(v=>typeof v!=="string"||!v.trim()))) return null;
-            } return arr;
-          });
-          for(const q of batch) { seen.add(q.question.trim().toLowerCase().replace(/\s+/g," ")); out.push({...q,id:`ai-paper-${Date.now()}-${out.length}`,type:prelims?"prelims":"mains",difficulty,year:2027,isAIGenerated:true,generatedAt:Date.now(),probability:"Practice"}); }
-        if(out.length<total) await practiceWait(1500);
-        } practicePaperDraft=null; return out;
-      } catch(e) { return {error:true,reason:e.message,rawReason:"practice_generation_failed",engine:"Structured practice AI",completed:out.length,total}; } finally {practicePaperBusy=false;}
+    function localPracticeBank(chapters, mode) {
+      const ids=new Set(chapters.map(c=>c.id)), rows=[], seen=new Set();
+      const text=x=>typeof x==='string'?x:(x?.[state.lang]||x?.en||'');
+      const all=getAllPYQs().filter(q=>ids.has(q.chapterId)&&q.exam===mode&&!state.importedPYQs.includes(q));
+      for(const q of all){const c=chapters.find(c=>c.id===q.chapterId), question=text(q.question), answer=text(q.answer), topic=text(q.subtopic)||text(c.title);if(!question||!answer||seen.has(question)||questionMetaFluff(question))continue;
+        const opts=q.options?.[state.lang]||q.options?.en||q.options;let options=Array.isArray(opts)?opts.map(String):null;let idx=q.correctIndex;
+        if(mode==='prelims'&&(!options||options.length!==4||new Set(options).size!==4||!Number.isInteger(idx)||idx<0||idx>3))continue;
+        seen.add(question);rows.push({question,topic,chapterId:c.id,chapter:text(c.title),subject:text(c.subject),paper:text(c.paper),type:mode,options,correctIndex:idx,explanation:answer,modelPoints:[answer],probability:'Bank practice',source:'Existing app question bank'});
+      }return rows;
     }
+    function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+a,correct+b,correct+a+b];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
+    function localPaper(examType,difficulty,focus){const mode=examType.includes('prelims')?'prelims':'mains';const count=examType==='full-prelims'?100:examType==='full-mains'?20:10;let rows=examType==='prelims-csat'?localCsat(count):localPracticeBank(questionScopeRows(examType),mode);if(examType!=='prelims-csat')rows=rows.sort(()=>Math.random()-.5).slice(0,count);return rows.map((q,i)=>({...q,id:`local-${Date.now()}-${i}`,difficulty:'Bank / calculated',year:2027}));}
+    async function generateAIPracticePaper(examType,difficulty,focus){return localPaper(examType,difficulty,focus);}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -5891,7 +5863,7 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
       }
 
       if (!paper || !paper.length) {
-        aiPaperResults.innerHTML = `<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center"><p class="font-bold">Generation Failed</p><p class="text-xs mt-1">Could not generate paper. Please check internet connection and try again.</p></div>`;
+        aiPaperResults.innerHTML = `<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-center"><p class="font-bold">Generation Failed</p><p class="text-xs mt-1">No suitable questions in the local bank for this selection.</p></div>`;
         return;
       }
 
@@ -5907,7 +5879,7 @@ ${UPSC_OPTION_RULES} Mandatory syllabus lock: use only these chapter records ${s
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p class="font-bold text-lg">✅ Practice Paper Generated (${paper.length} Questions)</p>
-              <p class="text-purple-100 text-xs">Original AI practice | Syllabus-focused | Analytical questions | Verify current affairs independently</p>
+              <p class="text-purple-100 text-xs">Local question bank / calculated practice | Available questions only | Not a full mock if fewer questions are shown</p>
             </div>
             <div class="flex gap-2">
               <button id="ai-paper-download-btn" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-purple-700 hover:bg-purple-50">📥 Download JSON</button>
@@ -9598,7 +9570,9 @@ STRICT RULES:
     }
     window.syncGeminiApiKeyVisibility = syncGeminiApiKeyVisibility;
 
+    geminiSettingsBtn.hidden=true;
     geminiSettingsBtn.addEventListener("click", () => {
+      if(getActiveSession()?.role!=="developer")return;
       geminiKeyInput.value = state.geminiApiKey || "";
       const pIn = document.getElementById("gemini-prompt-input");
       const aBox = document.getElementById("gemini-answer-box");
@@ -9788,10 +9762,10 @@ STRICT RULES:
       return val;
     }
 
-    function getFeatureAIKey(feature) { return getActiveGeminiKey(); }
+    function getFeatureAIKey(feature) { return feature === "developer" ? getActiveGeminiKey() : ""; }
     function callFeatureGemini(feature, parts, model="") { return callGeminiWithFallback(parts, model, feature); }
     function callFeatureAutonomous(feature, system, user, history) { return callAutonomousLiveAI(system,user,history,feature); }
-    function getActiveGeminiKey() { return window.UPSCMON_AI_PROXY ? "upscmon-proxy" : ""; }
+    function getActiveGeminiKey() { return getActiveSession()?.role === "developer" ? sanitizeGeminiApiKey(safeLSGet(DEV_GEMINI_API_KEY) || state.geminiApiKey || "") : ""; }
 
     // ===== NANO BANANA (Gemini 2.5 Flash Image) =====
     const DEV_NANO_BANANA_KEY = "upscmon_dev_nanobanana_key_v1";
@@ -13018,16 +12992,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getFeatureAIKey("chapter"));
     }
     let cpAbort = null;
-    async function fetchAiChapterPracticeBatch(chapter, mode, batchIndex, requestId) {
-      const signal=cpAbort.signal, previous=cpSeenQuestions.slice(-60), items=[], seen=new Set(previous.map(q=>q.trim().toLowerCase().replace(/\s+/g,' ')));
-      const size=mode==='prelims'?5:3;
-      const jobs=Array.from({length:30/size},(_,i)=>i);
-      const add=chunk=>{for(const it of chunk){const k=it.q.trim().toLowerCase().replace(/\s+/g,' ');if(!seen.has(k)){seen.add(k);items.push(it);}} if(requestId===cpRequestId)cpEngineStatus.textContent=`Generating questions: ${items.length}/30`;};
-      for(const j of jobs){if(signal.aborted) throw Error('Cancelled'); add(await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,size,previous.concat(items.map(x=>x.q)).slice(-60),signal,j)); if(j<jobs.length-1) await practiceWait(1500,signal);}
-      if(items.length<30)add(await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,30-items.length,previous.concat(items.map(x=>x.q)),signal,99));
-      if(items.length!==30)throw Error('Could not obtain 30 unique questions; retry');
-      return {items,model:'Structured practice AI'};
-    }
+    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId){const rows=localPracticeBank([chapter],mode).filter(q=>!cpSeenQuestions.includes(q.question));return {items:rows.slice(0,30).map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,howToWrite:'Use the supplied answer as a revision outline.'})),model:rows.length?'Local question bank':'No additional validated questions for this chapter'};}
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
       const startNum = (batchIndex - 1) * items.length + 1;
       const wrapper = document.createElement("div");
@@ -13129,7 +13094,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         if (requestId !== cpRequestId) return;
         if (!aiRes || !aiRes.items) throw new Error("No valid chapter-specific batch");
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
-        cpEngineStatus.textContent = `AI-generated UPSC practice (not official PYQs) · ${aiRes.model}`;
+        cpEngineStatus.textContent = `Local UPSC practice · ${aiRes.model}`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
       } catch (err) {
         if (requestId !== cpRequestId) return;
@@ -15884,14 +15849,14 @@ ${qText}`, []);
       paint(permCamDenyBtn,appPermState.camera==="denied","Later",true);
       paint(permMicDenyBtn,appPermState.mic==="denied","Later",true);
       if (!permContinueBtn) return;
-      const ready = Boolean(appPermState.storageGranted && appPermState.locationGranted);
+      const ready = Boolean(appPermState.storageGranted && appPermState.locationGranted && isDriveGranted());
       permContinueBtn.disabled = !ready;
       if (ready) {
         permContinueBtn.className = "w-full py-2 text-xs font-extrabold rounded-xl bg-slate-900 hover:bg-slate-800 text-white shadow-sm transition-all cursor-pointer";
         permContinueBtn.textContent = "✓ Continue to UPSCMON →";
       } else {
         permContinueBtn.className = "w-full py-2 text-xs font-bold rounded-xl bg-slate-200 text-slate-500 cursor-not-allowed transition-all";
-        const missing = [!appPermState.storageGranted ? "Storage" : "", !appPermState.locationGranted ? "Location" : ""].filter(Boolean).join(" & ");
+        const missing = [!appPermState.storageGranted ? "Storage" : "", !appPermState.locationGranted ? "Location" : "", !isDriveGranted() ? "Google Drive" : ""].filter(Boolean).join(" & ");
         permContinueBtn.textContent = `🔒 Grant ${missing} to Continue`;
       }
     }
@@ -15926,14 +15891,16 @@ ${qText}`, []);
     }
 
     // Public OAuth client ID; configure in Google Cloud before deployment.
-    const UPSCMON_DRIVE_CLIENT_ID = "";
+    const UPSCMON_DRIVE_CLIENT_ID = ""; // REQUIRED: public Google OAuth web client ID
     let driveToken = null, driveExpiry = 0, driveOwner = "", driveAttempt = 0, driveTimer;
+    function isDriveGranted() { return !!driveToken && Date.now() < driveExpiry && driveOwner === getActiveSession()?.email; }
     function paintDrivePermission(message) {
-      const active = !!driveToken && Date.now() < driveExpiry && driveOwner === getActiveSession()?.email;
+      const active = isDriveGranted();
       const b = document.getElementById("perm-drive-allow");
       b.className = "px-3 py-2 rounded-lg text-xs font-bold " + (active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-800");
       b.textContent = active ? "✓ Connected" : "Connect Google Drive";
-      document.getElementById("perm-drive-status").textContent = message || (active ? "Authorized" : "Not connected");
+      document.getElementById("perm-drive-status").textContent = message || (active ? "Authorized" : "Required — not connected");
+      updatePermContinueBtn();
     }
     function clearDrivePermission(revoke=false) {
       driveAttempt++; clearTimeout(driveTimer);
@@ -15955,7 +15922,7 @@ ${qText}`, []);
           const profile=await response.json();
           if(attempt!==driveAttempt || getActiveSession()?.email!==email)return;
           if(!response.ok || !profile.email_verified || String(profile.email).toLowerCase()!==email.toLowerCase()){paintDrivePermission("Use the same verified Google account");return;}
-          driveToken=r.access_token; driveOwner=email; driveExpiry=Date.now()+Number(r.expires_in||0)*1000; paintDrivePermission(); clearTimeout(driveTimer); driveTimer=setTimeout(()=>clearDrivePermission(),Math.max(0,driveExpiry-Date.now()));
+          driveToken=r.access_token; driveOwner=email; driveExpiry=Date.now()+Number(r.expires_in||0)*1000; paintDrivePermission(); clearTimeout(driveTimer); driveTimer=setTimeout(()=>{clearDrivePermission(); if(getActiveSession()?.role === "aspirant") openAppPermissionsModal();},Math.max(0,driveExpiry-Date.now()));
         }catch(e){paintDrivePermission("Account verification failed");}
       }}).requestAccessToken();
     };
@@ -16322,8 +16289,8 @@ ${qText}`, []);
         }
         return;
       }
-      if (!appPermState.storageGranted || !appPermState.locationGranted) {
-        showAuthBanner(permModalMsg, "Both Device Storage and Location permissions are mandatory to continue.", true);
+      if (!appPermState.storageGranted || !appPermState.locationGranted || !isDriveGranted()) {
+        showAuthBanner(permModalMsg, "Device Storage, Location and Google Drive permissions are mandatory to continue.", true);
         updatePermContinueBtn();
         return;
       }
@@ -16344,6 +16311,7 @@ ${qText}`, []);
         try {
           if (!appPermState.storageGranted) await grantDeviceStoragePermission("always");
           if (!appPermState.locationGranted) await grantLocationPermission("always");
+          if (!isDriveGranted()) { showAuthBanner(permModalMsg, "Tap Connect Google Drive to authorize your account, then Continue.", true); updatePermContinueBtn(); return; }
           updatePermContinueBtn();
           finishPermissionsAndEnterApp();
         } catch (e) {
@@ -16351,7 +16319,7 @@ ${qText}`, []);
         } finally {
           permAllowAllBtn.dataset.busy = "0";
           permAllowAllBtn.disabled = false;
-          permAllowAllBtn.textContent = (appPermState.storageGranted && appPermState.locationGranted)
+          permAllowAllBtn.textContent = (appPermState.storageGranted && appPermState.locationGranted && isDriveGranted())
             ? "✓ Permissions Ready — Continue →"
             : "Allow All and Continue →";
         }
@@ -16360,7 +16328,7 @@ ${qText}`, []);
 
     if (permContinueBtn) {
       permContinueBtn.addEventListener("click", async () => {
-        if (!appPermState.storageGranted || !appPermState.locationGranted) {
+        if (!appPermState.storageGranted || !appPermState.locationGranted || !isDriveGranted()) {
           updatePermContinueBtn();
           return;
         }
@@ -18951,8 +18919,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 68;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v52";
+    const APP_RUNNING_VERSION_NUM = 70;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v54";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19572,7 +19540,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
-    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Master AI';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{b.disabled=true;try{await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,window.UPSCMON_AI_PROXY?'upscmon-proxy':(sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey()));showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,(sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey()));showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
 
 
     function syncDevGeminiKeyUi() {
@@ -19609,14 +19577,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         devGeminiKeyInput.type = devGeminiKeyInput.type === "password" ? "text" : "password";
       });
     }
-    if(devGeminiKeyClearBtn) devGeminiKeyClearBtn.hidden=true;
-    if(devGeminiKeySaveBtn && devGeminiKeyInput) devGeminiKeySaveBtn.addEventListener('click',async()=>{
-      const session=getActiveSession(); if(!session || session.role!=='developer')return; const key=sanitizeGeminiApiKey(devGeminiKeyInput.value); if(!key || !window.UPSCMON_AI_PROXY){showAuthBanner(devPatchMsg,'Valid key and deployed shared gateway required.',true);return;}
-      const token=prompt('Enter gateway administrator token'); if(!token)return;
-      devGeminiKeySaveBtn.disabled=true;
-      try{const r=await window.sharedAI('/admin/key',{key,token});const j=await r.json();if(!r.ok)throw Error(j.error?.message||'HTTP '+r.status);devGeminiKeyInput.value='';if(devGeminiKeyStatus)devGeminiKeyStatus.textContent='Master key saved centrally';showAuthBanner(devPatchMsg,'Master key saved centrally. Allow up to 60 seconds for propagation.',false);}catch(e){showAuthBanner(devPatchMsg,'Save failed: '+e.message,true);}finally{devGeminiKeySaveBtn.disabled=false;}
-    });
-
+    if(devGeminiKeyClearBtn) devGeminiKeyClearBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;await persistGeminiKeyEverywhere("");syncDevGeminiKeyUi();};
+    if(devGeminiKeySaveBtn) devGeminiKeySaveBtn.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;const k=sanitizeGeminiApiKey(devGeminiKeyInput.value);if(!isValidGeminiKeyFormat(k)){showAuthBanner(devPatchMsg,"Invalid key format",true);return;}await persistGeminiKeyEverywhere(k);syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,"Developer key saved on this device",false);};
     // ==================== NANO BANANA API KEY (Developer Section) ====================
     const devNanoBananaInput = document.getElementById("dev-nano-banana-input");
     const devNanoBananaToggle = document.getElementById("dev-nano-banana-toggle");
@@ -22044,7 +22006,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         };
         const hasStor = Boolean(readPermRec(DEVICE_STORAGE_PERM_KEY));
         const hasLoc = Boolean(readPermRec(DEVICE_LOC_PERM_KEY));
-        if (!hasStor || !hasLoc) {
+        if (!hasStor || !hasLoc || !isDriveGranted()) {
           if (typeof openAppPermissionsModal === "function") openAppPermissionsModal();
           return;
         }
