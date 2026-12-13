@@ -1,7 +1,7 @@
 {
-  "versionNum": 53,
-  "versionLabel": "v5.3",
-  "buildSig": "upscmon-20261213-v37",
-  "note": "Default Vertex API configuration",
+  "versionNum": 54,
+  "versionLabel": "v5.4",
+  "buildSig": "upscmon-20261213-v38",
+  "note": "Virtual Doraemon study companion",
   "publishedAt": "2026-12-13T03:10:00+05:30"
 }
