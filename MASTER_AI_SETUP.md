@@ -1,3 +1,9 @@
-# Master AI setup (v6.4)
-Local mode: Developer Section > Master AI API Key > Save Key > Test Master AI. This is device-only and browser-visible. Do not use a valuable unrestricted key here.
-Shared mode: rotate any previously shared or bundled keys. Deploy backend/ separately using Cloudflare Wrangler: `npx wrangler login`, `npx wrangler secret put MASTER_AI_KEY`, `npx wrangler deploy` (run inside backend). Enter the new key only at the secret prompt. Set the deployed HTTPS URL in ai-config.js, then publish the app files to GitHub Pages. Never put a secret in ai-config.js. Test on two devices. The gateway uses origin filtering and per-IP rate limiting, not user authentication; origin can be spoofed outside browsers. Before public production use, add server-verified user authentication and global budget controls; set provider quota limits. Do not publish backend secrets. Nano Banana developer image tool retains its separate configuration. Some models (including TTS) may not be supported by the chosen provider/key. Live deployment and AI calls have not been tested.
+# Global Master AI v6.7
+1. Rotate the previously shared Google key. Install Wrangler and run `npx wrangler login` in backend/.
+2. Run `npx wrangler kv namespace create AI_CONFIG` and replace the placeholder namespace ID in wrangler.toml.
+3. Run `npx wrangler secret put ADMIN_TOKEN` and enter a long random private token. Deploy with `npx wrangler deploy`.
+4. Set the HTTPS worker URL in ai-config.js. Run `python refresh_hashes.py` in the app folder before publishing all app files in one GitHub commit.
+5. In Developer Section enter the new Google key and click Save & Sync All Users. Enter the administrator token when prompted. The worker tests the key before storing it in private KV. Allow up to 60 seconds for propagation. Test on two devices.
+Never publish the key or administrator token. KV is access-controlled but not a dedicated secrets vault. Gateway has per-IP limits and origin filtering, not end-user authentication; add verified user authentication and global budget controls before public use. Provider model availability varies. Live deployment and AI calls are unverified.
+
+All Google AI requests are routed through the configured gateway, including image AI. Image and voice model support depends on the Google provider and account. No user key is required.

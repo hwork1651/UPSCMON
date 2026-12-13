@@ -3,7 +3,7 @@
 <head>
 <script src="./ai-config.js"></script>
 <script>
-(()=>{const original=window.fetch.bind(window);window.fetch=(input,init)=>{if(typeof input==='string'&&window.UPSCMON_AI_PROXY){let u;try{u=new URL(input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)&&u.searchParams.get('key')==='upscmon-proxy'){const target=new URL(window.UPSCMON_AI_PROXY);target.searchParams.set('path',u.pathname);return original(target.toString(),init);}}return original(input,init);};})();
+(()=>{const original=window.fetch.bind(window);window.fetch=(input,init)=>{if(typeof input==='string'){let u;try{u=new URL(input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)){if(!window.UPSCMON_AI_PROXY)return Promise.resolve(new Response(JSON.stringify({error:{message:'Shared AI gateway not configured'}}),{status:503,headers:{'Content-Type':'application/json'}}));const target=new URL(window.UPSCMON_AI_PROXY);target.searchParams.set('path',u.pathname);return original(target.toString(),init);}}return original(input,init);};})();
 </script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4338ca">
@@ -1734,7 +1734,7 @@ function handleDriveChunkAction_(d) {
         <!-- Gemini API Key Setup Bar (Save / Clear right inside Developer Section) -->
         <div class="rounded-xl bg-slate-950/80 border border-cyan-500/30 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div class="flex items-center gap-2">
-            <span class="font-extrabold text-cyan-300">🔑 Master AI API Key (local fallback)</span>
+            <span class="font-extrabold text-cyan-300">🔑 Global Master AI API Key</span>
             <span id="dev-gemini-key-status" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">Not Set</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
@@ -1751,14 +1751,14 @@ function handleDriveChunkAction_(d) {
             <button id="dev-gemini-key-toggle" type="button" title="Show / Hide API Key"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">👁️</button>
             <button id="dev-gemini-key-save-btn" type="button"
-              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow">💾 Save Key</button>
+              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow">💾 Save &amp; Sync All Users</button>
             <button id="dev-gemini-key-clear-btn" type="button"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-300 hover:text-white border border-slate-700">✕ Clear</button>
           </div>
         </div>
 
 
-        <div class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
+        <div style="display:none!important" class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
           <input id="dev-nano-banana-input" type="password" autocomplete="off" placeholder="Nano Banana API Key (AIza...)"
             class="flex-1 min-w-[180px] max-w-sm px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-400" />
           <button id="dev-nano-banana-toggle" type="button" title="Show / Hide API Key"
@@ -3898,7 +3898,7 @@ function handleDriveChunkAction_(d) {
       <div id="gemini-answer-box" class="hidden rounded-xl border border-fuchsia-200 bg-fuchsia-50/60 p-3.5 text-xs sm:text-sm text-slate-800 space-y-1.5 leading-relaxed max-h-60 overflow-y-auto"></div>
 
       <!-- Collapsible API Key Settings -->
-      <div id="gemini-key-panel" class="hidden pt-3 border-t border-slate-200 space-y-2.5">
+      <div style="display:none!important" id="gemini-key-panel" class="hidden pt-3 border-t border-slate-200 space-y-2.5">
         <p class="text-[11px] text-slate-600">
           Get a free key from <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-fuchsia-700 font-semibold underline">Google AI Studio</a>. Without a key, the app uses its built-in Smart Extractor.
         </p>
@@ -4090,7 +4090,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v49";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v51";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5700,7 +5700,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v49";
     function practiceWait(ms, signal) { return new Promise((resolve,reject)=>{ if(signal?.aborted) return reject(Error('Cancelled')); const stop=()=>{clearTimeout(t);reject(Error('Cancelled'));}; const t=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms); signal?.addEventListener('abort',stop,{once:true}); }); }
     async function requestPracticeJSON(prompt, validate, signal, keyOverride) {
       const key = keyOverride === undefined ? getFeatureAIKey("paper") : keyOverride;
-      if (!key) throw Error("AI setup required — configure a valid Gemini API key");
+      if (!key) throw Error("Shared AI service not configured — contact administrator");
       if (!navigator.onLine) throw Error("Offline — reconnect and retry");
       async function json(url, body, ms) {
         const c=new AbortController(), abort=()=>c.abort();
@@ -5737,14 +5737,10 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v49";
         }
       }
       if(limited) throw Error('HTTP 429: AI quota or rate limit reached. Available models are cooling down. Wait before retrying or check Google AI Studio quota / billing. Completed paper batches are retained.');
-      throw Error(reason+'. Check AI setup, model access, quota or network.');
+      throw Error(reason+'. Contact the administrator if the shared AI service remains unavailable.');
     }
     function openPracticeAISetup() {
-      const dialog=document.createElement("dialog"); dialog.style.cssText="padding:20px;border-radius:16px;max-width:90vw;background:white;color:#172033;z-index:99999";
-      dialog.innerHTML='<form method="dialog"><h3 class="font-bold">AI setup (this device)</h3><p>Use your own Gemini API key. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:#4338ca;text-decoration:underline">Get a key</a></p><input type="password" autocomplete="off" placeholder="Gemini API key" style="border:1px solid #aaa;padding:8px;width:100%;margin:12px 0"><p data-status></p><button type="button" data-save style="background:#4338ca;color:white;padding:8px;border-radius:8px">Test and save</button> <button>Close</button></form>';
-      document.body.appendChild(dialog); dialog.addEventListener("close",()=>dialog.remove()); dialog.showModal();
-      const input=dialog.querySelector("input"), status=dialog.querySelector("[data-status]"), btn=dialog.querySelector("[data-save]");
-      btn.onclick=async()=>{const key=sanitizeGeminiApiKey(input.value); if(!key){status.textContent="Enter a valid key format.";return;} btn.disabled=true; status.textContent="Testing connection…"; try {await requestPracticeJSON('Return JSON array ["OK"]',raw=>{const a=parsePracticeArray(raw);return a?.[0]==='OK'?a:null;},null,key); await persistGeminiKeyEverywhere(key); for(const id of ["dev-gemini-key-input","gemini-key-input"]){const el=document.getElementById(id);if(el)el.value=key;} saveState(); status.textContent="Connected. Close and retry generation."; input.value="";}catch(e){status.textContent="Connection failed: "+e.message;}finally{btn.disabled=false;}};
+      const d=document.createElement('dialog');d.style.cssText='padding:20px;border-radius:16px;max-width:90vw;background:white;color:#172033';d.innerHTML='<form method="dialog"><h3>AI service unavailable</h3><p>Retry later or contact the app administrator. No personal API key is required.</p><button>Close</button></form>';document.body.appendChild(d);d.addEventListener('close',()=>d.remove());d.showModal();
     }
     function parsePracticeArray(raw) {
       try { const value = JSON.parse(String(raw||"").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "")); return Array.isArray(value) ? value : null; } catch (_) { return null; }
@@ -9597,8 +9593,8 @@ STRICT RULES:
       const isDev = Boolean(cur && cur.role === "developer");
       const tBtn = document.getElementById("toggle-api-key-btn");
       const kPanel = document.getElementById("gemini-key-panel");
-      if (tBtn) tBtn.classList.toggle("hidden", !isDev);
-      if (!isDev && kPanel) kPanel.classList.add("hidden");
+      if (tBtn) tBtn.classList.add("hidden");
+      if (kPanel) kPanel.classList.add("hidden");
     }
     window.syncGeminiApiKeyVisibility = syncGeminiApiKeyVisibility;
 
@@ -9767,7 +9763,7 @@ STRICT RULES:
 
     function isValidGeminiKeyFormat(raw) {
       const k = sanitizeGeminiApiKey(raw);
-      return /^(?:AIza[A-Za-z0-9_-]{20,}|AQ\.[A-Za-z0-9_.-]{20,}|[A-Za-z0-9_.-]{28,})$/.test(k);
+      return k === "upscmon-proxy" || /^(?:AIza[A-Za-z0-9_-]{20,}|AQ\.[A-Za-z0-9_.-]{20,}|[A-Za-z0-9_.-]{28,})$/.test(k);
     }
 
     async function persistGeminiKeyEverywhere(cleanKey) {
@@ -9795,22 +9791,7 @@ STRICT RULES:
     function getFeatureAIKey(feature) { return getActiveGeminiKey(); }
     function callFeatureGemini(feature, parts, model="") { return callGeminiWithFallback(parts, model, feature); }
     function callFeatureAutonomous(feature, system, user, history) { return callAutonomousLiveAI(system,user,history,feature); }
-    function getActiveGeminiKey() {
-      if (window.UPSCMON_AI_PROXY) return "upscmon-proxy";
-      const devEl = document.getElementById("dev-gemini-key-input");
-      const devTyped = devEl ? sanitizeGeminiApiKey(devEl.value) : "";
-      const appTyped = (typeof geminiKeyInput !== "undefined" && geminiKeyInput) ? sanitizeGeminiApiKey(geminiKeyInput.value) : "";
-      const typed = devTyped || appTyped;
-      let lsDirect = "";
-      try { lsDirect = sanitizeGeminiApiKey(safeLSGet(DEV_GEMINI_API_KEY) || ""); } catch (e) {}
-      const resolved = sanitizeGeminiApiKey(state.geminiApiKey || "") || lsDirect;
-      if (resolved && resolved !== state.geminiApiKey) {
-        state.geminiApiKey = resolved;
-        try { safeLSSet(DEV_GEMINI_API_KEY, resolved); } catch (e) {}
-        saveState();
-      }
-      return resolved;
-    }
+    function getActiveGeminiKey() { return window.UPSCMON_AI_PROXY ? "upscmon-proxy" : ""; }
 
     // ===== NANO BANANA (Gemini 2.5 Flash Image) =====
     const DEV_NANO_BANANA_KEY = "upscmon_dev_nanobanana_key_v1";
@@ -9829,7 +9810,7 @@ STRICT RULES:
 
     function isValidNanoBananaKeyFormat(raw) {
       const k = sanitizeNanoBananaKey(raw);
-      return /^AIza[A-Za-z0-9_-]{20,}$/.test(k);
+      return k === "upscmon-proxy" || /^AIza[A-Za-z0-9_-]{20,}$/.test(k);
     }
 
     async function persistNanoBananaKeyEverywhere(cleanKey) {
@@ -9852,19 +9833,7 @@ STRICT RULES:
       return val;
     }
 
-    function getActiveNanoBananaKey() {
-      const devEl = document.getElementById("dev-nano-banana-input");
-      const devTyped = devEl ? sanitizeNanoBananaKey(devEl.value) : "";
-      let lsDirect = "";
-      try { lsDirect = sanitizeNanoBananaKey(safeLSGet(DEV_NANO_BANANA_KEY) || ""); } catch (e) {}
-      const resolved = devTyped || sanitizeNanoBananaKey(state.nanoBananaApiKey || "") || lsDirect;
-      if (resolved && resolved !== state.nanoBananaApiKey) {
-        state.nanoBananaApiKey = resolved;
-        try { safeLSSet(DEV_NANO_BANANA_KEY, resolved); } catch (e) {}
-        saveState();
-      }
-      return resolved;
-    }
+    function getActiveNanoBananaKey() { return getActiveGeminiKey(); }
 
     async function testNanoBananaConnection(key) {
       const cleanKey = sanitizeNanoBananaKey(key);
@@ -13166,7 +13135,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         if (requestId !== cpRequestId) return;
         cpAbort?.abort(); cpBatchNum -= 1;
         cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Generic questions are not shown.`;
-        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="AI setup"; setup.onclick=openPracticeAISetup; cpEngineStatus.appendChild(setup);
+        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="AI service status"; setup.onclick=openPracticeAISetup; cpEngineStatus.appendChild(setup);
       } finally {
         clearTimeout(deadline); loader.remove();
         if (requestId === cpRequestId) {
@@ -18982,8 +18951,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 65;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v49";
+    const APP_RUNNING_VERSION_NUM = 67;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v51";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19640,29 +19609,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         devGeminiKeyInput.type = devGeminiKeyInput.type === "password" ? "text" : "password";
       });
     }
-    if (devGeminiKeySaveBtn && devGeminiKeyInput) {
-      devGeminiKeySaveBtn.addEventListener("click", async () => {
-        const val = sanitizeGeminiApiKey(devGeminiKeyInput.value);
-        if (!val || !isValidGeminiKeyFormat(val)) {
-          showAuthBanner(devPatchMsg, "Invalid Gemini API Key format — paste a valid AIza... or AQ.... key with no spaces.", true);
-          devGeminiKeyInput.focus();
-          return;
-        }
-        devGeminiKeyInput.value = val;
-        await persistGeminiKeyEverywhere(val);
-        syncDevGeminiKeyUi();
-        showAuthBanner(devPatchMsg, "✓ Gemini API Key validated & saved durably (Local + IndexedDB)! You can now generate & apply targeted section updates directly.", false);
-      });
-    }
-    if (devGeminiKeyClearBtn) {
-      devGeminiKeyClearBtn.addEventListener("click", async () => {
-        if (devGeminiKeyInput) devGeminiKeyInput.value = "";
-        if (typeof geminiKeyInput !== "undefined" && geminiKeyInput) geminiKeyInput.value = "";
-        await persistGeminiKeyEverywhere("");
-        syncDevGeminiKeyUi();
-        showAuthBanner(devPatchMsg, "Gemini API Key cleared.", false);
-      });
-    }
+    if(devGeminiKeyClearBtn) devGeminiKeyClearBtn.hidden=true;
+    if(devGeminiKeySaveBtn && devGeminiKeyInput) devGeminiKeySaveBtn.addEventListener('click',async()=>{
+      const session=getActiveSession(); if(!session || session.role!=='developer')return; const key=sanitizeGeminiApiKey(devGeminiKeyInput.value); if(!key || !window.UPSCMON_AI_PROXY){showAuthBanner(devPatchMsg,'Valid key and deployed shared gateway required.',true);return;}
+      const token=prompt('Enter gateway administrator token'); if(!token)return;
+      devGeminiKeySaveBtn.disabled=true;
+      try{const u=new URL(window.UPSCMON_AI_PROXY);u.searchParams.set('path','/admin/key');const r=await fetch(u.toString(),{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({key})});const j=await r.json();if(!r.ok)throw Error(j.error?.message||'HTTP '+r.status);devGeminiKeyInput.value='';if(devGeminiKeyStatus)devGeminiKeyStatus.textContent='Master key saved centrally';showAuthBanner(devPatchMsg,'Master key saved centrally. Allow up to 60 seconds for propagation.',false);}catch(e){showAuthBanner(devPatchMsg,'Save failed: '+e.message,true);}finally{devGeminiKeySaveBtn.disabled=false;}
+    });
 
     // ==================== NANO BANANA API KEY (Developer Section) ====================
     const devNanoBananaInput = document.getElementById("dev-nano-banana-input");
