@@ -1,7 +1,7 @@
 {
-  "versionNum": 59,
-  "versionLabel": "v5.9",
-  "buildSig": "upscmon-20261213-v43",
-  "note": "Companion artwork, facial animation and size visibility controls",
-  "publishedAt": "2026-12-13T15:15:00+05:30"
+  "versionNum": 62,
+  "versionLabel": "v6.2",
+  "buildSig": "upscmon-20261213-v46",
+  "note": "Practice AI request and question quality improvements",
+  "publishedAt": "2026-12-13T16:39:00+05:30"
 }
