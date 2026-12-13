@@ -1,7 +1,7 @@
 {
-  "versionNum": 57,
-  "versionLabel": "v5.7",
-  "buildSig": "upscmon-20261213-v41",
-  "note": "Audit: offline fallback, companion initialization and voice account guard",
+  "versionNum": 59,
+  "versionLabel": "v5.9",
+  "buildSig": "upscmon-20261213-v43",
+  "note": "Companion artwork, facial animation and size visibility controls",
   "publishedAt": "2026-12-13T15:15:00+05:30"
 }
