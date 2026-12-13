@@ -2,26 +2,36 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v99-' + SCOPE_TAG;
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png?v=36', './icon-512.png?v=36', './maskable-512.png?v=36', './apple-touch-icon.png?v=36'];
+const V = 'upscmon-v102-' + SCOPE_TAG;
+const SHELL = ['./', './index.html', './ai-config.js', './manifest.webmanifest', './icon-192.png?v=36', './icon-512.png?v=36', './maskable-512.png?v=36', './apple-touch-icon.png?v=36'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
+const BUILD = 'upscmon-20261213-v49';
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, {cache: 'reload'}))))).then(() => self.skipWaiting()));
+  e.waitUntil((async()=>{
+    const manifest = await fetch('./version.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json();});
+    if(manifest.buildSig!==BUILD) throw Error('Release not ready');
+    const responses=await Promise.all(SHELL.map(async u=>{
+      const r=await fetch(u,{cache:'no-store'}); if(!r.ok)throw Error('Missing '+u);
+      const key=u==='./'?'./index.html':u;
+      const expected=manifest.shellHashes?.[key];
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+      if(!expected||digest!==expected)throw Error('Release mismatch '+u); return [u,r];
+    }));
+    const c=await caches.open(V); try{await Promise.all(responses.map(([u,r])=>c.put(u,r)));}catch(err){await caches.delete(V);throw err;}
+  })());
 });
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(ks => Promise.all(ks.filter(k => k !== V && (k.startsWith('upscmon-') && k.endsWith('-' + SCOPE_TAG) || /^upscmon-v\d+$/.test(k))).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
-});
+self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (LIVE.test(u.hostname) || /\/version\.json$/i.test(u.pathname)) return;
   // Version verification and explicit update downloads must never fall back to stale shell.
   if (u.origin === location.origin && u.searchParams.has("_u") && r.mode !== "navigate") { e.respondWith(fetch(r, {cache: "no-store"})); return; }
+  if (u.origin === location.origin) {
+    const shellURL = SHELL.find(x=>new URL(x,self.registration.scope).pathname===u.pathname);
+    if(r.mode==='navigate'||shellURL){e.respondWith(caches.open(V).then(c=>c.match(r.mode==='navigate'?'./index.html':shellURL)).then(m=>m||fetch(r)));return;}
+  }
   if (u.origin === location.origin) {
     e.respondWith(
       fetch(r, {cache: 'no-store'}).then(res => {

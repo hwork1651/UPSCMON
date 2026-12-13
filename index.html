@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="./ai-config.js"></script>
+<script>
+(()=>{const original=window.fetch.bind(window);window.fetch=(input,init)=>{if(typeof input==='string'&&window.UPSCMON_AI_PROXY){let u;try{u=new URL(input);}catch(_){}if(u&&['generativelanguage.googleapis.com','aiplatform.googleapis.com'].includes(u.hostname)&&u.searchParams.get('key')==='upscmon-proxy'){const target=new URL(window.UPSCMON_AI_PROXY);target.searchParams.set('path',u.pathname);return original(target.toString(),init);}}return original(input,init);};})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4338ca">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1730,7 +1734,7 @@ function handleDriveChunkAction_(d) {
         <!-- Gemini API Key Setup Bar (Save / Clear right inside Developer Section) -->
         <div class="rounded-xl bg-slate-950/80 border border-cyan-500/30 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div class="flex items-center gap-2">
-            <span class="font-extrabold text-cyan-300">🔑 Gemini API Key</span>
+            <span class="font-extrabold text-cyan-300">🔑 Master AI API Key (local fallback)</span>
             <span id="dev-gemini-key-status" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">Not Set</span>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
@@ -1752,6 +1756,7 @@ function handleDriveChunkAction_(d) {
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-rose-700 text-slate-300 hover:text-white border border-slate-700">✕ Clear</button>
           </div>
         </div>
+
 
         <div class="flex flex-wrap items-center gap-1.5 flex-1 justify-end min-w-[240px]">
           <input id="dev-nano-banana-input" type="password" autocomplete="off" placeholder="Nano Banana API Key (AIza...)"
@@ -4085,7 +4090,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v46";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v49";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5026,7 +5031,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v46";
       if (!batchArr.length || !navigator.onLine || typeof callAutonomousLiveAI !== "function") return null;
       const langFull = targetLang === "hi" ? "Hindi (Devanagari)" : targetLang === "bn" ? "Bengali (বাংলা)" : "English";
       const sys = `You are a precise ${langFull} translator. Translate every string in the input JSON array into natural ${langFull}. Keep UPSC acronyms (UPSC, IAS, GS, PYQ, NCERT, RBI, GDP, CA) intact. Preserve every fact, negation, number, date, Article number, equation, unit, option label and answer key. Never solve, rewrite, summarize or add facts. Use standard UPSC academic terminology. Return ONLY a valid JSON array of the exact same length with no markdown fences.`;
-      const res = await callAutonomousLiveAI(sys, JSON.stringify(batchArr), []);
+      const res = await callFeatureAutonomous("translation", sys, JSON.stringify(batchArr), []);
       if (!res.ok || !res.text) return null;
       try {
         const cleaned = res.text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
@@ -5694,7 +5699,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v46";
     let practicePaperDraft = null, practicePaperBusy = false;
     function practiceWait(ms, signal) { return new Promise((resolve,reject)=>{ if(signal?.aborted) return reject(Error('Cancelled')); const stop=()=>{clearTimeout(t);reject(Error('Cancelled'));}; const t=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms); signal?.addEventListener('abort',stop,{once:true}); }); }
     async function requestPracticeJSON(prompt, validate, signal, keyOverride) {
-      const key = keyOverride || getActiveGeminiKey();
+      const key = keyOverride === undefined ? getFeatureAIKey("paper") : keyOverride;
       if (!key) throw Error("AI setup required — configure a valid Gemini API key");
       if (!navigator.onLine) throw Error("Offline — reconnect and retry");
       async function json(url, body, ms) {
@@ -5759,7 +5764,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v46";
       const subjects = {"mains-gs1":"heritage, history, geography and society", "mains-gs2":"Constitution, polity, governance, social justice and international relations", "mains-gs3":"economy, agriculture, science, environment, disaster management and security", "mains-gs4":"ethics, integrity, aptitude and realistic administrative case studies", "mains-essay":"multidimensional philosophical and contemporary essay topics", "full-mains":"GS1–4, essay and optional-paper practice (state subject explicitly)"};
       if(practicePaperBusy) return {error:true,reason:'A paper is already generating. Please wait.'};
       practicePaperBusy=true;
-      const draftKey=JSON.stringify([examType,difficulty,focus,state.lang,getActiveGeminiKey()]);
+      const draftKey=JSON.stringify([examType,difficulty,focus,state.lang,getFeatureAIKey("paper")]);
       const out=practicePaperDraft?.key===draftKey?practicePaperDraft.out:[];
       practicePaperDraft={key:draftKey,out};
       const seen=new Set(out.map(q=>q.question.trim().toLowerCase().replace(/\s+/g,' ')));
@@ -6170,11 +6175,11 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       const userPrompt = `Headline: ${titleEn}\nNews Context: ${fullEn.slice(0, 1200)}`;
       let rawText = "";
 
-      const gem = await callGeminiWithFallback([{ text: `${sysPrompt}\n\n${userPrompt}` }]);
+      const gem = await callFeatureGemini("news", [{ text: `${sysPrompt}\n\n${userPrompt}` }]);
       if (gem.ok && gem.text) {
         rawText = gem.text;
       } else if (typeof callAutonomousLiveAI === "function") {
-        const auto = await callAutonomousLiveAI(sysPrompt, userPrompt, []);
+        const auto = await callFeatureAutonomous("news", sysPrompt, userPrompt, []);
         if (auto.ok && auto.text) rawText = auto.text;
       }
 
@@ -8894,13 +8899,13 @@ STRICT RULES:
 - **✍️ Probable Mains Question (150 words):** (1 exam-ready UPSC Mains question)`;
 
       // 1. Try user's Gemini key if saved
-      const gem = await callGeminiWithFallback([{ text: `${sysPrompt}\n\nRaw Scanned Text:\n${clean.slice(0, 3200)}` }]);
+      const gem = await callFeatureGemini("lens", [{ text: `${sysPrompt}\n\nRaw Scanned Text:\n${clean.slice(0, 3200)}` }]);
       if (gem.ok && gem.text && gem.text.length > 40) {
         return { html: formatMarkdownToHtml(gem.text), engine: `✨ Gemini AI Clean Extract` };
       }
 
       // 2. Otherwise use Autonomous Keyless Live AI (zero API key needed!)
-      const auto = await callAutonomousLiveAI(sysPrompt, `Raw Scanned Text:\n${clean.slice(0, 2800)}`, []);
+      const auto = await callFeatureAutonomous("lens", sysPrompt, `Raw Scanned Text:\n${clean.slice(0, 2800)}`, []);
       if (auto.ok && auto.text && auto.text.length > 40) {
         return { html: formatMarkdownToHtml(auto.text), engine: `🎓 Autonomous AI Clean Extract` };
       }
@@ -9016,7 +9021,7 @@ STRICT RULES:
 
         if (isCleanUnicodeHindi || isCleanUnicodeBengali || isCleanUnicodeEnglish || isClearlyEnglishPage) {
           await showScannedPageExtract(cleaned, "Clean PDF Text", selectedOcrLang);
-          if (state.geminiApiKey && navigator.onLine) {
+          if (getActiveGeminiKey() && navigator.onLine) {
             extractSelectionWithAI(cleaned.slice(0, 1800), pdfSelectedQuote, pdfAiSummary, pdfExtractModeBadge, pdfCursorExtractBox);
           }
           return;
@@ -9041,12 +9046,12 @@ STRICT RULES:
         }
 
         // Gemini Vision OCR via multi-model fallback if API key is set
-        if (getActiveGeminiKey() && navigator.onLine) {
+        if (getFeatureAIKey("lens") && navigator.onLine) {
           pdfPageText.textContent = "Reading clean text & UPSC points with Gemini Vision...";
           try {
             const imgB64 = ocrCanvas.toDataURL("image/jpeg", 0.9).split(",")[1];
             const langName = expectsHindi ? "Hindi (Devanagari)" : expectsBengali ? "Bengali" : "English";
-            const gemVis = await callGeminiWithFallback([
+            const gemVis = await callFeatureGemini("lens", [
               { text: `You are a Senior UPSC CSE IAS Faculty Mentor. Ignore all photos, drawings, stories, table footnotes, page numbers, and activity boxes on this NCERT page. Write in clean, grammatically complete ${langName}: (1) GS Paper & Syllabus Relevance, (2) 3–5 High-Yield UPSC Exam Facts (complete sentences only), (3) 1 UPSC Prelims Trap to avoid, (4) 1 Probable Mains 150-word Question.` },
               { inline_data: { mime_type: "image/jpeg", data: imgB64 } }
             ]);
@@ -9323,14 +9328,14 @@ STRICT RULES:
       targetBoxEl.classList.remove("hidden");
 
       // Immediate zero-latency local extract first
-      targetBadgeEl.textContent = state.geminiApiKey ? "✨ Gemini AI Analyzing..." : "✨ Smart Selection Extract";
+      targetBadgeEl.textContent = getActiveGeminiKey() ? "✨ Gemini AI Analyzing..." : "✨ Smart Selection Extract";
       targetOutEl.innerHTML = buildSmartLocalExtract(clean);
 
-      if (!getActiveGeminiKey() || !navigator.onLine) return;
+      if (!getFeatureAIKey("faculty") || !navigator.onLine) return;
 
       const langName = state.lang === "hi" ? "Hindi" : state.lang === "bn" ? "Bengali" : "English";
       try {
-        const gemSel = await callGeminiWithFallback([{
+        const gemSel = await callFeatureGemini("faculty", [{
           text: `You are a Senior UPSC CSE Faculty. Extract ONLY accurate UPSC exam-relevant points from the following selected NCERT textbook excerpt in ${langName}. Format strictly as 3 concise lines: (1) Key Fact, (2) Prelims Point/Trap, (3) 1-Line Summary. Do not invent facts outside the excerpt.\n\nExcerpt:\n${clean.slice(0, 1800)}`
         }]);
         if (gemSel.ok && gemSel.text) {
@@ -9748,15 +9753,6 @@ STRICT RULES:
 
     // ==================== UNIFIED GEMINI AI MULTI-MODEL ENGINE + REAL WIKIPEDIA/UPSC FALLBACK ====================
     const DEV_GEMINI_API_KEY = "upscmon_dev_gemini_key_v1";
-    const BUNDLED_GEMINI_KEY = "AQ.Ab8RN6Ihkdu9cWxSBuKfc2CYMyWiyHOcOOwU1x7YTagXkEQKVw";
-    const BUNDLED_GEMINI_RELEASE = "upscmon_bundled_key_v53";
-    if (safeLSGet(BUNDLED_GEMINI_RELEASE) !== "1") {
-      state.geminiApiKey = BUNDLED_GEMINI_KEY;
-      safeLSSet(DEV_GEMINI_API_KEY, BUNDLED_GEMINI_KEY);
-      safeLSSet(BUNDLED_GEMINI_RELEASE, "1");
-      saveState();
-    }
-
     function sanitizeGeminiApiKey(raw) {
       const s = String(raw || "")
         .replace(/[\u200B-\u200D\uFEFF]/g, "")
@@ -9796,14 +9792,18 @@ STRICT RULES:
       return val;
     }
 
+    function getFeatureAIKey(feature) { return getActiveGeminiKey(); }
+    function callFeatureGemini(feature, parts, model="") { return callGeminiWithFallback(parts, model, feature); }
+    function callFeatureAutonomous(feature, system, user, history) { return callAutonomousLiveAI(system,user,history,feature); }
     function getActiveGeminiKey() {
+      if (window.UPSCMON_AI_PROXY) return "upscmon-proxy";
       const devEl = document.getElementById("dev-gemini-key-input");
       const devTyped = devEl ? sanitizeGeminiApiKey(devEl.value) : "";
       const appTyped = (typeof geminiKeyInput !== "undefined" && geminiKeyInput) ? sanitizeGeminiApiKey(geminiKeyInput.value) : "";
       const typed = devTyped || appTyped;
       let lsDirect = "";
       try { lsDirect = sanitizeGeminiApiKey(safeLSGet(DEV_GEMINI_API_KEY) || ""); } catch (e) {}
-      const resolved = typed || sanitizeGeminiApiKey(state.geminiApiKey || "") || lsDirect;
+      const resolved = sanitizeGeminiApiKey(state.geminiApiKey || "") || lsDirect;
       if (resolved && resolved !== state.geminiApiKey) {
         state.geminiApiKey = resolved;
         try { safeLSSet(DEV_GEMINI_API_KEY, resolved); } catch (e) {}
@@ -9939,8 +9939,8 @@ STRICT RULES:
       return await Tesseract.recognize(optimizedInput, lang, Object.assign({ langPath: fastLangPath }, opts));
     }
 
-    async function callGeminiWithFallback(parts, preferredModel = "") {
-      const apiKey = getActiveGeminiKey();
+    async function callGeminiWithFallback(parts, preferredModel = "", feature = "") {
+      const apiKey = getFeatureAIKey(feature);
       if (!apiKey) return { ok: false, reason: "no_key", text: "" };
       if (callGeminiWithFallback.activeKey !== apiKey) { _geminiRespCache.clear(); _cachedDiscoveredGeminiModels = null; _lastWorkingGeminiModel = ""; callGeminiWithFallback.activeKey = apiKey; }
       if (!navigator.onLine) return { ok: false, reason: "offline", text: "" };
@@ -10075,7 +10075,7 @@ STRICT RULES:
     }
 
     // Autonomous Keyless Live AI Engine — High-Depth UPSC Failover (openai -> openai-large -> openai-fast -> GET)
-    async function callAutonomousLiveAI(systemPrompt, userPrompt, historyArr) {
+    async function callAutonomousLiveAI(systemPrompt, userPrompt, historyArr, feature = "") {
       if (!navigator.onLine) return { ok: false, reason: "network_error", text: "", engine: "none" };
 
       // Reject broken responses, HTML error pages, or accidental foreign-script bleed (Arabic/CJK/Cyrillic/Thai)
@@ -10097,7 +10097,7 @@ STRICT RULES:
 
       let lastError = { reason: "unknown_error", status: null, message: "" };
 
-      const result = await callGeminiWithFallback([{text: messages.map(m=>m.role+": "+m.content).join("\n\n")}]);
+      const result = await callGeminiWithFallback([{text: messages.map(m=>m.role+": "+m.content).join("\n\n")}], "", feature);
       if(result.ok && !isBadAiText(result.text)) return {ok:true,engine:"Gemini",text:result.text};
       return {ok:false,reason:result.reason||"ai_unavailable",text:"",engine:"Gemini",rawError:"Configure a valid Gemini key or retry when service is available."};
     }
@@ -10832,7 +10832,7 @@ CRITICAL RULES:
       }
 
       // 1. If user explicitly saved a Gemini API key, try Gemini first
-      const gem = await callGeminiWithFallback([{ text: fullPrompt }]);
+      const gem = await callFeatureGemini("faculty", [{ text: fullPrompt }]);
       if (gem.ok && gem.text) {
         const safeGemText = enforceNoMedicineOutputGuard(gem.text, detected.code);
         if (isMentorMode) {
@@ -10849,10 +10849,10 @@ CRITICAL RULES:
       }
 
       // 2. 100% Autonomous Keyless Live AI (with 1 resilient retry on transient failure)
-      let autoAI = await callAutonomousLiveAI(fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
+      let autoAI = await callFeatureAutonomous("faculty", fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
       if ((!autoAI || !autoAI.ok || !autoAI.text) && navigator.onLine) {
         await new Promise((r) => setTimeout(r, 350));
-        autoAI = await callAutonomousLiveAI(fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
+        autoAI = await callFeatureAutonomous("faculty", fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
       }
       if (autoAI && autoAI.ok && autoAI.text) {
         const safeAutoText = enforceNoMedicineOutputGuard(autoAI.text, detected.code);
@@ -11174,12 +11174,12 @@ CRITICAL RULES:
         const sharpCanvas = buildSharpenedMicroTextCanvas(offCanvas);
 
         // 1. If Gemini API key is configured, use Gemini Vision Senior UPSC Faculty on the sharpened high-res image!
-        const apiKey = getActiveGeminiKey();
+        const apiKey = getFeatureAIKey("lens");
         if (apiKey && navigator.onLine) {
           lensScanStatus.textContent = "✨ Gemini Vision Senior UPSC Faculty analyzing sharpened page...";
           const b64 = sharpCanvas.toDataURL("image/jpeg", 0.94).split(",")[1];
           const langName = selectedOcrLang.includes("hin") ? "Hindi (Devanagari)" : selectedOcrLang.includes("ben") ? "Bengali" : "English";
-          const gemRes = await callGeminiWithFallback([
+          const gemRes = await callFeatureGemini("lens", [
             { text: `You are a Senior UPSC CSE IAS Faculty Mentor. Read even small print, minor letters, and dense paragraphs accurately. Ignore decorative drawings/photos. Extract in clean, complete ${langName}: (1) UPSC Yield & GS Paper Mapping, (2) 3–5 High-Yield UPSC Exam Facts (complete sentences only), (3) 1 UPSC Prelims Trap Alert, (4) 1 Mains 150-Word Practice Question.` },
             { inlineData: { mimeType: "image/jpeg", data: b64 } }
           ]);
@@ -11963,7 +11963,7 @@ CRITICAL RULES:
 
     // Engine 1: Official Gemini 2.5 Flash Neural TTS (only when user selects an explicit persona & API key is saved)
     async function tryPlayGeminiNativeTts(textToSpeak, persona = "auto") {
-      const apiKey = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
+      const apiKey = typeof getActiveGeminiKey === "function" ? getFeatureAIKey("voice") : "";
       if (!apiKey || !navigator.onLine || !(["lyra", "eris", "horizon"].includes(persona))) return false;
       const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
       try {
@@ -12623,7 +12623,7 @@ STRICT ANTI-HALLUCINATION RULES:
         const gemPromptText = isMainsEval
           ? `${visionSysPrompt}\n\n${userPrompt ? "Aspirant's instruction: " + userPrompt : "Carefully read every word of this uploaded Mains answer image, transcribe it line-by-line (marking any illegible word as [unclear]), and provide a complete UPSC Mains evaluation with marks breakdown and actionable corrections."}`
           : `${visionSysPrompt}\n\n${userPrompt ? "Aspirant's instruction: " + userPrompt : "Read the uploaded image and solve the exact question step-by-step."}`;
-        const gem = await callGeminiWithFallback([
+        const gem = await callFeatureGemini("lens", [
           { text: gemPromptText },
           { inlineData: { mimeType: imgObj.mimeType, data: imgObj.base64 } }
         ]);
@@ -12734,7 +12734,7 @@ STRICT ANTI-HALLUCINATION RULES:
               : `${userPrompt ? "Aspirant's instruction: " + userPrompt + "\n\n" : ""}EXACT SCANNED QUESTION FROM IMAGE:\n"""\n${scanSlice}\n"""\n\nIMPORTANT: Solve ONLY this exact scanned question above. Mark uncertain OCR text as [unclear]; never invent missing text, verify every math step carefully, and give a crystal-clear, easy-to-understand explanation strictly in ${imgDetected.label}.`;
 
             const dynSysPrompt = visionSysPrompt.replace(detected.label, imgDetected.label);
-            const autoSol = await callAutonomousLiveAI(dynSysPrompt, solveUserPrompt, []);
+            const autoSol = await callFeatureAutonomous("lens", dynSysPrompt, solveUserPrompt, []);
             let answerHtml = "";
             if (autoSol.ok && autoSol.text) {
               answerHtml = formatMarkdownToHtml(autoSol.text);
@@ -13046,7 +13046,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
           return items;
         } catch (_) { return null; }
       };
-      return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal);
+      return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getFeatureAIKey("chapter"));
     }
     let cpAbort = null;
     async function fetchAiChapterPracticeBatch(chapter, mode, batchIndex, requestId) {
@@ -13225,11 +13225,11 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         const sysP = `You are a Top-Rank UPSC CSE IAS Faculty & Examiner. Write a COMPLETE, un-truncated, exam-ready ${wordTarget} in ${langName}. Never leave sentences incomplete and never write just a short outline.`;
         try {
           let fullOut = "";
-          const gem = await callGeminiWithFallback([{ text: `${sysP}\n\nQuestion:\n${qText}` }]);
+          const gem = await callFeatureGemini("chapter", [{ text: `${sysP}\n\nQuestion:\n${qText}` }]);
           if (gem.ok && gem.text && gem.text.length > 220) {
             fullOut = gem.text;
           } else {
-            const auto = await callAutonomousLiveAI(sysP, `Question:
+            const auto = await callFeatureAutonomous("chapter", sysP, `Question:
 ${qText}`, []);
             if (auto.ok && auto.text && auto.text.length > 220) fullOut = auto.text;
           }
@@ -18982,8 +18982,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 62;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v46";
+    const APP_RUNNING_VERSION_NUM = 65;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v49";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19001,6 +19001,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     function clearGlobalUpdateBanner() {
       _pendingGlobalUpdateMeta = null;
+      document.getElementById("guest-update-button")?.remove();
       document.getElementById("global-app-update-banner")?.remove();
       const h = document.getElementById("header-update-available"); if(h){h.hidden=true;h.style.display="none";}
     }
@@ -19105,11 +19106,20 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         setUpdateStatus("applying", `Applying update ${label}…`);
         // Remember the target so the next start can confirm success (or report that it did not apply).
         writeJsonLS(UPDATE_PENDING_KEY, { versionNum: Number(hosted.versionNum), buildSig: hosted.buildSig, label, at: Date.now(), from: APP_RUNNING_VERSION_NUM });
-        // Refresh the HTTP cache for the app shell so the restart cannot be served a stale copy.
-        await Promise.all([fetch("./index.html", { cache: "reload" }), fetch("./", { cache: "reload" }), fetch("./sw.js", { cache: "reload" })].map((p) => p.catch(() => {})));
         if ("serviceWorker" in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) { await Promise.race([reg.update().catch(() => {}), new Promise((r) => setTimeout(r, 4000))]); if (reg.waiting) reg.waiting.postMessage("skip"); }
+          if (reg) {
+            await reg.update();
+            const deadline=Date.now()+45000;
+            while (!reg.waiting && reg.installing && Date.now()<deadline) await new Promise(r=>setTimeout(r,250));
+            if (!reg.waiting) throw Error("Verified update is not ready. Retry after publishing finishes.");
+            const worker=reg.waiting;
+            await new Promise((resolve,reject)=>{
+              const timeout=setTimeout(()=>{worker.removeEventListener("statechange",check);reject(Error("Activation timed out"));},20000);
+              function check(){if(worker.state==="activated"||worker.state==="redundant"){clearTimeout(timeout);worker.removeEventListener("statechange",check);worker.state==="activated"?resolve():reject(Error("Update activation failed"));}}
+              worker.addEventListener("statechange",check); worker.postMessage("skip"); check();
+            });
+          }
         }
         // Keep the offline shell intact; the new worker owns cache retirement.
         setUpdateStatus("reloading", `Update ${label} downloaded — restarting the app…`);
@@ -19133,7 +19143,6 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     function showGlobalUpdateBanner(meta) {
       if (!isRemoteUpdateNewer(meta) || updateBusy) return;
       // Show ONLY to logged-in users (without interfering with login/auth gate)
-      if (typeof isCurrentSessionStrictlyValid === "function" && !isCurrentSessionStrictlyValid()) return;
       _pendingGlobalUpdateMeta = meta;
       const h = document.getElementById("header-update-available");
       if (!h) return;
@@ -19144,7 +19153,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       h.title = caption + " (" + label + ")";
       h.setAttribute("aria-label", h.title);
       h.disabled = false; h.hidden = false; h.style.display = "inline-flex";
+      let floating = document.getElementById("guest-update-button");
+      if (!h.getClientRects().length) { if (!floating) { floating=document.createElement("button"); floating.id="guest-update-button"; floating.style.cssText="position:fixed;top:12px;right:12px;z-index:100001;background:#047857;color:white;padding:10px;border-radius:20px"; document.body.appendChild(floating); } floating.textContent="⬇ "+caption; } else floating?.remove();
       h.onclick = () => { if(confirm(l === "hi" ? "अपडेट के लिए ऐप पुनः शुरू करें?" : l === "bn" ? "আপডেটের জন্য অ্যাপ পুনরায় চালু করবেন?" : "Update to " + label + " and reload? Save any unfinished work first.")) applyHostedUpdate(); };
+      if (floating) floating.onclick=h.onclick;
 
     }
 
@@ -19165,7 +19177,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) reg.update().catch(() => {}); } catch (e) {}
         const meta = await fetchHostedVersion();
         const newer = evaluateRemoteUpdateManifest(meta, "version.json");
-        if (newer && !manual && canAutoApplyUpdate()) { autoUpdateNext = Date.now() + 120000; await applyHostedUpdate(true); }
+        // Updates require explicit confirmation to protect study sessions.
         if (manual) {
           if (!newer) setUpdateStatus("uptodate", `You are on the latest version (${runningVersionLabel()}).`);
           else if (!document.getElementById("header-update-available")?.hidden) setUpdateStatus("available", "Update available.");
@@ -19585,19 +19597,23 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devPatchCopyPromptBtn = document.getElementById("dev-patch-copy-prompt-btn");
     const devPatchClearCodeBtn = document.getElementById("dev-patch-clear-code-btn");
     const devPatchTargetAnchorBadge = document.getElementById("dev-patch-target-anchor-badge");
+
     const devGeminiKeyInput = document.getElementById("dev-gemini-key-input");
     const devGeminiKeyToggle = document.getElementById("dev-gemini-key-toggle");
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
+    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Master AI';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{b.disabled=true;try{await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,window.UPSCMON_AI_PROXY?'upscmon-proxy':(sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey()));showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+
 
     function syncDevGeminiKeyUi() {
       const k = typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : sanitizeGeminiApiKey(state.geminiApiKey || "");
+      if (k === "upscmon-proxy") { if(devGeminiKeyStatus) devGeminiKeyStatus.textContent="Shared gateway configured (not tested)"; return; }
       if (devGeminiKeyInput && sanitizeGeminiApiKey(devGeminiKeyInput.value) !== k) devGeminiKeyInput.value = k;
       if (typeof geminiKeyInput !== "undefined" && geminiKeyInput && sanitizeGeminiApiKey(geminiKeyInput.value) !== k) geminiKeyInput.value = k;
       if (devGeminiKeyStatus) {
         if (k && isValidGeminiKeyFormat(k)) {
-          devGeminiKeyStatus.textContent = "✓ Key Connected";
+          devGeminiKeyStatus.textContent = "✓ Key saved (not tested)";
           devGeminiKeyStatus.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
         } else if (k) {
           devGeminiKeyStatus.textContent = "⚠️ Check Format";
@@ -19661,7 +19677,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (devNanoBananaInput && sanitizeNanoBananaKey(devNanoBananaInput.value) !== k) devNanoBananaInput.value = k;
       if (devNanoBananaStatus) {
         if (k && isValidNanoBananaKeyFormat(k)) {
-          devNanoBananaStatus.textContent = "✓ Key Connected";
+          devNanoBananaStatus.textContent = "✓ Key saved (not tested)";
           devNanoBananaStatus.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
         } else if (k) {
           devNanoBananaStatus.textContent = "⚠️ Check Format";
@@ -21289,7 +21305,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       code = code.replace(/stroke-linejoin=["']d["']/g, 'stroke-linejoin="round"');
 
       // If any fake IDs still have no local match and Gemini API key is configured, auto-rewrite via Gemini!
-      if (unresolved.length > 0 && typeof getActiveGeminiKey === "function" && getActiveGeminiKey() && typeof callGeminiWithFallback === "function") {
+      if (unresolved.length > 0 && typeof getActiveGeminiKey === "function" && getFeatureAIKey("developer") && typeof callGeminiWithFallback === "function") {
         showAuthBanner(devPatchMsg, `⏳ Auto-fixing ${unresolved.length} selector(s) with Gemini using real DOM IDs...`, false);
         const fixPrompt = [
           `Fix ONLY the non-existent DOM selectors in the code below for ${ctx.name} (${ctx.anchor}).`,
@@ -21301,7 +21317,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           code
         ].join("\n");
         const pickedModel = (document.getElementById("dev-gemini-model-select")?.value || "auto").trim();
-        const res = await callGeminiWithFallback([{ text: fixPrompt }], pickedModel);
+        const res = await callFeatureGemini("developer", [{ text: fixPrompt }], pickedModel);
         if (res && res.ok && res.text) {
           code = res.text.trim();
           replacedPairs.push(`Gemini rewrote: ${unresolved.join(", ")}`);
@@ -21473,7 +21489,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         const fullPrompt = buildTargetedGeminiUpdatePrompt(target, kind, mode, promptText);
         const pickedModel = (document.getElementById("dev-gemini-model-select")?.value || "auto").trim();
         const res = typeof callGeminiWithFallback === "function"
-          ? await callGeminiWithFallback([{ text: fullPrompt }], pickedModel)
+          ? await callFeatureGemini("developer", [{ text: fullPrompt }], pickedModel)
           : { ok: false, reason: "no_key" };
         if (res && res.ok && res.text) {
           const generatedText = res.text.trim();
@@ -24635,7 +24651,7 @@ ${usrP}` }]),
           rawOut = gem.text;
         } else if (typeof callAutonomousLiveAI === "function") {
           const auto = await Promise.race([
-            callAutonomousLiveAI(sysP, usrP, []),
+            callFeatureAutonomous("faculty", sysP, usrP, []),
             new Promise((r) => setTimeout(() => r({ ok: false }), 7000))
           ]);
           if (auto && auto.ok && auto.text) rawOut = auto.text;
@@ -24820,10 +24836,10 @@ Post-Fix Remaining Issues: ${postTextList.length ? postTextList.join("; ") : "0 
 Give a crisp 3-line technical report: (1) Root Cause Check, (2) Applied Global Repair, (3) Preventive Verification.`;
           Promise.race([
             (async () => {
-              const gem = await callGeminiWithFallback([{ text: diagPrompt }]);
+              const gem = await callFeatureGemini("developer", [{ text: diagPrompt }]);
               if (gem && gem.ok && gem.text) return gem.text;
               if (typeof callAutonomousLiveAI === "function") {
-                const auto = await callAutonomousLiveAI("You are an expert web app diagnostics AI. Reply concisely in 3 bullet lines.", diagPrompt, []);
+                const auto = await callFeatureAutonomous("developer", "You are an expert web app diagnostics AI. Reply concisely in 3 bullet lines.", diagPrompt, []);
                 if (auto && auto.ok && auto.text) return auto.text;
               }
               return "";
@@ -26158,7 +26174,7 @@ function registerSW(){
   if(swRegistered || !("serviceWorker" in navigator) || !/^https?:$/.test(location.protocol)) return;
   swRegistered = true;
   navigator.serviceWorker.register("./sw.js", {scope: "./", updateViaCache: "none"}).then(function(reg){
-    if(reg && reg.waiting){ try{reg.waiting.postMessage("skip")}catch(e){} }
+    // Waiting worker is activated only by the verified updater.
     // Worker activation must not reload a user who is studying or uploading.
     // The hosted-version updater handles verified restarts.
   }).catch(function(e){

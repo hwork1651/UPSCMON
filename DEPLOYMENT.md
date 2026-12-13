@@ -55,3 +55,9 @@ Needs pdf.js from the CDN (cached by the service worker after first online use).
 
 ## v4.9 safe updates
 Publish index.html, sw.js and version.json together. Visible online apps check every 30 seconds and on reconnect. Signed-out idle apps auto-apply after 60 seconds without input; signed-in apps show Update & Reload Now to avoid interrupting work. Closed apps update on next launch, subject to browser caching. Existing build-bound login policy remains. No personal storage is cleared by the updater.
+
+## v6.1
+Removed virtual character, its UI, styles and scripts. Existing app icons and other features retained. Deploy all files together.
+
+## v6.5 updater
+Publish all files in one commit. Regenerate version.json shellHashes whenever shell files change. Increment worker cache and BUILD with every release. Previous caches are retained; automatic runtime rollback is not implemented. Test upgrade from v6.4 on a real device.

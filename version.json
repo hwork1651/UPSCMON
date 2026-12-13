@@ -1,7 +1,16 @@
 {
-  "versionNum": 62,
-  "versionLabel": "v6.2",
-  "buildSig": "upscmon-20261213-v46",
-  "note": "Practice AI request and question quality improvements",
-  "publishedAt": "2026-12-13T16:39:00+05:30"
+  "versionNum": 65,
+  "versionLabel": "v6.5",
+  "buildSig": "upscmon-20261213-v49",
+  "note": "Verified staged shell updates and explicit restart",
+  "publishedAt": "2026-12-13T19:09:00+05:30",
+  "shellHashes": {
+    "./index.html": "1c0afef78c5f12027182f1728214711065d5b7000ccfb78e9662f97ba3f93b30",
+    "./ai-config.js": "67a330ed1db6f95a257cf25e480f62519724ea5e98fe389bd86c83d971819ca1",
+    "./manifest.webmanifest": "f42db6f00dedfd5041cc9c6d3e6730588e09e694f52f131a935c414ca155e4ea",
+    "./icon-192.png?v=36": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
+    "./icon-512.png?v=36": "6b63c3738e6371163e7e170683f81d7aff0c2f9adce1109d45c3a830b9029069",
+    "./maskable-512.png?v=36": "e37854052a7c81b81ab27e3aa2491aee3c8df81de380772b59ecffd6082c5ea4",
+    "./apple-touch-icon.png?v=36": "b29c6c4a46a262c205c4cc5acc6b46abdbdf853099462907717f11a35c3d061c"
+  }
 }
