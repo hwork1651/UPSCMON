@@ -3588,7 +3588,7 @@ function doPost(e) {
 
   <!-- ==================== CHAPTER-WISE AI FACULTY PRACTICE STUDIO MODAL (PRELIMS MCQ / MAINS / ESSAY / ETHICS) ==================== -->
   <div id="chapter-practice-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full p-4 sm:p-5 space-y-4 max-h-[90vh] flex flex-col">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full p-4 sm:p-5 space-y-4 max-h-[90vh] flex flex-col" style="max-height:90vh;min-height:0;display:flex;flex-direction:column">
       <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-1.5 mb-1">
@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v92";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v93";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5490,7 +5490,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v92";
         signal?.addEventListener('abort',abort,{once:true});
         const t=setTimeout(abort,ms);
         try { const r=await fetch(url+(url.includes('?')?'&':'?')+'key='+encodeURIComponent(key),{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),signal:c.signal});
-          if(!r.ok){const data=await r.json().catch(()=>({})); const e=Error('HTTP '+r.status);e.status=r.status;
+          if(!r.ok){const data=await r.json().catch(()=>({})); const e=Error('HTTP '+r.status+': '+String(data.error?.message||r.statusText).split(key).join('[redacted]').replace(/(?:AQ\.|AIza)[A-Za-z0-9_.-]{20,}/g,'[redacted]'));e.status=r.status;
             const retry=r.headers.get('Retry-After'); const detail=(data.error?.details||[]).find(d=>d.retryDelay)?.retryDelay;
             e.wait=Math.max(1000, retry ? (Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now())||0 : 0, parseFloat(detail||'0')*1000||0, 15000);
             e.hardQuota=(data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||''); throw e;} return await r.json();
@@ -5498,13 +5498,13 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v92";
       }
       const vertex=key.startsWith('AQ.');
       const base=vertex?'https://aiplatform.googleapis.com/v1/publishers/google/':'https://generativelanguage.googleapis.com/v1beta/';
-      let models=practiceModelCache?.key===key?practiceModelCache.models:(vertex?['models/gemini-2.5-flash','models/gemini-2.5-flash-lite']:['models/gemini-2.5-flash','models/gemini-2.5-flash-lite','models/gemini-flash-latest']);
+      let models=practiceModelCache?.key===key?practiceModelCache.models:(vertex?['models/gemini-3.5-flash-lite','models/gemini-2.5-flash']:['models/gemini-3.5-flash-lite','models/gemini-flash-latest','models/gemini-2.5-flash']);
       let reason='Invalid response', discovered=false, limited=false, retried=false;
       for(let i=0;i<models.length && i<4;i++){
         if(signal?.aborted) throw Error('Cancelled');
         const cooldownKey=aiCooldownKey(key,models[i]); if((practiceCooldown.get(cooldownKey)||0)>Date.now()){limited=true;continue;}
         try {
-          const data=await json(base+models[i]+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.4,maxOutputTokens:16384,responseMimeType:'application/json',thinkingConfig:{thinkingBudget:0}}},65000);
+          const data=await json(base+models[i]+':generateContent',{contents:[{role:'user',parts:[{text:prompt}]}],generationConfig:{temperature:0.4,maxOutputTokens:16384,responseMimeType:'application/json'}},65000);
           const c=data.candidates?.[0];
           if(c?.finishReason && c.finishReason!=='STOP') throw Error('Incomplete response: '+c.finishReason);
           const result=validate((c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n'));
@@ -12699,7 +12699,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         try {
           const clean = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "");
           const items = JSON.parse(clean);
-          if (!Array.isArray(items) || items.length !== expected) return null;
+          if (!Array.isArray(items) || !items.length || items.length > expected) return null;
           const seen = new Set(previous.map(normalize));
           for (const it of items) {
             if (!it || typeof it.q !== "string" || it.q.trim().length < 20 || !topics.some(t => normalize(t) === normalize(it.topic))) return null;
@@ -12707,13 +12707,13 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
             if (seen.has(q) || questionMetaFluff(q) || /which subject|prelims focus area|core conceptual pillar|upsc frequently pairs|high-priority subtopic|how to prepare|improves prelims accuracy|exam preparation strategy/i.test(q)) return null;
             seen.add(q);
             if (mode === "prelims") {
-              if (!Array.isArray(it.options) || it.options.length !== 4 || it.options.some(o => typeof o !== "string" || !o.trim()) || new Set(it.options.map(o => normalize(o).replace(/^\(?[a-d][).:\s]+/, ""))).size !== 4 || !Number.isInteger(it.correctIdx) || it.correctIdx < 0 || it.correctIdx > 3 || typeof it.exp !== "string" || it.exp.trim().length < 35) return null;
+              if (!Array.isArray(it.options) || it.options.length !== 4 || it.options.some(o => typeof o !== "string" || !o.trim()) || new Set(it.options.map(o => normalize(o).replace(/^\(?[a-d][).:\s]+/, ""))).size !== 4 || !Number.isInteger(it.correctIdx) || it.correctIdx < 0 || it.correctIdx > 3 || typeof it.autopsy !== "string" || !it.autopsy.trim() || typeof it.exp !== "string" || it.exp.trim().length < 35) return null;
             } else if (typeof it.fullAnswer !== "string" || it.fullAnswer.trim().length < 260 || typeof it.howToWrite !== "string" || !it.howToWrite.trim()) return null;
           }
           return items;
         } catch (_) { return null; }
       };
-      return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getFeatureAIKey("chapter"));
+      return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getActiveGeminiKey());
     }
     let cpAbort = null;
     const fetchAiChapterPracticeBatch = (() => {
@@ -12731,13 +12731,15 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         local.forEach(add);
         let generated=0;
         try {
-          if(rows.length<30 && !window.UPSCMON_PRACTICE_ENDPOINT) throw Error(`Only ${rows.length}/30 unique local questions available for this chapter. Administrator must configure the shared practice endpoint in ai-config.js.`);
+          if(rows.length<30 && !window.UPSCMON_PRACTICE_ENDPOINT && !getActiveGeminiKey()) throw Error(`Only ${rows.length}/30 local questions available. Administrator must configure the shared practice endpoint; saved developer key works in an authenticated developer session.`);
           let stalled=0;
           while(rows.length<30){
             if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
             cpEngineStatus.textContent=`Preparing batch: ${rows.length}/30 questions`;
             const before=rows.length;
-            const chunk=await scopedPracticeBatch(JSON.stringify(chapter),Math.min(10,30-before),cpSeenQuestions.concat(rows.map(q=>q.question)),mode==='prelims',signal,true);
+            const previous=cpSeenQuestions.concat(rows.map(q=>q.question));
+            const count=Math.min(5,30-before);
+            const chunk=window.UPSCMON_PRACTICE_ENDPOINT ? await scopedPracticeBatch(JSON.stringify(chapter),count,previous,mode==='prelims',signal,true) : (await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,count,previous,signal,Math.floor(before/5))).map(q=>({question:q.q,topic:q.topic,options:q.options,correctIndex:q.correctIdx,explanation:q.exp||q.fullAnswer,trap:q.autopsy}));
             if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
             chunk.forEach(add); generated+=rows.length-before;
             stalled=rows.length===before?stalled+1:0;
@@ -12803,7 +12805,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
 
       cpAbort?.abort(); cpAbort=new AbortController();
       const requestId = ++cpRequestId;
-      const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),120000);
+      const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),360000);
       const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
       try {
         const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
@@ -12818,7 +12820,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         if (requestId !== cpRequestId) return;
         cpAbort?.abort(); cpBatchNum -= 1;
         cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Generic questions are not shown.`;
-        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="AI service status"; setup.onclick=openPracticeAISetup; cpEngineStatus.appendChild(setup);
+        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="Retry"; setup.onclick=loadNextChapterPracticeBatch; cpEngineStatus.appendChild(setup);
       } finally {
         clearTimeout(deadline); loader.remove();
         if (requestId === cpRequestId) {
@@ -12857,7 +12859,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       cpChapterTitle.textContent = L(chapter.title);
       cpQuestionsContainer.innerHTML = "";
       updateCpScorePill();
-      cpModal.classList.remove("hidden");
+      cpModal.style.removeProperty("display");cpModal.classList.remove("hidden");
       loadNextChapterPracticeBatch();
     }
 
@@ -12934,7 +12936,8 @@ ${qText}`, []);
       updateCpScorePill();
       cpQuestionsContainer.querySelectorAll(".cp-mcq-card").forEach(card=>{card.removeAttribute("data-answered");card.dataset.answered="";card.querySelectorAll(".cp-opt-btn").forEach(btn=>{btn.disabled=false;btn.className="cp-opt-btn text-left px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-800 transition-all";});card.querySelector(".cp-mcq-exp")?.classList.add("hidden");});
     });
-    function closeChapterPractice(){++cpRequestId;cpAbort?.abort();cpModal.classList.add("hidden");}
+    function closeChapterPractice(){++cpRequestId;cpAbort?.abort();cpAbort=null;cpModal.classList.add("hidden");cpModal.style.display="none";cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions / Retry";cpQuestionsContainer.replaceChildren();}
+    (()=>{document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!cpModal.classList.contains("hidden")){e.preventDefault();closeChapterPractice();}},true);})();
     cpCloseBtn.addEventListener("click",closeChapterPractice);
     cpDoneBtn.addEventListener("click",closeChapterPractice);
     cpModal.addEventListener("click",e=>{if(e.target===cpModal)closeChapterPractice();});
@@ -18598,8 +18601,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 92;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v92";
+    const APP_RUNNING_VERSION_NUM = 93;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v93";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25855,7 +25858,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=92, build="upscmon-20261214-v92";
+const version=93, build="upscmon-20261214-v93";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
