@@ -18,6 +18,26 @@
   <meta http-equiv="Expires" content="0" />
   <title>UPSC Preparation — Complete Syllabus, NCERT Book Reader, PYQ &amp; Live CA</title>
   <script src="./ai-config.js"></script>
+<script>
+(function(){
+  const defaults=Object.freeze({faculty:window.UPSCMON_AI_PROXY,study:window.UPSCMON_STUDY_ENDPOINT});
+  const key='upscmon_ai_backend_urls_v1';
+  function valid(value){const u=new URL(String(value).trim());if(u.origin!=='https://script.google.com'||!/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)||u.search||u.hash||u.username||u.password)throw Error('Use a valid Google Apps Script Web app /exec URL.');return u.href;}
+  function apply(v){window.UPSCMON_AI_PROXY=v.faculty;window.UPSCMON_STUDY_ENDPOINT=v.study;}
+  try{const raw=JSON.parse(localStorage.getItem(key)||'null');if(raw)apply({faculty:valid(raw.faculty),study:valid(raw.study)});}catch(e){}
+  document.addEventListener('DOMContentLoaded',function(){
+    const el=id=>document.getElementById(id), f=el('dev-faculty-url'), s=el('dev-study-url'), status=el('dev-ai-urls-status');if(!f||!s)return;
+    function sync(){f.value=window.UPSCMON_AI_PROXY;s.value=window.UPSCMON_STUDY_ENDPOINT;}
+    function authorized(){return typeof getActiveSession==='function'&&getActiveSession()?.role==='developer';}
+    function run(fn){try{if(!authorized())throw Error('Developer login required.');fn();}catch(e){status.textContent=e.message;}}
+    function values(){return {faculty:valid(f.value),study:valid(s.value)};}
+    sync();
+    el('dev-ai-urls-save').onclick=()=>run(()=>{const v=values();localStorage.setItem(key,JSON.stringify(v));apply(v);sync();status.textContent='Saved on this browser. New AI requests use these URLs.';});
+    el('dev-ai-urls-reset').onclick=()=>run(()=>{localStorage.removeItem(key);apply(defaults);sync();status.textContent='Default URLs restored.';});
+    el('dev-ai-urls-export').onclick=()=>run(()=>{const v=values();const config={UPSCMON_AI_PROXY:v.faculty,UPSCMON_PRACTICE_ENDPOINT:window.UPSCMON_PRACTICE_ENDPOINT||'',UPSCMON_RESEARCH_ENDPOINT:window.UPSCMON_RESEARCH_ENDPOINT||'',UPSCMON_STUDY_ENDPOINT:v.study};const text=Object.entries(config).map(([k,v])=>'window.'+k+' = '+JSON.stringify(v)+';').join('\n')+'\n';const url=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));const a=document.createElement('a');a.href=url;a.download='ai-config.js';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent='Config downloaded. Publish it with updated release hashes and version metadata to apply to all users.';});
+  });
+})();
+</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
@@ -1535,6 +1555,21 @@ function doPost(e) {
             <input id="dev-patch-file-input" type="file" accept=".html,.htm,.css,.js,.txt" class="hidden" />
           </label>
         </div>
+
+        <section id="dev-ai-backend-settings" class="rounded-xl bg-slate-950/80 border border-cyan-500/30 p-3 space-y-3 text-xs">
+          <h3 class="font-extrabold text-cyan-300">AI Backend Settings</h3>
+          <p class="text-slate-400">Change the backend URLs for this browser. Existing defaults are preserved. To publish changes to all users, update ai-config.js in the repository.</p>
+          <label class="block text-slate-200 font-bold" for="dev-faculty-url">AI Faculty URL</label>
+          <input id="dev-faculty-url" type="url" autocomplete="off" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-2 text-slate-100" />
+          <label class="block text-slate-200 font-bold" for="dev-study-url">Study Engine URL</label>
+          <input id="dev-study-url" type="url" autocomplete="off" class="w-full rounded-lg bg-slate-900 border border-slate-700 p-2 text-slate-100" />
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="dev-ai-urls-save" class="rounded-lg bg-emerald-600 text-white font-bold px-3 py-2">Save URLs</button>
+            <button type="button" id="dev-ai-urls-reset" class="rounded-lg bg-slate-800 text-slate-200 font-bold px-3 py-2">Reset to Default</button>
+            <button type="button" id="dev-ai-urls-export" class="rounded-lg bg-indigo-600 text-white font-bold px-3 py-2">Download ai-config.js for All Users</button>
+          </div>
+          <p id="dev-ai-urls-status" role="status" class="text-cyan-200"></p>
+        </section>
 
         <!-- Gemini API Key Setup Bar (Save / Clear right inside Developer Section) -->
         <div class="rounded-xl bg-slate-950/80 border border-cyan-500/30 p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
@@ -3876,7 +3911,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v117";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v119";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5583,18 +5618,18 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v117";
     })();
 const researchEngine = (()=>{
  const endpoint=()=>String(window.UPSCMON_RESEARCH_ENDPOINT||window.UPSCMON_AI_PROXY||'').trim();
- const ready=()=>navigator.onLine && /^https:\/\//i.test(endpoint());
+ const ready=()=>navigator.onLine && /^https:\/\//i.test(window.UPSCMON_STUDY_ENDPOINT||'');
  async function call(payload,signal){const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,190000);try{const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:c.signal});const d=await r.json();if(!r.ok||d.error)throw Error('Research HTTP '+r.status+': '+(d.error||r.statusText));return d;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}}
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
  async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
- async function batch(query,count,seen,objective,signal){
+ async function batch(query,count,seen,objective,signal,feature='chapter'){
  const out=[],stems=new Set(seen.map(norm)),concepts=new Set();
  for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+5;tries++){
  if(signal?.aborted)throw Error('Generation cancelled');
  const n=Math.min(8,count-out.length);
  const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Match actual syllabus and difficulty, vary concepts and question formats. For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers. Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (detailed worked answer), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
- const r=await sharedStudyRequest('practice', [{text:prompt}],signal);
+ const r=await sharedStudyRequest(feature, [{text:prompt}],signal,true);
  let rows;try{rows=JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());}catch(_){continue;}
  for(const q of Array.isArray(rows)?rows:[]){const stem=norm(q.question),concept=norm(q.conceptId);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||typeof q.explanation!=='string'||q.explanation.trim().length<25||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),source:'AI-generated practice · independently unverified',difficulty:'AI-generated'});if(out.length===count)break;}
  }if(out.length!==count)throw Error('AI returned '+out.length+'/'+count+' eligible questions. No incomplete batch published.');return out;}
@@ -5605,11 +5640,11 @@ const researchEngine = (()=>{
     async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
       if(signal?.aborted)throw Error('Generation cancelled');
       const chapters=objective?SYLLABUS_DATA.prelims:SYLLABUS_DATA.mains;
-      if(researchEngine.ready())try{return await researchEngine.batch(scope,count,seen,objective,signal);}catch(e){if(signal?.aborted)throw e;try{return offlinePracticeEngine.build(chapters,objective,count,seen);}catch(_){throw e;}}
+      if(researchEngine.ready())try{return await researchEngine.batch(scope,count,seen,objective,signal,'expected');}catch(e){if(signal?.aborted)throw e;try{return offlinePracticeEngine.build(chapters,objective,count,seen);}catch(_){throw e;}}
       return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');if(researchEngine.ready())return await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],[],spec[1]==='Prelims');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions; the existing percentage-only bank is insufficient. No repetitive paper published.');return offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');if(researchEngine.ready())return await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],[],spec[1]==='Prelims',undefined,'paper');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions; the existing percentage-only bank is insufficient. No repetitive paper published.');return offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -5839,7 +5874,7 @@ ${UPSC_OPTION_RULES}
 Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SYLLABUS_DATA.prelims.map(c=>({id:c.id,title:c.title.en,subject:c.subject.en})))}. Include "chapterId" in the JSON. If no chapter is relevant, return {"irrelevant":true}. Analyze the news item below and return ONLY a strict valid JSON object (no markdown fences) with these exact keys:
 {
   "gs": "Exact UPSC GS Paper & Subject (e.g. GS Paper III — Indian Economy)",
-  "fullNews": "A complete, rich 3-paragraph UPSC News Briefing (180–240 words) covering: (1) What Happened & Core Context, (2) Key Provisions / Data / Institutions / Constitutional or Legal Background, (3) Significance & Challenges for India so an aspirant can read the full news story cleanly.",
+  "fullNews": "A detailed UPSC News Briefing (600–900 words if the supplied source supports it) covering: (1) What Happened & Core Context, (2) Key Provisions / Data / Institutions / Constitutional or Legal Background, (3) Significance & Challenges for India so an aspirant can read the full news story cleanly.",
   "autopsy": "2-line forensic UPSC dissection: Core Constitutional/Statutory/Institutional Anchor + exact Prelims Trap to watch out for",
   "prelimsQ": "1 GENUINE UPSC CSE Prelims exam-hall MCQ (2023–2026 standard: 'Consider the following statements...' with substantive factual statements or another appropriate UPSC PYQ-style format testing real Constitutional Articles, Statutory Acts, Ministries, Committees, Treaties, Reports, Geography, or Scientific/Economic mechanisms directly linked to THIS specific news topic + 4 distinct options (a), (b), (c), (d)). ANTI-IRRELEVANT & ZERO-WRONG-ANSWER RULES: (1) NEVER write meta-questions, gossip, or non-UPSC fluff; (2) Verify every Article, Year, Ministry, and fact before writing — if uncertain of a raw statistic/date, test the verified institutional/conceptual mechanism instead; (3) Ensure ONLY ONE option is unambiguously correct.",
   "prelimsA": "Exact correct option (e.g., 'Answer: (b)') + crisp 2–3 line verified UPSC explanation explicitly confirming why EACH statement is correct or incorrect. DOUBLE-CHECK that the marked letter strictly matches your explanation!",
@@ -5847,11 +5882,11 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
   "mainsA": "COMPLETE written 150-word UPSC Mains Model Answer (full Introduction paragraph, 3 detailed numbered Body points with verified examples/Articles/Committees/Data, and a balanced Way Forward Conclusion — zero fabricated facts or incomplete stubs!)"
 }`;
 
-      const userPrompt = `Headline: ${titleEn}\nSource URL: ${item.url||"Unavailable"}\nNews Context: ${fullEn.slice(0, 3500)}\nResearch this exact headline and source; distinguish confirmed event facts from background. If the event cannot be verified return {"irrelevant":true}. Do not use unrelated generic templates.`;
+      const userPrompt = `Headline: ${titleEn}\nSource URL: ${item.url||"Unavailable"}\nNews Context: ${fullEn.slice(0, 3500)}\nUse only the supplied news context for event-specific facts. Clearly label background and missing details. Live research is unavailable; do not claim verification or invent facts. If context is insufficient, explain the limitation. Do not use unrelated generic templates.`;
       let rawText = "";
 
       const gem = await callFeatureGemini("news", [{ text: `${sysPrompt}\n\n${userPrompt}` }]);
-      if (gem.ok && gem.text && gem.grounding?.groundingChunks?.length) {
+      if (gem.ok && gem.text) {
         rawText = gem.text;
       }
 
@@ -5868,14 +5903,15 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           item.gs = {en: mappedChapter.subject.en, hi: mappedChapter.subject.hi, bn: mappedChapter.subject.bn};
           item.questionChapterId=mappedChapter.id;
           if (parsed.fullNews && String(parsed.fullNews).trim().length > 60) {
-            item.fullNews = { en: parsed.fullNews, hi: parsed.fullNews, bn: parsed.fullNews };
+            const briefing = "AI briefing based on supplied news context; not live-verified. Read Source for the original article.\n\n" + parsed.fullNews;
+            item.fullNews = { en: briefing, hi: briefing, bn: briefing };
           }
           item.autopsy = { en: parsed.autopsy || "", hi: parsed.autopsy || "", bn: parsed.autopsy || "" };
           item.prelimsQ = { en: parsed.prelimsQ, hi: parsed.prelimsQ, bn: parsed.prelimsQ };
           item.prelimsA = { en: parsed.prelimsA, hi: parsed.prelimsA, bn: parsed.prelimsA };
           item.mainsQ = { en: parsed.mainsQ, hi: parsed.mainsQ, bn: parsed.mainsQ };
           item.mainsA = { en: parsed.mainsA || "", hi: parsed.mainsA || "", bn: parsed.mainsA || "" };
-          item.autopsyDone = true; item.caResearchVersion=117;
+          item.autopsyDone = true; item.caResearchVersion=118;
           return true;
         }
       } catch (e) {}
@@ -7085,7 +7121,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           </article>`;
       }).join("");
       futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap},filtered.indexOf(q)+1));});
-      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),65000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; verified policy and current affairs, no claimed probability',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(rows.length!==30)throw Error("A complete 30-question batch is required.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
+      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(rows.length!==30)throw Error("A complete 30-question batch is required.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
 
     }
 
@@ -7105,7 +7141,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
       caList.innerHTML = filtered.map((rawItem) => {
         const caOv = (state.caAutopsyOverrides && state.caAutopsyOverrides[rawItem.id]) || null;
-        let item = caOv ? Object.assign({}, rawItem, caOv) : rawItem; if(item.caResearchVersion!==117 && (/^ca-rss-|^ca-wiki-/.test(item.id)||item.autopsyDone)) item={...item,...buildSmartUpscCaFallback(item),autopsyDone:false};
+        let item = caOv ? Object.assign({}, rawItem, caOv) : rawItem; if(item.caResearchVersion!==118 && (/^ca-rss-|^ca-wiki-/.test(item.id)||item.autopsyDone)) item={...item,...buildSmartUpscCaFallback(item),autopsyDone:false};
         const isRead = Boolean(state.caRead[item.id]);
         const sumText = L(item.summary) || "";
         let prelimsAText = item.prelimsA ? L(item.prelimsA) : "";
@@ -7778,7 +7814,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             || (state.customCA || []).find((c) => c.id === id)
             || (DEFAULT_CA_ITEMS || []).find((c) => c.id === id);
           const ov = state.caAutopsyOverrides && state.caAutopsyOverrides[id];
-          const hasFullAiNews = Boolean((ov && ov.caResearchVersion===117) || (target && target.caResearchVersion===117));
+          const hasFullAiNews = Boolean((ov && ov.caResearchVersion===118) || (target && target.caResearchVersion===118));
           if (target && !hasFullAiNews && navigator.onLine && bodyEl) {
             const origBody = bodyEl.textContent;
             bodyEl.innerHTML = `<span class="text-sky-700 font-semibold">⏳ Loading full detailed UPSC news briefing &amp; authentic questions...</span>`;
@@ -7795,7 +7831,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
                   prelimsA: target.prelimsA,
                   mainsQ: target.mainsQ,
                   mainsA: target.mainsA,
-                  autopsyDone: true, caResearchVersion:117
+                  autopsyDone: true, caResearchVersion:118
                 };
                 saveState();
                 renderCA();
@@ -7839,7 +7875,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             prelimsA: target.prelimsA,
             mainsQ: target.mainsQ,
             mainsA: target.mainsA,
-            autopsyDone: true, caResearchVersion:117
+            autopsyDone: true, caResearchVersion:118
           };
           saveState();
           renderCA();
@@ -9592,12 +9628,12 @@ STRICT RULES:
       return await Tesseract.recognize(optimizedInput, lang, Object.assign({ langPath: fastLangPath }, opts));
     }
 
-    async function sharedStudyRequest(feature,parts,signal){
+    async function sharedStudyRequest(feature,parts,signal,jsonOutput=false){
       const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,100000);
-      try{const r=await fetch(window.UPSCMON_AI_PROXY,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/study/'+feature,payload:{contents:[{parts}]}}),signal:c.signal});const j=await r.json();if(j.status!==200)throw Error('Study gateway HTTP '+j.status+' '+(j.error||''));const cand=j.data?.candidates?.[0],text=(cand?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();if(!text||cand.finishReason==='MAX_TOKENS')throw Error('Incomplete AI response');return {ok:true,text,grounding:cand.groundingMetadata};}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
+      try{const r=await fetch(window.UPSCMON_STUDY_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/study/'+feature,payload:{contents:[{parts}],...(jsonOutput?{generationConfig:{responseMimeType:'application/json'}}:{})}}),signal:c.signal});const j=await r.json();if(j.status!==200)throw Error('Study gateway HTTP '+j.status+' '+(j.error||''));const cand=j.data?.candidates?.[0],text=(cand?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();if(!text||cand.finishReason==='MAX_TOKENS')throw Error('Incomplete AI response');return {ok:true,text,grounding:cand.groundingMetadata};}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
     }
     async function callGeminiWithFallback(parts, preferredModel = "", feature = "") {
-      if(feature==='news' && window.UPSCMON_AI_PROXY){try{return await sharedStudyRequest('news',parts);}catch(e){console.warn(e.message);return {ok:false,text:'',reason:e.message};}}
+      if(['news','chapter','paper','expected'].includes(feature) && window.UPSCMON_STUDY_ENDPOINT){try{return await sharedStudyRequest(feature,parts,undefined,feature==='news');}catch(e){console.warn(e.message);return {ok:false,text:'',reason:e.message};}}
       const apiKey = getFeatureAIKey(feature);
       const gateway = String(window.UPSCMON_AI_PROXY || '').trim();
       if (feature === 'faculty' && /^https:\/\//i.test(gateway) && navigator.onLine) {
@@ -12772,7 +12808,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       return async function(chapter,mode,batchIndex,requestId){
         if(cpAbort.signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
         let rows,online=false; if(researchEngine.ready())try{rows=await researchEngine.batch('UPSC '+L(chapter.subject)+' '+L(chapter.title)+' '+(L(chapter.subtopics)||[]).join('; '),30,cpSeenQuestions,mode==='prelims',cpAbort.signal);online=true;}catch(e){if(cpAbort.signal.aborted)throw e;try{rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);}catch(_){throw e;}}else rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
-        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific distractor analysis is not available for this bank item.'})),model:online?'Online research practice':'Distinct offline bank questions'};
+        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific distractor analysis is not available for this bank item.'})),model:online?'AI-generated practice (not live-verified)':'Distinct offline bank questions'};
       };
     })();
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
@@ -18628,8 +18664,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 117;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v117";
+    const APP_RUNNING_VERSION_NUM = 119;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v119";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25883,7 +25919,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=117, build="upscmon-20261215-v117";
+const version=119, build="upscmon-20261215-v119";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
