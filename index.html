@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v87";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v88";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18562,8 +18562,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 86;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v87";
+    const APP_RUNNING_VERSION_NUM = 88;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v88";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25819,7 +25819,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=87, build="upscmon-20261214-v87";
+const version=88, build="upscmon-20261214-v88";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return r;}finally{clearTimeout(timer);}}
