@@ -3911,7 +3911,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v119";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v120";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5625,10 +5625,11 @@ const researchEngine = (()=>{
  const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  async function batch(query,count,seen,objective,signal,feature='chapter'){
  const out=[],stems=new Set(seen.map(norm)),concepts=new Set();
- for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+5;tries++){
+ const batchLimit=objective?20:8;
+ for(let tries=0;out.length<count&&tries<Math.ceil(count/batchLimit)+5;tries++){
  if(signal?.aborted)throw Error('Generation cancelled');
- const n=Math.min(8,count-out.length);
- const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Match actual syllabus and difficulty, vary concepts and question formats. For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers. Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (detailed worked answer), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
+ const n=Math.min(batchLimit,count-out.length);
+ const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Match actual syllabus and difficulty, vary concepts and question formats. For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers. Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (clear worked answer; for MCQs usually 2–4 sentences, longer when needed), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
  const r=await sharedStudyRequest(feature, [{text:prompt}],signal,true);
  let rows;try{rows=JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());}catch(_){continue;}
  for(const q of Array.isArray(rows)?rows:[]){const stem=norm(q.question),concept=norm(q.conceptId);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||typeof q.explanation!=='string'||q.explanation.trim().length<25||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),source:'AI-generated practice · independently unverified',difficulty:'AI-generated'});if(out.length===count)break;}
@@ -18664,8 +18665,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 119;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v119";
+    const APP_RUNNING_VERSION_NUM = 120;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v120";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25919,7 +25920,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=119, build="upscmon-20261215-v119";
+const version=120, build="upscmon-20261215-v120";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
