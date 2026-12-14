@@ -3876,7 +3876,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v107";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v112";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5586,7 +5586,7 @@ const researchEngine = (()=>{
  const ready=()=>navigator.onLine && /^https:\/\//i.test(endpoint());
  async function call(payload,signal){const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,190000);try{const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:c.signal});const d=await r.json();if(!r.ok||d.error)throw Error('Research HTTP '+r.status+': '+(d.error||r.statusText));return d;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}}
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
- async function answer(query){const d=await call({kind:'answer',query});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
+ async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  async function batch(query,count,seen,objective,signal){const out=[],stems=new Set(seen.map(norm)),concepts=new Set();for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+4;tries++){const d=await call({kind:'questions',query,count:Math.min(8,count-out.length),objective,seen:[...seen,...out.map(x=>x.question)].slice(-150)},signal);for(const q of Array.isArray(d.items)?d.items:[]){const stem=norm(q.question),concept=norm(q.conceptId),sources=refs(d,q.sourceIds);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||sources.length<2||typeof q.explanation!=='string'||!q.explanation.trim()||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),explanation:q.explanation+'\nResearch references: '+sources.map(s=>s.url).join(' ; '),source:'Online research (AI synthesis)',difficulty:'Unrated'});if(out.length===count)break;}}if(out.length!==count)throw Error('Research returned '+out.length+'/'+count+' eligible questions; no incomplete batch published.');return out;}
  return {ready,answer,batch};
@@ -9649,6 +9649,17 @@ STRICT RULES:
 
     async function callGeminiWithFallback(parts, preferredModel = "", feature = "") {
       const apiKey = getFeatureAIKey(feature);
+      const gateway = String(window.UPSCMON_AI_PROXY || '').trim();
+      if (feature === 'faculty' && /^https:\/\//i.test(gateway) && navigator.onLine) {
+        const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), 65000);
+        try {
+          const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/faculty',payload:{contents:[{parts}],generationConfig:{temperature:0.25,maxOutputTokens:8192}}}),signal:controller.signal});
+          const j = await r.json(); const c = j.data?.candidates?.[0];
+          const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
+          if(r.ok && j.status===200 && text && (!c.finishReason||c.finishReason==='STOP')) return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+        } catch(e) { console.warn('Faculty gateway unavailable'); } finally {clearTimeout(timer);}
+        return {ok:false,reason:'service_unavailable',text:''};
+      }
       if (!apiKey) return { ok: false, reason: "no_key", text: "" };
       if (callGeminiWithFallback.activeKey !== apiKey) { _geminiRespCache.clear(); _cachedDiscoveredGeminiModels = null; _lastWorkingGeminiModel = ""; callGeminiWithFallback.activeKey = apiKey; }
       if (!navigator.onLine) return { ok: false, reason: "offline", text: "" };
@@ -10321,24 +10332,23 @@ STRICT RULES:
 
     // Smart Intent Detector: cleanly distinguishes normal everyday conversation ("kaise ho", "hi", "thanks") from UPSC study questions!
     // ENHANCED: Added confidence scoring, subject detection, and multi-language support for better classification
+    const facultyIntent108 = (() => {
+      function normalize(q) { return String(q||'').trim().replace(/\b(?:articale|artical|articel|artcle|artikle)\b/gi,'article').replace(/\b(?:ur)\b(?=\s+name\b)/gi,'your').replace(/\b(?:govener|governer|govenor)\b/gi,'governor').replace(/\bweatage\b/gi,'weightage'); }
+      function classify(q) {
+        const t=normalize(q).toLowerCase().replace(/[!?.,]+$/g,'').trim();
+        if (/^(?:what(?: is|'s) your name|who are you|your name|aapka naam(?: kya hai)?|tumhara naam(?: kya hai)?|tum kaun ho|aap kaun ho|आपका नाम क्या है|তোমার নাম কি)$/.test(t)) return 'identity';
+        if (/^(?:hi+|hello+|hey+|hlo+|namaste|namaskar|good morning|good evening|good afternoon|salaam|नमस्ते|নমস্কার)(?: sir| maam)?$/.test(t)) return 'greeting';
+        if (/^(?:how are you|how r u|kaise ho(?: tum)?|aap kaise hain|kya haal(?: hai)?|kemon acho)$/.test(t)) return 'wellbeing';
+        if (/^(?:thanks|thank you|thx|shukriya|dhanyavaad)$/.test(t)) return 'thanks';
+        if (/^(?:bye|goodbye|good night|see you)$/.test(t)) return 'farewell';
+        if (/^(?:ok|okay|theek hai|thik hai|accha|achha|nice|great)$/.test(t)) return 'ack';
+        return 'query';
+      }
+      return {normalize,classify};
+    })();
     function isCasualConversation(q) {
-      const clean = String(q || "").trim().toLowerCase();
-      if (!clean || clean.length > 95) return { isCasual: false, confidence: 0, subject: null };
-      // If the message contains ANY UPSC / academic / study / exam keyword, it is NOT casual chat!
-      const upscAcademicRe = /\b(upsc|ias|ips|ifs|cse|gs|csat|pyq|ncert|prelims|mains|syllabus|polity|history|geography|geology|economy|environment|ecology|ethics|sociology|essay|interview|article|constitution|parliament|president|governor|supreme court|citizenship|fundamental|dpsp|amendment|act|treaty|rbi|gdp|inflation|budget|isro|climate|current affairs|newspaper|timetable|strategy|backlog|revision|notes|booklist|chapter|topic|explain|samjhao|batao|meaning|kya hota|what is|define|difference|compare|solve|calculate|formula|world|international|war|minister|india|government|policy|scheme|law|samvidhan|nagrikta|itihas|bhugol|arthvyavastha|paryavaran|vigyan|vigyaan|paristhitiki|rajyavyavastha|samajshastra|nibandh|sabhyata|sanskriti|kala)\b/i;
-      if (upscAcademicRe.test(clean)) return { isCasual: false, confidence: 0.95, subject: detectSubject(clean) };
-
-      const casualRe = /^(hi+|hello+|hey+|hlo+|namaste|namaskar|pranam|salaam|assalam|good\s*(morning|afternoon|evening|night)|gm|gn|kaise\s*(ho|hain|hai)|kaisi\s*(ho|hain|hai)|kya\s*haal(\s*hai|\s*chal)?|sab\s*thik|sab\s*theek|aur\s*batao|kemon\s*(acho|achen)|how\s*are\s*you|how\s*r\s*u|whats\s*up|what's\s*up|wassup|who\s*are\s*you|what\s*is\s*your\s*name|tum\s*kaun\s*ho|aap\s*kaun\s*ho|tumhara\s*naam|aapka\s*naam|tumi\s*ke|thank\s*you|thanks+|thx|shukriya|dhanyavaad|dhanyabad|ok+|okay|theek\s*hai|thik\s*hai|achha|accha|nice|great|awesome|cool|super|badhiya|mast|bye+|goodbye|see\s*you|chalo\s*bye|kya\s*kar\s*rahe\s*ho|khana\s*khaya|sorry|maaf\s*karna|haha+|lol|hmm+|ji|haan|nahi|hello\s*sir|hi\s*sir|hello\s*ma'?am|namaste\s*sir)[\s!?.,😊🙏👍❤️]*$/i;
-      if (casualRe.test(clean)) return { isCasual: true, confidence: 0.9, subject: null };
-
-      // Also catch short casual Hinglish/Hindi/Bengali small-talk sentences like "kaise ho tum", "tum kaise ho", "aaj kaisa din hai"
-      const shortCasualPhrases = /\b(kaise ho|kaisi ho|kya haal|how are you|who are you|tumhara naam|aapka naam|kemon acho|bhalo achi|main thik|main theek|thank you|shukriya|dhanyavaad|good morning|good night|good evening|kya kar rahe|khana khaya|hello friend|hi buddy|aaj kaisa|kaisa din|kya haal chal)\b/i;
-      const wordCount = clean.split(/\s+/).filter(Boolean).length;
-      if (wordCount <= 8 && shortCasualPhrases.test(clean)) return { isCasual: true, confidence: 0.8, subject: null };
-
-      // Default: if very short and no academic keywords, likely casual
-      if (wordCount <= 4) return { isCasual: true, confidence: 0.6, subject: null };
-      return { isCasual: false, confidence: 0.3, subject: detectSubject(clean) };
+      const kind=facultyIntent108.classify(q);
+      return {isCasual:kind!=='query',confidence:kind==='query'?0.5:1,subject:null};
     }
 
     // NEW: Subject detection for context-aware responses
@@ -10412,8 +10422,11 @@ STRICT RULES:
     }
 
     async function buildCasualReply(query, detected, historySnippet, subject = null) {
-      const replies={hi:"नमस्ते! मैं आपका UPSC अध्ययन सहायक हूँ। अपना अध्ययन संबंधी प्रश्न पूछिए।",bn:"নমস্কার! আমি আপনার UPSC পড়াশোনার সহায়ক। আপনার পড়াশোনার প্রশ্ন করুন।",hinglish:"Namaste! Main aapka UPSC academic mentor hoon. Apna study question puchhiye.",banglish:"Nomoskar! Ami apnar UPSC study mentor. Porashonar proshno korun.",en:"Hello! I am your UPSC academic mentor. Please ask a study-related question."};
-      return {badge:"Professional AI Faculty",html:`<p>${escHtml(replies[detected.code]||replies.en)}</p>`};
+      const kind=facultyIntent108.classify(query);
+      const en={identity:"I am UPSCMON AI Faculty, your study assistant.",greeting:"Hello! How can I help you today?",wellbeing:"I am ready to help. How are you doing?",thanks:"You're welcome!",farewell:"Goodbye!",ack:"Sure. What would you like to discuss next?"};
+      const hi={identity:"Main UPSCMON AI Faculty hoon, aapka study assistant.",greeting:"Namaste! Aaj main aapki kya madad kar sakta hoon?",wellbeing:"Main madad ke liye taiyar hoon. Aap kaise hain?",thanks:"Aapka swagat hai!",farewell:"Phir milenge!",ack:"Theek hai. Aage kya baat karein?"};
+      const reply=(detected.code==='hinglish'?hi:en)[kind]||en.ack;
+      return {badge:"UPSCMON AI Faculty",html:`<p>${escHtml(reply)}</p>`};
     }
 
     const facultyLocalFacts98 = (() => {
@@ -10422,7 +10435,9 @@ STRICT RULES:
       return q => {const n=normalize(q); const hits=rows.map(r=>({r,score:Math.max(0,...r[0].split('|').map(a=>(' '+n+' ').includes(' '+a+' ')?a.length:0))})).filter(x=>x.score).sort((a,b)=>b.score-a.score); return hits[0]?.r||null;};
     })();
     async function buildFacultyOrConceptAnswer(query, isMentorMode) {
+      query = facultyIntent108.normalize(query);
       const detected = getSelectedFacultyAnswerLang(query, isMentorMode);
+      if (isMentorMode && ['general','mentor'].includes(facultyMode) && facultyIntent108.classify(query)!=='query') return buildCasualReply(query,detected,'');
       if (isMedicalOrMedicineQuery(query)) {
         const safeMsg = buildMedicalRestrictionText(detected.code);
         return {
@@ -10440,12 +10455,6 @@ STRICT RULES:
       if (isMentorMode && /(?:timetable|study plan|study schedule|kitna time|kitna hours|kitne ghante|kaha se suru|kahan se shuru|kaise shuru|kya kya padhna|কত দিন|পড়ার রুটিন|समय सारणी|कितना समय)/i.test(cleanQuery)) {
         const plan = await localizeHtmlForUserLang(`<p>${escHtml(smartStudyPlanText())}</p>`, detected.code);
         return {badge:"Smart Study Planner",html:plan};
-      }
-      if ((!isMentorMode || facultyMode === "general" || facultyMode === "concept") && researchEngine.ready()) {
-        try { return await researchEngine.answer(cleanQuery); } catch (_) { /* use existing local and Wikipedia fallback */ }
-      }
-      if (/prelim/i.test(cleanQuery) && /(?:weightage|weatage|wetage|weightage|weight|वेटेज)/i.test(cleanQuery)) {
-        return {badge:'UPSC Faculty · Exam pattern',html:'<p>UPSC does not prescribe fixed subject-wise weightage for Prelims GS Paper I. It has 100 questions for 200 marks; CSAT has 80 questions for 200 marks and is qualifying at 33%. Subject distribution varies each year. For exact historical counts, classify official PYQs year by year.</p><p><a href="https://upsc.gov.in/examinations/previous-question-papers" target="_blank" rel="noopener">Official UPSC previous question papers</a></p>'};
       }
       const historySnippet = (isMentorMode && facultyHistory.length)
         ? "\n\nRecent conversation context (use this to resolve follow-ups like 'explain more', 'give example', 'solve next'):\n" + facultyHistory.slice(-8).map((h) => `${h.role === "user" ? "Aspirant" : "Faculty"}: ${String(h.text || "").slice(0, 480)}`).join("\n")
@@ -10550,19 +10559,19 @@ CRITICAL RULES:
         return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
       }
 
-      // Direct factual answers for recognized questions, without any network dependency.
-      const localFact98 = facultyLocalFacts98(cleanQuery);
-      if (localFact98 && (!isMentorMode || ['general','concept','mentor','expose'].includes(facultyMode)) && !isMcqQ && !isCompareQ) {
-        const [,answer,paper,trap,mains] = localFact98;
-        const html = `<div class="space-y-2"><p><strong>Answer:</strong> ${escHtml(answer)}</p><p><strong>UPSC Syllabus:</strong> ${escHtml(paper)}</p><p><strong>Prelims Trap:</strong> ${escHtml(trap)}</p><p><strong>Mains Angle:</strong> ${escHtml(mains)}</p></div>`;
-        if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:answer});if(facultyHistory.length>16)facultyHistory=facultyHistory.slice(-16);}
-        return {badge:'UPSC Faculty · Offline knowledge',html};
+      if (researchEngine.ready()) {
+        try {
+          const result = await researchEngine.answer(cleanQuery, {mode:isMentorMode?facultyMode:'concept', language:detected.label, history:isMentorMode?facultyHistory.slice(-8):[]});
+          if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:result.text});facultyHistory=facultyHistory.slice(-16);}
+          return result;
+        } catch (_) { /* use existing model or local notes */ }
       }
-
       // 1. If user explicitly saved a Gemini API key, try Gemini first
       const gem = await callFeatureGemini("faculty", [{ text: fullPrompt }]);
       if (gem.ok && gem.text) {
         const safeGemText = enforceNoMedicineOutputGuard(gem.text, detected.code);
+        const groundedLinks = (gem.grounding?.groundingChunks||[]).map(x=>x.web).filter(x=>x&&/^https:\/\//i.test(x.uri||'')).slice(0,12);
+        const sourceHtml = groundedLinks.length ? '<p><strong>Search references:</strong></p>'+groundedLinks.map(x=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(x.uri)+'">'+escHtml(x.title||x.uri)+'</a></p>').join('') : '';
         if (isMentorMode) {
           facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: safeGemText });
           if (facultyHistory.length > 16) facultyHistory = facultyHistory.slice(-16);
@@ -10572,13 +10581,13 @@ CRITICAL RULES:
           badge: isMentorMode
             ? `🎓 PRO AI Faculty · AI-generated · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
             : `✨ PRO UPSC AI · AI-generated (${detected.code.toUpperCase()})`,
-          html: finalGemHtml
+          html: finalGemHtml + sourceHtml
         };
       }
 
       // 2. 100% Autonomous Keyless Live AI (with 1 resilient retry on transient failure)
-      let autoAI = await callFeatureAutonomous("faculty", fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
-      if ((!autoAI || !autoAI.ok || !autoAI.text) && navigator.onLine) {
+      let autoAI = window.UPSCMON_AI_PROXY ? null : await callFeatureAutonomous("faculty", fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
+      if ((!autoAI || !autoAI.ok || !autoAI.text) && navigator.onLine && !window.UPSCMON_AI_PROXY) {
         await new Promise((r) => setTimeout(r, 350));
         autoAI = await callFeatureAutonomous("faculty", fullRoleDirective, cleanQuery.slice(0, 4200), isMentorMode ? facultyHistory : []);
       }
@@ -10595,6 +10604,23 @@ CRITICAL RULES:
             : `✨ PRO UPSC AI · AI-generated (${detected.code.toUpperCase()})`,
           html: finalAutoHtml
         };
+      }
+
+      if (/^(?:(?:explain|what is|tell me about)\s+)?article\s*35(?:\s+of\s+(?:the\s+)?(?:indian\s+)?constitution)?[?.!]*$/i.test(query) && (!isMentorMode || ['general','mentor','concept'].includes(facultyMode))) {
+        return {badge:'UPSC Faculty · Constitutional law',html:'<p><strong>Article 35:</strong> Parliament, not State Legislatures, has exclusive power to make laws on specified matters under Part III, including Articles 16(3), 32(3), 33 and 34, and to prescribe punishment for acts declared offences under Part III. Existing relevant laws continue subject to the Constitution until altered or repealed by Parliament.</p><p><strong>How it works:</strong> Article 16(3) concerns residence requirements for specified public employment; Article 32(3) concerns empowering other courts to exercise specified writ powers; Article 33 concerns modifying rights for specified forces and services; Article 34 concerns indemnity and other measures connected with martial law. Article 35 assigns the specified legislative powers to Parliament to maintain uniformity.</p><p><strong>Example:</strong> A State legislature cannot independently prescribe a residence requirement under Article 16(3). This does not mean States cannot legislate on any subject touching fundamental rights.</p><p><strong>UPSC:</strong> GS II — Fundamental Rights.</p><p><strong>Trap:</strong> Article 35 is not Article 35A and does not give Parliament exclusive power over every Fundamental Rights matter.</p><p><strong>Mains:</strong> Uniform enforcement of specified constitutional rights and legislative competence.</p><p><a href="https://legislative.gov.in/constitution-of-india/" target="_blank" rel="noopener">Constitution of India</a></p>'};
+      }
+
+      if (/prelim/i.test(cleanQuery) && /(?:weightage|weatage|wetage|weightage|weight|वेटेज)/i.test(cleanQuery)) {
+        return {badge:'UPSC Faculty · Exam pattern',html:'<p>UPSC does not prescribe fixed subject-wise weightage for Prelims GS Paper I. It has 100 questions for 200 marks; CSAT has 80 questions for 200 marks and is qualifying at 33%. Subject distribution varies each year. For exact historical counts, classify official PYQs year by year.</p><p><strong>Preparation priorities:</strong> Cover Polity and governance, History and culture, Geography, Economy, Environment, Science and Technology, and current events. Questions often combine static concepts with current affairs, so subject totals depend on classification.</p><p><strong>How to analyse weightage:</strong> Take the last five to ten official GS papers, assign each question a primary subject, count the questions per year and calculate the average and range. Do not treat a coaching estimate as an official quota.</p><p><strong>CSAT:</strong> Practise comprehension, reasoning and basic numeracy separately; qualifying CSAT is mandatory even if GS marks are high.</p><p><a href="https://upsc.gov.in/examinations/previous-question-papers" target="_blank" rel="noopener">Official UPSC previous question papers</a></p>'};
+      }
+      // Offline notes are richer than short factual cards; use a card only when no chapter note matches.
+      // Direct factual answers for recognized questions, without any network dependency.
+      const localFact98 = facultyLocalFacts98(cleanQuery);
+      if (localFact98 && !findDeepChapterNote(cleanQuery) && (!isMentorMode || ['general','concept','mentor','expose'].includes(facultyMode)) && !isMcqQ && !isCompareQ) {
+        const [,answer,paper,trap,mains] = localFact98;
+        const html = `<div class="space-y-2"><p><strong>Answer:</strong> ${escHtml(answer)}</p><p><strong>UPSC Syllabus:</strong> ${escHtml(paper)}</p><p><strong>Prelims Trap:</strong> ${escHtml(trap)}</p><p><strong>Mains Angle:</strong> ${escHtml(mains)}</p></div>`;
+        if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:answer});if(facultyHistory.length>16)facultyHistory=facultyHistory.slice(-16);}
+        return {badge:'UPSC Faculty · Offline knowledge',html};
       }
 
       // 2. Built-in PRO Dynamic Knowledge + Critical-Thinking Synthesis (ZERO generic repetition — unique to every question!)
@@ -10674,7 +10700,13 @@ CRITICAL RULES:
 
       const deepNote = findDeepChapterNote(query) || buildSmartAnalyticalMainsNote(query);
       const matchedChapTitleEn = localMatch.chapters[0]?.title?.en || "";
-      const wiki = deepNote ? null : await fetchWikipediaUpscSummary(query, matchedChapTitleEn);
+      let wiki = deepNote ? null : await fetchWikipediaUpscSummary(query, matchedChapTitleEn);
+      if (wiki) {
+        const terms = query.toLowerCase().match(/[a-z0-9]+/g)||[];
+        const meaningful=terms.filter(t=>!['what','is','the','of','a','an','your','tell','me','about','explain','please','in','ka','ki','ke','hai','batao'].includes(t));
+        const titleWords=new Set(String(wiki.title||'').toLowerCase().match(/[a-z0-9]+/g)||[]);
+        if (meaningful.length && !meaningful.every(t=>titleWords.has(t))) wiki=null;
+      }
 
       const coreTopicLabel = deepNote?.title || wiki?.title || (localMatch.chapters[0] ? L(localMatch.chapters[0].title) : extractCoreSearchTerms(query).topTerms || query.slice(0, 60));
 
@@ -10693,7 +10725,7 @@ CRITICAL RULES:
           if (headingMatch) return `<p class="font-bold text-indigo-900 pt-1.5 border-t border-slate-200">🔹 ${escHtml(headingMatch[1])}</p>`;
           return `<p class="leading-relaxed text-slate-800">${escHtml(b)}</p>`;
         }).join("");
-        evidenceParts.push(`<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"><p class="font-bold text-slate-900">🔬 Backdoor Deep Research: ${escHtml(wiki.title)}</p>${formattedBlocks}</div>`);
+        evidenceParts.push(`<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2"><p class="font-bold text-slate-900">Reference excerpt (Wikipedia): ${escHtml(wiki.title)}</p>${formattedBlocks}</div>`);
         if (wiki.secondary && wiki.secondary.extract) {
           const secIntro = wiki.secondary.extract.split(/\n+/).find((p) => p.trim().length > 60 && !/^=/.test(p.trim()));
           if (secIntro) {
@@ -10756,7 +10788,7 @@ CRITICAL RULES:
         modeHeader = `<p class="font-bold text-indigo-900">🎓 UPSC Faculty Analysis: "${escHtml(coreTopicLabel)}"</p>`;
         modeInsight = "";
         if (!deepNote && !(wiki && wiki.extract)) {
-          return {badge:'UPSC Faculty · Answer unavailable',html:`<p>I do not have a reliable direct answer to this question in the offline knowledge bank. Please rephrase with the exact topic or try again when the knowledge service is available.</p>`};
+          return {badge:'UPSC Faculty · Limited knowledge',html:`<p>I could not verify a reliable answer right now. Please try again later or ask a related concept. I will not invent facts.</p>`};
         }
 
       }
@@ -18639,8 +18671,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 107;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v107";
+    const APP_RUNNING_VERSION_NUM = 112;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v112";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19264,7 +19296,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
-    if(devGeminiKeySaveBtn){const select=document.createElement('select');select.className='rounded bg-slate-800 text-white p-2';select.setAttribute('aria-label','Practice API provider');for(const [value,label] of [['auto','Practice API: Auto fallback'],['gemini','Gemini Developer API'],['vertex','Vertex AI Express']]){const o=document.createElement('option');o.value=value;o.textContent=label;select.appendChild(o);}select.value=practiceProviderMode();select.onchange=()=>{if(getActiveSession()?.role==='developer'){safeLSSet('upscmon_practice_provider',select.value);practiceModelCache=null;}};devGeminiKeySaveBtn.before(select);const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await persistGeminiKeyEverywhere(k);const result=await requestPracticeJSON('Return only JSON: ["OK"]',parsePracticeArray,undefined,k);if(!result)throw Error("Connection failed");delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'Practice API connection test passed',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+    if(devGeminiKeySaveBtn){const select=document.createElement('select');select.className='rounded bg-slate-800 text-white p-2';select.setAttribute('aria-label','Practice API provider');for(const [value,label] of [['auto','Practice API: Auto fallback'],['gemini','Gemini Developer API'],['vertex','Vertex AI Express']]){const o=document.createElement('option');o.value=value;o.textContent=label;select.appendChild(o);}select.value=practiceProviderMode();select.onchange=()=>{if(getActiveSession()?.role==='developer'){safeLSSet('upscmon_practice_provider',select.value);practiceModelCache=null;}};devGeminiKeySaveBtn.before(select);const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{const status=document.getElementById('dev-gemini-test-result');const report=(message,color)=>{status.textContent=message;status.style.color=color;};if(getActiveSession()?.role!=="developer"){report("Developer login required.","#fca5a5");return;}b.disabled=true;b.textContent="Testing…";report("Connecting to Google Gemini…","#fde68a");const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),30000);try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||sanitizeGeminiApiKey(state.geminiApiKey||"")||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k)||k==="upscmon-proxy")throw Error("Enter a valid Google AI Studio key.");const headers={"x-goog-api-key":k,"Content-Type":"application/json"};const base="https://generativelanguage.googleapis.com/v1beta/";const list=await fetch(base+"models?pageSize=100",{headers,signal:ctrl.signal});if(!list.ok)throw Error("Google model lookup HTTP "+list.status);const data=await list.json();const models=(data.models||[]).filter(m=>m.supportedGenerationMethods?.includes("generateContent")&&/gemini.*flash/i.test(m.name)&&!/image|audio|tts|live|embedding/i.test(m.name));const model=models.find(m=>m.name==="models/gemini-flash-latest")||models.find(m=>m.name==="models/gemini-2.5-flash")||models[0];if(!model)throw Error("No compatible text model available.");const res=await fetch(base+model.name+":generateContent",{method:"POST",headers,signal:ctrl.signal,body:JSON.stringify({contents:[{parts:[{text:"Reply with OK"}]}]})});if(!res.ok)throw Error("Google generation HTTP "+res.status);const out=await res.json();if(!out.candidates?.some(c=>c.content?.parts?.some(p=>p.text&&!p.thought)))throw Error("No text response received.");report("Connected successfully: "+model.name+" (this device only)","#86efac");}catch(e){report(e.name==="AbortError"?"Connection timed out after 30 seconds.":"Test failed: "+String(e.message).replace(/(?:AIza|AQ)[A-Za-z0-9_-]{15,}/g,"[redacted]"),"#fca5a5");}finally{clearTimeout(timer);b.disabled=false;b.textContent="Test Gemini Connection";}};const result=document.createElement('span');result.id='dev-gemini-test-result';result.setAttribute('role','status');result.setAttribute('aria-live','polite');result.className='w-full text-xs font-bold';b.after(result);}
 
 
     function syncDevGeminiKeyUi() {
@@ -25894,7 +25926,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=107, build="upscmon-20261214-v107";
+const version=112, build="upscmon-20261214-v112";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
