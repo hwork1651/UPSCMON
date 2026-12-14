@@ -1,11 +1,11 @@
 {
-  "versionNum": 88,
-  "versionLabel": "v8.8",
-  "buildSig": "upscmon-20261214-v88",
-  "note": "Fix mismatched internal release version",
-  "publishedAt": "2026-12-14T18:48:00+05:30",
+  "versionNum": 90,
+  "versionLabel": "v9.0",
+  "buildSig": "upscmon-20261214-v90",
+  "note": "Update download timeout and activation verification fixes",
+  "publishedAt": "2026-12-14T19:00:00+05:30",
   "shellHashes": {
-    "./index.html": "00a22c836ccd9749d61901a070817b12c6db6ac37ebdc128b73fc6bb64d0be34",
+    "./index.html": "465abb62b7a70f77097f9c169a449a0188a0f1bec0c6ddf7677f6f915fca3ea2",
     "./ai-config.js": "02bc1690500eb2a2e5479e2c5ad1169920fbd03505d9c55a15f9d150a76e7986",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
