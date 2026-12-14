@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v91";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v92";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5552,17 +5552,17 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v91";
     function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+1,correct+2,correct+3];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
     const examPracticeSpecs = {prelims:['GS Paper I','Prelims',100,120,200], 'full-prelims':['GS Paper I','Prelims',100,120,200], 'prelims-csat':['GS Paper II (CSAT)','Prelims',80,120,200], 'mains-gs1':['GS I / Paper II','Mains',20,180,250], 'mains-gs2':['GS II / Paper III','Mains',20,180,250], 'mains-gs3':['GS III / Paper IV','Mains',20,180,250], 'mains-gs4':['GS IV / Paper V','Mains',19,180,250], 'mains-essay':['Essay / Paper I','Mains',8,180,250]};
     const practiceNormalize = x => String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u09ff]+/g,' ').trim();
-    async function scopedPracticeBatch(scope,count,seen,objective,signal){
+    async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
       const endpoint=String(window.UPSCMON_PRACTICE_ENDPOINT||'').trim();
       if(!endpoint) throw Error('Fresh question service not configured. Administrator must configure a shared practice endpoint; no user API key is needed.');
       if(!navigator.onLine) throw Error('Offline — reconnect and retry.');
       const prompt=`Create ${count} original UPSC CSE practice questions. Scope: ${scope}. ${QUESTION_CONSTRUCTION_RULES} ${objective?UPSC_OPTION_RULES:'Use authentic descriptive prompts and substantive answer outlines.'} Avoid trivia, fabricated current affairs and predictions presented as certainty. Provide source references for factual claims, specific trap analysis and difficulty. Exclude these previous stems: ${JSON.stringify([...seen].slice(-150))}. Return JSON array with question, topic, subject, options, correctIndex (zero-based), explanation, trap, source, difficulty. For descriptive questions omit options and correctIndex.`;
       const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,count,scope,objective}),signal});
       if(!r.ok)throw Error('Question service HTTP '+r.status);
-      const data=await r.json(); if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
+      const data=await r.json().catch(()=>{throw Error("Question service returned invalid JSON");}); if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
       const out=[], keys=new Set([...seen].map(practiceNormalize));
       for(const q of data){const k=practiceNormalize(q.question);if(!k||keys.has(k)||questionMetaFluff(q.question)||!q.topic||!q.explanation||!q.trap||!q.source)continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||new Set(q.options.map(practiceNormalize)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;keys.add(k);out.push({...q,type:objective?'prelims':'mains',modelPoints:[q.explanation]});}
-      if(out.length<count)throw Error(`Question validation: ${out.length}/${count} accepted; retry for a complete batch.`);return out.slice(0,count);
+      if(!allowPartial && out.length<count)throw Error(`Question validation: ${out.length}/${count} accepted; retry for a complete batch.`);return out.slice(0,count);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
     async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=[];if(window.UPSCMON_PRACTICE_ENDPOINT){const key=JSON.stringify([examType,difficulty,focus]);if(practicePaperDraft?.key!==key)practicePaperDraft={key,rows:[]};rows=practicePaperDraft.rows;while(rows.length<spec[2]){const c=new AbortController(),t=setTimeout(()=>c.abort(),65000);try{rows.push(...await scopedPracticeBatch(`${spec[0]}, ${spec[1]}, difficulty ${difficulty}, focus ${focus}`,Math.min(10,spec[2]-rows.length),rows.map(q=>q.question),objective,c.signal));}finally{clearTimeout(t);}}practicePaperDraft=null;}else rows=localPaper(examType,difficulty,focus);return rows;}finally{practicePaperBusy=false;}}
@@ -12716,18 +12716,42 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getFeatureAIKey("chapter"));
     }
     let cpAbort = null;
-    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId){
-      const seen=new Set(cpSeenQuestions.map(practiceNormalize));
-      const rows=[];
-      for(const q of localPracticeBank([chapter],mode)){const k=practiceNormalize(q.question);if(!k||seen.has(k))continue;seen.add(k);rows.push(q);if(rows.length===30)break;}
-      let generated=0;
-      if(window.UPSCMON_PRACTICE_ENDPOINT && rows.length<30){while(rows.length<30){const chunk=await scopedPracticeBatch(JSON.stringify(chapter),Math.min(10,30-rows.length),cpSeenQuestions.concat(rows.map(q=>q.question)),mode==='prelims',cpAbort?.signal);rows.push(...chunk);generated+=chunk.length;}}
-      return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific trap analysis unavailable for this local item.'})),model:generated?'Local + generated practice':'Local question bank'};
-    }
+    const fetchAiChapterPracticeBatch = (() => {
+      let draft = null;
+      return async function(chapter,mode,batchIndex,requestId){
+        const key=JSON.stringify([chapter.id,mode,batchIndex,cpSeenQuestions]);
+        if(!draft || draft.key!==key || batchIndex===1 && draft.requestId!==requestId && !draft.retry) draft={key,requestId,rows:[],retry:false};
+        const d=draft, rows=d.rows, signal=cpAbort.signal;
+        const seen=new Set(cpSeenQuestions.map(practiceNormalize));
+        rows.forEach(q=>seen.add(practiceNormalize(q.question)));
+        const add=q=>{const k=practiceNormalize(q.question);if(!k||seen.has(k)||rows.length>=30)return;seen.add(k);rows.push(q);};
+        const local=localPracticeBank([chapter],mode);
+        // Prefer substantive reviewed questions over single-fact legacy entries.
+        local.sort((a,b)=>Number(!!b.trap)-Number(!!a.trap));
+        local.forEach(add);
+        let generated=0;
+        try {
+          if(rows.length<30 && !window.UPSCMON_PRACTICE_ENDPOINT) throw Error(`Only ${rows.length}/30 unique local questions available for this chapter. Administrator must configure the shared practice endpoint in ai-config.js.`);
+          let stalled=0;
+          while(rows.length<30){
+            if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
+            cpEngineStatus.textContent=`Preparing batch: ${rows.length}/30 questions`;
+            const before=rows.length;
+            const chunk=await scopedPracticeBatch(JSON.stringify(chapter),Math.min(10,30-before),cpSeenQuestions.concat(rows.map(q=>q.question)),mode==='prelims',signal,true);
+            if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
+            chunk.forEach(add); generated+=rows.length-before;
+            stalled=rows.length===before?stalled+1:0;
+            if(stalled>=3)throw Error('Question service returned no new valid questions in three consecutive requests');
+          }
+          draft=null;
+          return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific trap analysis unavailable for this local item.'})),model:generated?'Local + generated practice':'Local question bank'};
+        } catch(err){d.retry=true;throw Error(`${err.message} (${rows.length}/30 prepared; Retry resumes this batch)`);}
+      };
+    })();
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
       const startNum = cpSeenQuestions.length - items.length + 1;
       const wrapper = document.createElement("div");
-      wrapper.className = "space-y-3";
+      wrapper.className = "space-y-3"; wrapper.style.display="flex"; wrapper.style.flexDirection="column";
 
       wrapper.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-indigo-800 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100"><span>Batch #${batchIndex} · ${escHtml(sourceLabel)}</span><span class="text-rose-700">🔬 Local practice review</span></div>` +
         items.map((item, idx) => {
@@ -12736,7 +12760,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
             const opts = Array.isArray(item.options) ? item.options : [];
             return `
               <div class="cp-mcq-card rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5" data-correct-idx="${Number(item.correctIdx) || 0}">
-                <p class="text-xs sm:text-sm font-semibold text-slate-900 whitespace-pre-line leading-relaxed">Q${qNum}. ${escHtml(item.q)}</p><p class="text-[11px] text-indigo-700">Syllabus topic: ${escHtml(item.topic || "")}</p>
+                <p class="text-xs sm:text-sm font-semibold text-slate-900 whitespace-pre-line leading-relaxed">Q${qNum}. <span class="text-slate-500">(${idx+1}/${items.length})</span> ${escHtml(item.q)}</p><p class="text-[11px] text-indigo-700">Syllabus topic: ${escHtml(item.topic || "")}</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   ${opts.map((opt, oIdx) => `
                     <button type="button" data-opt-idx="${oIdx}"
@@ -18574,8 +18598,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 91;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v91";
+    const APP_RUNNING_VERSION_NUM = 92;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v92";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25831,7 +25855,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=91, build="upscmon-20261214-v91";
+const version=92, build="upscmon-20261214-v92";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

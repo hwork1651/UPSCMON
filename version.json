@@ -1,11 +1,11 @@
 {
-  "versionNum": 91,
-  "versionLabel": "v9.1",
-  "buildSig": "upscmon-20261214-v91",
-  "note": "Scrollable chapter batches and expanded constitutional history practice",
+  "versionNum": 92,
+  "versionLabel": "v9.2",
+  "buildSig": "upscmon-20261214-v92",
+  "note": "Chapter batch completion and retry",
   "publishedAt": "2026-12-14T19:00:00+05:30",
   "shellHashes": {
-    "./index.html": "e6d448eb1534c7d8e785cc7899bb8d495d1b7d7abfdcbeb56e99a0fbd11ae5df",
+    "./index.html": "7f8d0a81383b6db348260b38d7cb59145c63bf146c5757d1842f69a0952a6858",
     "./ai-config.js": "02bc1690500eb2a2e5479e2c5ad1169920fbd03505d9c55a15f9d150a76e7986",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
