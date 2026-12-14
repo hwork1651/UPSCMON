@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v96";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v98";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5553,32 +5553,28 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v96";
     const examPracticeSpecs = {prelims:['GS Paper I','Prelims',100,120,200], 'full-prelims':['GS Paper I','Prelims',100,120,200], 'prelims-csat':['GS Paper II (CSAT)','Prelims',80,120,200], 'mains-gs1':['GS I / Paper II','Mains',20,180,250], 'mains-gs2':['GS II / Paper III','Mains',20,180,250], 'mains-gs3':['GS III / Paper IV','Mains',20,180,250], 'mains-gs4':['GS IV / Paper V','Mains',19,180,250], 'mains-essay':['Essay / Paper I','Mains',8,180,250]};
     const practiceNormalize = x => String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u09ff]+/g,' ').trim();
     const offlinePracticeEngine = (() => {
-      const norm=x=>practiceNormalize(x);
-      const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      const norm=practiceNormalize;
+      const tokens=s=>new Set(norm(s).split(' ').filter(w=>w.length>2&&!['which','following','statements','correct','consider','given','above','only','about','regarding','with','the','and','are','was','were'].includes(w)));
+      const similarity=(a,b)=>{const x=tokens(a),y=tokens(b);return x.size&&y.size?[...x].filter(w=>y.has(w)).length/Math.max(x.size,y.size):0;};
+      const format=q=>/pairs|match the/i.test(q)?'pairs':/not correct|incorrect|except/i.test(q)?'exception':/statement|\n1\./i.test(q)?'statements':/suppose|scenario|imagine|if a/i.test(q)?'application':'concept';
+      const historyKey='upscmon_practice_diversity_v1';
       function build(chapters,objective,count,seen=[],difficulty='balanced'){
-        const used=new Set([...seen].map(norm)), out=[];
-        const bank=localPracticeBank(chapters,objective?'prelims':'mains');
-        const add=q=>{const k=norm(q.question);if(!k||used.has(k)||out.length>=count)return;used.add(k);out.push({...q,difficulty:'Unrated offline practice',source:q.source||'Local template practice'});};
-        if(!objective){shuffle(bank).forEach(add);return out;}
-        const valid=bank.filter(q=>Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
-        shuffle(valid.filter(q=>q.trap)).forEach(add);
-        const variants=[];
-        for(const q of valid){
-          const correct=q.options[q.correctIndex], wrong=q.options.filter((_,i)=>i!==q.correctIndex);
-          const make=(stem,options,answer,trap)=>{const opts=shuffle(options);return {...q,question:stem,options:opts,correctIndex:opts.indexOf(answer),explanation:`For the original question: ${q.question} The correct response is ${correct}. ${q.explanation||''}`,trap,source:'Offline factual-bank variant'};};
-          const choices=[correct,...wrong];
-          for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==j){
-            const a=choices[i],b=choices[j]; const answer=i===0?'1 only':j===0?'2 only':'Neither 1 nor 2';
-            variants.push(make(`${q.question}\nConsider the following proposed answers:\n1. ${a}\n2. ${b}\nWhich of the proposed answers is correct?`,['1 only','2 only','Both 1 and 2','Neither 1 nor 2'],answer,`Distractor substitution: ${i===0?'Statement 1 is correct.': 'Statement 1 substitutes an incorrect response.'} ${j===0?'Statement 2 is correct.':'Statement 2 substitutes an incorrect response.'} Only ${correct} answers the original question.`));
-          }
-          for(let mask=1;mask<15;mask++){
-            const listed=choices.filter((_,i)=>mask&(1<<i));
-            variants.push(make(`${q.question}\nConsider these proposed responses:\n${listed.map((v,i)=>`${i+1}. ${v}`).join('\n')}\nHow many of these responses correctly answer the question?`,['None','One','Two','Three'],mask&1?'One':'None',`Counting trap: only ${correct} is correct; other listed responses are distractors. Do not count plausible but incorrect alternatives.`));
-          }
-          for(const w of wrong) variants.push(make(`${q.question}\nA candidate selects “${w}”. Which assessment is correct?`,['The selection is correct',`The correct response is ${correct}`,'All four original choices are correct','No correct response exists'],`The correct response is ${correct}`,`The candidate selected ${w}, not ${correct}. Distinguish the actual answer from a plausible alternative.`));
-          variants.push({...q,trap:q.trap||`Option substitution: distinguish ${correct} from ${wrong.join(', ')}.`});
-        }
-        shuffle(variants).forEach(add);return out;
+        let history={};try{history=JSON.parse(localStorage.getItem(historyKey)||'{}')||{};}catch(_){}
+        const scope=(objective?'pre:':'main:')+chapters.map(c=>c.id).sort().join(',');
+        const prior=[...seen,...(Array.isArray(history[scope])?history[scope]:[])];
+        const out=[], facts=new Set(), groups=new Map(), formats={};
+        const bank=localPracticeBank(chapters,objective?'prelims':'mains').filter(q=>!objective||(Array.isArray(q.options)&&q.options.length===4&&new Set(q.options.map(norm)).size===4&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4));
+        const fact=q=>{const ans=objective?norm(q.options[q.correctIndex]):'';return /^(?:[1234 ]+only|both|neither|all|none|one|two|three)/.test(ans)?norm(q.explanation):ans+'|'+norm(q.explanation).replace(/^correct answer /,'');};
+        for(const q of bank){const key=q.chapterId||q.topic; if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q);}
+        for(const list of groups.values())list.sort(()=>Math.random()-.5);
+        let progress=true;while(out.length<count&&progress){progress=false;for(const list of groups.values()){
+          list.sort((a,b)=>(formats[format(a.question)]||0)-(formats[format(b.question)]||0));
+          while(list.length){const q=list.shift(),k=fact(q);if(facts.has(k)||prior.some(x=>norm(x)===norm(q.question)||similarity(x,q.question)>=.78)||out.some(x=>similarity(x.question,q.question)>=.78))continue;
+            facts.add(k);const kind=format(q.question);formats[kind]=(formats[kind]||0)+1;out.push({...q,difficulty:'Unrated offline practice',source:q.source||'Local question bank'});progress=true;break;}
+          if(out.length>=count)break;
+        }}
+        try{history[scope]=[...prior,...out.map(q=>q.question)].slice(-300);const keys=Object.keys(history);for(const k of keys.slice(0,Math.max(0,keys.length-150)))delete history[k];localStorage.setItem(historyKey,JSON.stringify(history));}catch(_){}
+        return out;
       }
       return {build};
     })();
@@ -7124,7 +7120,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           </article>`;
       }).join("");
       futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap},filtered.indexOf(q)+1));});
-      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),65000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; verified policy and current affairs, no claimed probability',10,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
+      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),65000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; verified policy and current affairs, no claimed probability',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(!rows.length)throw Error("No unused distinct questions remain in the offline bank.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
 
     }
 
@@ -10399,6 +10395,11 @@ STRICT RULES:
       return {badge:"Professional AI Faculty",html:`<p>${escHtml(replies[detected.code]||replies.en)}</p>`};
     }
 
+    const facultyLocalFacts98 = (() => {
+      const rows = [["governor general bengal|bengal governor general|bengal ke governor general|governor general of bengal|regulating act|1773", "Regulating Act, 1773 created the office of Governor-General of Bengal; Warren Hastings was its first holder.", "GS I / GS II — Modern History / Constitutional development", "Charter Act 1833 made the Governor-General of Bengal the Governor-General of India.", "Trace administrative centralisation and parliamentary control over the Company."], ["governor general india|india governor general|governor general of india|india ke governor general|charter act 1833|1833", "The Charter Act, 1833 made the Governor-General of Bengal the Governor-General of India; Lord William Bentinck was the first.", "GS I / GS II — Constitutional development", "Do not confuse this with the Regulating Act 1773 or the Viceroy under Crown rule after 1858.", "Examine centralisation of legislative authority."], ["pitt s india act|pitts india act|1784", "Pitt’s India Act, 1784 established the Board of Control for political supervision of the Company.", "GS I — Modern History", "The Court of Directors continued to handle commercial affairs.", "Discuss dual control of Company administration."], ["charter act 1813|1813", "The Charter Act, 1813 ended the Company’s trade monopoly except trade in tea and trade with China.", "GS I — Modern History", "The remaining commercial monopoly ended in 1833.", "Examine the shift toward free trade under colonial rule."], ["article 32|anuched 32", "Article 32 guarantees the right to move the Supreme Court for enforcement of fundamental rights.", "GS II — Fundamental Rights", "Article 226 gives High Courts wider writ jurisdiction, including for other purposes.", "Discuss judicial remedies and constitutional accountability."], ["article 142|anuched 142", "Article 142 empowers the Supreme Court to pass orders necessary for complete justice in a cause or matter pending before it.", "GS II — Judiciary", "This is not an unrestricted power to disregard substantive law.", "Examine complete justice and separation of powers."], ["preamble|prastavana", "The Preamble states the constitutional ideals and describes India as a sovereign socialist secular democratic republic.", "GS II — Constitution", "Socialist, secular and integrity were added by the 42nd Amendment in 1976.", "Discuss constitutional values and their role in interpretation."], ["repo rate|repo dar", "The repo rate is the policy rate at which the RBI lends short-term funds to banks against eligible collateral under its liquidity framework.", "GS III — Economy", "Repo is not the rate paid on ordinary bank deposits.", "Explain monetary transmission and inflation control."], ["crr|cash reserve ratio", "CRR is the prescribed proportion of a bank’s net demand and time liabilities maintained as cash balance with the RBI.", "GS III — Economy", "CRR differs from SLR, which involves specified liquid assets.", "Discuss liquidity management and monetary policy."], ["slr|statutory liquidity ratio", "SLR is the prescribed proportion of net demand and time liabilities maintained in eligible liquid assets such as cash, gold and approved securities.", "GS III — Economy", "Unlike CRR, SLR assets are maintained by the bank itself.", "Discuss prudential liquidity and credit availability."], ["monsoon|mansoon", "The Indian summer monsoon is a seasonal circulation involving moist winds, land–sea thermal contrasts and the seasonal shift of tropical circulation.", "GS I — Physical Geography", "Monsoon rainfall is not uniform across India.", "Discuss monsoon variability and agricultural vulnerability."], ["coriolis", "The Coriolis effect is the apparent deflection of moving objects due to Earth’s rotation: right in the Northern Hemisphere and left in the Southern Hemisphere.", "GS I — Physical Geography", "It is zero at the equator and greatest at the poles for a given horizontal speed.", "Explain atmospheric and oceanic circulation."], ["drain of wealth|dadabhai naoroji", "Dadabhai Naoroji systematically articulated the drain of wealth theory, explaining the transfer of Indian resources to Britain without equivalent return.", "GS I — Modern History", "The drain was not simply a trade deficit.", "Discuss colonial economic exploitation and nationalism."], ["fundamental duties|mool kartavya", "Fundamental Duties are listed in Article 51A, Part IVA; ten were inserted by the 42nd Amendment and an eleventh by the 86th Amendment.", "GS II — Constitution", "They are not directly enforceable like fundamental rights.", "Discuss civic responsibility and constitutional culture."], ["biodiversity hotspot", "A biodiversity hotspot has at least 1,500 endemic vascular plant species and has lost at least 70% of its original natural vegetation.", "GS III — Environment", "High species richness alone does not satisfy hotspot criteria.", "Discuss conservation priorities and habitat loss."]];
+      const normalize = q => String(q||'').toLowerCase().normalize('NFKC').replace(/\b(?:angal|bangal|bengal)\b/g,'bengal').replace(/\b(?:govener|governer|governar|gavarnar|governor)\b/g,'governor').replace(/\b(?:genral|jeneral)\b/g,'general').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      return q => {const n=normalize(q); const hits=rows.map(r=>({r,score:Math.max(0,...r[0].split('|').map(a=>(' '+n+' ').includes(' '+a+' ')?a.length:0))})).filter(x=>x.score).sort((a,b)=>b.score-a.score); return hits[0]?.r||null;};
+    })();
     async function buildFacultyOrConceptAnswer(query, isMentorMode) {
       const detected = getSelectedFacultyAnswerLang(query, isMentorMode);
       if (isMedicalOrMedicineQuery(query)) {
@@ -10520,6 +10521,15 @@ CRITICAL RULES:
           facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: `Calculation ${exactMath.expr} = ${exactMath.value}` });
         }
         return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
+      }
+
+      // Direct factual answers for recognized questions, without any network dependency.
+      const localFact98 = facultyLocalFacts98(cleanQuery);
+      if (localFact98 && (!isMentorMode || ['general','concept','mentor','expose'].includes(facultyMode)) && !isMcqQ && !isCompareQ) {
+        const [,answer,paper,trap,mains] = localFact98;
+        const html = `<div class="space-y-2"><p><strong>Answer:</strong> ${escHtml(answer)}</p><p><strong>UPSC Syllabus:</strong> ${escHtml(paper)}</p><p><strong>Prelims Trap:</strong> ${escHtml(trap)}</p><p><strong>Mains Angle:</strong> ${escHtml(mains)}</p></div>`;
+        if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:answer});if(facultyHistory.length>16)facultyHistory=facultyHistory.slice(-16);}
+        return {badge:'UPSC Faculty · Offline knowledge',html};
       }
 
       // 1. If user explicitly saved a Gemini API key, try Gemini first
@@ -10717,9 +10727,11 @@ CRITICAL RULES:
       } else {
         badgeLabel = wiki ? `🎓 PRO UPSC Faculty + Live Knowledge (${detected.code.toUpperCase()})` : `🎓 PRO UPSC Faculty (${detected.code.toUpperCase()})`;
         modeHeader = `<p class="font-bold text-indigo-900">🎓 UPSC Faculty Analysis: "${escHtml(coreTopicLabel)}"</p>`;
-        modeInsight = domainMatch && domainMatch.domain
-          ? `<div class="space-y-1.5"><div class="p-2 rounded-lg bg-amber-100/80 border border-amber-300 text-xs text-amber-950">⚡ ${escHtml(domainMatch.domain.trap)}</div><div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-950"><strong>✍️ Mains Angle:</strong> ${escHtml(domainMatch.domain.mainsAngle)}</div></div>`
-          : "";
+        modeInsight = "";
+        if (!deepNote && !(wiki && wiki.extract)) {
+          return {badge:'UPSC Faculty · Answer unavailable',html:`<p>I do not have a reliable direct answer to this question in the offline knowledge bank. Please rephrase with the exact topic or try again when the knowledge service is available.</p>`};
+        }
+
       }
 
       const apiHint = "";
@@ -12744,7 +12756,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       return async function(chapter,mode,batchIndex,requestId){
         if(cpAbort.signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
         const rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
-        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Review the scope and assumptions of the question.'})),model:'Offline factual-bank practice variants'};
+        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Review the scope and assumptions of the question.'})),model:'Distinct offline bank questions'};
       };
     })();
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
@@ -12807,12 +12819,12 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       try {
         const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
         if (requestId !== cpRequestId) return;
-        if (!aiRes || !aiRes.items || !aiRes.items.length) { cpBatchNum -= 1; cpEngineStatus.textContent = "No unused offline variants remain for this chapter. Reopen the chapter to review earlier questions."; return; }
+        if (!aiRes || !aiRes.items || !aiRes.items.length) { cpBatchNum -= 1; cpEngineStatus.textContent = "No unused distinct questions remain for this chapter. More factual bank content is needed."; return; }
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
         cpEngineStatus.textContent = `UPSC practice · ${aiRes.model} · ${aiRes.items.length}/30 questions`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
         cpQuestionsContainer.scrollTop = previousScroll;
-        if(aiRes.items.length<30) cpEngineStatus.textContent += " · Offline bank has fewer unused variants remaining.";
+        if(aiRes.items.length<30) cpEngineStatus.textContent += " · Offline bank has fewer distinct questions remaining; repeated concepts are not used to fill the batch.";
       } catch (err) {
         if (requestId !== cpRequestId) return;
         cpAbort?.abort(); cpBatchNum -= 1;
@@ -18600,8 +18612,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 96;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v96";
+    const APP_RUNNING_VERSION_NUM = 98;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v98";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25858,7 +25870,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=96, build="upscmon-20261214-v96";
+const version=98, build="upscmon-20261214-v98";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
