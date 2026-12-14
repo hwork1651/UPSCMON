@@ -1547,10 +1547,8 @@ function doPost(e) {
             <select id="dev-gemini-model-select" title="Gemini Model (Standard API Key)"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 border border-slate-700 text-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400">
               <option value="auto" selected>Auto (Standard Gemini)</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
               <option value="gemini-flash-latest">gemini-flash-latest</option>
-              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
             </select>
             <button id="dev-gemini-key-toggle" type="button" title="Show / Hide API Key"
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">👁️</button>
@@ -2859,8 +2857,8 @@ function doPost(e) {
             <option value="mains-gs3">Mains GS-3</option>
             <option value="mains-gs4">Mains GS-4 (Ethics)</option>
             <option value="mains-essay">Mains Essay</option>
-            <option value="prelims-csat">CSAT Calculated Practice</option><option value="full-prelims">Prelims bank practice (up to 100 Q)</option>
-            <option value="full-mains">Mains bank practice (up to 20 Q)</option>
+            <option value="prelims-csat">CSAT (GS Paper II)</option><option value="full-prelims">Prelims GS I (100 questions)</option>
+            
           </select>
           <select id="ai-paper-difficulty" class="px-3 py-2 text-xs rounded-lg bg-white/10 border border-white/20 text-slate-900 focus:outline-none focus:ring-2 focus:ring-white/50">
             <option value="balanced">Balanced (Real Exam Mix)</option>
@@ -3877,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v83";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v87";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5550,8 +5548,22 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v83";
       return rows;
     }
     function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+1,correct+2,correct+3];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
-    function localPaper(examType,difficulty,focus){const mode=examType.includes('prelims')?'prelims':'mains';const count=examType==='full-prelims'?100:examType==='full-mains'?20:10;let rows=examType==='prelims-csat'?localCsat(count):localPracticeBank(questionScopeRows(examType),mode);if(examType!=='prelims-csat')rows=rows.sort(()=>Math.random()-.5).slice(0,count);return rows.map((q,i)=>({...q,id:`local-${Date.now()}-${i}`,difficulty:'Bank / calculated',year:2027}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){return localPaper(examType,difficulty,focus);}
+    const examPracticeSpecs = {prelims:['GS Paper I','Prelims',100,120,200], 'full-prelims':['GS Paper I','Prelims',100,120,200], 'prelims-csat':['GS Paper II (CSAT)','Prelims',80,120,200], 'mains-gs1':['GS I / Paper II','Mains',20,180,250], 'mains-gs2':['GS II / Paper III','Mains',20,180,250], 'mains-gs3':['GS III / Paper IV','Mains',20,180,250], 'mains-gs4':['GS IV / Paper V','Mains',19,180,250], 'mains-essay':['Essay / Paper I','Mains',8,180,250]};
+    const practiceNormalize = x => String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u09ff]+/g,' ').trim();
+    async function scopedPracticeBatch(scope,count,seen,objective,signal){
+      const endpoint=String(window.UPSCMON_PRACTICE_ENDPOINT||'').trim();
+      if(!endpoint) throw Error('Fresh question service not configured. Administrator must configure a shared practice endpoint; no user API key is needed.');
+      if(!navigator.onLine) throw Error('Offline — reconnect and retry.');
+      const prompt=`Create ${count} original UPSC CSE practice questions. Scope: ${scope}. ${QUESTION_CONSTRUCTION_RULES} ${objective?UPSC_OPTION_RULES:'Use authentic descriptive prompts and substantive answer outlines.'} Avoid trivia, fabricated current affairs and predictions presented as certainty. Provide source references for factual claims, specific trap analysis and difficulty. Exclude these previous stems: ${JSON.stringify([...seen].slice(-150))}. Return JSON array with question, topic, subject, options, correctIndex (zero-based), explanation, trap, source, difficulty. For descriptive questions omit options and correctIndex.`;
+      const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,count,scope,objective}),signal});
+      if(!r.ok)throw Error('Question service HTTP '+r.status);
+      const data=await r.json(); if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
+      const out=[], keys=new Set([...seen].map(practiceNormalize));
+      for(const q of data){const k=practiceNormalize(q.question);if(!k||keys.has(k)||questionMetaFluff(q.question)||!q.topic||!q.explanation||!q.trap||!q.source)continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||new Set(q.options.map(practiceNormalize)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;keys.add(k);out.push({...q,type:objective?'prelims':'mains',modelPoints:[q.explanation]});}
+      if(out.length<count)throw Error(`Question validation: ${out.length}/${count} accepted; retry for a complete batch.`);return out.slice(0,count);
+    }
+    function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=[];if(window.UPSCMON_PRACTICE_ENDPOINT){const key=JSON.stringify([examType,difficulty,focus]);if(practicePaperDraft?.key!==key)practicePaperDraft={key,rows:[]};rows=practicePaperDraft.rows;while(rows.length<spec[2]){const c=new AbortController(),t=setTimeout(()=>c.abort(),65000);try{rows.push(...await scopedPracticeBatch(`${spec[0]}, ${spec[1]}, difficulty ${difficulty}, focus ${focus}`,Math.min(10,spec[2]-rows.length),rows.map(q=>q.question),objective,c.signal));}finally{clearTimeout(t);}}practicePaperDraft=null;}else rows=localPaper(examType,difficulty,focus);return rows;}finally{practicePaperBusy=false;}}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -5655,90 +5667,14 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261213-v83";
         return;
       }
 
-      const bySubject = {};
-      paper.forEach(q => {
-        const sub = q.subject || "General";
-        if (!bySubject[sub]) bySubject[sub] = [];
-        bySubject[sub].push(q);
-      });
-
-      let html = `
-        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-5 mb-5 text-white">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p class="font-bold text-lg">✅ Practice Paper Generated (${paper.length} Questions)</p>
-              <p class="text-purple-100 text-xs">Local question bank / calculated practice | Available questions only | Not a full mock if fewer questions are shown</p>
-            </div>
-            <div class="flex gap-2">
-              <button id="ai-paper-download-btn" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white text-purple-700 hover:bg-purple-50">📥 Download JSON</button>
-              <button id="ai-paper-print-btn" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-white/20 text-white border border-white/30 hover:bg-white/30">🖨️ Print Paper</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3 text-xs">
-            <span class="bg-white/10 px-2 py-1 rounded">Prelims: ${paper.filter(q => q.type === "prelims").length}</span>
-            <span class="bg-white/10 px-2 py-1 rounded">Mains: ${paper.filter(q => q.type === "mains").length}</span>
-            <span class="bg-white/10 px-2 py-1 rounded">Subjects: ${Object.keys(bySubject).length}</span>
-            <span class="bg-white/10 px-2 py-1 rounded">Avg Difficulty: ${paper[0]?.difficulty || "Balanced"}</span>
-          </div>
-        </div>
-      `;
-
-      for (const [subject, questions] of Object.entries(bySubject)) {
-        html += `
-          <div class="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-200 bg-slate-50">
-              <h3 class="font-bold text-slate-900">${escHtml(subject)} (${questions.length} questions)</h3>
-            </div>
-            <div class="divide-y divide-slate-100">
-        `;
-        questions.forEach((q, idx) => {
-          const isPrelims = q.type === "prelims";
-          html += `
-            <article class="p-4 space-y-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isPrelims ? "bg-indigo-100 text-indigo-800" : "bg-purple-100 text-purple-800"}">
-                  ${isPrelims ? "MCQ" : "Mains"}
-                </span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${escHtml(q.probability || "High")}</span>
-                <span class="text-[10px] text-slate-500">${escHtml([q.paper,q.chapter,q.topic].filter(Boolean).join(" · "))}</span>
-              </div>
-              <p class="text-sm text-slate-800 leading-relaxed">${escHtml(q.question)}</p>
-              ${isPrelims && q.options ? `
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                  ${q.options.map((opt, i) => `
-                    <div class="px-3 py-2 text-xs rounded-lg border ${i === q.correctIndex ? "bg-emerald-50 border-emerald-300 text-emerald-900 font-semibold" : "bg-slate-50 border-slate-200 text-slate-700"}">
-                      <strong>${String.fromCharCode(97 + i)})</strong> ${escHtml(opt)}
-                    </div>
-                  `).join("")}
-                </div>
-              ` : q.modelPoints ? `
-                <div class="pt-1 space-y-1">
-                  ${q.modelPoints.map(pt => `<div class="px-3 py-1.5 text-xs rounded bg-indigo-50 border border-indigo-200 text-indigo-900">${escHtml(pt)}</div>`).join("")}
-                </div>
-              ` : ""}
-              ${q.explanation ? `<div class="pt-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950"><strong>Explanation & Trap Analysis:</strong> ${escHtml(q.explanation)}</div>` : ""}
-            </article>
-          `;
-        });
-        html += `</div></div>`;
-      }
-
-      aiPaperResults.innerHTML = html;
-
-      // Wire up buttons
-      const dlBtn = document.getElementById("ai-paper-download-btn");
-      if (dlBtn) dlBtn.onclick = () => {
-        const blob = new Blob([JSON.stringify(paper, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `upsc-practice-paper-${Date.now()}.json`;
-        a.click();
-        URL.revokeObjectURL(url);
-      };
-      const printBtn = document.getElementById("ai-paper-print-btn");
-      if (printBtn) printBtn.onclick = () => window.print();
+      const spec=examPracticeSpecs[lastAIPaperParams.exam];
+      aiPaperResults.innerHTML=`<div class="p-4 rounded-xl bg-slate-100 text-slate-900"><h2 class="font-bold">UPSC CSE — Unofficial Practice Paper</h2><p>${escHtml(spec[0])} · ${spec[1]} · Selected level: ${escHtml(lastAIPaperParams.difficulty)}</p><p>Questions: ${paper.length} / ${spec[2]} · Official-format time: ${spec[3]} minutes · Maximum marks: ${spec[4]}</p><p>${spec[1]==='Prelims'?'Select one answer; one-third negative marking for incorrect answers in the examination.':'Write your answer before revealing the outline. Essay: choose one topic from each of two sections in the official exam.'}</p><p>${window.UPSCMON_PRACTICE_ENDPOINT?'Generated practice; factual accuracy requires review.':'Local bank: difficulty/focus not independently rated; not a full authentic mock unless coverage is verified.'}</p><button type="button" id="ai-paper-fresh" class="px-3 py-2 bg-indigo-600 text-white rounded">Generate another paper</button> <button type="button" id="ai-paper-print-btn">Print</button> <button type="button" id="ai-paper-download-btn">Download questions</button></div>`;
+      paper.forEach((q,i)=>aiPaperResults.appendChild(practiceAttemptCard(q,i+1)));
+      document.getElementById('ai-paper-fresh').onclick=()=>document.getElementById('ai-paper-generate-btn').click();
+      document.getElementById('ai-paper-print-btn').onclick=()=>window.print();
+      document.getElementById('ai-paper-download-btn').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(paper.map(({question,options,topic,subject})=>({question,options,topic,subject})),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='upsc-practice-questions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     }
+    function practiceAttemptCard(q,n){const card=document.createElement('article');card.className='p-4 my-2 rounded-xl border bg-white text-slate-900 space-y-2';const stem=document.createElement('p');stem.className='whitespace-pre-line font-semibold';stem.textContent=`Q${n}. ${q.question}`;card.append(stem);const result=document.createElement('div');result.className='hidden p-3 rounded bg-slate-100 whitespace-pre-line';const reveal=(i)=>{if(!result.classList.contains('hidden'))return;card.querySelectorAll('button,textarea').forEach(b=>b.disabled=true);result.textContent=(q.type==='prelims'?`${i===q.correctIndex?'Correct':'Incorrect'} — Correct answer: ${q.options[q.correctIndex]}`:'Attempt submitted — self-assess against the outline')+'\nExplanation: '+q.explanation+'\nTrap Analysis: '+(q.trap||'Specific distractor analysis is not available for this bank item; do not infer an examiner trap.')+(q.source?'\nSource: '+q.source:'');result.classList.remove('hidden');};if(q.type==='prelims'){q.options.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='block w-full text-left p-2 border rounded';b.textContent=o;b.onclick=()=>reveal(i);card.append(b);});}else{const t=document.createElement('textarea');t.className='w-full border rounded p-2';t.placeholder='Write your attempt';const b=document.createElement('button');b.type='button';b.textContent='Submit attempt';b.className='bg-indigo-600 text-white rounded p-2';b.onclick=()=>{if(t.value.trim())reveal();else t.focus();};card.append(t,b);}card.append(result);return card;}
 
     // ==================== ONLINE PYQ FETCH (15-YEAR EXPANSION) ====================
     const PYQ_ONLINE_SOURCES = {
@@ -7156,17 +7092,15 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
                   return `<button type="button" data-future-id="${q.id}" data-opt-idx="${idx}" class="future-opt-btn text-left px-3 py-2 text-xs rounded-lg border transition-all ${cls}">${escHtml(opt)}</button>`;
                 }).join("")}
               </div>
-              ${hasPicked ? `<div class="p-3 rounded-lg border text-xs ${isCorrect ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-amber-50 border-amber-200 text-amber-950"}"><p class="font-semibold">${isCorrect ? t.correctMsg : t.wrongMsg}</p><p class="mt-1">${escHtml(L(q.explanation))}</p></div>` : ""}
+              ${hasPicked ? `<div class="p-3 rounded-lg border text-xs ${isCorrect ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-amber-50 border-amber-200 text-amber-950"}"><p class="font-semibold">${isCorrect ? t.correctMsg : t.wrongMsg}</p><p class="mt-1">${escHtml(L(q.explanation))}</p><p><strong>Correct answer:</strong> ${escHtml(opts[q.correctIndex])}</p><p><strong>Trap Analysis:</strong> ${escHtml(q.trap || "Specific trap analysis unavailable for this bank item.")}</p></div>` : ""}
             ` : `
-              <div class="pt-1">
-                <button type="button" data-future-mains="${q.id}" class="future-mains-btn text-xs font-semibold text-indigo-600 hover:text-indigo-800">${t.showModel}</button>
-                <ul id="future-mains-box-${q.id}" class="hidden mt-2 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5 list-disc list-inside">
-                  ${pts.map((pt) => `<li>${escHtml(pt)}</li>`).join("")}
-                </ul>
-              </div>
+              <div data-future-descriptive="${escHtml(q.id)}"></div>
             `}
           </article>`;
       }).join("");
+      futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap},filtered.indexOf(q)+1));});
+      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),65000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; verified policy and current affairs, no claimed probability',10,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
+
     }
 
     function populateCaDates() {
@@ -9687,10 +9621,10 @@ STRICT RULES:
         _geminiRespCache.delete(cacheKey);
       }
 
-      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const baseModels = ["gemini-3.5-flash-lite", "gemini-flash-latest"];
       const ordered = [];
       const pushUnique = (m) => { if (m && m !== "auto" && !ordered.includes(m)) ordered.push(m); };
-      if (preferredModel && preferredModel !== "auto") pushUnique(preferredModel);
+      if (preferredModel && preferredModel !== "auto" && !/^gemini-2\.5-flash(?:-lite)?$/.test(preferredModel)) pushUnique(preferredModel);
       if (_lastWorkingGeminiModel) pushUnique(_lastWorkingGeminiModel);
       baseModels.forEach(pushUnique);
 
@@ -9778,7 +9712,7 @@ STRICT RULES:
 
       // Dynamic discovery fallback (cached per session so /models is fetched at most once)
       try {
-        if (lastReason === "quota_exceeded" || apiKey.startsWith("AQ.")) return {ok:false,reason:lastReason,error:lastErr,text:""};
+        
         if (!_cachedDiscoveredGeminiModels) {
           const cList = new AbortController();
           const tList = setTimeout(() => cList.abort(), 9000);
@@ -9787,7 +9721,7 @@ STRICT RULES:
           if (rList.ok) {
             const jList = await rList.json().catch(() => ({}));
             const avail = (jList.models || [])
-              .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent") && /gemini/i.test(m.name || "") && !/embedding|tts|imagen|veo/i.test(m.name || ""))
+              .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent") && /gemini/i.test(m.name || "") && !/embedding|tts|imagen|veo|image|audio|live/i.test(m.name || ""))
               .map((m) => String(m.name).replace(/^models\//, ""));
             avail.sort((a, b) => (/flash/i.test(b) ? 1 : 0) - (/flash/i.test(a) ? 1 : 0));
             _cachedDiscoveredGeminiModels = avail;
@@ -12780,7 +12714,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       return requestPracticeJSON(prompt + ` Focus on distinct concepts for segment ${part+1}; avoid repeating other segments.`, parse, signal, getFeatureAIKey("chapter"));
     }
     let cpAbort = null;
-    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId){const rows=localPracticeBank([chapter],mode).filter(q=>!cpSeenQuestions.includes(q.question));return {items:rows.slice(0,30).map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,howToWrite:'Use the supplied answer as a revision outline.'})),model:rows.length?'Local question bank':'No additional validated questions for this chapter'};}
+    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId){let rows=localPracticeBank([chapter],mode).filter(q=>!cpSeenQuestions.includes(q.question));if(window.UPSCMON_PRACTICE_ENDPOINT)rows=await scopedPracticeBatch(JSON.stringify(chapter),30,cpSeenQuestions,mode==='prelims',cpAbort?.signal);return {items:rows.slice(0,30).map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific trap analysis unavailable for this local item.'})),model:window.UPSCMON_PRACTICE_ENDPOINT?'Generated practice':'Local question bank'};}
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
       const startNum = (batchIndex - 1) * items.length + 1;
       const wrapper = document.createElement("div");
@@ -12803,53 +12737,14 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
                 </div>
                 <div class="cp-mcq-exp hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-950 leading-relaxed space-y-2">
                   <p><strong>🎓 Faculty Explanation:</strong> ${escHtml(item.exp || "")}</p>
-                  ${item.autopsy ? `<div class="p-2 rounded bg-rose-50/90 border border-rose-200 text-rose-950 whitespace-pre-line">${escHtml(item.autopsy)}</div>` : ""}
+                  ${item.autopsy ? `<div class="p-2 rounded bg-rose-50/90 border border-rose-200 text-rose-950 whitespace-pre-line">${escHtml("Trap Analysis: "+item.autopsy)}</div>` : ""}
                 </div>
               </div>`;
           }
-          // Mains / Essay / Ethics with BOTH "How to Write" AND Complete UPSC-Style Written Model Answer + Autopsy/Red Team!
-          const howTo = item.howToWrite || "";
-          const fullAns = item.fullAnswer || item.sol || "";
-          const autopsyBox = item.autopsy || "";
-          const ansTitle = mode === "essay"
-            ? "✍️ Essay answer-writing outline"
-            : mode === "ethics"
-              ? "⚖️ Ethics answer-writing outline"
-              : "✍️ Mains answer-writing outline";
-
-          return `
-            <div class="rounded-xl border border-indigo-200 bg-white p-4 space-y-3 shadow-sm">
-              <p class="text-xs sm:text-sm font-bold text-slate-900 whitespace-pre-line leading-relaxed">Q${qNum}. ${escHtml(item.q)}</p><p class="text-[11px] text-indigo-700">Syllabus topic: ${escHtml(item.topic || "")}</p>
-              <details class="group">
-                <summary class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3.5 py-1.5 rounded-lg shadow-sm transition-colors">
-                  🎓 Show How to Write + Full UPSC Model Answer ▾
-                </summary>
-                <div class="mt-3 space-y-2.5 text-xs leading-relaxed">
-                  ${howTo ? `
-                    <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-amber-950 whitespace-pre-line space-y-1">
-                      <p class="font-bold uppercase tracking-wide text-[11px] text-amber-900">📐 How to Write (Examiner Approach &amp; Structure):</p>
-                      <div>${escHtml(howTo)}</div>
-                    </div>` : ""}
-                  <div class="cp-ans-card p-3.5 rounded-xl bg-emerald-50/85 border border-emerald-200 text-slate-900 whitespace-pre-line space-y-2">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <p class="font-bold uppercase tracking-wide text-[11px] text-emerald-900">${ansTitle}:</p>
-                      <button type="button" data-expand-q="${escHtml(item.q)}" data-expand-mode="${escHtml(mode)}"
-                        class="cp-expand-ans-btn px-2.5 py-1 text-[11px] font-bold rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
-                        ✨ Write Full Detailed Answer (AI)
-                      </button>
-                    </div>
-                    <div class="cp-full-ans-body leading-relaxed">${escHtml(fullAns)}</div>
-                  </div>
-                  ${autopsyBox ? `
-                    <div class="p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-rose-950 whitespace-pre-line space-y-1">
-                      <p class="font-bold uppercase tracking-wide text-[11px] text-rose-900">🔬 Backdoor Autopsy &amp; 🛡️ Red Team Edge:</p>
-                      <div>${escHtml(autopsyBox)}</div>
-                    </div>` : ""}
-                </div>
-              </details>
-            </div>`;
+          return `<div data-practice-descriptive="${idx}"></div>`;
         }).join("");
 
+      wrapper.querySelectorAll("[data-practice-descriptive]").forEach(el=>{const i=Number(el.dataset.practiceDescriptive),q=items[i];el.replaceWith(practiceAttemptCard({question:q.q,type:"mains",explanation:q.fullAnswer,trap:q.autopsy},startNum+i));});
       cpQuestionsContainer.appendChild(wrapper);
       if (state.lang !== "en") scheduleLiveTranslate(state.lang, 100);
     }
@@ -12994,7 +12889,7 @@ ${qText}`, []);
       updateCpScorePill();
 
       const expBox = card.querySelector(".cp-mcq-exp");
-      if (expBox) expBox.classList.remove("hidden");
+      if (expBox) { const status=document.createElement("p");status.textContent=(chosen===correct?"Correct":"Incorrect")+" — Correct answer: "+allBtns[correct].textContent.trim();status.className="font-bold";expBox.prepend(status);expBox.classList.remove("hidden"); }
     });
 
     cpViewMoreBtn.addEventListener("click", loadNextChapterPracticeBatch);
@@ -13799,7 +13694,7 @@ ${qText}`, []);
       const ua = navigator.userAgent || "Unknown Browser";
       const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Device";
       const br = /Edg\//i.test(ua) ? "Edge" : /Chrome\//i.test(ua) ? "Chrome" : /Firefox\//i.test(ua) ? "Firefox" : /Safari\//i.test(ua) ? "Safari" : "Browser";
-      return `${os} · ${br} (${window.screen?.width || 0}×${window.screen?.height || 0})`;
+      return `${os} · ${/Mobile|Android|iPhone/i.test(ua) ? "Mobile" : /iPad|Tablet/i.test(ua) ? "Tablet" : "Desktop"} · ${br} (${window.screen?.width || 0}×${window.screen?.height || 0})`;
     }
 
     // ==================== HYBRID CLOUD STORAGE (APPS SCRIPT CLOUD) + EXTRA DEVICE INDEXEDDB MIRROR ====================
@@ -14887,45 +14782,34 @@ ${qText}`, []);
 
     function getIntrudersRegistry() { return readJsonLS(INTRUDERS_KEY, []); }
 
-    async function reportDeveloperIntruderAttempt(profile, attemptedName, attemptedEmail, attemptedPhone) {
-      const attempt = {
-        time: new Date().toISOString(),
-        attemptedName: attemptedName || "(blank)",
-        attemptedEmail: attemptedEmail || "(blank)",
-        attemptedPhone: attemptedPhone || "(blank)",
-        deviceId: getOrCreateDeviceId(),
-        deviceInfo: getDeviceSummary()
-      };
-      const arr = getIntrudersRegistry();
-      arr.unshift(attempt);
-      const trimmed = arr.slice(0, 40);
-      writeJsonLS(INTRUDERS_KEY, trimmed);
-      idbSetVal(INTRUDERS_KEY, trimmed);
-
-      // 1. Push compact log_intruder event (<500B) to Cloud Event Stream immediately
-      await pushToCloudVault({ action: "log_intruder", attempt });
-      pushDevStateSnapshot(true).catch(() => {});
-      // 2. Also dispatch security email alert if Developer email & gateway are configured
-      if (profile && profile.email) {
-        const alertMsg = `🚨 SECURITY ALERT — UPSCMON Developer Login Attempt Blocked!\n\nAttempted Name: ${attempt.attemptedName}\nAttempted Email: ${attempt.attemptedEmail}\nAttempted Phone: ${attempt.attemptedPhone}\nDevice ID: ${attempt.deviceId}\nDevice / Browser: ${attempt.deviceInfo}\nTime: ${new Date(attempt.time).toLocaleString()}`;
-        const cfg = getEmailGatewayConfig();
-        if (cfg.webhookUrl && /^https?:\/\//i.test(cfg.webhookUrl.trim())) {
-          fetch(cfg.webhookUrl.trim(), {
-            method: "POST",
-            mode: "no-cors",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "log_intruder",
-              to_email: profile.email,
-              email: profile.email,
-              to: profile.email,
-              subject: "🚨 SECURITY ALERT: Unauthorized Developer Login Attempt on UPSCMON",
-              message: alertMsg
-            })
-          }).catch(() => {});
-        }
+    const developerAudit = (() => {
+      const key = "upscmon_dev_audit_v87", emailKey = key+"_email", queueKey=key+"_queue";
+      const read=(k,d)=>readJsonLS(k,d), write=(k,v)=>writeJsonLS(k,v);
+      const allowed=()=>getActiveSession()?.role === "developer" && isCurrentSessionStrictlyValid();
+      function record(status,reason,email) {
+        try {
+          const row={time:new Date().toISOString(),status,reason, email:String(email||"").trim().slice(0,254),device:getDeviceSummary(),location:"Unavailable (no verified location)",network:navigator.onLine?"Online":"Offline"};
+          const rows=read(key,[]); rows.unshift(row); write(key,rows.slice(0,500));
+          const last=read(queueKey,[]); const signature=status+"|"+row.email;
+          if(!last.some(x=>x.signature===signature && Date.now()-x.ts<60000)) {last.unshift({signature,ts:Date.now(),row,state:"Pending: authenticated mail transport required"});write(queueKey,last.slice(0,200));}
+          if(status!=="Success") showAuthBanner(devLoginMsg,"Security alert: "+reason+" · "+row.time+" · "+row.device,true);
+          render();
+        } catch(e) { console.warn("Developer audit storage unavailable"); }
       }
+      function render(){
+        const panel=document.getElementById("dev-audit-v87"); if(!panel)return;
+        panel.hidden=!allowed(); if(panel.hidden)return;
+        const rows=read(key,[]), queue=read(queueKey,[]);
+        const list=panel.querySelector("[data-audit-list]"); list.replaceChildren();
+        for(const row of rows){const el=document.createElement("p");el.className="border-b border-slate-700 py-2 break-words";el.textContent=[row.status,row.time,row.email||"(blank)",row.device,row.location,row.network,row.reason].join(" · ");list.append(el);}
+        if(!rows.length)list.textContent="No local attempts recorded yet.";
+        panel.querySelector("[data-audit-status]").textContent=queue.length+" queued alert groups; email delivery not configured. Latest: "+(rows[0]?.status||"None");
+      }
+      function init(){const host=document.getElementById("dev-sec-telemetry");if(!host||document.getElementById("dev-audit-v87"))return;const panel=document.createElement("section");panel.id="dev-audit-v87";panel.hidden=true;panel.className="rounded-xl border border-slate-700 p-4 text-slate-200 text-xs space-y-2";panel.innerHTML='<h3 class="font-bold text-base">Developer Access &amp; Security Logs</h3><p>Local device audit only. Latest 500 attempts. No credentials recorded.</p><p data-audit-status role="status" class="text-amber-300"></p><label>Developer alert email <input type="email" data-audit-email class="bg-slate-950 border rounded p-2"></label> <button type="button" data-audit-save class="bg-slate-700 rounded p-2">Save email</button><div data-audit-list class="max-h-96 overflow-auto"></div>';host.append(panel);panel.querySelector("input").value=read(emailKey,"");panel.querySelector("button").onclick=()=>{if(!allowed())return;const input=panel.querySelector("input");if(input.checkValidity()){write(emailKey,input.value.trim());render();}};render();}
+      return {record,render,init};
+    })();
+    async function reportDeveloperIntruderAttempt(profile, attemptedName, attemptedEmail, attemptedPhone) {
+      // Audit is recorded once at the authentication outcome, not sent over an unverified public event stream.
     }
 
     function readJsonLS(key, fallback) {
@@ -16252,10 +16136,12 @@ ${qText}`, []);
     if (devAuthForm) {
       devAuthForm.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (document.getElementById("dev-auth-submit-btn")?.disabled) return;
         const submitBtn = document.getElementById("dev-auth-submit-btn");
         const origSubmitTxt = submitBtn ? submitBtn.textContent : "🛡️ Verify & Open Developer Console";
         const showDevErr = (m) => {
           showAuthBanner(devLoginMsg, m, true);
+          developerAudit.record("Failed / Unauthorized", "Login rejected", devEmailInput?.value);
           if (devLoginMsg) try { devLoginMsg.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (er) {}
         };
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "⏳ Verifying Developer Credentials..."; }
@@ -16280,13 +16166,13 @@ ${qText}`, []);
           return;
         }
         if (!dobVal) {
-          if (profile) reportDeveloperIntruderAttempt(profile, nameVal, emailVal, phoneVal);
-          showAuthBanner(devLoginMsg, "Please enter Developer Date of Birth.", true);
+          
+          showDevErr("Please enter Developer Date of Birth.");
           return;
         }
         if (!/^\d{6}$/.test(pinVal)) {
-          if (profile) reportDeveloperIntruderAttempt(profile, nameVal, emailVal, phoneVal);
-          showAuthBanner(devLoginMsg, "Secret Developer Code must be strictly 6 digits (0–9).", true);
+          
+          showDevErr("Secret Developer Code must be strictly 6 digits (0–9).");
           return;
         }
 
@@ -16299,19 +16185,19 @@ ${qText}`, []);
           const matchedInMem = pendingDevOtp && Date.now() <= Number(pendingDevOtp.expiresAt || 0) && (await isOtpCodeMatchX(pendingDevOtp, otpVal, "Developer"));
           const matchedInStore = storedDevOtp && Date.now() <= Number(storedDevOtp.expiresAt || 0) && (await isOtpCodeMatchX(storedDevOtp, otpVal, "Developer"));
           if (!matchedInMem && !matchedInStore) {
-            if (profile) reportDeveloperIntruderAttempt(profile, nameVal, emailVal, phoneVal);
-            showAuthBanner(devLoginMsg, "Invalid or missing 6-digit Email OTP. Click 'Send OTP to Email' and enter the code from your inbox.", true);
+            
+            showDevErr("Invalid or missing 6-digit Email OTP. Click 'Send OTP to Email' and enter the code from your inbox.");
             return;
           }
         }
         if (!profile) {
           // First-time Developer Registration
           if (!/^moshiur\s+rahaman$/i.test(nameVal)) {
-            showAuthBanner(devLoginMsg, "Developer Name must be MOSHIUR RAHAMAN.", true);
+            showDevErr("Developer Name must be MOSHIUR RAHAMAN.");
             return;
           }
           if (!emailVal || !phoneVal || passVal.length < 4 || secaVal.length < 2) {
-            showAuthBanner(devLoginMsg, "Please fill Name, Email, Phone, Password (4+ chars) and Security Answer.", true);
+            showDevErr("Please fill Name, Email, Phone, Password (4+ chars) and Security Answer.");
             return;
           }
           const passHash = await hashSecretValue(passVal);
@@ -16348,6 +16234,7 @@ Device: ${getOrCreateDeviceId()}
 Any future unauthorized Developer login attempt will be blocked and emailed to you immediately.`
           });
           recordDeviceSession(emailVal, "MOSHIUR RAHAMAN", "developer");
+          developerAudit.record("Success", "Developer setup completed", emailVal);
           pendingDevOtp = null;
           devLoginModal.classList.add("hidden");
           openDevControlPage();
@@ -16379,8 +16266,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             devFailedCount = 0;
           }
           // Send IMMEDIATE Intruder Alert Email to MOSHIUR RAHAMAN + show bold RED security warning!
-          reportDeveloperIntruderAttempt(profile, nameVal, emailVal, phoneVal);
-          showAuthBanner(devLoginMsg, "🚨 WRONG CREDENTIALS (Email / Phone / DOB / 6-Digit Secret Code / Password / Security Answer)! Unauthorized login blocked & alert email sent to Developer.", true);
+          
+          showDevErr("🚨 WRONG CREDENTIALS (Email / Phone / DOB / 6-Digit Secret Code / Password / Security Answer)! Unauthorized login blocked; security alert queued.");
           return;
         }
 
@@ -16397,6 +16284,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         pendingDevOtp = null;
         savePendingOtpRecord(PENDING_DEV_OTP_KEY, null);
         recordDeviceSession(profile.email, profile.name, "developer");
+        developerAudit.record("Success", "Developer login verified", profile.email);
         showAuthBanner(devLoginMsg, "✓ Verified! Opening Developer Control Center...", false);
         devLoginModal.classList.add("hidden");
         openDevControlPage();
@@ -16448,6 +16336,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     window.addEventListener("online",()=>sendInstalledPresence().catch(()=>{}));
     setTimeout(()=>sendInstalledPresence().catch(()=>{}),5000);
     function renderDevControlTelemetry() {
+      developerAudit.init(); developerAudit.render();
       if (typeof renderDevFeedbacksInbox === "function") renderDevFeedbacksInbox();
       if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
       const list = getSessionsRegistry();
@@ -16539,7 +16428,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
                 ${isOwner ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-300">DEV</span>` : ""}
                 ${statusBadge}
               </div>
-              <p class="text-[11px] text-slate-400 font-mono">Device: ${escHtml(s.deviceId)} · ${escHtml(s.deviceInfo)} · Last Login: ${escHtml(new Date(s.lastLogin).toLocaleString())}</p>
+              <p class="text-[11px] text-slate-400 font-mono">Device: ${escHtml(s.deviceId)} · ${escHtml(s.deviceInfo)} · Last Login: ${escHtml(new Date(s.lastLogin).toISOString())} · ${isLiveInstalledSession(s) ? "Recently online" : "Presence stale / unknown"} · ${s.installedContext ? "Installed app" : "Browser"}</p>
               ${(s.location || s.examYear || s.optionalSubject) ? `<p class="text-[11px] text-emerald-300/90">${s.location ? `📍 ${escHtml(s.location)}` : ""}${s.examYear ? ` · 🎯 UPSC ${escHtml(s.examYear)}` : ""}${s.optionalSubject ? ` · 📚 ${escHtml(s.optionalSubject)}` : ""}</p>` : ""}
             </div>
             ${!isOwner ? `
@@ -18673,8 +18562,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 83;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261213-v83";
+    const APP_RUNNING_VERSION_NUM = 86;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v87";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19296,7 +19185,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
-    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await requestPracticeJSON('Return JSON array ["OK"]',r=>{const a=parsePracticeArray(r);return a?.[0]==='OK'?a:null;},null,k);await persistGeminiKeyEverywhere(k);delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'AI connection test passed.',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await persistGeminiKeyEverywhere(k);const result=await callFeatureGemini("developer",[{text:"Reply with OK only."}],document.getElementById("dev-gemini-model-select")?.value||"auto");if(!result.ok)throw Error(result.error||result.reason||"Connection failed");delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'AI connection test passed: '+result.model,false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
 
 
     function syncDevGeminiKeyUi() {
@@ -25930,16 +25819,16 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=83, build="upscmon-20261213-v83";
-let busy=false, checking=false, target=null;
+const version=87, build="upscmon-20261214-v87";
+let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);return r;}finally{clearTimeout(timer);}}
 function button(){let b=document.getElementById('upscmon-independent-update');if(!b){b=document.createElement('button');b.id='upscmon-independent-update';b.type='button';b.setAttribute('data-no-translate','true');b.style.cssText='position:fixed;top:10px;right:10px;z-index:2147483646;background:#047857;color:white;border:1px solid #065f46;border-radius:999px;padding:9px 13px;font:700 12px system-ui;box-shadow:0 2px 8px #0004';document.body.appendChild(b);b.onclick=install;}return b;}
-async function check(){if(busy||checking||navigator.onLine===false)return;checking=true;try{const m=await (await fresh('version.json')).json();const n=Number(m.versionNum);if(!Number.isSafeInteger(n)||!m.buildSig)throw Error('Invalid release');if(n>version||(n===version&&m.buildSig!==build)){target=m;button().textContent='⬇ Update Available · '+(m.versionLabel||n);const old=document.getElementById('guest-update-button');if(old)old.remove();}else{target=null;document.getElementById('upscmon-independent-update')?.remove();}}catch(e){console.warn('UPSCMON update check:',e);}finally{checking=false;}}
-async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(base.href);if(reg){await reg.update();const end=Date.now()+45000;while(reg.installing&&!reg.waiting&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');}}
+async function check(){if(busy||checking||navigator.onLine===false)return;checking=true;try{const m=await (await fresh('version.json')).json();const n=Number(m.versionNum);if(!Number.isSafeInteger(n)||!m.buildSig)throw Error('Invalid release');if(n>version||(n===version&&m.buildSig!==build)){target=m;button().textContent='⬇ Update Available · '+(m.versionLabel||n);if(announced!==m.buildSig){announced=m.buildSig;const notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;top:58px;right:10px;max-width:280px;z-index:2147483645;background:#064e3b;color:white;padding:12px;border-radius:12px;font:14px system-ui;box-shadow:0 2px 8px #0004';notice.textContent='New UPSCMON update '+(m.versionLabel||n)+' is available. Tap Update Available to install.';document.body.appendChild(notice);setTimeout(()=>notice.remove(),9000);}const old=document.getElementById('guest-update-button');if(old)old.remove();}else{target=null;document.getElementById('upscmon-independent-update')?.remove();}}catch(e){console.warn('UPSCMON update check:',e);}finally{checking=false;}}
+async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(base.href);if(reg){await reg.update();const end=Date.now()+45000;while(!reg.waiting&&reg.installing&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');else if(reg.active){const active=reg.active;const actual=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('New service worker not ready; retry shortly'));},3000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD', [ch.port2]);});if(actual!==m.buildSig)throw Error('Release still deploying; retry shortly');}}}
 const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash;u.searchParams.set('_u',Date.now());location.replace(u.href);
 }catch(e){b.textContent='Retry Update';b.title=e.message;alert('Update failed: '+e.message);busy=false;b.disabled=false;}}
-function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(check,15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
+function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(check,3000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>

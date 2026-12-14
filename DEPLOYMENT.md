@@ -61,3 +61,6 @@ Removed virtual character, its UI, styles and scripts. Existing app icons and ot
 
 ## v6.5 updater
 Publish all files in one commit. Regenerate version.json shellHashes whenever shell files change. Increment worker cache and BUILD with every release. Previous caches are retained; automatic runtime rollback is not implemented. Test upgrade from v6.4 on a real device.
+
+## v8.5 live updates
+Foreground clients poll every 3 seconds after deployment. Background timers may be throttled; reopening triggers a check. Publish all release files together. No site data clearing required.
