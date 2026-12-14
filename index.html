@@ -3607,7 +3607,7 @@ function doPost(e) {
       <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <button id="cp-view-more-btn" type="button"
           class="px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-sm">
-          ➕ View More Questions (AI Faculty)
+          Generate More Questions
         </button>
         <div class="flex items-center gap-2">
           <button id="cp-reset-score-btn" type="button" class="hidden px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">Reset Score</button>
@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v104";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v105";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -12831,13 +12831,12 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       } catch (err) {
         if (requestId !== cpRequestId) return;
         cpAbort?.abort(); cpBatchNum -= 1;
-        cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Retry offline practice.`;
-        const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="Retry"; setup.onclick=loadNextChapterPracticeBatch; cpEngineStatus.appendChild(setup);
+        cpEngineStatus.textContent = `No further complete batch available: ${err.message}`;
       } finally {
         clearTimeout(deadline); loader.remove();
         if (requestId === cpRequestId) {
           cpViewMoreBtn.disabled = false;
-          cpViewMoreBtn.textContent = "Generate More Questions / Retry";
+          cpViewMoreBtn.textContent = "Generate More Questions";
         }
       }
     }
@@ -12948,7 +12947,7 @@ ${qText}`, []);
       updateCpScorePill();
       cpQuestionsContainer.querySelectorAll(".cp-mcq-card").forEach(card=>{card.removeAttribute("data-answered");card.dataset.answered="";card.querySelectorAll(".cp-opt-btn").forEach(btn=>{btn.disabled=false;btn.className="cp-opt-btn text-left px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/50 text-slate-800 transition-all";});card.querySelector(".cp-attempt-status")?.remove();card.querySelector(".cp-mcq-exp")?.classList.add("hidden");});
     });
-    function closeChapterPractice(){++cpRequestId;cpAbort?.abort();cpAbort=null;cpModal.classList.add("hidden");cpModal.style.display="none";cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions / Retry";cpQuestionsContainer.replaceChildren();}
+    function closeChapterPractice(){++cpRequestId;cpAbort?.abort();cpAbort=null;cpModal.classList.add("hidden");cpModal.style.display="none";cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";cpQuestionsContainer.replaceChildren();}
     (()=>{document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!cpModal.classList.contains("hidden")){e.preventDefault();closeChapterPractice();}},true);})();
     cpCloseBtn.addEventListener("click",closeChapterPractice);
     cpDoneBtn.addEventListener("click",closeChapterPractice);
@@ -18616,8 +18615,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 104;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v104";
+    const APP_RUNNING_VERSION_NUM = 105;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v105";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25869,7 +25868,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=104, build="upscmon-20261214-v104";
+const version=105, build="upscmon-20261214-v105";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

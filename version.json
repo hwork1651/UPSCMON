@@ -1,11 +1,11 @@
 {
-  "versionNum": 104,
-  "versionLabel": "v10.4",
-  "buildSig": "upscmon-20261214-v104",
-  "note": "Preserve valid login sessions across app updates",
-  "publishedAt": "2026-12-14T17:09:00.397103+00:00",
+  "versionNum": 105,
+  "versionLabel": "v10.5",
+  "buildSig": "upscmon-20261214-v105",
+  "note": "Single Generate More Questions control; preserve complete distinct batches",
+  "publishedAt": "2026-12-14T17:17:26.407516+00:00",
   "shellHashes": {
-    "./index.html": "5896e9729b428d7c1806bbc377b62814feb619f852045de838b5f4c5448dc1ad",
+    "./index.html": "64f1ca905954243ca3b79c708b3918287a9b92773105d5e13a574a33e30f3ae5",
     "./ai-config.js": "02bc1690500eb2a2e5479e2c5ad1169920fbd03505d9c55a15f9d150a76e7986",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
