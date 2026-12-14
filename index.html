@@ -1217,7 +1217,7 @@
             <p class="text-xs text-slate-400">Monitor who logged in, inspect device/browser info, ban abusive devices, or force sign-out instantly.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input id="dev-session-search" type="text" placeholder="🔍 Search email / device..."
+            <input id="dev-session-search" type="search" autocomplete="off" name="upscmon-device-filter" placeholder="🔍 Search email / device..."
               class="px-3 py-1.5 text-xs rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400 w-44 sm:w-52" />
             <button id="dev-clear-loggedout-btn" type="button"
               class="px-3 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
@@ -1234,7 +1234,7 @@
           </div>
         </div>
         <div id="dev-action-toast" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-bold border transition-all"></div>
-        <div id="dev-sessions-list" class="space-y-2.5"></div>
+        <div id="dev-session-count" class="text-xs text-slate-300" role="status"></div><button type="button" id="dev-show-all" class="text-xs text-cyan-300">Show all devices</button><div id="dev-sessions-list" class="space-y-2.5"></div>
         <div id="dev-banned-box" class="mt-3 pt-3 border-t border-slate-800 space-y-2">
           <p class="text-xs font-extrabold text-amber-300">🚫 Blocked / Banned Devices &amp; Emails (1-Click Unban / Unblock)</p>
           <div id="dev-banned-list" class="space-y-1.5 text-xs text-slate-400"><p>No blocked devices or emails ✓</p></div>
@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v94";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v96";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5552,18 +5552,43 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v94";
     function localCsat(count){const out=[];for(let i=0;i<count;i++){const a=20+Math.floor(Math.random()*80), b=2+i, base=a*100, correct=a*b;const opts=[correct,correct+1,correct+2,correct+3];const shift=i%4;const options=opts.slice(shift).concat(opts.slice(0,shift)).map(String);out.push({question:`What is ${b}% of ${base}?`,options,correctIndex:options.indexOf(String(correct)),explanation:`${base} × ${b}/100 = ${correct}.`,subject:'CSAT',topic:'Percentages',type:'prelims',probability:'Calculated practice',source:'Local arithmetic'});}return out;}
     const examPracticeSpecs = {prelims:['GS Paper I','Prelims',100,120,200], 'full-prelims':['GS Paper I','Prelims',100,120,200], 'prelims-csat':['GS Paper II (CSAT)','Prelims',80,120,200], 'mains-gs1':['GS I / Paper II','Mains',20,180,250], 'mains-gs2':['GS II / Paper III','Mains',20,180,250], 'mains-gs3':['GS III / Paper IV','Mains',20,180,250], 'mains-gs4':['GS IV / Paper V','Mains',19,180,250], 'mains-essay':['Essay / Paper I','Mains',8,180,250]};
     const practiceNormalize = x => String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u09ff]+/g,' ').trim();
+    const offlinePracticeEngine = (() => {
+      const norm=x=>practiceNormalize(x);
+      const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      function build(chapters,objective,count,seen=[],difficulty='balanced'){
+        const used=new Set([...seen].map(norm)), out=[];
+        const bank=localPracticeBank(chapters,objective?'prelims':'mains');
+        const add=q=>{const k=norm(q.question);if(!k||used.has(k)||out.length>=count)return;used.add(k);out.push({...q,difficulty:'Unrated offline practice',source:q.source||'Local template practice'});};
+        if(!objective){shuffle(bank).forEach(add);return out;}
+        const valid=bank.filter(q=>Array.isArray(q.options)&&q.options.length===4&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4);
+        shuffle(valid.filter(q=>q.trap)).forEach(add);
+        const variants=[];
+        for(const q of valid){
+          const correct=q.options[q.correctIndex], wrong=q.options.filter((_,i)=>i!==q.correctIndex);
+          const make=(stem,options,answer,trap)=>{const opts=shuffle(options);return {...q,question:stem,options:opts,correctIndex:opts.indexOf(answer),explanation:`For the original question: ${q.question} The correct response is ${correct}. ${q.explanation||''}`,trap,source:'Offline factual-bank variant'};};
+          const choices=[correct,...wrong];
+          for(let i=0;i<4;i++)for(let j=0;j<4;j++)if(i!==j){
+            const a=choices[i],b=choices[j]; const answer=i===0?'1 only':j===0?'2 only':'Neither 1 nor 2';
+            variants.push(make(`${q.question}\nConsider the following proposed answers:\n1. ${a}\n2. ${b}\nWhich of the proposed answers is correct?`,['1 only','2 only','Both 1 and 2','Neither 1 nor 2'],answer,`Distractor substitution: ${i===0?'Statement 1 is correct.': 'Statement 1 substitutes an incorrect response.'} ${j===0?'Statement 2 is correct.':'Statement 2 substitutes an incorrect response.'} Only ${correct} answers the original question.`));
+          }
+          for(let mask=1;mask<15;mask++){
+            const listed=choices.filter((_,i)=>mask&(1<<i));
+            variants.push(make(`${q.question}\nConsider these proposed responses:\n${listed.map((v,i)=>`${i+1}. ${v}`).join('\n')}\nHow many of these responses correctly answer the question?`,['None','One','Two','Three'],mask&1?'One':'None',`Counting trap: only ${correct} is correct; other listed responses are distractors. Do not count plausible but incorrect alternatives.`));
+          }
+          for(const w of wrong) variants.push(make(`${q.question}\nA candidate selects “${w}”. Which assessment is correct?`,['The selection is correct',`The correct response is ${correct}`,'All four original choices are correct','No correct response exists'],`The correct response is ${correct}`,`The candidate selected ${w}, not ${correct}. Distinguish the actual answer from a plausible alternative.`));
+          variants.push({...q,trap:q.trap||`Option substitution: distinguish ${correct} from ${wrong.join(', ')}.`});
+        }
+        shuffle(variants).forEach(add);return out;
+      }
+      return {build};
+    })();
     async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
-      const endpoint=String(window.UPSCMON_PRACTICE_ENDPOINT||'').trim();
-      const developerKey=getActiveGeminiKey(); if(!endpoint && !developerKey) throw Error('Fresh question service not configured. Administrator must configure a shared practice endpoint or save a Developer API key.');
-      if(!navigator.onLine) throw Error('Offline — reconnect and retry.');
-      const prompt=`Create ${count} original UPSC CSE practice questions. Scope: ${scope}. ${QUESTION_CONSTRUCTION_RULES} ${objective?UPSC_OPTION_RULES:'Use authentic descriptive prompts and substantive answer outlines.'} Avoid trivia, fabricated current affairs and predictions presented as certainty. Provide source references for factual claims, specific trap analysis and difficulty. Exclude these previous stems: ${JSON.stringify([...seen].slice(-150))}. Return JSON array with question, topic, subject, options, correctIndex (zero-based), explanation, trap, source, difficulty. For descriptive questions omit options and correctIndex.`;
-      let data; if(developerKey){data=await requestPracticeJSON(prompt,parsePracticeArray,signal,developerKey);}else{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,count,scope,objective}),signal}); if(!r.ok)throw Error('Question service HTTP '+r.status+(r.status===403?' — check project API permissions':'')); data=await r.json().catch(()=>{throw Error('Question service returned invalid JSON');});} if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
-      const out=[], keys=new Set([...seen].map(practiceNormalize));
-      for(const q of data){const k=practiceNormalize(q.question);if(!k||keys.has(k)||questionMetaFluff(q.question)||!q.topic||!q.explanation||!q.trap||!q.source)continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||new Set(q.options.map(practiceNormalize)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;keys.add(k);out.push({...q,type:objective?'prelims':'mains',modelPoints:[q.explanation]});}
-      if(!allowPartial && out.length<count)throw Error(`Question validation: ${out.length}/${count} accepted; retry for a complete batch.`);return out.slice(0,count);
+      if(signal?.aborted)throw Error('Generation cancelled');
+      const chapters=objective?SYLLABUS_DATA.prelims:SYLLABUS_DATA.mains;
+      return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=[];if(getActiveGeminiKey() || window.UPSCMON_PRACTICE_ENDPOINT){const key=JSON.stringify([examType,difficulty,focus]);if(practicePaperDraft?.key!==key)practicePaperDraft={key,rows:[]};rows=practicePaperDraft.rows;while(rows.length<spec[2]){const c=new AbortController(),t=setTimeout(()=>c.abort(),65000);try{rows.push(...await scopedPracticeBatch(`${spec[0]}, ${spec[1]}, difficulty ${difficulty}, focus ${focus}`,Math.min(10,spec[2]-rows.length),rows.map(q=>q.question),objective,c.signal));}finally{clearTimeout(t);}}practicePaperDraft=null;}else rows=localPaper(examType,difficulty,focus);return rows;}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');return examType==='prelims-csat'?localCsat(spec[2]):offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -12716,37 +12741,10 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
     }
     let cpAbort = null;
     const fetchAiChapterPracticeBatch = (() => {
-      let draft = null;
       return async function(chapter,mode,batchIndex,requestId){
-        const key=JSON.stringify([chapter.id,mode,batchIndex,cpSeenQuestions]);
-        if(!draft || draft.key!==key || batchIndex===1 && draft.requestId!==requestId && !draft.retry) draft={key,requestId,rows:[],retry:false};
-        const d=draft, rows=d.rows, signal=cpAbort.signal;
-        const seen=new Set(cpSeenQuestions.map(practiceNormalize));
-        rows.forEach(q=>seen.add(practiceNormalize(q.question)));
-        const add=q=>{const k=practiceNormalize(q.question);if(!k||seen.has(k)||rows.length>=30)return;seen.add(k);rows.push(q);};
-        const local=localPracticeBank([chapter],mode);
-        // Prefer substantive reviewed questions over single-fact legacy entries.
-        local.sort((a,b)=>Number(!!b.trap)-Number(!!a.trap));
-        local.forEach(add);
-        let generated=0;
-        try {
-          if(rows.length<30 && !window.UPSCMON_PRACTICE_ENDPOINT && !getActiveGeminiKey()) throw Error(`Only ${rows.length}/30 local questions available. Administrator must configure the shared practice endpoint; saved developer key works in an authenticated developer session.`);
-          let stalled=0;
-          while(rows.length<30){
-            if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
-            cpEngineStatus.textContent=`Preparing batch: ${rows.length}/30 questions`;
-            const before=rows.length;
-            const previous=cpSeenQuestions.concat(rows.map(q=>q.question));
-            const count=Math.min(5,30-before);
-            const chunk=!getActiveGeminiKey() && window.UPSCMON_PRACTICE_ENDPOINT ? await scopedPracticeBatch(JSON.stringify(chapter),count,previous,mode==='prelims',signal,true) : (await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,count,previous,signal,Math.floor(before/5))).map(q=>({question:q.q,topic:q.topic,options:q.options,correctIndex:q.correctIdx,explanation:q.exp||q.fullAnswer,trap:q.autopsy}));
-            if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
-            chunk.forEach(add); generated+=rows.length-before;
-            stalled=rows.length===before?stalled+1:0;
-            if(stalled>=3)throw Error('Question service returned no new valid questions in three consecutive requests');
-          }
-          draft=null;
-          return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific trap analysis unavailable for this local item.'})),model:generated?'Local + generated practice':'Local question bank'};
-        } catch(err){d.retry=true;throw Error(`${err.message} (${rows.length}/30 prepared; Retry resumes this batch)`);}
+        if(cpAbort.signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
+        const rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
+        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Review the scope and assumptions of the question.'})),model:'Offline factual-bank practice variants'};
       };
     })();
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
@@ -12809,16 +12807,16 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       try {
         const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
         if (requestId !== cpRequestId) return;
-        if (!aiRes || !aiRes.items || !aiRes.items.length) { cpBatchNum -= 1; cpEngineStatus.textContent = "No fresh local questions remain. A shared generation service is required for more unique questions."; return; }
+        if (!aiRes || !aiRes.items || !aiRes.items.length) { cpBatchNum -= 1; cpEngineStatus.textContent = "No unused offline variants remain for this chapter. Reopen the chapter to review earlier questions."; return; }
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
         cpEngineStatus.textContent = `UPSC practice · ${aiRes.model} · ${aiRes.items.length}/30 questions`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
         cpQuestionsContainer.scrollTop = previousScroll;
-        if(aiRes.items.length<30) cpEngineStatus.textContent += " · Local bank has fewer fresh questions; shared generation service required for full batches.";
+        if(aiRes.items.length<30) cpEngineStatus.textContent += " · Offline bank has fewer unused variants remaining.";
       } catch (err) {
         if (requestId !== cpRequestId) return;
         cpAbort?.abort(); cpBatchNum -= 1;
-        cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Generic questions are not shown.`;
+        cpEngineStatus.textContent = `Generation incomplete: ${err.message}. Retry offline practice.`;
         const setup = document.createElement("button"); setup.type="button"; setup.className="ml-2 px-3 py-1 rounded-lg bg-indigo-600 text-white font-bold"; setup.textContent="Retry"; setup.onclick=loadNextChapterPracticeBatch; cpEngineStatus.appendChild(setup);
       } finally {
         clearTimeout(deadline); loader.remove();
@@ -14827,24 +14825,25 @@ ${qText}`, []);
       function record(status,reason,email) {
         try {
           const row={time:new Date().toISOString(),status,reason, email:String(email||"").trim().slice(0,254),device:getDeviceSummary(),location:"Unavailable (no verified location)",network:navigator.onLine?"Online":"Offline"};
-          const rows=read(key,[]); rows.unshift(row); write(key,rows.slice(0,500));
+          row.deviceId=String(getActiveSession()?.deviceId || row.device); const rows=read(key,[]); rows.unshift(row); write(key,rows.slice(0,500));
           const last=read(queueKey,[]); const signature=status+"|"+row.email;
-          if(!last.some(x=>x.signature===signature && Date.now()-x.ts<60000)) {last.unshift({signature,ts:Date.now(),row,state:"Pending: authenticated mail transport required"});write(queueKey,last.slice(0,200));}
+          if(status!=="Success" && !last.some(x=>x.signature===signature && Date.now()-x.ts<60000)) {last.unshift({signature,ts:Date.now(),row,state:"Pending: authenticated mail transport required"});write(queueKey,last.slice(0,200));}
           if(status!=="Success") showAuthBanner(devLoginMsg,"Security alert: "+reason+" · "+row.time+" · "+row.device,true);
-          render();
+          render(); if(typeof renderDevAlertsPanel==="function")renderDevAlertsPanel();
         } catch(e) { console.warn("Developer audit storage unavailable"); }
       }
       function render(){
         const panel=document.getElementById("dev-audit-v87"); if(!panel)return;
         panel.hidden=!allowed(); if(panel.hidden)return;
-        const rows=read(key,[]), queue=read(queueKey,[]);
+        const rows=read(key,[]), queue=read(queueKey,[]).filter(x=>x.row?.status!=="Success");
         const list=panel.querySelector("[data-audit-list]"); list.replaceChildren();
         for(const row of rows){const el=document.createElement("p");el.className="border-b border-slate-700 py-2 break-words";el.textContent=[row.status,row.time,row.email||"(blank)",row.device,row.location,row.network,row.reason].join(" · ");list.append(el);}
         if(!rows.length)list.textContent="No local attempts recorded yet.";
-        panel.querySelector("[data-audit-status]").textContent=queue.length+" queued alert groups; email delivery not configured. Latest: "+(rows[0]?.status||"None");
+        panel.querySelector("[data-audit-status]").textContent=queue.length+" queued failed-login alert groups; "+(read(key+"_hook","")?"webhook configured (delivery unverified)":"email delivery not configured")+". Latest: "+(rows[0]?.status||"None");
       }
-      function init(){const host=document.getElementById("dev-sec-telemetry");if(!host||document.getElementById("dev-audit-v87"))return;const panel=document.createElement("section");panel.id="dev-audit-v87";panel.hidden=true;panel.className="rounded-xl border border-slate-700 p-4 text-slate-200 text-xs space-y-2";panel.innerHTML='<h3 class="font-bold text-base">Developer Access &amp; Security Logs</h3><p>Local device audit only. Latest 500 attempts. No credentials recorded.</p><p data-audit-status role="status" class="text-amber-300"></p><label>Developer alert email <input type="email" data-audit-email class="bg-slate-950 border rounded p-2"></label> <button type="button" data-audit-save class="bg-slate-700 rounded p-2">Save email</button><div data-audit-list class="max-h-96 overflow-auto"></div>';host.append(panel);panel.querySelector("input").value=read(emailKey,"");panel.querySelector("button").onclick=()=>{if(!allowed())return;const input=panel.querySelector("input");if(input.checkValidity()){write(emailKey,input.value.trim());render();}};render();}
-      return {record,render,init};
+      function init(){const host=document.getElementById("dev-sec-telemetry");if(!host||document.getElementById("dev-audit-v87"))return;const panel=document.createElement("section");panel.id="dev-audit-v87";panel.hidden=true;panel.className="rounded-xl border border-slate-700 p-4 text-slate-200 text-xs space-y-2";panel.innerHTML='<h3 class="font-bold text-base">Developer Access &amp; Security Logs</h3><p>Local device audit only. Latest 500 attempts. No credentials recorded.</p><p data-audit-status role="status" class="text-amber-300"></p><label>Developer alert email <input type="email" data-audit-email class="bg-slate-950 border rounded p-2"></label> <button type="button" data-audit-save class="bg-slate-700 rounded p-2">Save email</button><label class="block">Authenticated HTTPS mail webhook <input type="url" data-audit-hook class="bg-slate-950 border rounded p-2" placeholder="https://..."></label><button type="button" data-audit-flush class="bg-slate-700 rounded p-2">Retry pending alerts</button><p data-audit-mail role="status"></p><div data-audit-list class="max-h-96 overflow-auto"></div>';host.append(panel);panel.querySelector("input").value=read(emailKey,"");panel.querySelector("button").onclick=()=>{if(!allowed())return;const input=panel.querySelector("input");if(input.checkValidity()){write(emailKey,input.value.trim());render();}};const hook=panel.querySelector("[data-audit-hook]");hook.value=read(key+"_hook","");hook.onchange=()=>{if(allowed()&&hook.checkValidity()&&(!hook.value||hook.value.startsWith("https://")))write(key+"_hook",hook.value.trim());};panel.querySelector("[data-audit-flush]").onclick=async function(){if(!allowed()||this.disabled)return;const msg=panel.querySelector("[data-audit-mail]");const url=read(key+"_hook",""),email=read(emailKey,"");if(!url.startsWith("https://")||!email){msg.textContent="Configure email and authenticated HTTPS webhook first.";return;}this.disabled=true;try{for(const item of read(queueKey,[]).filter(x=>x.row?.status!=="Success")){const response=await fetch(url,{method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({recipient:email,event:item.row,idempotencyKey:item.signature+":"+item.ts})});if(!response.ok)throw Error("HTTP "+response.status);const result=await response.json();if(result.delivered!==true)throw Error("Delivery not confirmed");write(queueKey,read(queueKey,[]).filter(x=>x.ts!==item.ts||x.signature!==item.signature));}msg.textContent="Pending alerts delivered.";}catch(e){msg.textContent="Delivery failed: "+e.message;}finally{this.disabled=false;render();}};render();}
+      function intruders(){const map=new Map();for(const x of getIntrudersRegistry())if(x?.time)map.set(x.time+"::"+x.deviceId,x);for(const r of read(key,[]))if(r.status!=="Success") {const x={time:r.time,deviceId:r.deviceId||r.device,deviceInfo:r.device,attemptedName:"",attemptedEmail:r.email,attemptedPhone:"",reason:r.reason};map.set(x.time+"::"+x.deviceId,x);}const deleted=new Set(readJsonLS(DELETED_INTRUDER_KEYS_KEY,[]));return [...map.values()].filter(x=>!deleted.has(x.time+"::"+x.deviceId));}
+      return {record,render,init,intruders};
     })();
     async function reportDeveloperIntruderAttempt(profile, attemptedName, attemptedEmail, attemptedPhone) {
       // Audit is recorded once at the authentication outcome, not sent over an unverified public event stream.
@@ -16404,6 +16403,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         ? activeList.filter((s) => `${s.name} ${s.email} ${s.deviceId} ${s.deviceInfo}`.toLowerCase().includes(searchQ))
         : activeList;
 
+      const countEl=document.getElementById("dev-session-count"); if(countEl) countEl.textContent=`Showing ${visibleList.length} of ${activeCnt} active sessions`; const allBtn=document.getElementById("dev-show-all"); if(allBtn) allBtn.onclick=()=>{document.getElementById("dev-session-search").value="";renderDevControlTelemetry();};
       const bannedListEl = document.getElementById("dev-banned-list");
       if (bannedListEl) {
         const bDevs = Array.isArray(ban.devices) ? ban.devices : [];
@@ -16426,7 +16426,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const intrEl = document.getElementById("dev-intruders-list");
       if (intrEl) {
         const delIntrSet = new Set(readJsonLS(DELETED_INTRUDER_KEYS_KEY, []));
-        const intrs = getIntrudersRegistry().filter((x) => x && x.time && !delIntrSet.has(`${x.time}::${x.deviceId}`));
+        const intrs = developerAudit.intruders().filter((x) => x && x.time && !delIntrSet.has(`${x.time}::${x.deviceId}`));
         intrEl.innerHTML = intrs.length
           ? intrs.slice(0, 25).map((x) => {
               const ik = `${x.time}::${x.deviceId}`;
@@ -16463,11 +16463,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs sm:text-sm font-bold text-white">${escHtml(s.name)}</span>
                 <span class="text-xs text-sky-300">${escHtml(s.email)}</span>
-                ${isOwner ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-300">DEV</span>` : ""}
+                ${isOwner ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-300">DEV</span>` : "Aspirant"}
                 ${statusBadge}
               </div>
-              <p class="text-[11px] text-slate-400 font-mono">Device: ${escHtml(s.deviceId)} · ${escHtml(s.deviceInfo)} · Last Login: ${escHtml(new Date(s.lastLogin).toISOString())} · ${isLiveInstalledSession(s) ? "Recently online" : "Presence stale / unknown"} · ${s.installedContext ? "Installed app" : "Browser"}</p>
-              ${(s.location || s.examYear || s.optionalSubject) ? `<p class="text-[11px] text-emerald-300/90">${s.location ? `📍 ${escHtml(s.location)}` : ""}${s.examYear ? ` · 🎯 UPSC ${escHtml(s.examYear)}` : ""}${s.optionalSubject ? ` · 📚 ${escHtml(s.optionalSubject)}` : ""}</p>` : ""}
+              <p class="text-[11px] text-slate-400 font-mono">Device: ${escHtml(s.deviceId)} · ${escHtml(s.deviceInfo)} · Last Login: ${escHtml((Number.isFinite(Date.parse(s.lastLogin)) ? new Date(s.lastLogin).toISOString() : "Unavailable"))} · ${isLiveInstalledSession(s) ? "Recently online" : "Presence stale / unknown"} · ${s.installedContext ? "Installed app" : "Browser"}</p>
+              ${true ? `<p class="text-[11px] text-emerald-300/90">${s.location ? `📍 ${escHtml(s.location)}` : "Location unavailable"}${s.examYear ? ` · 🎯 UPSC ${escHtml(s.examYear)}` : ""}${s.optionalSubject ? ` · 📚 ${escHtml(s.optionalSubject)}` : ""}</p>` : ""}
             </div>
             ${!isOwner ? `
               <div class="flex items-center gap-1.5 shrink-0">
@@ -18600,8 +18600,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 94;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v94";
+    const APP_RUNNING_VERSION_NUM = 96;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v96";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -21682,7 +21682,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     function getDevAlertReadIds() { return new Set(readJsonLS(DEV_ALERTS_READ_KEY, [])); }
 
     function renderDevAlertsPanel() {
-      const list = getDevAlertsRegistry();
+      const security=developerAudit.intruders().map(x=>({id:"audit-"+x.time+"::"+x.deviceId,kind:"audit",title:"Unauthorized Developer login",body:[x.attemptedEmail,x.deviceInfo,x.reason].filter(Boolean).join(" · "),ts:Date.parse(x.time)}));
+      const list = [...security,...getDevAlertsRegistry().filter(x=>x.kind!=="audit")];
       const readSet = getDevAlertReadIds();
       const unread = list.filter((a) => a && !readSet.has(a.id)).length;
       if (devAlertBadge) {
@@ -21748,7 +21749,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     if (devAlertMarkReadBtn) {
       devAlertMarkReadBtn.addEventListener("click", () => {
-        const ids = getDevAlertsRegistry().map((a) => a && a.id).filter(Boolean);
+        const ids = [...getDevAlertsRegistry().map(a=>a.id),...developerAudit.intruders().map(x=>"audit-"+x.time+"::"+x.deviceId)];
         writeJsonLS(DEV_ALERTS_READ_KEY, ids);
         renderDevAlertsPanel();
       });
@@ -25857,7 +25858,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=94, build="upscmon-20261214-v94";
+const version=96, build="upscmon-20261214-v96";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
