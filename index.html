@@ -715,6 +715,7 @@
  }, true);
 })();
 </script>
+<style id="upscmon-critical-visibility">.hidden,[hidden]{display:none!important}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -3875,7 +3876,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v105";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v107";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5580,13 +5581,25 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v105";
       }
       return {build};
     })();
+const researchEngine = (()=>{
+ const endpoint=()=>String(window.UPSCMON_RESEARCH_ENDPOINT||'').trim();
+ const ready=()=>navigator.onLine && /^https:\/\//i.test(endpoint());
+ async function call(payload,signal){const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,190000);try{const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:c.signal});const d=await r.json();if(!r.ok||d.error)throw Error('Research HTTP '+r.status+': '+(d.error||r.statusText));return d;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}}
+ const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
+ async function answer(query){const d=await call({kind:'answer',query});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
+ const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ async function batch(query,count,seen,objective,signal){const out=[],stems=new Set(seen.map(norm)),concepts=new Set();for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+4;tries++){const d=await call({kind:'questions',query,count:Math.min(8,count-out.length),objective,seen:[...seen,...out.map(x=>x.question)].slice(-150)},signal);for(const q of Array.isArray(d.items)?d.items:[]){const stem=norm(q.question),concept=norm(q.conceptId),sources=refs(d,q.sourceIds);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||sources.length<2||typeof q.explanation!=='string'||!q.explanation.trim()||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),explanation:q.explanation+'\nResearch references: '+sources.map(s=>s.url).join(' ; '),source:'Online research (AI synthesis)',difficulty:'Unrated'});if(out.length===count)break;}}if(out.length!==count)throw Error('Research returned '+out.length+'/'+count+' eligible questions; no incomplete batch published.');return out;}
+ return {ready,answer,batch};
+})();
+
     async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
       if(signal?.aborted)throw Error('Generation cancelled');
       const chapters=objective?SYLLABUS_DATA.prelims:SYLLABUS_DATA.mains;
+      if(researchEngine.ready())try{return await researchEngine.batch(scope,count,seen,objective,signal);}catch(e){if(signal?.aborted)throw e;try{return offlinePracticeEngine.build(chapters,objective,count,seen);}catch(_){throw e;}}
       return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions; the existing percentage-only bank is insufficient. No repetitive paper published.');return offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');if(researchEngine.ready())return await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],[],spec[1]==='Prelims');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions; the existing percentage-only bank is insufficient. No repetitive paper published.');return offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -6435,7 +6448,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       } catch (e) {}
       document.body.classList.remove("splash-open");
       splashScreen.classList.add("opacity-0", "pointer-events-none");
-      setTimeout(() => { splashScreen.classList.add("hidden"); }, 450);
+      setTimeout(() => { if (!document.body.classList.contains("splash-open")) splashScreen.classList.add("hidden"); }, 450);
     }
     function showSplash() {
       if (typeof stopLensCamera === "function") stopLensCamera();
@@ -6710,6 +6723,10 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
     function renderNavigation() {
       if (!Object.prototype.hasOwnProperty.call(views, state.activeNav)) state.activeNav = "syllabus";
+      Object.entries(views).forEach(([key, el]) => {
+        if (el) el.classList.toggle("hidden", key !== state.activeNav);
+      });
+      shieldRun("navigation:featureCleanup", () => {
       if (state.activeNav !== "lens" && typeof stopLensCamera === "function") stopLensCamera();
       if (state.activeNav !== "faculty") { if (typeof stopFacultySpeech === "function") stopFacultySpeech(); if (typeof stopFacultyMic === "function") stopFacultyMic(); }
       if (state.activeNav !== "dailypaper") {
@@ -6721,6 +6738,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       } else if (typeof renderDailyPapers === "function") {
         renderDailyPapers(false);
       }
+      });
       const NAV_PALETTE = {
         planner: { active: "bg-blue-600 text-white border-blue-600 shadow-md ring-2 ring-blue-300", idle: "bg-blue-100 text-blue-900 border-blue-300 hover:bg-blue-200" },
         syllabus: { active: "bg-indigo-600 text-white border-indigo-600 shadow-md ring-2 ring-indigo-300", idle: "bg-indigo-100 text-indigo-900 border-indigo-300 hover:bg-indigo-200" },
@@ -10423,6 +10441,12 @@ STRICT RULES:
         const plan = await localizeHtmlForUserLang(`<p>${escHtml(smartStudyPlanText())}</p>`, detected.code);
         return {badge:"Smart Study Planner",html:plan};
       }
+      if ((!isMentorMode || facultyMode === "general" || facultyMode === "concept") && researchEngine.ready()) {
+        try { return await researchEngine.answer(cleanQuery); } catch (_) { /* use existing local and Wikipedia fallback */ }
+      }
+      if (/prelim/i.test(cleanQuery) && /(?:weightage|weatage|wetage|weightage|weight|वेटेज)/i.test(cleanQuery)) {
+        return {badge:'UPSC Faculty · Exam pattern',html:'<p>UPSC does not prescribe fixed subject-wise weightage for Prelims GS Paper I. It has 100 questions for 200 marks; CSAT has 80 questions for 200 marks and is qualifying at 33%. Subject distribution varies each year. For exact historical counts, classify official PYQs year by year.</p><p><a href="https://upsc.gov.in/examinations/previous-question-papers" target="_blank" rel="noopener">Official UPSC previous question papers</a></p>'};
+      }
       const historySnippet = (isMentorMode && facultyHistory.length)
         ? "\n\nRecent conversation context (use this to resolve follow-ups like 'explain more', 'give example', 'solve next'):\n" + facultyHistory.slice(-8).map((h) => `${h.role === "user" ? "Aspirant" : "Faculty"}: ${String(h.text || "").slice(0, 480)}`).join("\n")
         : "";
@@ -12758,8 +12782,8 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
     const fetchAiChapterPracticeBatch = (() => {
       return async function(chapter,mode,batchIndex,requestId){
         if(cpAbort.signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
-        const rows = offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
-        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific distractor analysis is not available for this bank item.'})),model:'Distinct offline bank questions'};
+        let rows,online=false; if(researchEngine.ready())try{rows=await researchEngine.batch('UPSC '+L(chapter.subject)+' '+L(chapter.title)+' '+(L(chapter.subtopics)||[]).join('; '),30,cpSeenQuestions,mode==='prelims',cpAbort.signal);online=true;}catch(e){if(cpAbort.signal.aborted)throw e;try{rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);}catch(_){throw e;}}else rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
+        return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific distractor analysis is not available for this bank item.'})),model:online?'Online research practice':'Distinct offline bank questions'};
       };
     })();
     function appendPracticeQuestionsToModal(items, mode, batchIndex, sourceLabel) {
@@ -18615,8 +18639,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 105;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v105";
+    const APP_RUNNING_VERSION_NUM = 107;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v107";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19097,6 +19121,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (typeof splashScreen !== "undefined" && splashScreen) {
           splashScreen.classList.add("hidden", "opacity-0", "pointer-events-none");
         }
+        document.body.classList.remove("mobile-feature-focus", "mobile-focus-tools");
+        shieldRun("developer:directEntryRender", () => renderAll());
         window.scrollTo({ top: 0, behavior: "instant" });
       });
     }
@@ -25868,7 +25894,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=105, build="upscmon-20261214-v105";
+const version=107, build="upscmon-20261214-v107";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
