@@ -1,11 +1,11 @@
 {
-  "versionNum": 120,
-  "versionLabel": "v12.0",
-  "buildSig": "upscmon-20261215-v120",
-  "note": "Study Engine question batch optimization",
-  "publishedAt": "2026-12-14T22:06:36.860174+00:00",
+  "versionNum": 121,
+  "versionLabel": "v12.1",
+  "buildSig": "upscmon-20261215-v121",
+  "note": "Bounded parallel Study Engine question generation",
+  "publishedAt": "2026-12-14T22:24:00.460138+00:00",
   "shellHashes": {
-    "./index.html": "cbd1851a18104500a9b1fafc36f8a9e198052a4ec43d14e1219ac63c5ee3a9e3",
+    "./index.html": "fc15f39094a1c07cce9a129210f8e56c1848543dae0e6e246093bbb194cb132a",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
