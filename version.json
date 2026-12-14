@@ -1,11 +1,11 @@
 {
-  "versionNum": 114,
-  "versionLabel": "v11.4",
-  "buildSig": "upscmon-20261215-v114",
-  "note": "Connect Version 3 Gemini backend",
-  "publishedAt": "2026-12-14T19:06:59.247119+00:00",
+  "versionNum": 117,
+  "versionLabel": "v11.7",
+  "buildSig": "upscmon-20261215-v117",
+  "note": "Shared AI practice and grounded current affairs",
+  "publishedAt": "2026-12-14T19:23:06.375288+00:00",
   "shellHashes": {
-    "./index.html": "69131dd31f30ff1545b5ec078a365cdb449f8f6410455543d8f6f545ed6833b2",
+    "./index.html": "0ee34bd1eb46bd62367c988f5227d7804769526549b42a9e5b9b08dd57fe6d77",
     "./ai-config.js": "ecd88dd392a040d2f2a3b924755c5c76b17274ed49aa984459f2a55513a0dc46",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

@@ -3876,7 +3876,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v114";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v117";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5582,13 +5582,23 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v114";
       return {build};
     })();
 const researchEngine = (()=>{
- const endpoint=()=>String(window.UPSCMON_RESEARCH_ENDPOINT||'').trim();
+ const endpoint=()=>String(window.UPSCMON_RESEARCH_ENDPOINT||window.UPSCMON_AI_PROXY||'').trim();
  const ready=()=>navigator.onLine && /^https:\/\//i.test(endpoint());
  async function call(payload,signal){const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,190000);try{const r=await fetch(endpoint(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:c.signal});const d=await r.json();if(!r.ok||d.error)throw Error('Research HTTP '+r.status+': '+(d.error||r.statusText));return d;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}}
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
  async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
- async function batch(query,count,seen,objective,signal){const out=[],stems=new Set(seen.map(norm)),concepts=new Set();for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+4;tries++){const d=await call({kind:'questions',query,count:Math.min(8,count-out.length),objective,seen:[...seen,...out.map(x=>x.question)].slice(-150)},signal);for(const q of Array.isArray(d.items)?d.items:[]){const stem=norm(q.question),concept=norm(q.conceptId),sources=refs(d,q.sourceIds);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||sources.length<2||typeof q.explanation!=='string'||!q.explanation.trim()||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),explanation:q.explanation+'\nResearch references: '+sources.map(s=>s.url).join(' ; '),source:'Online research (AI synthesis)',difficulty:'Unrated'});if(out.length===count)break;}}if(out.length!==count)throw Error('Research returned '+out.length+'/'+count+' eligible questions; no incomplete batch published.');return out;}
+ async function batch(query,count,seen,objective,signal){
+ const out=[],stems=new Set(seen.map(norm)),concepts=new Set();
+ for(let tries=0;out.length<count&&tries<Math.ceil(count/8)+5;tries++){
+ if(signal?.aborted)throw Error('Generation cancelled');
+ const n=Math.min(8,count-out.length);
+ const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Match actual syllabus and difficulty, vary concepts and question formats. For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers. Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (detailed worked answer), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
+ const r=await sharedStudyRequest('practice', [{text:prompt}],signal);
+ let rows;try{rows=JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());}catch(_){continue;}
+ for(const q of Array.isArray(rows)?rows:[]){const stem=norm(q.question),concept=norm(q.conceptId);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||typeof q.explanation!=='string'||q.explanation.trim().length<25||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),source:'AI-generated practice · independently unverified',difficulty:'AI-generated'});if(out.length===count)break;}
+ }if(out.length!==count)throw Error('AI returned '+out.length+'/'+count+' eligible questions. No incomplete batch published.');return out;}
+
  return {ready,answer,batch};
 })();
 
@@ -5618,7 +5628,7 @@ const researchEngine = (()=>{
         // Build retry handler
         const retryHtml = `
           <button id="ai-paper-retry-btn" class="mt-3 px-4 py-2 text-sm font-bold rounded-lg bg-rose-600 text-white hover:bg-rose-700 transition">
-            🔄 Retry with Same Settings
+            🔄 Generate Paper Again
           </button>
           <button id="ai-paper-change-settings-btn" class="mt-2 px-4 py-2 text-sm font-medium rounded-lg bg-slate-200 text-slate-800 hover:bg-slate-300 transition">
             ⚙️ Change Settings
@@ -5814,76 +5824,13 @@ const researchEngine = (()=>{
     }
 
     function buildSmartUpscCaFallback(item) {
-      const titleEn = (item.title && item.title.en) ? item.title.en : String(item.title || "");
-      const sumEn = (item.summary && item.summary.en) ? item.summary.en : String(item.summary || "");
-      const fullRaw = (item.fullNews && item.fullNews.en) ? item.fullNews.en : sumEn;
-      const combined = `${titleEn} ${fullRaw}`;
-      const low = combined.toLowerCase();
-      const dom = typeof detectUpscFacultyDomain === "function" ? detectUpscFacultyDomain(combined) : { domain: null };
-      const shortTopic = titleEn.replace(/\s+/g, " ").trim().slice(0, 95);
-
-      let domainPaper = dom?.domain?.paper || (item.gs && item.gs.en) || "GS Paper II — Governance & Public Policy";
-      let domainTrap = dom?.domain?.trap || "UPSC Prelims Trap: Verify the exact nodal Ministry, Constitutional vs Statutory status, and binding vs advisory nature of the body involved.";
-      let domainMains = dom?.domain?.mainsAngle || "Anchor your answer in Constitutional/Statutory provisions, empirical data, institutional bottlenecks, and actionable 2nd ARC / NITI Aayog reforms.";
-
-      let qEn = "";
-      let aEn = "";
-      let mEn = "";
-
-      if (/(rbi|repo|inflation|gdp|fiscal|budget|gst|sebi|bank|rupee|export|import|tariff|trade|tax|economy|market|sensex|nifty|forex|deficit|msme|upi|npci)/i.test(low)) {
-        domainPaper = "GS Paper III — Indian Economy";
-        qEn = `In the context of "${shortTopic}", consider the following statements regarding India's macroeconomic & regulatory framework:\n1. Under the RBI Act, 1934 (as amended in 2016), the Monetary Policy Committee (MPC) is a statutory body with 6 members, where the RBI Governor holds a casting vote in case of a tie.\n2. Unlike Fiscal Policy (managed by the Ministry of Finance through the Union Budget), Open Market Operations (OMO) and Repo Rate adjustments are monetary tools operated by the Reserve Bank of India.\n3. All Non-Banking Financial Companies (NBFCs) in India are regulated exclusively by SEBI and cannot accept any form of deposits.\nHow many of the statements given above are correct?\n(a) Only one   (b) Only two   (c) All three   (d) None`;
-        aEn = `Correct Answer: (b) Only two (Statements 1 and 2 are correct; Statement 3 is incorrect).\n🎓 Explanation: MPC was given statutory status via Finance Act 2016 amending Section 45ZB of the RBI Act, 1934. Statement 3 is false because NBFCs are primarily regulated by RBI (not exclusively SEBI), and deposit-taking NBFCs (NBFC-D) can accept public deposits subject to RBI norms.`;
-        mEn = `In light of recent developments around "${shortTopic}", examine how coordination between Monetary Policy and Fiscal Policy shapes macroeconomic stability and inclusive growth in India. (150 words · 10 Marks)`;
-      } else if (/(supreme court|high court|parliament|lok sabha|rajya sabha|president|governor|election|eci|bill|act|amendment|constitution|article|judiciary|collegium|federal|cabinet|minister|panchayat|ordinance|cag|upsc)/i.test(low)) {
-        domainPaper = "GS Paper II — Indian Polity & Constitution";
-        qEn = `With reference to the constitutional & statutory framework linked to "${shortTopic}", consider the following statements:\n1. Under Article 123, an Ordinance promulgated by the President has the same force as an Act of Parliament, but ceases to operate six weeks from the reassembly of Parliament unless approved.\n2. Judicial Review is explicitly mentioned as a standalone definition in Article 13 of the Constitution of India and applies only to Union laws, not State laws.\n3. Money Bills under Article 110 can be introduced only in the Lok Sabha with the prior recommendation of the President, and the Rajya Sabha cannot amend or reject them.\nWhich of the statements given above are correct?\n(a) 1 and 2 only   (b) 1 and 3 only   (c) 2 and 3 only   (d) 1, 2 and 3`;
-        aEn = `Correct Answer: (b) 1 and 3 only.\n🎓 Explanation: Statement 1 (Article 123) and Statement 3 (Article 110) are constitutionally exact. Statement 2 is a classic UPSC trap: the phrase "Judicial Review" is NOT explicitly defined in the Constitution (though implicit in Articles 13, 32, 226), and Article 13 covers BOTH Union and State laws.`;
-        mEn = `With reference to "${shortTopic}", critically evaluate the balance between legislative authority, executive accountability, and judicial oversight in India's constitutional democracy. (150 words · 10 Marks)`;
-      } else if (/(climate|environment|forest|wildlife|tiger|elephant|carbon|cop|emission|pollution|aqi|river|wetland|ramsar|biodiversity|solar|renewable|green hydrogen|cyclone|flood|heatwave|glacier|ng?t)/i.test(low)) {
-        domainPaper = "GS Paper III — Environment & Ecology";
-        qEn = `In the context of environmental governance linked to "${shortTopic}", consider the following statements:\n1. The National Green Tribunal (NGT) is a statutory body established under the NGT Act, 2010 and is not bound by the procedure laid down under the Code of Civil Procedure, 1908, guided instead by principles of natural justice.\n2. The Wildlife (Protection) Act, 1972 falls within the original jurisdiction of the National Green Tribunal (NGT).\n3. Ramsar Convention is an intergovernmental treaty providing the framework for the conservation and wise use of wetlands and their resources.\nWhich of the statements given above is/are correct?\n(a) 1 and 3 only   (b) 2 only   (c) 1 and 2 only   (d) 1, 2 and 3`;
-        aEn = `Correct Answer: (a) 1 and 3 only.\n🎓 Explanation: NGT (statutory body under NGT Act, 2010) follows principles of natural justice. Statement 2 is a famous UPSC Prelims PYQ trap: the Wildlife (Protection) Act, 1972 and the Indian Forest Act, 1927 are KEPT OUT of NGT's jurisdiction.`;
-        mEn = `In light of "${shortTopic}", discuss the structural tensions between rapid infrastructure/industrial growth and ecological sustainability in India. Suggest institutional measures to strengthen environmental compliance. (150 words · 10 Marks)`;
-      } else if (/(isro|space|satellite|rocket|ai|artificial intelligence|quantum|semiconductor|cyber|5g|6g|nuclear|defence|missile|drdo|navy|army|air force|vaccine|virus|genome|crispr|biotech|health|who|icmr)/i.test(low)) {
-        domainPaper = "GS Paper III — Science & Technology";
-        qEn = `With reference to emerging science, space, and strategic technology developments around "${shortTopic}", consider the following statements:\n1. Geostationary satellites orbit at approximately 35,786 km above the Earth's equator, whereas Low Earth Orbit (LEO) satellites operate typically below 2,000 km altitude.\n2. IN-SPACe (Indian National Space Promotion and Authorisation Centre) is an autonomous single-window nodal agency under the Department of Space to promote and regulate private-sector space activities.\n3. Cryogenic rocket engines used in LVM3 upper stages exclusively use solid propellants at room temperature.\nWhich of the statements given above are correct?\n(a) 1 and 2 only   (b) 2 and 3 only   (c) 1 and 3 only   (d) 1, 2 and 3`;
-        aEn = `Correct Answer: (a) 1 and 2 only.\n🎓 Explanation: LEO (<2,000 km) vs GEO (~35,786 km) and IN-SPACe's regulatory role under Department of Space are correct. Statement 3 is incorrect: cryogenic stages use super-cooled LIQUID propellants (Liquid Hydrogen + Liquid Oxygen), not solid propellants.`;
-        mEn = `Examine how indigenous technological capability and regulatory frameworks—highlighted by "${shortTopic}"—can advance India's strategic autonomy and digital/scientific self-reliance. (150 words · 10 Marks)`;
-      } else if (/(china|pakistan|usa|us |russia|ukraine|israel|gaza|iran|un |unsc|brics|g20|quad|asean|bimstec|sco|wto|imf|world bank|foreign|diplomacy|treaty|border|summit|bilateral|indo-pacific|europe|eu |nato|africa|bangladesh|nepal|sri lanka|maldives)/i.test(low)) {
-        domainPaper = "GS Paper II — International Relations";
-        qEn = `In the context of global geopolitics and multilateral institutions linked to "${shortTopic}", consider the following statements:\n1. India is a founding member of both the BRICS grouping and the Shanghai Cooperation Organisation (SCO).\n2. Decisions of the International Court of Justice (ICJ) are binding on the parties to a contentious case, whereas UN General Assembly resolutions are generally non-binding recommendations.\n3. India is a member of the Quad (Quadrilateral Security Dialogue) and BIMSTEC, both of which focus on Indo-Pacific or Bay of Bengal regional cooperation.\nHow many of the statements given above are correct?\n(a) Only one   (b) Only two   (c) All three   (d) None`;
-        aEn = `Correct Answer: (b) Only two (Statements 2 and 3 are correct; Statement 1 is incorrect).\n🎓 Explanation: Statement 1 is a classic UPSC Prelims trap: India is a founding member of BRICS, but NOT a founding member of SCO (India joined SCO as a full member in 2017 alongside Pakistan).`;
-        mEn = `Analyze the strategic implications of "${shortTopic}" for India's foreign policy principle of strategic autonomy, regional connectivity, and multilateral diplomacy. (150 words · 10 Marks)`;
-      } else {
-        domainPaper = "GS Paper II / III — Governance, Welfare & Society";
-        qEn = `In the context of public administration & welfare governance linked to "${shortTopic}", consider the following statements:\n1. Under the Seventh Schedule of the Constitution of India, 'Public Health and Sanitation' is a State List subject, whereas 'Education' was shifted from the State List to the Concurrent List by the 42nd Constitutional Amendment Act, 1976.\n2. NITI Aayog is a Constitutional body created under Article 280 to allocate tax devolution funds between the Union and the States.\n3. The Right to Information Act, 2005 empowers citizens to seek time-bound information from public authorities to promote transparency and accountability.\nWhich of the statements given above are correct?\n(a) 1 and 2 only   (b) 1 and 3 only   (c) 2 and 3 only   (d) 1, 2 and 3`;
-        aEn = `Correct Answer: (b) 1 and 3 only.\n🎓 Explanation: Statement 1 and Statement 3 are factually correct. Statement 2 is a classic UPSC Prelims trap: NITI Aayog is an extra-constitutional executive think-tank (NOT a Constitutional body); Article 280 establishes the Finance Commission for tax devolution.`;
-        mEn = `In the context of "${shortTopic}", examine the key administrative and socio-economic challenges in last-mile public service delivery in India and suggest institutional reforms. (150 words · 10 Marks)`;
-      }
-
-      const mAnsEn = `Introduction:\nThe recent development concerning "${shortTopic}" highlights an important policy and governance dimension under ${domainPaper}, directly testing India's institutional capacity and constitutional framework.\n\nKey Analytical Dimensions:\n1. Core Policy & Institutional Context: ${sumEn.slice(0, 260)}\n2. Structural Challenges: Overlapping Union-State mandates, fiscal and regulatory bottlenecks, and last-mile implementation gaps continue to constrain optimal outcomes.\n3. Comparative & Constitutional Lens: Strengthening statutory oversight, transparent digital public infrastructure (DPI), and outcome-based auditing aligns governance with constitutional accountability.\n\nWay Forward:\n${domainMains}\n\nConclusion:\nEvidence-based policymaking, cooperative federalism, and time-bound institutional accountability will be decisive in addressing the issues raised by "${shortTopic}".`;
-      const autopsyEn = `🔬 Backdoor UPSC Autopsy · ${domainPaper} | ${domainTrap}`;
-      const fullNewsEn = fullRaw.length > 260
-        ? fullRaw
-        : `📰 Detailed Briefing — ${titleEn}\n\n• What Happened: ${sumEn}\n\n• UPSC Syllabus Relevance (${domainPaper}): Aspirants should connect this news item with its underlying Constitutional/Statutory provisions, nodal Ministry or international institution, and recent 2018–2025 UPSC PYQ trends.\n\n• Key Exam Takeaway: ${domainTrap}`;
-
-      return {
-        gs: { en: domainPaper, hi: domainPaper, bn: domainPaper },
-        fullNews: { en: fullNewsEn, hi: fullNewsEn, bn: fullNewsEn },
-        prelimsQ: { en: qEn, hi: qEn, bn: qEn },
-        prelimsA: { en: aEn, hi: aEn, bn: aEn },
-        mainsQ: { en: mEn, hi: mEn, bn: mEn },
-        mainsA: { en: mAnsEn, hi: mAnsEn, bn: mAnsEn },
-        autopsy: { en: autopsyEn, hi: autopsyEn, bn: autopsyEn }
-      };
+      const raw=item.sourceExcerpt||'';const text=raw||'Full article content is not available from the feed. Open Read Source or request online briefing.';const v=x=>({en:x,hi:x,bn:x});return {gs:v('Syllabus mapping pending'),fullNews:v(text),prelimsQ:v('Topic-specific questions pending online analysis.'),prelimsA:v(''),mainsQ:v(''),mainsA:v(''),autopsy:v('')};
     }
-
     async function runCaAutopsyEnrichment(item) {
       if (!item || !navigator.onLine) return false;
       const titleEn = (item.title && item.title.en) ? item.title.en : String(item.title || "");
       const sumEn = (item.summary && item.summary.en) ? item.summary.en : String(item.summary || "");
-      const fullEn = (item.fullNews && item.fullNews.en) ? item.fullNews.en : sumEn;
+      const fullEn = item.sourceExcerpt || sumEn;
       if (!titleEn) return false;
 
       const sysPrompt = `You are a Senior UPSC CSE IAS Question Paper Setter (Prelims & Mains) & The Hindu / Indian Express Editorial Analyst.
@@ -5900,15 +5847,12 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
   "mainsA": "COMPLETE written 150-word UPSC Mains Model Answer (full Introduction paragraph, 3 detailed numbered Body points with verified examples/Articles/Committees/Data, and a balanced Way Forward Conclusion — zero fabricated facts or incomplete stubs!)"
 }`;
 
-      const userPrompt = `Headline: ${titleEn}\nNews Context: ${fullEn.slice(0, 1200)}`;
+      const userPrompt = `Headline: ${titleEn}\nSource URL: ${item.url||"Unavailable"}\nNews Context: ${fullEn.slice(0, 3500)}\nResearch this exact headline and source; distinguish confirmed event facts from background. If the event cannot be verified return {"irrelevant":true}. Do not use unrelated generic templates.`;
       let rawText = "";
 
       const gem = await callFeatureGemini("news", [{ text: `${sysPrompt}\n\n${userPrompt}` }]);
-      if (gem.ok && gem.text) {
+      if (gem.ok && gem.text && gem.grounding?.groundingChunks?.length) {
         rawText = gem.text;
-      } else if (typeof callAutonomousLiveAI === "function") {
-        const auto = await callFeatureAutonomous("news", sysPrompt, userPrompt, []);
-        if (auto.ok && auto.text) rawText = auto.text;
       }
 
       if (!rawText) return false;
@@ -5917,7 +5861,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         const m = cleaned.match(/\{[\s\S]*\}/);
         const parsed = JSON.parse(m ? m[0] : cleaned);
         const hasValidMcqOptions = parsed && parsed.prelimsQ && /(\(a\)|a\))[\s\S]+(\(b\)|b\))[\s\S]+(\(c\)|c\))[\s\S]+(\(d\)|d\))/i.test(String(parsed.prelimsQ));
-        const hasValidAnswerKey = parsed && parsed.prelimsA && /(\([a-d]\)|option\s*[a-d]|answer\s*[:\-]?\s*\(?[a-d]\)?)/i.test(String(parsed.prelimsA)) && String(parsed.prelimsA).trim().length >= 30;
+        const hasValidAnswerKey = parsed && parsed.prelimsA && /(\([a-d]\)|\boption\s*[a-d]\b|\banswer\s*[:\-]?\s*\(?[a-d]\)?)/i.test(String(parsed.prelimsA)) && String(parsed.prelimsA).trim().length >= 30;
         const isIrrelevantFluff = parsed && parsed.prelimsQ && /(bollywood|celebrity|box office|horoscope|astrology|gossip|clickbait|viral video)/i.test(String(parsed.prelimsQ));
         const mappedChapter=SYLLABUS_DATA.prelims.find(c=>c.id===parsed?.chapterId);
         if (mappedChapter && !questionMetaFluff(parsed.prelimsQ) && parsed && parsed.prelimsQ && parsed.prelimsA && parsed.mainsQ && hasValidMcqOptions && hasValidAnswerKey && !isIrrelevantFluff && !isGenericMetaCaQuestion(parsed.prelimsQ)) {
@@ -5931,7 +5875,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           item.prelimsA = { en: parsed.prelimsA, hi: parsed.prelimsA, bn: parsed.prelimsA };
           item.mainsQ = { en: parsed.mainsQ, hi: parsed.mainsQ, bn: parsed.mainsQ };
           item.mainsA = { en: parsed.mainsA || "", hi: parsed.mainsA || "", bn: parsed.mainsA || "" };
-          item.autopsyDone = true;
+          item.autopsyDone = true; item.caResearchVersion=117;
           return true;
         }
       } catch (e) {}
@@ -6044,6 +5988,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             url: /^https?:\/\//i.test(articleUrl) ? articleUrl : "",
             title: { en: title, hi: title, bn: title },
             summary: { en: desc || `Latest UPSC-relevant headline synced live from ${source}.`, hi: desc || `${source} से लाइव सिंक किया गया समाचार।`, bn: desc || `${source} থেকে লাইভ সিঙ্ক করা সংবাদ।` },
+            sourceExcerpt: rawFull,
             fullNews: rawFull.length > 220 ? { en: rawFull, hi: rawFull, bn: rawFull } : undefined
           };
           Object.assign(baseItem, buildSmartUpscCaFallback(baseItem));
@@ -7160,7 +7105,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
       caList.innerHTML = filtered.map((rawItem) => {
         const caOv = (state.caAutopsyOverrides && state.caAutopsyOverrides[rawItem.id]) || null;
-        const item = caOv ? Object.assign({}, rawItem, caOv) : rawItem;
+        let item = caOv ? Object.assign({}, rawItem, caOv) : rawItem; if(item.caResearchVersion!==117 && (/^ca-rss-|^ca-wiki-/.test(item.id)||item.autopsyDone)) item={...item,...buildSmartUpscCaFallback(item),autopsyDone:false};
         const isRead = Boolean(state.caRead[item.id]);
         const sumText = L(item.summary) || "";
         let prelimsAText = item.prelimsA ? L(item.prelimsA) : "";
@@ -7191,7 +7136,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
                 <span class="text-xs font-bold px-2.5 py-0.5 rounded bg-slate-900 text-white">${escHtml(item.date)}</span>
                 <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900">${escHtml(item.source || "PIB")}</span>
                 <span class="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${escHtml(L(item.gs))}</span>
-                ${item.autopsyDone ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">🔬 Autopsy Verified</span>` : ""}
+                ${item.autopsyDone ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">🔬 AI research · check source</span>` : ""}
               </div>
               <div class="flex items-center gap-1.5">
                 <button type="button" data-ca-autopsy="${escHtml(item.id)}"
@@ -7833,7 +7778,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             || (state.customCA || []).find((c) => c.id === id)
             || (DEFAULT_CA_ITEMS || []).find((c) => c.id === id);
           const ov = state.caAutopsyOverrides && state.caAutopsyOverrides[id];
-          const hasFullAiNews = Boolean((ov && ov.fullNews && ov.autopsyDone) || (target && target.fullNews && target.autopsyDone));
+          const hasFullAiNews = Boolean((ov && ov.caResearchVersion===117) || (target && target.caResearchVersion===117));
           if (target && !hasFullAiNews && navigator.onLine && bodyEl) {
             const origBody = bodyEl.textContent;
             bodyEl.innerHTML = `<span class="text-sky-700 font-semibold">⏳ Loading full detailed UPSC news briefing &amp; authentic questions...</span>`;
@@ -7850,7 +7795,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
                   prelimsA: target.prelimsA,
                   mainsQ: target.mainsQ,
                   mainsA: target.mainsA,
-                  autopsyDone: true
+                  autopsyDone: true, caResearchVersion:117
                 };
                 saveState();
                 renderCA();
@@ -7860,10 +7805,10 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
                 if (reopenedBtn) reopenedBtn.textContent = "📖 Show Less ▴";
                 if (state.lang !== "en") translateLiveContentForCurrentLang();
               } else {
-                bodyEl.textContent = origBody;
+                bodyEl.textContent = origBody + "\nOnline research unavailable. Please use Read Source.";
               }
             }).catch(() => {
-              bodyEl.textContent = origBody;
+              bodyEl.textContent = origBody + "\nOnline research unavailable. Please use Read Source.";
             });
           }
         }
@@ -7881,7 +7826,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         autopsyBtn.textContent = "⏳ Running Autopsy...";
         runCaAutopsyEnrichment(target).then((ok) => {
           if (!ok) {
-            Object.assign(target, buildSmartUpscCaFallback(target), { autopsyDone: true });
+            autopsyBtn.textContent="Research unavailable — try later"; return;
           }
           if (!state.caAutopsyOverrides || typeof state.caAutopsyOverrides !== "object") {
             state.caAutopsyOverrides = {};
@@ -7894,7 +7839,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             prelimsA: target.prelimsA,
             mainsQ: target.mainsQ,
             mainsA: target.mainsA,
-            autopsyDone: true
+            autopsyDone: true, caResearchVersion:117
           };
           saveState();
           renderCA();
@@ -9647,7 +9592,12 @@ STRICT RULES:
       return await Tesseract.recognize(optimizedInput, lang, Object.assign({ langPath: fastLangPath }, opts));
     }
 
+    async function sharedStudyRequest(feature,parts,signal){
+      const c=new AbortController(),stop=()=>c.abort();if(signal?.aborted)throw Error('Cancelled');signal?.addEventListener('abort',stop,{once:true});const timer=setTimeout(stop,100000);
+      try{const r=await fetch(window.UPSCMON_AI_PROXY,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/study/'+feature,payload:{contents:[{parts}]}}),signal:c.signal});const j=await r.json();if(j.status!==200)throw Error('Study gateway HTTP '+j.status+' '+(j.error||''));const cand=j.data?.candidates?.[0],text=(cand?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();if(!text||cand.finishReason==='MAX_TOKENS')throw Error('Incomplete AI response');return {ok:true,text,grounding:cand.groundingMetadata};}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);}
+    }
     async function callGeminiWithFallback(parts, preferredModel = "", feature = "") {
+      if(feature==='news' && window.UPSCMON_AI_PROXY){try{return await sharedStudyRequest('news',parts);}catch(e){console.warn(e.message);return {ok:false,text:'',reason:e.message};}}
       const apiKey = getFeatureAIKey(feature);
       const gateway = String(window.UPSCMON_AI_PROXY || '').trim();
       if (feature === 'faculty' && /^https:\/\//i.test(gateway) && navigator.onLine) {
@@ -9655,8 +9605,9 @@ STRICT RULES:
         try {
           const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/faculty',payload:{contents:[{parts}],generationConfig:{temperature:0.25,maxOutputTokens:8192}}}),signal:controller.signal});
           const j = await r.json(); const c = j.data?.candidates?.[0];
+          if(j.status!==200) { console.warn('Faculty gateway status',j.status,j.error); return {ok:false,reason:'gateway_'+j.status,text:''}; }
           const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
-          if(r.ok && j.status===200 && text && (!c.finishReason||c.finishReason==='STOP')) return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+          if(r.ok && j.status===200 && text && (!c.finishReason||['STOP','MAX_TOKENS'].includes(c.finishReason))) return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
         } catch(e) { console.warn('Faculty gateway unavailable'); } finally {clearTimeout(timer);}
         return {ok:false,reason:'service_unavailable',text:''};
       }
@@ -10238,7 +10189,7 @@ STRICT RULES:
       if (banglishHits >= 2 || (banglishHits >= 1 && banglishHits > hinglishHits)) {
         return { code: "banglish", label: "natural Banglish (Bengali written cleanly in English/Roman letters, matching the user's exact conversational style)" };
       }
-      if (hinglishHits >= 2) {
+      if (hinglishHits >= 2 || /\b(samjhao|samjhau|samjha|batau|batao|kya|kaise|anucched|anuchhed|kyun)\b/i.test(s)) {
         return { code: "hinglish", label: "natural Hinglish (Hindi written in English/Roman letters, exactly matching the user's style)" };
       }
       return { code: "en", label: "clear, concise English" };
@@ -10278,6 +10229,8 @@ STRICT RULES:
     }
 
     function getSelectedFacultyAnswerLang(query, isMentorMode) {
+      const explicit = String(query||'').match(/(?:\b(?:in|into)\s+(english|hindi|bengali|bangla|hinglish|banglish)\b|\b(english|hindi|bengali|bangla|hinglish|banglish)\s+(?:mein|me|main|meaning|te)\b)/i);
+      if(explicit){const k=(explicit[1]||explicit[2]).toLowerCase();return ({english:{code:'en',label:'English'},hindi:{code:'hi',label:'Hindi in Devanagari'},bengali:{code:'bn',label:'Bengali script'},bangla:{code:'bn',label:'Bengali script'},hinglish:{code:'hinglish',label:'Hindi in Roman letters'},banglish:{code:'banglish',label:'Bengali in Roman letters'}})[k];}
       if (isMentorMode) {
         const selEl = document.getElementById("faculty-voice-lang");
         const selVal = selEl ? selEl.value : "auto";
@@ -10333,7 +10286,7 @@ STRICT RULES:
     // Smart Intent Detector: cleanly distinguishes normal everyday conversation ("kaise ho", "hi", "thanks") from UPSC study questions!
     // ENHANCED: Added confidence scoring, subject detection, and multi-language support for better classification
     const facultyIntent108 = (() => {
-      function normalize(q) { return String(q||'').trim().replace(/\b(?:articale|artical|articel|artcle|artikle)\b/gi,'article').replace(/\b(?:ur)\b(?=\s+name\b)/gi,'your').replace(/\b(?:govener|governer|govenor)\b/gi,'governor').replace(/\bweatage\b/gi,'weightage'); }
+      function normalize(q) { return String(q||'').trim().replace(/\b(?:article|articale|artical|articel|artcle|artikle|anucched|anuchhed|anuched)(?=\s*\d|\b)/gi,'article ').replace(/\b(?:ur)\b(?=\s+name\b)/gi,'your').replace(/\b(?:govener|governer|govenor)\b/gi,'governor').replace(/\bweatage\b/gi,'weightage'); }
       function classify(q) {
         const t=normalize(q).toLowerCase().replace(/[!?.,]+$/g,'').trim();
         if (/^(?:what(?: is|'s) your name|who are you|your name|aapka naam(?: kya hai)?|tumhara naam(?: kya hai)?|tum kaun ho|aap kaun ho|आपका नाम क्या है|তোমার নাম কি)$/.test(t)) return 'identity';
@@ -10435,8 +10388,9 @@ STRICT RULES:
       return q => {const n=normalize(q); const hits=rows.map(r=>({r,score:Math.max(0,...r[0].split('|').map(a=>(' '+n+' ').includes(' '+a+' ')?a.length:0))})).filter(x=>x.score).sort((a,b)=>b.score-a.score); return hits[0]?.r||null;};
     })();
     async function buildFacultyOrConceptAnswer(query, isMentorMode) {
-      query = facultyIntent108.normalize(query);
-      const detected = getSelectedFacultyAnswerLang(query, isMentorMode);
+      const originalQuery = String(query || "");
+      const detected = getSelectedFacultyAnswerLang(originalQuery, isMentorMode);
+      query = facultyIntent108.normalize(originalQuery);
       if (isMentorMode && ['general','mentor'].includes(facultyMode) && facultyIntent108.classify(query)!=='query') return buildCasualReply(query,detected,'');
       if (isMedicalOrMedicineQuery(query)) {
         const safeMsg = buildMedicalRestrictionText(detected.code);
@@ -10527,7 +10481,7 @@ CRITICAL RULES:
 5. DIRECT CHAT ONLY: NEVER ask the user to upload an image, PDF, screenshot, or file. Always answer directly and completely right now.
 6. STRICT NO-MEDICINE RESTRICTION: NEVER suggest, recommend, name, or prescribe ANY medicine, drug, tablet, pill, syrup, capsule, supplement, dosage, or medical treatment/home remedy for any health issue or symptom (in English, Hindi, Hinglish, or Bengali). If asked for any medicine or treatment, strictly refuse and advise consulting a qualified doctor.`;
       const fullRoleDirective = `${roleDirective}${reasoningBlueprint}\nCSAT OVERRIDE: For quantitative aptitude and reasoning, omit unrelated GS/Mains discussion. Restate givens and what is asked, choose the simplest valid method, show every numerical substitution with units, then verify by reverse substitution or an independent method. Compare with supplied options, flag ambiguity or inconsistent options, never force a match. Give a short exam shortcut only if mathematically valid. Use exact fractions until final rounding. Never claim external verification. Explain in the selected language.\nMANDATORY: Professional academic tone only. Never flirt, use romantic pet names, or roleplay relationships. Check dates, articles, calculations and exceptions before answering. Distinguish established facts from uncertain claims; never invent sources or claim live verification without evidence. State uncertainty clearly.`;
-      const fullPrompt = `${fullRoleDirective}\nLive study planner: ${smartStudyPlanText()}\nFor study planning questions give exact chapter sequence, realistic daily hours and time slots, phase priorities, and adjust to completed chapters. Do not treat estimated dates as official.${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}`;
+      const fullPrompt = `For every academic question in every mode, first teach the actual subject matter. If no student answer is supplied, do not grade it; give a model explanation. Aim for 500–900 words for substantial topics, with relevant examples, exceptions, Prelims traps and Mains analysis; simple translations and direct facts may be concise. Never substitute generic coaching templates. Interpret spelling errors, phonetic transliteration, missing spaces, grammar errors and mixed scripts by meaning. Preserve the original intent and numbers; ask only if materially ambiguous. Explicit requested answer language takes priority. Otherwise infer the original message language and script; for ambiguous short follow-ups use conversation context. Use clear Markdown headings, short paragraphs, numbered steps and bold key terms; explain jargon in simple language. Do not force long answers for translations or greetings. ${fullRoleDirective}\nLive study planner: ${smartStudyPlanText()}\nFor study planning questions give exact chapter sequence, realistic daily hours and time slots, phase priorities, and adjust to completed chapters. Do not treat estimated dates as official.${historySnippet}\n\nAspirant's message:\n${cleanQuery.slice(0, 4200)}\nOriginal wording: ${originalQuery.slice(0, 4200)}`;
 
       // Safe local deterministic arithmetic solver for CSAT/math edge-case verification & offline accuracy
       function trySolveExactArithmetic(rawQ) {
@@ -10556,10 +10510,10 @@ CRITICAL RULES:
         if (isMentorMode) {
           facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: `Calculation ${exactMath.expr} = ${exactMath.value}` });
         }
-        return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: mathHtml };
+        return { badge: `🧮 PRO AI Faculty · Exact Solver (${detected.code.toUpperCase()})`, html: await localizeHtmlForUserLang(mathHtml, detected.code) };
       }
 
-      if (researchEngine.ready()) {
+      if (window.UPSCMON_RESEARCH_ENDPOINT && researchEngine.ready()) {
         try {
           const result = await researchEngine.answer(cleanQuery, {mode:isMentorMode?facultyMode:'concept', language:detected.label, history:isMentorMode?facultyHistory.slice(-8):[]});
           if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:result.text});facultyHistory=facultyHistory.slice(-16);}
@@ -10616,7 +10570,7 @@ CRITICAL RULES:
       // Offline notes are richer than short factual cards; use a card only when no chapter note matches.
       // Direct factual answers for recognized questions, without any network dependency.
       const localFact98 = facultyLocalFacts98(cleanQuery);
-      if (localFact98 && !findDeepChapterNote(cleanQuery) && (!isMentorMode || ['general','concept','mentor','expose'].includes(facultyMode)) && !isMcqQ && !isCompareQ) {
+      if (localFact98 && !findDeepChapterNote(cleanQuery) && !isMcqQ && !isCompareQ) {
         const [,answer,paper,trap,mains] = localFact98;
         const html = `<div class="space-y-2"><p><strong>Answer:</strong> ${escHtml(answer)}</p><p><strong>UPSC Syllabus:</strong> ${escHtml(paper)}</p><p><strong>Prelims Trap:</strong> ${escHtml(trap)}</p><p><strong>Mains Angle:</strong> ${escHtml(mains)}</p></div>`;
         if(isMentorMode){facultyHistory.push({role:'user',text:cleanQuery},{role:'faculty',text:answer});if(facultyHistory.length>16)facultyHistory=facultyHistory.slice(-16);}
@@ -10628,7 +10582,7 @@ CRITICAL RULES:
 
       // Built-in Advanced Mentorship & Live-Countdown Strategy Engine (fires in Mentor mode or for countdown/strategy asks when live AI is offline/busy)
       const isStrategyFallbackAsk = /\b(timetable|time\s*table|schedule|routine|backlog|stress|tension|demotivat|anxiety|burnout|revision|bhool|forget|booklist|kaise\s*padhe|kibhabe\s*porbo|notes\s*kaise|negative\s*marking|answer\s*writing|optional\s*strategy|newspaper\s*strategy|strategy|ranniti|himmat|haar|dar|confused|mann\s*nahi)\b/i.test(query);
-      if (isMentorMode && (facultyMode === "mentor" || isStrategyFallbackAsk)) {
+      if (isMentorMode && isStrategyFallbackAsk) {
         const cd = typeof getExamCountdownInfo === "function" ? getExamCountdownInfo() : { examYear: "2027", totalMonths: 12, totalDays: 365, fullLabel: "12 months remaining" };
         const optLbl = getUserOptionalSubject() ? getPersonalizedOptionalLabel(getUserOptionalSubject()) : "Optional Subject";
         const hrs = smartStudyPlan().hours;
@@ -10749,6 +10703,9 @@ CRITICAL RULES:
         evidenceParts.push(`<div class="p-2 rounded-lg bg-sky-50 border border-sky-200 text-xs"><p class="font-bold text-sky-900">📰 Current Affairs Linkage (${escHtml(ca.date)}):</p><p>${escHtml(L(ca.title))} — ${escHtml(L(ca.summary))}</p></div>`);
       }
 
+      if (!deepNote && !(wiki && wiki.extract)) {
+        return {badge:'UPSC Faculty · Answer unavailable',html:'<p>The live AI could not return an answer and no reliable local explanation was found. Please try again later.</p>'};
+      }
       // Now synthesize a UNIQUE, Mode-Specific Pro Faculty response anchored directly to coreTopicLabel + evidenceParts!
       let modeHeader = "";
       let modeInsight = "";
@@ -13152,7 +13109,7 @@ ${qText}`, []);
       const isDevEditor = el.id === "dev-patch-code" || el.id === "dev-ai-bug-input" || (el.closest && el.closest("#dev-control-page"));
       if (isDevEditor && curSess && curSess.role === "developer") return;
       // Only block actual active script/HTML injection tags; never wipe normal UPSC study queries or auto-ban users
-      const activeXssRe = /<\s*(script|iframe|object|embed)|javascript\s*:\s*[^\s]|on(error|load)\s*=\s*["']?[^\s"']+/i;
+      const activeXssRe = /<\s*(script|iframe|object|embed)\b|javascript\s*:\s*[^\s]|on(error|load)\s*=\s*["']?[^\s"']+/i;
       if (activeXssRe.test(String(el.value || ""))) {
         el.value = String(el.value || "").replace(activeXssRe, "").trim();
         if (typeof showSyncBanner === "function") {
@@ -18671,8 +18628,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 114;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v114";
+    const APP_RUNNING_VERSION_NUM = 117;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v117";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25926,7 +25883,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=114, build="upscmon-20261215-v114";
+const version=117, build="upscmon-20261215-v117";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
