@@ -1,11 +1,11 @@
 {
-  "versionNum": 93,
-  "versionLabel": "v9.3",
-  "buildSig": "upscmon-20261214-v93",
-  "note": "Chapter AI fallback and modal close",
+  "versionNum": 94,
+  "versionLabel": "v9.4",
+  "buildSig": "upscmon-20261214-v94",
+  "note": "Practice API provider selection and fallback",
   "publishedAt": "2026-12-14T19:30:00+05:30",
   "shellHashes": {
-    "./index.html": "1f251da95966d4069fb619ea485d33d47a9563c84a222f6d9378867296b7d919",
+    "./index.html": "be848724c3aea5647f9d158b5901438fd128564c615115ce926021ebfd45b47e",
     "./ai-config.js": "02bc1690500eb2a2e5479e2c5ad1169920fbd03505d9c55a15f9d150a76e7986",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

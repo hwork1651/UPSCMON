@@ -3875,7 +3875,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v93";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v94";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5496,8 +5496,8 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v93";
             e.hardQuota=(data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||''); throw e;} return await r.json();
         } finally {clearTimeout(t);signal?.removeEventListener('abort',abort);}
       }
-      const vertex=key.startsWith('AQ.');
-      const base=vertex?'https://aiplatform.googleapis.com/v1/publishers/google/':'https://generativelanguage.googleapis.com/v1beta/';
+      const vertex=practiceProviderMode()==='vertex' || (practiceProviderMode()==='auto' && key.startsWith('AQ.')); 
+      let base=vertex?'https://aiplatform.googleapis.com/v1/publishers/google/':'https://generativelanguage.googleapis.com/v1beta/'; let switched=false;
       let models=practiceModelCache?.key===key?practiceModelCache.models:(vertex?['models/gemini-3.5-flash-lite','models/gemini-2.5-flash']:['models/gemini-3.5-flash-lite','models/gemini-flash-latest','models/gemini-2.5-flash']);
       let reason='Invalid response', discovered=false, limited=false, retried=false;
       for(let i=0;i<models.length && i<4;i++){
@@ -5514,7 +5514,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v93";
           if(e.status===429){limited=true;practiceCooldown.set(cooldownKey,Date.now()+(e.hardQuota?Math.max(e.wait,3600000):e.wait));
             if(!e.hardQuota && !retried && e.wait<=20000 && i===models.length-1){retried=true;await practiceWait(e.wait,signal);i--;}
             continue;}
-          if(e.status===401) {limited=false;break;}
+          if([400,401,403,404].includes(e.status) && practiceProviderMode()==='auto' && !switched){switched=true;base=base.includes('aiplatform')?'https://generativelanguage.googleapis.com/v1beta/':'https://aiplatform.googleapis.com/v1/publishers/google/';i--;continue;} if(e.status===403){reason+=' — check API enablement, key restrictions and project permissions in Developer API settings';break;} if(e.status===401) {limited=false;break;}
           if(e.status===404 && !discovered && !vertex){discovered=true;try{const list=await json(base+'models?pageSize=100',null,8000);const available=(list.models||[]).filter(m=>m.supportedGenerationMethods?.includes('generateContent') && /gemini.*flash/i.test(m.name) && !/image|audio|tts|live|embedding/i.test(m.name)).map(m=>m.name);models=[...models.slice(0,i+1),...new Set(available.concat(models.slice(i+1)))].filter((m,j,a)=>a.indexOf(m)===j);}catch(err){reason=err.message;}}
         }
       }
@@ -5554,18 +5554,16 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261214-v93";
     const practiceNormalize = x => String(x||'').toLowerCase().replace(/[^a-z0-9\u0900-\u09ff]+/g,' ').trim();
     async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
       const endpoint=String(window.UPSCMON_PRACTICE_ENDPOINT||'').trim();
-      if(!endpoint) throw Error('Fresh question service not configured. Administrator must configure a shared practice endpoint; no user API key is needed.');
+      const developerKey=getActiveGeminiKey(); if(!endpoint && !developerKey) throw Error('Fresh question service not configured. Administrator must configure a shared practice endpoint or save a Developer API key.');
       if(!navigator.onLine) throw Error('Offline — reconnect and retry.');
       const prompt=`Create ${count} original UPSC CSE practice questions. Scope: ${scope}. ${QUESTION_CONSTRUCTION_RULES} ${objective?UPSC_OPTION_RULES:'Use authentic descriptive prompts and substantive answer outlines.'} Avoid trivia, fabricated current affairs and predictions presented as certainty. Provide source references for factual claims, specific trap analysis and difficulty. Exclude these previous stems: ${JSON.stringify([...seen].slice(-150))}. Return JSON array with question, topic, subject, options, correctIndex (zero-based), explanation, trap, source, difficulty. For descriptive questions omit options and correctIndex.`;
-      const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,count,scope,objective}),signal});
-      if(!r.ok)throw Error('Question service HTTP '+r.status);
-      const data=await r.json().catch(()=>{throw Error("Question service returned invalid JSON");}); if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
+      let data; if(developerKey){data=await requestPracticeJSON(prompt,parsePracticeArray,signal,developerKey);}else{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,count,scope,objective}),signal}); if(!r.ok)throw Error('Question service HTTP '+r.status+(r.status===403?' — check project API permissions':'')); data=await r.json().catch(()=>{throw Error('Question service returned invalid JSON');});} if(!Array.isArray(data))throw Error('Invalid question response: expected JSON array');
       const out=[], keys=new Set([...seen].map(practiceNormalize));
       for(const q of data){const k=practiceNormalize(q.question);if(!k||keys.has(k)||questionMetaFluff(q.question)||!q.topic||!q.explanation||!q.trap||!q.source)continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||new Set(q.options.map(practiceNormalize)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;keys.add(k);out.push({...q,type:objective?'prelims':'mains',modelPoints:[q.explanation]});}
       if(!allowPartial && out.length<count)throw Error(`Question validation: ${out.length}/${count} accepted; retry for a complete batch.`);return out.slice(0,count);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=[];if(window.UPSCMON_PRACTICE_ENDPOINT){const key=JSON.stringify([examType,difficulty,focus]);if(practicePaperDraft?.key!==key)practicePaperDraft={key,rows:[]};rows=practicePaperDraft.rows;while(rows.length<spec[2]){const c=new AbortController(),t=setTimeout(()=>c.abort(),65000);try{rows.push(...await scopedPracticeBatch(`${spec[0]}, ${spec[1]}, difficulty ${difficulty}, focus ${focus}`,Math.min(10,spec[2]-rows.length),rows.map(q=>q.question),objective,c.signal));}finally{clearTimeout(t);}}practicePaperDraft=null;}else rows=localPaper(examType,difficulty,focus);return rows;}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=[];if(getActiveGeminiKey() || window.UPSCMON_PRACTICE_ENDPOINT){const key=JSON.stringify([examType,difficulty,focus]);if(practicePaperDraft?.key!==key)practicePaperDraft={key,rows:[]};rows=practicePaperDraft.rows;while(rows.length<spec[2]){const c=new AbortController(),t=setTimeout(()=>c.abort(),65000);try{rows.push(...await scopedPracticeBatch(`${spec[0]}, ${spec[1]}, difficulty ${difficulty}, focus ${focus}`,Math.min(10,spec[2]-rows.length),rows.map(q=>q.question),objective,c.signal));}finally{clearTimeout(t);}}practicePaperDraft=null;}else rows=localPaper(examType,difficulty,focus);return rows;}finally{practicePaperBusy=false;}}
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -9486,6 +9484,7 @@ STRICT RULES:
       return val;
     }
 
+    function practiceProviderMode(){return safeLSGet('upscmon_practice_provider')||'auto';}
     function getFeatureAIKey(feature) { return feature === "developer" ? getActiveGeminiKey() : ""; }
     function callFeatureGemini(feature, parts, model="") { return callGeminiWithFallback(parts, model, feature); }
     function callFeatureAutonomous(feature, system, user, history) { return callAutonomousLiveAI(system,user,history,feature); }
@@ -12739,7 +12738,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
             const before=rows.length;
             const previous=cpSeenQuestions.concat(rows.map(q=>q.question));
             const count=Math.min(5,30-before);
-            const chunk=window.UPSCMON_PRACTICE_ENDPOINT ? await scopedPracticeBatch(JSON.stringify(chapter),count,previous,mode==='prelims',signal,true) : (await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,count,previous,signal,Math.floor(before/5))).map(q=>({question:q.q,topic:q.topic,options:q.options,correctIndex:q.correctIdx,explanation:q.exp||q.fullAnswer,trap:q.autopsy}));
+            const chunk=!getActiveGeminiKey() && window.UPSCMON_PRACTICE_ENDPOINT ? await scopedPracticeBatch(JSON.stringify(chapter),count,previous,mode==='prelims',signal,true) : (await fetchAiChapterPracticeChunk(chapter,mode,batchIndex,count,previous,signal,Math.floor(before/5))).map(q=>({question:q.q,topic:q.topic,options:q.options,correctIndex:q.correctIdx,explanation:q.exp||q.fullAnswer,trap:q.autopsy}));
             if(signal.aborted || requestId!==cpRequestId) throw Error('Generation cancelled');
             chunk.forEach(add); generated+=rows.length-before;
             stalled=rows.length===before?stalled+1:0;
@@ -18601,8 +18600,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 93;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v93";
+    const APP_RUNNING_VERSION_NUM = 94;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261214-v94";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -19224,7 +19223,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const devGeminiKeySaveBtn = document.getElementById("dev-gemini-key-save-btn");
     const devGeminiKeyClearBtn = document.getElementById("dev-gemini-key-clear-btn");
     const devGeminiKeyStatus = document.getElementById("dev-gemini-key-status");
-    if(devGeminiKeySaveBtn){const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await persistGeminiKeyEverywhere(k);const result=await callFeatureGemini("developer",[{text:"Reply with OK only."}],document.getElementById("dev-gemini-model-select")?.value||"auto");if(!result.ok)throw Error(result.error||result.reason||"Connection failed");delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'AI connection test passed: '+result.model,false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
+    if(devGeminiKeySaveBtn){const select=document.createElement('select');select.className='rounded bg-slate-800 text-white p-2';select.setAttribute('aria-label','Practice API provider');for(const [value,label] of [['auto','Practice API: Auto fallback'],['gemini','Gemini Developer API'],['vertex','Vertex AI Express']]){const o=document.createElement('option');o.value=value;o.textContent=label;select.appendChild(o);}select.value=practiceProviderMode();select.onchange=()=>{if(getActiveSession()?.role==='developer'){safeLSSet('upscmon_practice_provider',select.value);practiceModelCache=null;}};devGeminiKeySaveBtn.before(select);const b=document.createElement('button');b.type='button';b.textContent='Test Gemini Connection';b.className='px-3 py-2 rounded bg-indigo-600 text-white';devGeminiKeySaveBtn.after(b);b.onclick=async()=>{if(getActiveSession()?.role!=="developer")return;b.disabled=true;try{const k=sanitizeGeminiApiKey(devGeminiKeyInput.value)||getActiveGeminiKey();if(!isValidGeminiKeyFormat(k))throw Error("Paste a complete API key first");await persistGeminiKeyEverywhere(k);const result=await requestPracticeJSON('Return only JSON: ["OK"]',parsePracticeArray,undefined,k);if(!result)throw Error("Connection failed");delete devGeminiKeyInput.dataset.dirty;syncDevGeminiKeyUi();showAuthBanner(devPatchMsg,'Practice API connection test passed',false);}catch(e){showAuthBanner(devPatchMsg,'AI test failed: '+e.message,true);}finally{b.disabled=false;}};}
 
 
     function syncDevGeminiKeyUi() {
@@ -25858,7 +25857,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=93, build="upscmon-20261214-v93";
+const version=94, build="upscmon-20261214-v94";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
