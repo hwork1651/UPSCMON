@@ -1,4 +1,4 @@
-window.UPSCMON_AI_PROXY = "https://script.google.com/macros/s/AKfycbyybLRbm-Q9jICMxjHHWEBNTAYAbtUu8CaAX-V0LAxT0WZ-0kwNbkzGyEbCW-U2-EH2ig/exec"; // Optional developer AI proxy.
+window.UPSCMON_AI_PROXY = "https://script.google.com/macros/s/AKfycbxwMGDQWa22WpsCI-LxE36TagHGct6WvR0TZR3lW0y8wj-mKk5DLxpAXbrM4J_8hFg-dA/exec"; // Optional developer AI proxy.
 
 // Optional administrator-managed JSON practice endpoint; never put private keys here.
 window.UPSCMON_PRACTICE_ENDPOINT = "";
