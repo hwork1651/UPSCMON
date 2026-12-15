@@ -1,11 +1,11 @@
 {
-  "versionNum": 121,
-  "versionLabel": "v12.1",
-  "buildSig": "upscmon-20261215-v121",
-  "note": "Bounded parallel Study Engine question generation",
-  "publishedAt": "2026-12-14T22:24:00.460138+00:00",
+  "versionNum": 123,
+  "versionLabel": "v12.3",
+  "buildSig": "upscmon-20261215-v123",
+  "note": "Lens crop and shared AI scan routing; full PYQ dataset pending",
+  "publishedAt": "2026-12-15T13:44:09.597418+00:00",
   "shellHashes": {
-    "./index.html": "fc15f39094a1c07cce9a129210f8e56c1848543dae0e6e246093bbb194cb132a",
+    "./index.html": "bf5285e9762aa74afe17a3d5336bfe6cff766ce9ffe88eb3b28233e21a5b626e",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
