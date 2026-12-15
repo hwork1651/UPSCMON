@@ -1,0 +1,29 @@
+{
+  "total": 19130,
+  "by_year": {
+    "2026": 1594,
+    "2025": 1680,
+    "2024": 1657,
+    "2023": 1670,
+    "2022": 1674,
+    "2021": 1665,
+    "2020": 1682,
+    "2019": 1684,
+    "2018": 1699,
+    "2017": 1703,
+    "2012": 180,
+    "2016": 1707,
+    "2013": 179,
+    "2014": 176,
+    "2015": 180
+  },
+  "by_exam": {
+    "prelims": 2636,
+    "mains": 16494
+  },
+  "sources": [
+    "upsc-main/public/upscpyqs.csv",
+    "topperscopy-main/data/pyq.json"
+  ],
+  "limitations": "Source labels and keys not independently verified; missing papers and image assets; exact-text deduplication only."
+}
