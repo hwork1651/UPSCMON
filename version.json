@@ -1,11 +1,11 @@
 {
-  "versionNum": 129,
-  "versionLabel": "v12.9",
-  "buildSig": "upscmon-20261215-v129",
-  "note": "AI Faculty viewport layout correction",
-  "publishedAt": "2026-12-15T14:56:14.822823+00:00",
+  "versionNum": 130,
+  "versionLabel": "v13.0",
+  "buildSig": "upscmon-20261215-v130",
+  "note": "Scoped faculty layout recovery; preserve navigation and page scrolling",
+  "publishedAt": "2026-12-15T15:04:26.159222+00:00",
   "shellHashes": {
-    "./index.html": "21bb93613e208102e117a78641771f77a43ba4c0b3affd4e23497f8f51692143",
+    "./index.html": "0a9e885c780cf739a37d53f15446126658b60006805f22d5d8f17debae6f553d",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
