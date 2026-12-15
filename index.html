@@ -737,6 +737,7 @@
 </script>
 <style id="upscmon-critical-visibility">.hidden,[hidden]{display:none!important}</style>
 <style id="faculty-fixed-dock-style">
+#faculty-chat-feed { min-height: 180px !important; max-height: none !important; height: var(--faculty-feed-height, 65dvh); flex: 0 0 auto !important; }
 #view-faculty { padding-bottom: var(--faculty-dock-space, 100px); }
 #faculty-fixed-dock { position:fixed; bottom:var(--faculty-keyboard-offset, 0px); left:50%; transform:translateX(-50%); width:min(100% - 16px, 1120px); z-index:45; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:#fff; border:1px solid #cbd5e1; border-radius:16px 16px 0 0; box-shadow:0 -4px 24px #0f172a18; box-sizing:border-box; }
 #faculty-fixed-dock #faculty-mode-menu { max-height: min(55vh, 400px); overflow-y:auto; }
@@ -3919,7 +3920,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v127";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v128";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11127,6 +11128,31 @@ CRITICAL RULES:
     const facultyInput = document.getElementById("faculty-input");
     const facultyClearBtn = document.getElementById("faculty-clear-btn");
 
+    const facultyWelcomeHtml = facultyChatFeed.innerHTML;
+    let facultySavedAccount = null;
+    let facultySaveTimer;
+    function facultyAccountKey() {
+      const a = getActiveSession();
+      return a && a.email ? 'upscmon_faculty_chat_v1:' + encodeURIComponent(a.email.toLowerCase()) : null;
+    }
+    function facultySaveChat() {
+      const key = facultyAccountKey();
+      if (!key || key !== facultySavedAccount) return;
+      const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>!n.textContent.includes('deep research kar rahe hain')).map(n=>({role:n.classList.contains('justify-end')?'user':'faculty',text:n.innerText||n.textContent||''}));
+      try { localStorage.setItem(key,JSON.stringify(rows)); } catch(e) { console.warn('Faculty history storage unavailable',e); }
+    }
+    function facultyRestoreAccount() {
+      const key = facultyAccountKey();
+      if (key === facultySavedAccount) return;
+      facultySavedAccount = key;
+      facultyChatFeed.innerHTML = facultyWelcomeHtml;
+      facultyHistory = [];
+      if (!key) return;
+      try { const rows=JSON.parse(localStorage.getItem(key)||'[]'); if(Array.isArray(rows)) rows.forEach(r=>{if(r&&typeof r.text==='string'){appendFacultyBubble(r.role==='user'?'user':'faculty','<div style="white-space:pre-wrap">'+escHtml(r.text)+'</div>');facultyHistory.push({role:r.role,text:r.text});}}); facultyHistory=facultyHistory.slice(-16); } catch(e){console.warn('Faculty history restore failed',e);}
+    }
+    new MutationObserver(()=>{clearTimeout(facultySaveTimer);facultySaveTimer=setTimeout(facultySaveChat,150);}).observe(facultyChatFeed,{childList:true,subtree:true,characterData:true});
+    window.addEventListener('pagehide',facultySaveChat);
+    setInterval(facultyRestoreAccount,500);
     function appendFacultyBubble(role, innerHtml, badgeText) {
       const wrap = document.createElement("div");
       if (role === "user") {
@@ -11756,7 +11782,7 @@ CRITICAL RULES:
         refreshSpeechVoices(); const matchedVoice=cachedSpeechVoices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase()) || cachedSpeechVoices.find(v=>v.lang.toLowerCase().startsWith(shortLang)); if(matchedVoice)utter.voice=matchedVoice;
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = 1;
+        utter.pitch = 1.15;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -12124,6 +12150,7 @@ CRITICAL RULES:
     });
 
     async function askUpscFaculty(questionText) {
+      facultyRestoreAccount();
       const rawQ = (questionText || "").trim();
       if (!rawQ) return;
       // Support direct @Autopsy, @Expose, @RedTeam, @DevilsAdvocate commands typed in chat!
@@ -12302,6 +12329,7 @@ CRITICAL RULES:
     }
 
     async function askUpscFacultyWithImage(userPrompt, imgObj) {
+      facultyRestoreAccount();
       stopFacultySpeech();
       const detected = getSelectedFacultyAnswerLang(userPrompt || "solve question", true);
       const displayPrompt = userPrompt
@@ -12537,6 +12565,7 @@ STRICT ANTI-HALLUCINATION RULES:
     });
 
     facultyClearBtn.addEventListener("click", () => {
+      if (!confirm("Clear this saved conversation?")) return;
       stopFacultySpeech();
       stopFacultyMic();
       if (typeof clearPendingFacultyImage === "function") clearPendingFacultyImage();
@@ -18643,8 +18672,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 127;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v127";
+    const APP_RUNNING_VERSION_NUM = 128;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v128";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -22760,7 +22789,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         const bestV = pickBestVoiceForLang(lang);
         if (bestV) u.voice = bestV;
         u.rate = Math.max(0.7, Math.min(1.35, Number(rate) || 1.0));
-        u.pitch = typeof FACULTY_CLEAR_PITCH !== "undefined" ? FACULTY_CLEAR_PITCH : 1.08;
+        u.pitch = typeof FACULTY_CLEAR_PITCH !== "undefined" ? FACULTY_CLEAR_PITCH : 1.15;
         let done = false;
         const finish = () => { if (!done) { done = true; resolve(); } };
         u.onend = finish;
@@ -25898,7 +25927,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=127, build="upscmon-20261215-v127";
+const version=128, build="upscmon-20261215-v128";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -25912,7 +25941,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty');if(!dock||!view)return;const vv=window.visualViewport;function layout(){const offset=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');if(dock.offsetHeight)view.style.setProperty('--faculty-dock-space',(dock.offsetHeight+16+offset)+'px');}if(window.ResizeObserver)new ResizeObserver(layout).observe(dock);if(vv){vv.addEventListener('resize',layout);vv.addEventListener('scroll',layout);}window.addEventListener('resize',layout);layout();})();
+(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty');if(!dock||!view)return;const vv=window.visualViewport;function layout(){const offset=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');const feed=document.getElementById("faculty-chat-feed");if(feed&&dock.offsetHeight&&feed.getClientRects().length){const top=Math.max(0,feed.getBoundingClientRect().top);feed.style.setProperty("--faculty-feed-height",Math.max(180,(vv?vv.height:innerHeight)-top-dock.offsetHeight-28)+"px");}if(dock.offsetHeight)view.style.setProperty('--faculty-dock-space',(dock.offsetHeight+16+offset)+'px');}if(window.ResizeObserver)new ResizeObserver(layout).observe(dock);if(vv){vv.addEventListener('resize',layout);vv.addEventListener('scroll',layout);}window.addEventListener('resize',layout);new MutationObserver(layout).observe(view,{attributes:true,attributeFilter:["class","style"]});layout();})();
 </script>
 </body>
 </html>

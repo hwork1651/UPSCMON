@@ -1,11 +1,11 @@
 {
-  "versionNum": 127,
-  "versionLabel": "v12.7",
-  "buildSig": "upscmon-20261215-v127",
+  "versionNum": 128,
+  "versionLabel": "v12.8",
+  "buildSig": "upscmon-20261215-v128",
   "note": "Fixed AI Faculty bottom composer",
   "publishedAt": "2026-12-15T14:29:11.542945+00:00",
   "shellHashes": {
-    "./index.html": "c402e4e4b78fbaa341e034ce6848087ac82a76e59de10d0fc5795c6a400219de",
+    "./index.html": "bef02afbac1642b9c12b94e402ede8d440fc890bccd54d0b4a5207836cbe438c",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
