@@ -736,6 +736,13 @@
 })();
 </script>
 <style id="upscmon-critical-visibility">.hidden,[hidden]{display:none!important}</style>
+<style id="faculty-fixed-dock-style">
+#view-faculty { padding-bottom: var(--faculty-dock-space, 100px); }
+#faculty-fixed-dock { position:fixed; bottom:var(--faculty-keyboard-offset, 0px); left:50%; transform:translateX(-50%); width:min(100% - 16px, 1120px); z-index:45; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:#fff; border:1px solid #cbd5e1; border-radius:16px 16px 0 0; box-shadow:0 -4px 24px #0f172a18; box-sizing:border-box; }
+#faculty-fixed-dock #faculty-mode-menu { max-height: min(55vh, 400px); overflow-y:auto; }
+#faculty-fixed-dock #faculty-voice-status:not(.hidden) { margin-bottom:6px; }
+@media(max-width:639px){ #faculty-fixed-dock #faculty-input { flex-basis:100%; min-width:0; font-size:16px; } #faculty-fixed-dock #faculty-ask-form > div:last-child > div:last-child { flex-wrap:wrap; min-width:0; } }
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -3510,6 +3517,7 @@ function doPost(e) {
             </div>
           </div>
 
+          <div id="faculty-fixed-dock">
           <!-- Live Voice Assistant Status Banner -->
           <div id="faculty-voice-status" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
             <span id="faculty-voice-status-text">🔴 Listening... Speak your UPSC doubt clearly</span>
@@ -3615,6 +3623,7 @@ function doPost(e) {
               </div>
             </div>
           </form>
+          </div>
         </div>
       </div>
     </section>
@@ -3910,7 +3919,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v125";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v127";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18634,8 +18643,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 123;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v125";
+    const APP_RUNNING_VERSION_NUM = 127;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v127";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25889,7 +25898,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=125, build="upscmon-20261215-v125";
+const version=127, build="upscmon-20261215-v127";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -25901,6 +25910,9 @@ const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash
 function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(check,3000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+</script>
+<script>
+(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty');if(!dock||!view)return;const vv=window.visualViewport;function layout(){const offset=vv?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');if(dock.offsetHeight)view.style.setProperty('--faculty-dock-space',(dock.offsetHeight+16+offset)+'px');}if(window.ResizeObserver)new ResizeObserver(layout).observe(dock);if(vv){vv.addEventListener('resize',layout);vv.addEventListener('scroll',layout);}window.addEventListener('resize',layout);layout();})();
 </script>
 </body>
 </html>
