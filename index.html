@@ -779,7 +779,21 @@ body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;
 #faculty-chat-feed .faculty-reply-card > div:first-child {flex-wrap:wrap;}
 #faculty-session-picker {max-width:180px;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:4px;font-size:12px;}
 </style>
-</head>
+<style>
+.faculty-reply-body{color:#17202a;line-height:1.7;overflow-wrap:anywhere}
+.faculty-reply-body .faculty-heading,.faculty-reply-body h1,.faculty-reply-body h2{color:#3730a3;font-weight:800;font-size:1.12em;margin-top:.75em}
+.faculty-reply-body .faculty-subheading,.faculty-reply-body h3,.faculty-reply-body h4{color:#0f766e;font-weight:750;margin-top:.5em}
+.faculty-reply-body .faculty-point,.faculty-reply-body li{color:#1e40af;font-weight:550}
+.faculty-reply-body .faculty-subpoint{color:#7c3f12;padding-inline-start:1em}
+.faculty-reply-body .faculty-key,.faculty-reply-body p:not(.faculty-heading):not(.faculty-subheading) strong{color:inherit;text-decoration:underline;text-decoration-color:#b45309;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-skip-ink:auto}
+.faculty-reply-body hr{border:0;border-top:1px solid #cbd5e1;margin:.8em 0}
+#daily-smart-target .routine-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:800;list-style:none;flex-wrap:wrap}
+#daily-smart-target .routine-summary::-webkit-details-marker{display:none}
+#daily-smart-target .routine-collapse-label{background:#4338ca;color:white;border-radius:8px;padding:8px 13px;min-height:36px;display:inline-flex;align-items:center;box-shadow:0 2px 5px #312e8133}
+#daily-smart-target details[open] > summary .routine-collapse-label::after{content:'− Minimize'}
+#daily-smart-target details:not([open]) > summary .routine-collapse-label::after{content:'+ Expand'}
+#daily-smart-target .routine-summary:focus-visible{outline:3px solid #6366f1;outline-offset:4px}
+</style></head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
   <div id="upsc-boot-loader" data-no-translate="true" class="fixed inset-0 z-[120] bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
@@ -3956,7 +3970,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v136";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v137";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -6542,7 +6556,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     function studySessionTimes(slots){
       const starts=[420,600,840,990,1140]; let end=0;
       const fmt=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;
-      return slots.map((n,i)=>{const start=Math.max(starts[i],end+15);end=start+n;return fmt(start)+'–'+fmt(end);});
+      return slots.map((n,i)=>{const remaining=slots.slice(i).reduce((a,b)=>a+b,0)+15*(slots.length-i-1);const start=Math.max(end+15,Math.min(starts[i],1440-remaining));end=start+n;return fmt(start)+'–'+fmt(end);});
     }
     function customScheduleValid(a){return Array.isArray(a)&&a.length===5&&a.every((x,i)=>x&&Number.isInteger(x.start)&&Number.isInteger(x.mins)&&x.start>=0&&x.mins>=1&&x.start+x.mins<=1440&&(!i||x.start>=a[i-1].start+a[i-1].mins))&&a.reduce((n,x)=>n+x.mins,0)<=600;}
     function scheduleClock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
@@ -6550,23 +6564,23 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     function bindScheduleEditor(el,p){const ed=el.querySelector('[data-schedule-editor]');if(!ed)return;const read=()=>[...ed.querySelectorAll('[data-start]')].map((x,i)=>{const [h,m]=x.value.split(':').map(Number);return {start:x.value?h*60+m:NaN,mins:Number(ed.querySelectorAll('[data-mins]')[i].value)};});const total=()=>{const n=read().reduce((a,x)=>a+x.mins,0);ed.querySelector('[data-total]').textContent='Total: '+Math.floor(n/60)+' h '+n%60+' min';};ed.addEventListener('input',total);total();const save=auto=>{const a=read();if(!auto&&!customScheduleValid(a)){ed.querySelector('[data-schedule-error]').textContent='Enter valid, non-overlapping sessions in chronological order, within one day and 10 total hours.';return;}try{if(auto){localStorage.removeItem(p.scheduleKey);localStorage.removeItem(p.prefKey);}else localStorage.setItem(p.scheduleKey,JSON.stringify(a));}catch(e){ed.querySelector('[data-schedule-error]').textContent='Could not save on this device.';return;}const target=document.getElementById('daily-smart-target');if(target)target.dataset.signature='';ed.open=false;renderDailySmartTarget();renderSmartStudyPlanner();updateFacultySidebarPersonalization();};ed.querySelector('[data-schedule-save]').onclick=()=>save(false);ed.querySelector('[data-schedule-auto]').onclick=()=>save(true);}
     function smartStudyPlan() {
       const cd=getExamCountdownInfo(), days=cd.totalDays;
-      const suggested=!days?0:days>365?6:8;
+      const suggested=!days?0:days>365?6:days>30?8:7;
       const session=getActiveSession();
       const prefKey='upscmon_routine_hours:'+String(session?.email||'guest').toLowerCase();
       let manual=0;try{manual=Number(localStorage.getItem(prefKey))||0;}catch(e){}
       const scheduleKey=prefKey+':schedule';let custom=null;try{const a=JSON.parse(localStorage.getItem(scheduleKey)||'null');if(customScheduleValid(a))custom=a;}catch(e){}
       const hours=custom?custom.reduce((n,x)=>n+x.mins,0)/60:manual>0?Math.min(10,Math.max(.5,manual)):suggested;
-      const phase=!days?'Target date passed — update exam year':days>180?'Foundation + integrated Mains':days>90?'Core coverage + PYQs':days>30?'Prelims revision + mocks':'Final revision + error log';
+      const phase=!days?'Target date passed — update exam year':days>365?'Foundation + NCERT + Optional':days>180?'Core GS + integrated Mains':days>90?'Core coverage + PYQs':days>30?'Prelims revision + mocks':'Final revision + error log';
       const all=SYLLABUS_DATA.prelims, pending=all.filter(x=>!state.completed[x.id]);
       const groups=new Map();for(const x of pending){const k=x.subject.en;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);}
       const subjects=[...groups.keys()]; const rows=[];
       for(let i=0;i<Math.min(7,days);i++){
         const date=new Date();date.setDate(date.getDate()+i);
-        const review=date.getDay()===0, mins=Math.round(hours*60);
+        const review=date.getDay()===0||days-i<=30||!pending.length, mins=Math.round(hours*60);
         const chapters=[];const offset=subjects.length?Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000)%subjects.length:0;
         for(let j=0;!review&&j<subjects.length&&chapters.length<2;j++){const g=groups.get(subjects[(offset+j)%subjects.length]);if(g.length)chapters.push(g.shift());}
         const weights=review?[.25,.25,.1875,.125]:days<=90?[.25,.25,.25,.125]:[.3125,.25,.1875,.125];
-        const slots=custom?custom.map(x=>x.mins):weights.map(w=>Math.round(mins*w/5)*5);if(!custom)slots.push(mins-slots.reduce((a,b)=>a+b,0));
+        const slots=custom?custom.map(x=>x.mins):weights.map(w=>Math.max(1,Math.floor(mins*w)));if(!custom)slots.push(mins-slots.reduce((a,b)=>a+b,0));
         rows.push({date:date.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),mins,ids:chapters.map(x=>x.id),chapter:chapters.map(x=>x.subject.en+' — '+x.title.en).join(' / ')||'Revision + PYQs',slots,times:custom?custom.map(x=>scheduleClock(x.start)+"–"+scheduleClock(x.start+x.mins)):studySessionTimes(slots),review});
       }
       return {cd,hours,suggested,phase,rows,optional:getUserOptionalSubject()||'Optional not selected',pending:pending.length,prefKey,manual,custom,scheduleKey};
@@ -6582,16 +6596,17 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       const all=SYLLABUS_DATA.prelims,find=id=>all.find(x=>x.id===id),ids=e=>Array.isArray(e?.ids)?e.ids:e?.id?[e.id]:[];
       const row=p.rows[0];if(!row){el.hidden=false;el.textContent=p.phase;return;}
       const prev=Object.keys(log).filter(d=>d<today&&log[d]&&!log[d].reviewed&&ids(log[d]).some(id=>find(id)&&!state.completed[id])).sort().pop();
-      if(!log[today]||!Array.isArray(log[today].ids)){
+      if(!log[today]||!Array.isArray(log[today].ids)||(row.review&&log[today].ids.length)){
         const old=log[today]||{}, carry=[...ids(old),...ids(log[prev])].filter(id=>find(id)&&!state.completed[id]);
         const chosen=[];for(const id of (row.review?[]:[...carry,...row.ids,...all.filter(x=>!state.completed[x.id]).map(x=>x.id)])){if(chosen.length>=2)break;if(!chosen.some(v=>find(v).subject.en===find(id).subject.en))chosen.push(id);}
         log[today]={...old,ids:chosen};save();
       }
       const t=log[today];if(t.cleared){el.hidden=true;return;}
-      const chapters=ids(t).map(find).filter(Boolean),lang=state.lang,name=x=>x?.[lang]||x?.en||'', done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
+      const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=state.lang,name=x=>x?.[lang]||x?.en||'', done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
       if(el.querySelector("[data-schedule-editor][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),state.todayMins,lang,p.hours,p.cd.totalDays]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
       const labels=row.review?['Weekly GS revision','PYQs / mock test','CSAT practice','Current affairs revision','Mock analysis / error log']:['Core GS / revision','Second GS / PYQs','CSAT','Current affairs',p.cd.totalDays<=90?'Mock analysis / revision':'Optional / Mains + revision'];
-      el.innerHTML=`<details open><summary style="cursor:pointer;font-weight:800">🎯 Daily Smart Study Routine · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</summary><p>${escHtml(p.phase)} · ${p.cd.totalDays} days to planned Prelims</p><p>Recommended ${p.suggested} h/day · Today ${row.mins} min · Logged ${Math.max(0,Number(state.todayMins)||0)} min</p><p>Why today: study demanding concepts in the morning, practise CSAT after lunch, and consolidate learning in the evening. Suggested local times; gaps are breaks, not study time.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min</strong>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
+      const wasOpen=el.querySelector(':scope > details')?.open ?? true;
+      el.innerHTML=`<details ${wasOpen?'open':''}><summary class="routine-summary"><span>🎯 Daily Smart Study Routine · UPSC ${escHtml(p.cd.examYear)} · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</span><span class="routine-collapse-label" aria-hidden="true"></span></summary><p>${escHtml(p.phase)} · ${p.cd.totalDays} days to planned Prelims (${p.cd.examYear==='2027'?'configured date':'estimated date'})</p><p>Recommended ${p.suggested} h/day · Today ${row.mins} min · Logged ${Math.max(0,Number(state.todayMins)||0)} min</p><p>Why today: study demanding concepts in the morning, practise CSAT after lunch, and consolidate learning in the evening. Suggested local times; gaps are breaks, not study time.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min</strong>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
       el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear')t.cleared=true;else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);
     }
     setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
@@ -10153,6 +10168,18 @@ STRICT RULES:
         .join("");
     }
 
+    function formatFacultyNotes(md) {
+      return String(md||'').split(/\r?\n/).map(raw=>{
+        const line=raw.trim(); if(!line)return ''; if(/^[-*_]{3,}$/.test(line))return '<hr>';
+        const heading=line.match(/^(#{1,6})\s+(.+)$/), point=line.match(/^(?:\d+[.)]|[-*•])\s+/), sub=line.match(/^\(?[a-zA-Z][.)]\s+/);
+        let value=heading?heading[2]:line;
+        let safe=escHtml(value).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<u class="faculty-key">$1</u>');
+        if(heading)return `<p class="${heading[1].length<=2?'faculty-heading':'faculty-subheading'}">${safe}</p>`;
+        if(/^<strong>[^<]+<\/strong>$/.test(safe)&&!point)return `<p class="faculty-heading">${safe}</p>`;
+        return `<p class="${sub||(/^\s{2,}/.test(raw)&&point)?'faculty-subpoint':point?'faculty-point':'faculty-paragraph'}">${safe}</p>`;
+      }).join('');
+    }
+
     // ==================== BUILT-IN SENIOR UPSC CSE FACULTY ADVISORY PLAYBOOKS ====================
     const UPSC_MENTOR_PLAYBOOKS = [
       {
@@ -10529,7 +10556,7 @@ CRITICAL RULES:
         }
       }
 
-      roleDirective += ` MANDATORY UPSC FACULTY RULES:
+      roleDirective += ` MANDATORY UPSC FACULTY RULES:\nUse ## main headings, ### subheadings, numbered points and indented subpoints. Mark only essential exam facts or short must-remember clauses with double underscores (__important fact__). Do not underline whole paragraphs or add unsupported facts.
 1. STRICT LANGUAGE LOCK: Write 100% strictly in ${detected.label}. NEVER switch to any random foreign language, Urdu/Arabic, Chinese, or unrelated script mid-answer. Keep sentences clean, natural, and easy for a UPSC aspirant to read and understand.
 2. ZERO SHORT-FORM / FULL EXPLANATION: NEVER give lazy short-form notes, cryptic abbreviations, or vague 1-line stubs! Always explain EVERY concept thoroughly in clear, simple, step-by-step classroom teaching style so the aspirant completely understands the 'What', 'Why', and 'How'. Always write full forms (e.g., "Directive Principles of State Policy (DPSP)", "International Relations (IR)", "Reserve Bank of India (RBI)").
 3. UNIVERSAL UPSC COVERAGE: Whether the question is from GS (Polity, History, Geography, Economy, Environment, Science & Tech, Ethics, Society), Optional Subject, CSAT (solve Maths, Reasoning, or Reading Comprehension step-by-step with formula, complete calculation, verification check, and exam shortcut), Current Affairs, International Relations (IR), or World Affairs — give a complete, exam-ready PRO answer with: (a) Crisp Direct Answer & Core Meaning, (b) Detailed Step-by-Step Explanation with verified Articles/Acts/Dates/Formulas/Data/Examples, (c) High-Yield UPSC Prelims Points & Negative-Marking Traps, and (d) UPSC Mains Analytical Perspective & Balanced Way Forward.
@@ -10586,7 +10613,7 @@ CRITICAL RULES:
           facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: safeGemText });
           if (facultyHistory.length > 16) facultyHistory = facultyHistory.slice(-16);
         }
-        const finalGemHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeGemText), detected.code);
+        const finalGemHtml = await ensureTargetScriptHtml((isMentorMode?formatFacultyNotes:formatMarkdownToHtml)(safeGemText), detected.code);
         return {
           badge: isMentorMode
             ? `🎓 PRO AI Faculty · AI-generated · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
@@ -10607,7 +10634,7 @@ CRITICAL RULES:
           facultyHistory.push({ role: "user", text: cleanQuery }, { role: "faculty", text: safeAutoText });
           if (facultyHistory.length > 16) facultyHistory = facultyHistory.slice(-16);
         }
-        const finalAutoHtml = await ensureTargetScriptHtml(formatMarkdownToHtml(safeAutoText), detected.code);
+        const finalAutoHtml = await ensureTargetScriptHtml((isMentorMode?formatFacultyNotes:formatMarkdownToHtml)(safeAutoText), detected.code);
         return {
           badge: isMentorMode
             ? `🎓 PRO AI Faculty · AI-generated · ${facultyMode.replace("_", " ").toUpperCase()} (${detected.code.toUpperCase()})`
@@ -11199,13 +11226,17 @@ CRITICAL RULES:
       const a = getActiveSession();
       return a && a.email ? 'upscmon_faculty_chat_v1:' + encodeURIComponent(a.email.toLowerCase()) : null;
     }
+    function restoreFacultyNotes(text,notes){
+      if(!Array.isArray(notes)||!notes.length)return formatFacultyNotes(text);
+      return String(text).split(/\r?\n/).map(line=>{const n=notes.find(x=>x&&x.text===line.trim());if(!n)return formatFacultyNotes(line);let safe=escHtml(line);const keys=Array.isArray(n.keys)?n.keys.filter(x=>typeof x==='string'&&x.length>0):[];if(keys.length){const pattern=keys.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');safe=line.split(new RegExp('('+pattern+')','g')).map(x=>keys.includes(x)?'<u class="faculty-key">'+escHtml(x)+'</u>':escHtml(x)).join('');}const cls=({h:'faculty-heading',s:'faculty-subheading',p:'faculty-point',b:'faculty-subpoint'})[n.kind]||'faculty-paragraph';return '<p class="'+cls+'">'+safe+'</p>';}).join('');
+    }
     function facultySaveChat() {
       const key = facultyAccountKey();
       if (!key || key !== facultySavedAccount) return false;
       const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>n.classList.contains('justify-end')||n.querySelector('.faculty-reply-card')||!n.querySelector('p.italic')).map(n=>{
         const body=n.querySelector('.faculty-reply-body');
         const badge=n.querySelector('.faculty-reply-card > div > p');
-        return {role:n.classList.contains('justify-end')?'user':'faculty',text:(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||''};
+        return {role:n.classList.contains('justify-end')?'user':'faculty',text:(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||'',notes:body?Array.from(body.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')).map(e=>({text:e.textContent,kind:e.classList.contains('faculty-heading')?'h':e.classList.contains('faculty-subheading')?'s':e.classList.contains('faculty-point')?'p':e.classList.contains('faculty-subpoint')?'b':'',keys:Array.from(e.querySelectorAll('u.faculty-key,strong')).map(k=>k.textContent)})):[]};
       });
       try { const data=facultyArchive(key); const item=data.sessions.find(x=>x.id===facultySessionId); if(item)item.rows=rows;else data.sessions.push({id:facultySessionId,rows});data.active=facultySessionId;localStorage.setItem(key+':sessions',JSON.stringify(data));facultyRefreshPicker(data);return true; } catch(e) { console.warn('Faculty history storage unavailable',e); return false; }
     }
@@ -11226,7 +11257,7 @@ CRITICAL RULES:
             const legacy=text.match(/^\s*(?:🎓\s*)?(PRO UPSC FACULTY[^\n]*|UPSC FACULTY[^\n]*)\s*\n+\s*(?:🔊\s*)?Listen\s*(?:\n+|$)/i);
             if(legacy){badge=badge||legacy[1];text=text.slice(legacy[0].length).trim();}
             const wrap=appendFacultyBubble('faculty','');
-            wrap.innerHTML=`<div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div><div class="faculty-reply-card max-w-[90%] bg-white border border-indigo-100 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1.5"><div class="flex items-center justify-between gap-2"><p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">${escHtml(badge||'UPSC Faculty')}</p><button type="button" class="faculty-listen-btn px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">🔊 Listen</button></div><div class="faculty-reply-body" style="white-space:pre-line">${escHtml(text)}</div></div>`;
+            wrap.innerHTML=`<div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div><div class="faculty-reply-card max-w-[90%] bg-white border border-indigo-100 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1.5"><div class="flex items-center justify-between gap-2"><p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">${escHtml(badge||'UPSC Faculty')}</p><button type="button" class="faculty-listen-btn px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">🔊 Listen</button></div><div class="faculty-reply-body" style="white-space:pre-line">${restoreFacultyNotes(text,r.notes)}</div></div>`;
           }else appendFacultyBubble('user',escHtml(text));
           facultyHistory.push({role,text});
         });
@@ -18803,8 +18834,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 136;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v136";
+    const APP_RUNNING_VERSION_NUM = 137;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v137";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26058,7 +26089,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=136, build="upscmon-20261217-v136";
+const version=137, build="upscmon-20261217-v137";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

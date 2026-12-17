@@ -1,0 +1,6 @@
+UPSCMON v13.7 — targeted static and logic audit
+Base: v13.6 supplied archive. Existing backend and other features retained.
+23 inline JavaScript scripts passed Node syntax checks; service worker and AI config passed; Python backend compiled.
+84 routine scenarios tested: 12 countdown values x 7 hour settings, positive slots, exact minute totals, non-overlap, day boundary, final revision.
+Faculty renderer tests: headings, subheadings, nested points, underline, HTML escaping, restore annotation.
+Routine collapse state retained across rerender; future exam dates estimated. Live browser, device, AI API and voice playback not tested. Research/image response formatting may depend on returned markup. Existing archived plain text cannot recover original formatting exactly.

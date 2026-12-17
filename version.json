@@ -1,11 +1,11 @@
 {
-  "versionNum": 136,
-  "versionLabel": "v13.6",
-  "buildSig": "upscmon-20261217-v136",
-  "note": "Faculty layout, saved sessions, speech queue and voice routing",
-  "publishedAt": "2026-12-17T14:06:01.032570+00:00",
+  "versionNum": 137,
+  "versionLabel": "v13.7",
+  "buildSig": "upscmon-20261217-v137",
+  "note": "Faculty study-note formatting and adaptive daily routine",
+  "publishedAt": "2026-12-17T14:15:12.750268+00:00",
   "shellHashes": {
-    "./index.html": "624722498c574957e58f8cce05e5dfbda22b23e0cd879df46e781a8a09c51ccb",
+    "./index.html": "a38bc952ba2f22e7bce40f462a9dd3fff48399425ad310e87a345768e8623c71",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
