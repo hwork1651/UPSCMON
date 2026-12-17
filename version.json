@@ -1,11 +1,11 @@
 {
-  "versionNum": 142,
-  "versionLabel": "v14.2",
-  "buildSig": "upscmon-20261217-v142",
-  "note": "Faculty full width, microphone feedback, playback recovery and factual notes",
-  "publishedAt": "2026-12-17T14:28:07.199144+00:00",
+  "versionNum": 144,
+  "versionLabel": "v14.4",
+  "buildSig": "upscmon-20261217-v144",
+  "note": "Faculty palette and speech continuity",
+  "publishedAt": "2026-12-17T14:55:39.229476+00:00",
   "shellHashes": {
-    "./index.html": "c93a9f4a72d40de84fd4a8c350cd7d7f27fe36719b777b3fa28c76db891ebe85",
+    "./index.html": "97bf72fad1a879ad3dafb4236b6377e5ba5bfecada9fe23c07ac1e74292a3661",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
