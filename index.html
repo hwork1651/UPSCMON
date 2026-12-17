@@ -4023,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v148";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v149";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11576,7 +11576,7 @@ CRITICAL RULES:
       let plain = (tmp.textContent || tmp.innerText || "")
         .replace(/https?:\/\/\S+/gi, " ")
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u200B-\u200D\uFE0F]/gu, " ");
-      plain = dedupeFacultySpeech(plain);
+      // Preserve original wording, including legitimate repeated phrases.
       plain = normalizeSpeechPronunciation(plain, langHint);
 
       if (langHint === "hi") {
@@ -11772,6 +11772,7 @@ CRITICAL RULES:
 
     function stopFacultySpeech(preserveForLiveRestart = false) {
       document.getElementById("faculty-playback-error")?.remove();
+      const ownedSpeech = activeFacultySpeechCtx.active;
       speechQueueCancelled = true;
       activeFacultySpeechCtx.sessionId += 1;
       if (!preserveForLiveRestart) {
@@ -11788,7 +11789,7 @@ CRITICAL RULES:
         }
       } catch (e) {}
       try {
-        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        if (ownedSpeech && typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
       } catch (e) {}
@@ -11822,7 +11823,7 @@ CRITICAL RULES:
     const _liveVoiceLangEl = document.getElementById("faculty-voice-lang");
     if (_liveVoiceLangEl) {
       _liveVoiceLangEl.addEventListener("change", () => {
-        if (activeFacultySpeechCtx.active) restartActiveFacultySpeechLive();
+        // Language translation handler below owns cancellation and restart.
       });
     }
     const _liveVoiceToneEl = document.getElementById("faculty-voice-tone");
@@ -12002,13 +12003,13 @@ CRITICAL RULES:
         // Explicit device voice choice uses the operating system voice.
         refreshSpeechVoices();
         const pool=(cachedSpeechVoices||[]).filter(v=>String(v.lang).toLowerCase().startsWith(shortLang));
-        const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()];
+        const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()].sort((a,b)=>Number(!!b.localService)-Number(!!a.localService)||String(a.name).localeCompare(String(b.name)));
         const profileIndex={lyra:0,eris:1,horizon:2}[persona];
-        if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="Selected neural voice unavailable; using device voice profile.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
+        if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="This language has limited installed voices. Using a device voice with adjusted tone; not a separate neural voice.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
         const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?(distinct.find(v=>v.localService)||pickCleanNaturalVoice(shortLang)):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); const selected=(!localRetry && voiceState?.voice)||matchedVoice; if(selected && selected.lang.toLowerCase().startsWith(shortLang)){utter.voice=selected;if(voiceState)voiceState.voice=selected;}
-        utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
+        utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed * (profileIndex !== undefined && distinct.length < 3 ? ({lyra:1,eris:0.96,horizon:0.92}[persona]) : 1)));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = 1;
+        utter.pitch = profileIndex !== undefined && distinct.length < 3 ? ({lyra:1,eris:1.08,horizon:0.92}[persona]) : 1;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -12066,7 +12067,7 @@ CRITICAL RULES:
         }
         let googleLang = shortLang === "banglish" ? "bn" : shortLang === "hinglish" ? "hi" : shortLang;
 
-        if (isFacultyListening) return;
+        if (isFacultyListening || facultyRecognition) stopFacultyMic();
         let cleanSpeech = stripForSpeech(htmlOrText, googleLang);
         if (!cleanSpeech) return;
         stopFacultySpeech(true);
@@ -12080,7 +12081,7 @@ CRITICAL RULES:
 
         // Local fast Hinglish -> Native Devanagari phonetic converter so Romanized Hindi words are NEVER mispronounced!
         const HINGLISH_PHONETIC_MAP = {
-          "hai": "है", "hain": "हैं", "mein": "में", "me": "में", "nahi": "नहीं", "nahin": "नहीं", "nahe": "नहीं",
+          "hai": "है", "hain": "हैं", "mein": "में",  "nahi": "नहीं", "nahin": "नहीं", "nahe": "नहीं",
           "kaise": "कैसे", "kaisa": "कैसा", "kaisi": "कैसी", "chahiye": "चाहिए", "chaiye": "चाहिए",
           "kyunki": "क्योंकि", "kyuki": "क्योंकि", "kyonki": "क्योंकि", "kyon": "क्यों", "kyu": "क्यों",
           "kya": "क्या", "kab": "कब", "kahan": "कहाँ", "kaha": "कहाँ", "kaun": "कौन", "konsa": "कौनसा",
@@ -12088,7 +12089,7 @@ CRITICAL RULES:
           "hum": "हम", "humara": "हमारा", "mera": "मेरा", "meri": "मेरी", "mere": "मेरे",
           "yeh": "यह", "ye": "यह", "woh": "वह", "wo": "वह", "iska": "इसका", "iski": "इसकी", "iske": "इसके",
           "uska": "उसका", "uski": "उसकी", "uske": "उसके", "unke": "उनके", "unka": "उनका",
-          "tha": "था", "thi": "थी", "the": "थे", "hota": "होता", "hoti": "होती", "hote": "होते",
+          "tha": "था", "thi": "थी",  "hota": "होता", "hoti": "होती", "hote": "होते",
           "raha": "रहा", "rahi": "रही", "rahe": "रहे", "karna": "करना", "karne": "करने", "karke": "करके",
           "karo": "करो", "karein": "करें", "kiya": "किया", "gaya": "गया", "gayi": "गई", "gaye": "गए",
           "toh": "तो", "agar": "अगर", "lekin": "लेकिन", "magar": "मगर", "par": "पर", "aur": "और",
@@ -12124,7 +12125,7 @@ CRITICAL RULES:
         if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) return;
 
         // 1. Official Gemini 2.5 Native TTS (Lyra/Aoede, Eris/Kore, Horizon/Leda) if user saved Gemini API key
-        let neuralAvailable = persona !== "device";
+        let neuralAvailable = persona !== "device" && !!getFeatureAIKey("voice");
         if (mySessionId !== activeFacultySpeechCtx.sessionId) return;
         // If neural voice is unavailable, continue with device speech instead.
         if (speechQueueCancelled) return;
@@ -12141,7 +12142,7 @@ CRITICAL RULES:
 
         const chunks = [];
         let cur = "";
-        const MAX_CHUNK = 650;
+        const MAX_CHUNK = 180;
         for (const sent of sentenceParts) {
           if (sent.length > MAX_CHUNK) {
             if (cur) { chunks.push(cur.trim()); cur = ""; }
@@ -12186,6 +12187,7 @@ CRITICAL RULES:
             ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId,true,voiceState);
           }
           if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+          if (ok && i + 1 < chunks.length) await new Promise(r=>setTimeout(r,100));
           if (!ok) {
             facultyPlaybackError("Audio stopped ("+(facultyLastVoiceError||"device voice unavailable")+"). Tap Listen to retry this section.",mySessionId); break;
           }
@@ -18887,8 +18889,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 148;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v148";
+    const APP_RUNNING_VERSION_NUM = 149;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v149";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -22742,13 +22744,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const dpSideStopBtn = document.getElementById("dp-side-stop-btn");
 
     function stopNewspaperAudioReader() {
+      const ownedSpeech = dpAudioReading;
       dpAudioSessionId++;
       dpAudioReading = false;
       dpAudioPaused = false;
       try {
-        if ("speechSynthesis" in window) {
+        if (ownedSpeech && "speechSynthesis" in window && !activeFacultySpeechCtx.active) {
           window.speechSynthesis.cancel();
-          setTimeout(() => { try { if (!dpAudioReading) window.speechSynthesis.cancel(); } catch (e2) {} }, 60);
         }
       } catch (e) {}
       if (dpInlineScanBtn) { dpInlineScanBtn.disabled = false; dpInlineScanBtn.textContent = "🔊 Read Full Paper"; }
@@ -26149,7 +26151,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=148, build="upscmon-20261217-v148";
+const version=149, build="upscmon-20261217-v149";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

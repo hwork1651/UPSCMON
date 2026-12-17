@@ -1,11 +1,11 @@
 {
-  "versionNum": 148,
-  "versionLabel": "v14.8",
-  "buildSig": "upscmon-20261217-v148",
-  "note": "Faculty playback: no automatic replay after partial speech; stable voice and explicit errors",
-  "publishedAt": "2026-12-17T15:30:08.326646+00:00",
+  "versionNum": 149,
+  "versionLabel": "v14.9",
+  "buildSig": "upscmon-20261217-v149",
+  "note": "Isolate newspaper and faculty speech cancellation; device voice profiles and pronunciation cleanup",
+  "publishedAt": "2026-12-17T15:39:38.703251+00:00",
   "shellHashes": {
-    "./index.html": "bdb0b0822842d085082a51c9f4b401f2fbb7b32a8612e968b1b5db2c7f084d8c",
+    "./index.html": "20f9bcfa5e95a490d46b8ee76fbed32b49712785e9343ca8656a918b0bb8e7fd",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
