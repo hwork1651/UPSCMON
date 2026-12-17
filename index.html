@@ -3946,7 +3946,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v132";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v135";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5155,7 +5155,9 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v132";
     let isTranslatingNow = false;
     let pendingSameLangRescan = false;
 
+    const translationFailureNotice = new Set();
     function setLiveTrStatus(msg, autoHideMs = 0) {
+      if (/^Translation incomplete/.test(msg || "")) { const lang=state.lang; if (translationFailureNotice.has(lang)) return; translationFailureNotice.add(lang); autoHideMs=3000; }
       const el = document.getElementById("live-tr-status");
       if (!el) return;
       if (liveTrStatusTimer) { clearTimeout(liveTrStatusTimer); liveTrStatusTimer = null; }
@@ -5300,7 +5302,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v132";
       const langLabel = lang === "hi" ? "हिन्दी" : lang === "bn" ? "বাংলা" : "English";
       if (!uncachedList.length) {
         if (runId === liveTranslateRunId) isTranslatingNow = false;
-        setLiveTrStatus(skippedFailed ? "Translation incomplete — tap Sync to retry" : `✓ ${langLabel} Ready`, skippedFailed ? 6500 : 1400);
+        if (!skippedFailed) setLiveTrStatus(`✓ ${langLabel} Ready`, 1400);
         return;
       }
 
@@ -5512,6 +5514,15 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261215-v132";
     function aiCooldownDelay(r,data){const h=r.headers.get('Retry-After'); const d=(data.error?.details||[]).find(x=>x.retryDelay)?.retryDelay; return Math.max(15000,h?(Number.isFinite(Number(h))?Number(h)*1000:Date.parse(h)-Date.now())||0:0,parseFloat(d||'0')*1000||0);}
     function aiHardQuota(data){return (data.error?.details||[]).some(d=>(d.violations||[]).some(v=>/perday|per_day|daily/i.test(v.quotaId||v.quotaMetric||''))) || /limit:\s*0(?:\D|$)/i.test(data.error?.message||'');}
     let practicePaperDraft = null, practicePaperBusy = false;
+    const questionArchive = (()=>{
+      let dbPromise;
+      const account=()=>{const a=getActiveSession();return a?.email?.toLowerCase() || "guest";};
+      const key=(...parts)=>JSON.stringify([account(),state.lang,...parts]);
+      function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open("upscmon-question-archive",1);r.onupgradeneeded=()=>r.result.createObjectStore("batches",{autoIncrement:true});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}).catch(e=>{dbPromise=null;throw e;});return dbPromise;}
+      async function read(k){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction("batches").objectStore("batches").openCursor();const rows=[];r.onsuccess=()=>{const c=r.result;if(!c)return resolve(rows);if(c.value.key===k)rows.push(c.value);c.continue();};r.onerror=()=>reject(r.error);});}
+      async function add(k,items,model){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction("batches","readwrite");t.objectStore("batches").add({key:k,items,model,at:Date.now()});t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error);});}
+      return {key,read,add};
+    })();
     function practiceWait(ms, signal) { return new Promise((resolve,reject)=>{ if(signal?.aborted) return reject(Error('Cancelled')); const stop=()=>{clearTimeout(t);reject(Error('Cancelled'));}; const t=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve();},ms); signal?.addEventListener('abort',stop,{once:true}); }); }
     async function requestPracticeJSON(prompt, validate, signal, keyOverride) {
       const key = keyOverride === undefined ? getFeatureAIKey("paper") : keyOverride;
@@ -5656,7 +5667,8 @@ const researchEngine = (()=>{
       return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');if(researchEngine.ready())return await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],[],spec[1]==='Prelims',undefined,'paper');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions; the existing percentage-only bank is insufficient. No repetitive paper published.');return offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],[],difficulty);}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);let prior=[];try{prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));}catch(e){}let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper');else {if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
+
 
     // Store last generation params for retry
     let lastAIPaperParams = { exam: "prelims", difficulty: "balanced", focus: "auto" };
@@ -5763,6 +5775,7 @@ const researchEngine = (()=>{
       const spec=examPracticeSpecs[lastAIPaperParams.exam];
       aiPaperResults.innerHTML=`<div class="p-4 rounded-xl bg-slate-100 text-slate-900"><h2 class="font-bold">UPSC CSE — Unofficial Practice Paper</h2><p>${escHtml(spec[0])} · ${spec[1]} · Selected level: ${escHtml(lastAIPaperParams.difficulty)}</p><p>Questions: ${paper.length} / ${spec[2]} · Official-format time: ${spec[3]} minutes · Maximum marks: ${spec[4]}</p><p>${spec[1]==='Prelims'?'Select one answer; one-third negative marking for incorrect answers in the examination.':'Write your answer before revealing the outline. Essay: choose one topic from each of two sections in the official exam.'}</p><p>${window.UPSCMON_PRACTICE_ENDPOINT?'Generated practice; factual accuracy requires review.':'Local bank: difficulty/focus not independently rated; not a full authentic mock unless coverage is verified.'}</p><button type="button" id="ai-paper-fresh" class="px-3 py-2 bg-indigo-600 text-white rounded">Generate another paper</button> <button type="button" id="ai-paper-print-btn">Print</button> <button type="button" id="ai-paper-download-btn">Download questions</button></div>`;
       paper.forEach((q,i)=>aiPaperResults.appendChild(practiceAttemptCard(q,i+1)));
+      if(paper.archiveFailed){const warning=document.createElement('p');warning.textContent='Storage unavailable; this paper was not saved.';aiPaperResults.prepend(warning);}
       document.getElementById('ai-paper-fresh').onclick=()=>document.getElementById('ai-paper-generate-btn').click();
       document.getElementById('ai-paper-print-btn').onclick=()=>window.print();
       document.getElementById('ai-paper-download-btn').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(paper.map(({question,options,topic,subject})=>({question,options,topic,subject})),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='upsc-practice-questions.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
@@ -7133,7 +7146,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           </article>`;
       }).join("");
       futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap},filtered.indexOf(q)+1));});
-      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(rows.length!==30)throw Error("A complete 30-question batch is required.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
+      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(rows.length!==30)throw Error("A complete 30-question batch is required.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));saveState();renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
 
     }
 
@@ -7583,6 +7596,11 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     const aiPaperProgressBar = document.getElementById("ai-paper-progress-bar");
 
     if (aiPaperGenerateBtn) {
+      const history=document.createElement('select');history.className='p-2 rounded border text-slate-900 bg-white text-xs';history.setAttribute('aria-label','Saved papers');aiPaperGenerateBtn.after(history);
+      let historyRun=0;
+      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.replaceChildren(new Option('Saved papers',''));try{const rows=await questionArchive.read(questionArchive.key('paper',params.exam,params.difficulty,params.focus));if(run!==historyRun)return;rows.forEach((r,i)=>history.add(new Option('Paper '+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(showLatest&&rows.length&&!practicePaperBusy){history.value=String(rows.length-1);history.onchange();}}catch(e){history.add(new Option('Storage unavailable',''));}}
+      [aiPaperExam,aiPaperDifficulty,aiPaperFocus].forEach(el=>el?.addEventListener('change',()=>loadPaperHistory()));
+      document.addEventListener('click',e=>{if(e.target.closest('[data-nav="ai-paper"]'))loadPaperHistory();});
       aiPaperGenerateBtn.addEventListener("click", async () => {
         const exam = aiPaperExam?.value || "prelims";
         const difficulty = aiPaperDifficulty?.value || "balanced";
@@ -7591,6 +7609,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         // Store params for retry
         lastAIPaperParams = { exam, difficulty, focus };
 
+        ++historyRun;
+        [aiPaperExam,aiPaperDifficulty,aiPaperFocus,history].forEach(el=>{if(el)el.disabled=true;});
         aiPaperGenerateBtn.disabled = true;
         aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generating...`;
         if (aiPaperProgress) aiPaperProgress.classList.remove("hidden");
@@ -7609,11 +7629,13 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           await new Promise(r => setTimeout(r, 200));
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
           renderAIPaperResults(paper);
+          loadPaperHistory(false);
         } catch (e) {
           clearInterval(progressInterval);
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
           renderAIPaperResults({ error: true, reason: `Unexpected error: ${e.message}`, rawReason: "exception", engine: "unknown" });
         } finally {
+          [aiPaperExam,aiPaperDifficulty,aiPaperFocus,history].forEach(el=>{if(el)el.disabled=false;});
           aiPaperGenerateBtn.disabled = false;
           aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate Paper`;
         }
@@ -11323,7 +11345,9 @@ CRITICAL RULES:
       s = s.replace(/\b([A-Za-z0-9]+)\+\b/g, `$1 ${W.plus}`);
 
       // Number ranges (e.g. 2012-2026, 1947–1950) before minus handling
-      s = s.replace(/\b(\d{2,4})\s*[–-]\s*(\d{2,4})\b/g, `$1 ${W.to} $2`);
+      s = s.replace(/([0-9०-९০-৯]{4})\s*[-–—]\s*([0-9०-९০-৯]{4})/g, `$1 ${W.to} $2`)
+        .replace(/(\d+)\s*[–—]\s*(\d+)/g, `$1 ${W.to} $2`)
+        .replace(/(\d)\s*[-−]\s*(?=\d)/g, `$1 ${W.minus} `);
 
       // Signed numbers (e.g. +2, -0.66, +15%)
       s = s
@@ -11374,6 +11398,11 @@ CRITICAL RULES:
         return `${a} ${W.to} ${b}`;
       });
 
+      // English operator phonetics in native-script voices.
+      if (lang !== "en") {
+        const terms = lang === "hi" ? {"multiplied by":"मल्टिप्लाइड बाय","divided by":"डिवाइडेड बाय","plus":"प्लस","minus":"माइनस","equals":"इक्वल्स"} : {"multiplied by":"মাল্টিপ্লাইড বাই","divided by":"ডিভাইডেড বাই","plus":"প্লাস","minus":"মাইনাস","equals":"ইকুয়ালস"};
+        for (const [word, phonetic] of Object.entries(terms)) s = s.replace(new RegExp("\\b"+word+"\\b","gi"), phonetic);
+      }
       // General special symbols & units
       s = s
         .replace(/&/g, ` ${W.and} `)
@@ -11400,13 +11429,25 @@ CRITICAL RULES:
       return s;
     }
 
+    function dedupeFacultySpeech(text) {
+      const seen = new Set();
+      return String(text).split(/(?<=[!?।])\s+|(?<=\.)\s+(?=[^\s])|\n+/).filter(part => {
+        const key = part.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}+−×÷=<>*/%–—-]+/gu," ").trim();
+        if (!key || key.length < 12) return true;
+        if (seen.has(key)) return false;
+        seen.add(key); return true;
+      }).join(" ");
+    }
     function stripForSpeech(htmlOrText, langHint = "en") {
       const tmp = document.createElement("div");
       // Put clean sentence breaks between block elements (no comma spam!)
-      tmp.innerHTML = String(htmlOrText || "").replace(/<\/(p|div|li|br|h\d)>/gi, ". ");
+      const source = String(htmlOrText || "");
+      if (/<(?:p|div|li|br|h[1-6]|span|table|strong|em|ul|ol|b|i)\b/i.test(source)) tmp.innerHTML = source.replace(/<\/(p|div|li|h\d|tr)>|<br\s*\/?>/gi, ". ");
+      else tmp.textContent = source;
       let plain = (tmp.textContent || tmp.innerText || "")
         .replace(/https?:\/\/\S+/gi, " ")
         .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u200B-\u200D\uFE0F]/gu, " ");
+      plain = dedupeFacultySpeech(plain);
       plain = normalizeSpeechPronunciation(plain, langHint);
 
       if (langHint === "hi") {
@@ -11588,7 +11629,7 @@ CRITICAL RULES:
         .replace(/\s+/g, " ")
         .replace(/^[.,।\s]+|[.,\s]+$/g, "")
         .trim();
-      return plain.slice(0, 2200);
+      return plain;
     }
 
     let speechQueueCancelled = false;
@@ -11601,6 +11642,7 @@ CRITICAL RULES:
     let speechPauseTimer = null;
 
     function stopFacultySpeech(preserveForLiveRestart = false) {
+      document.getElementById("faculty-playback-error")?.remove();
       speechQueueCancelled = true;
       activeFacultySpeechCtx.sessionId += 1;
       if (!preserveForLiveRestart) {
@@ -11629,8 +11671,9 @@ CRITICAL RULES:
       const resumeSrc = activeFacultySpeechCtx.sourceHtml;
       const resumeIdx = Math.max(0, activeFacultySpeechCtx.currentChunkIdx || 0);
       stopFacultySpeech(true);
+      const restartSession = activeFacultySpeechCtx.sessionId;
       setTimeout(() => {
-        speakFacultyText(resumeSrc, undefined, resumeIdx);
+        if (restartSession === activeFacultySpeechCtx.sessionId && !isFacultyListening) speakFacultyText(resumeSrc, undefined, resumeIdx);
       }, 35);
     }
 
@@ -11763,7 +11806,7 @@ CRITICAL RULES:
     }
 
     // Engine 1: Official Gemini 2.5 Flash Neural TTS (only when user selects an explicit persona & API key is saved)
-    async function tryPlayGeminiNativeTts(textToSpeak, persona = "auto") {
+    async function tryPlayGeminiNativeTts(textToSpeak, persona = "auto", session = activeFacultySpeechCtx.sessionId) {
       const apiKey = typeof getActiveGeminiKey === "function" ? getFeatureAIKey("voice") : "";
       if (!apiKey || !navigator.onLine || !(["lyra", "eris", "horizon"].includes(persona))) return false;
       const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
@@ -11789,7 +11832,7 @@ CRITICAL RULES:
         if (!resp.ok) return false;
         const data = await resp.json();
         const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (inlineAudio && inlineAudio.data) {
+        if (inlineAudio && inlineAudio.data && !speechQueueCancelled && session === activeFacultySpeechCtx.sessionId) {
           const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
           await playAudioUrlPromise(wavUrl, 0.94, true);
           return true;
@@ -11824,14 +11867,14 @@ CRITICAL RULES:
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
         // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
         // Explicit device voice choice uses the operating system voice.
-        refreshSpeechVoices(); const matchedVoice=cachedSpeechVoices.find(v=>v.lang.toLowerCase()===utter.lang.toLowerCase()) || cachedSpeechVoices.find(v=>v.lang.toLowerCase().startsWith(shortLang)); if(matchedVoice)utter.voice=matchedVoice;
+        const matchedVoice=pickCleanNaturalVoice(shortLang); if(matchedVoice && matchedVoice.lang.toLowerCase().startsWith(shortLang))utter.voice=matchedVoice;
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = 1.15;
+        utter.pitch = 0.95;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
-          if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
+          if (expectedSessionId === null || expectedSessionId === activeFacultySpeechCtx.sessionId) { if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden"); }
         };
         utter.onend = () => done(true);
         utter.onerror = () => done(false);
@@ -11847,6 +11890,13 @@ CRITICAL RULES:
       return speakChunkViaDeviceVoice(textChunk, shortLang, "auto");
     }
 
+    function facultyPlaybackError(message, session) {
+      if (speechQueueCancelled || session !== activeFacultySpeechCtx.sessionId) return;
+      document.getElementById("faculty-playback-error")?.remove();
+      const el=document.createElement("div"); el.id="faculty-playback-error"; el.setAttribute("data-no-translate","true"); el.className="text-xs text-amber-800 bg-amber-50 p-2 rounded";
+      el.textContent=message+" "; const b=document.createElement("button"); b.type="button"; b.textContent="Dismiss"; b.onclick=()=>el.remove(); el.append(b); document.getElementById("faculty-voice-status")?.after(el);
+      setTimeout(()=>el.remove(),6000);
+    }
     async function speakFacultyText(htmlOrText, forcedLangCode, startChunkIdx = 0) {
       const mySessionId = activeFacultySpeechCtx.sessionId + 1;
       try {
@@ -11876,6 +11926,7 @@ CRITICAL RULES:
         }
         let googleLang = shortLang === "banglish" ? "bn" : shortLang === "hinglish" ? "hi" : shortLang;
 
+        if (isFacultyListening) return;
         let cleanSpeech = stripForSpeech(htmlOrText, googleLang);
         if (!cleanSpeech) return;
         stopFacultySpeech(true);
@@ -11916,7 +11967,7 @@ CRITICAL RULES:
           "taiyari": "तैयारी", "abhyas": "अभ्यास", "ranniti": "रणनीति", "namaste": "नमस्ते", "shukriya": "शुक्रिया"
         };
         const hinglishWordsFound = (cleanSpeech.toLowerCase().match(/\b(hai|hain|mein|nahi|nahin|kaise|chahiye|kyunki|kya|aap|aapka|hota|hoti|karna|karne|karke|lekin|isliye|jaise|bahut|bilkul|zaroori|samvidhan|sarkar|bharat|pariksha|taiyari|sawal|jawab|namaste)\b/g) || []).length;
-        if (hinglishWordsFound >= 2 && googleLang === "en") {
+        if (hinglishWordsFound >= 2 && googleLang === "en" && selVal === "auto" && !forcedLangCode) {
           googleLang = "hi";
           shortLang = "hi";
         }
@@ -11927,23 +11978,13 @@ CRITICAL RULES:
 
         // Ensure pure native script before speaking so Hinglish/Hindi words are ALWAYS pronounced accurately!
         let speechTextReady = cleanSpeech;
-        const latinWordCount = (cleanSpeech.match(/[A-Za-z]{2,}/g) || []).length;
-        if ((googleLang === "hi" || googleLang === "bn") && latinWordCount >= 2 && navigator.onLine && typeof translateDynamicText === "function") {
-          const scriptRegex = googleLang === "bn" ? /[\u0980-\u09FF]{5,}/ : /[\u0900-\u097F]{5,}/;
-          try {
-            const converted = cleanSpeech.length <= 1600 ? await Promise.race([translateDynamicText(cleanSpeech, googleLang), new Promise(resolve => setTimeout(() => resolve(null), 1800))]) : null;
-            if (converted && scriptRegex.test(converted)) {
-              speechTextReady = stripForSpeech(converted, googleLang);
-            }
-          } catch (e) {}
-        }
-        if (googleLang === "hi" || hinglishWordsFound >= 2) {
+        if (googleLang === "hi") {
           speechTextReady = transliterateHinglishLocal(speechTextReady);
         }
         if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) return;
 
         // 1. Official Gemini 2.5 Native TTS (Lyra/Aoede, Eris/Kore, Horizon/Leda) if user saved Gemini API key
-        if (persona !== "device" && speechTextReady.length <= 900 && await tryPlayGeminiNativeTts(speechTextReady, persona)) return;
+        if (persona !== "device" && speechTextReady.length <= 900 && await tryPlayGeminiNativeTts(speechTextReady, persona, mySessionId)) return;
         if (mySessionId !== activeFacultySpeechCtx.sessionId) return;
         // If neural voice is unavailable, continue with device speech instead.
         if (speechQueueCancelled) return;
@@ -12000,7 +12041,7 @@ CRITICAL RULES:
         };
 
         const playPreparedAudio = (audioObj) => new Promise((resolve, reject) => {
-          if (speechQueueCancelled) { reject(new Error("cancelled")); return; }
+          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) { reject(new Error("cancelled")); return; }
           if (!audioObj || audioObj._failed || audioObj.error) { reject(new Error("audio_prefail")); return; }
           audioObj.playbackRate = facultyVoiceSpeed;
           activeFacultyAudio = audioObj;
@@ -12033,12 +12074,12 @@ CRITICAL RULES:
           if (useBrowserVoiceDirectly) {
             const ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
             if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
-            if (!ok && !navigator.onLine) { if(facultyVoiceStatus && facultyVoiceStatusText){facultyVoiceStatusText.textContent="Device voice unavailable. Check system speech settings.";facultyVoiceStatus.classList.remove("hidden");} break; }
+            if (!ok && !navigator.onLine) { facultyPlaybackError("Device voice unavailable. Check system speech settings.",mySessionId); break; }
             if (!ok && navigator.onLine) {
               useBrowserVoiceDirectly = false;
               try {
                 await playPreparedAudio(makePrefetchedAudio(chunks[i]));
-              } catch (e2) { if(facultyVoiceStatus && facultyVoiceStatusText){facultyVoiceStatusText.textContent="Audio unavailable. Tap Listen to retry or check browser sound settings.";facultyVoiceStatus.classList.remove("hidden");} break; }
+              } catch (e2) { facultyPlaybackError("Audio unavailable. Tap Listen to retry.",mySessionId); break; }
             }
             continue;
           }
@@ -12050,7 +12091,7 @@ CRITICAL RULES:
             if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
             useBrowserVoiceDirectly = true;
             nextAudio = null;
-            await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
+            if (!await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId)) { facultyPlaybackError("Audio unavailable. Tap Listen to retry.",mySessionId); break; }
           }
         }
       } catch (e) {
@@ -12063,8 +12104,10 @@ CRITICAL RULES:
     }
 
     function stopFacultyMic() {
+      clearTimeout(facultyMicFinishTimer); facultyMicFinishTimer = null;
       isFacultyListening = false;
-      try { if (facultyRecognition) facultyRecognition.stop(); } catch (e) {}
+      const old = facultyRecognition; facultyRecognition = null;
+      try { if (old) { old.onstart=old.onresult=old.onerror=old.onend=null; old.abort(); } } catch (e) {}
       if (facultyVoiceStatus) facultyVoiceStatus.classList.add("hidden");
       if (facultyMicBtn) {
         facultyMicBtn.textContent = "🎙️ Speak";
@@ -12072,10 +12115,20 @@ CRITICAL RULES:
       }
     }
 
+    let facultyMicFinishTimer = null;
+    function finishFacultyMic() {
+      const rec = facultyRecognition;
+      if (!rec) { stopFacultyMic(); return; }
+      if (facultyMicFinishTimer) return;
+      if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Finishing transcription…";
+      try { rec.stop(); } catch (e) { stopFacultyMic(); return; }
+      facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 2500);
+    }
     function startFacultyMic() {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         if (facultyVoiceStatus && facultyVoiceStatusText) {
+          if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
           facultyVoiceStatusText.textContent = "ℹ️ Voice mic is not supported in this browser (try Chrome/Edge on desktop or Android). You can still type & listen to AI Voice replies!";
           facultyVoiceStatus.classList.remove("hidden");
         }
@@ -12085,44 +12138,53 @@ CRITICAL RULES:
       stopFacultySpeech();
       try {
         facultyRecognition = new SpeechRec();
+        const recognition = facultyRecognition; isFacultyListening = true;
+        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
         const rawMicVal = facultyVoiceLang ? facultyVoiceLang.value : "auto";
         facultyRecognition.lang = (rawMicVal === "auto" || rawMicVal === "hinglish")
           ? (state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
           : rawMicVal;
         facultyRecognition.interimResults = true;
-        facultyRecognition.continuous = false;
-        facultyRecognition.maxAlternatives = 1;
+        facultyRecognition.continuous = true;
+        facultyRecognition.maxAlternatives = 3;
 
         let finalTranscript = "";
+        let latestTranscript = "";
         let recognitionFailed = false;
 
         facultyRecognition.onstart = () => {
+          if (facultyRecognition !== recognition) return;
           isFacultyListening = true;
           if (facultyMicBtn) {
             facultyMicBtn.textContent = "🔴 Listening...";
             facultyMicBtn.className = "px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-700 ring-2 ring-rose-300 text-white shadow-sm shrink-0 animate-pulse";
           }
           if (facultyVoiceStatus && facultyVoiceStatusText) {
-            facultyVoiceStatusText.textContent = `🔴 Listening (${facultyRecognition.lang})... Speak your UPSC question now!`;
+            facultyVoiceStatusText.textContent = `🔴 Listening (${facultyRecognition.lang})... Speak your full question, then tap Finish Mic and Search.`;
             facultyVoiceStatus.classList.remove("hidden");
           }
         };
 
         facultyRecognition.onresult = (event) => {
+          if (facultyRecognition !== recognition) return;
           let interim = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
+          finalTranscript = "";
+          for (let i = 0; i < event.results.length; i++) {
             const tr = event.results[i][0].transcript;
             if (event.results[i].isFinal) finalTranscript += tr + " ";
             else interim += tr;
           }
-          facultyInput.value = (finalTranscript + interim).trim();
+          latestTranscript = (finalTranscript + interim).trim();
+          facultyInput.value = latestTranscript;
         };
 
         facultyRecognition.onerror = (event) => {
+          if (facultyRecognition !== recognition) return;
           recognitionFailed = true;
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
           if (facultyVoiceStatus && facultyVoiceStatusText && reason !== "aborted") {
+            if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
             facultyVoiceStatusText.textContent = reason === "not-allowed"
               ? "⚠️ Microphone permission blocked — allow mic access in browser settings to speak."
               : `⚠️ Voice input stopped (${reason}). Click 🎙️ Speak to try again.`;
@@ -12131,13 +12193,9 @@ CRITICAL RULES:
         };
 
         facultyRecognition.onend = () => {
-          const spokenText = finalTranscript.trim();
+          if (facultyRecognition !== recognition) return;
           stopFacultyMic();
-          if (!recognitionFailed && spokenText.length >= 2) {
-            facultyInput.value = "";
-            if (!facultyAutoSpeak && facultyAutospeakBtn) facultyAutospeakBtn.click();
-            askUpscFaculty(spokenText);
-          }
+          if (!recognitionFailed && latestTranscript) facultyInput.value = latestTranscript;
         };
 
         facultyRecognition.start();
@@ -12148,14 +12206,17 @@ CRITICAL RULES:
 
     if (facultyMicBtn) {
       facultyMicBtn.addEventListener("click", () => {
-        if (isFacultyListening) stopFacultyMic();
+        if (isFacultyListening) finishFacultyMic();
         else startFacultyMic();
       });
     }
-    if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.addEventListener("click", stopFacultyMic);
-    if (facultyStopSpeakBtn) facultyStopSpeakBtn.addEventListener("click", stopFacultySpeech);
+    if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.addEventListener("click", finishFacultyMic);
+    if (facultyStopSpeakBtn) facultyStopSpeakBtn.addEventListener("click", () => stopFacultySpeech());
+    let facultyTranslationRun = 0;
     if (facultyVoiceLang) {
       facultyVoiceLang.addEventListener("change", async () => {
+        const run = ++facultyTranslationRun;
+        stopFacultySpeech();
         const val = facultyVoiceLang.value;
         if (val === "auto" || !facultyChatFeed) return;
         const codeMap = { "hi-IN": "hi", "bn-IN": "bn", "en-IN": "en", "hinglish": "hinglish" };
@@ -12168,7 +12229,7 @@ CRITICAL RULES:
         lastBody.style.opacity = "0.6";
         try {
           const translated = await localizeHtmlForUserLang(prevHtml, targetCode);
-          if (translated) lastBody.innerHTML = translated;
+          if (translated && run === facultyTranslationRun && lastBody.isConnected && facultyVoiceLang.value === val) lastBody.innerHTML = translated;
         } catch (e) {} finally {
           lastBody.style.opacity = "1";
         }
@@ -12217,6 +12278,7 @@ CRITICAL RULES:
         cleanQ = rawQ.replace(/(?:^|\s)@(autopsy|expose|red_?team|devils?_?advocate|evaluator|interview|concept)\b/gi, " ").replace(/\s+/g, " ").trim() || rawQ;
       }
       stopFacultySpeech();
+      const replySpeechSession = activeFacultySpeechCtx.sessionId;
       const safeQ = escHtml(rawQ);
       appendFacultyBubble("user", safeQ);
       const thinkingEl = appendFacultyBubble("faculty", `<p class="text-xs italic text-slate-500">🔬 Senior UPSC Faculty backdoor mein deep research kar rahe hain...</p>`, "Mentor Analyzing");
@@ -12233,7 +12295,7 @@ CRITICAL RULES:
             <div class="faculty-reply-body space-y-1.5">${res.html}</div>
           </div>`;
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
-        if (facultyAutoSpeak) {
+        if (facultyAutoSpeak && !isFacultyListening && replySpeechSession === activeFacultySpeechCtx.sessionId) {
           speakFacultyText(res.html);
         }
       } catch (err) {
@@ -12586,6 +12648,8 @@ STRICT ANTI-HALLUCINATION RULES:
 
     facultyAskForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      if (isFacultyListening) { finishFacultyMic(); return; }
+      stopFacultyMic();
       const q = facultyInput.value.trim();
       if (pendingFacultyImage) {
         const imgPayload = pendingFacultyImage;
@@ -12921,13 +12985,17 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       const requestId = ++cpRequestId;
       const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),360000);
       const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
+      const archiveKey=questionArchive.key("chapter",chapter.id,mode);
       try {
         const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId);
         if (requestId !== cpRequestId) return;
         if (!aiRes || !aiRes.items || aiRes.items.length !== 30) throw Error("A complete 30-question batch is required; no partial batch published.");
+        let saved=true; try { await questionArchive.add(archiveKey,aiRes.items,aiRes.model); } catch(e){saved=false;}
+        if(requestId!==cpRequestId)return;
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
         cpEngineStatus.textContent = `UPSC practice · ${aiRes.model} · ${aiRes.items.length}/30 questions`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
+        if(!saved)cpEngineStatus.textContent += " · Storage unavailable; batch not saved";
         cpQuestionsContainer.scrollTop = previousScroll;
         
       } catch (err) {
@@ -12943,7 +13011,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       }
     }
 
-    function openChapterPracticeStudio(chapterId, examMode) {
+    async function openChapterPracticeStudio(chapterId, examMode) {
       const pool = examMode === "mains" ? SYLLABUS_DATA.mains : SYLLABUS_DATA.prelims;
       const chapter = pool.find((x) => x.id === chapterId);
       if (!chapter) return;
@@ -12973,7 +13041,14 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       cpQuestionsContainer.innerHTML = "";
       updateCpScorePill();
       cpModal.style.removeProperty("display");cpModal.classList.remove("hidden");
-      loadNextChapterPracticeBatch();
+      const id=cpRequestId; cpViewMoreBtn.disabled=true; cpEngineStatus.textContent="Loading saved questions…";
+      let archiveReadable=true;
+      try {const rows=await questionArchive.read(questionArchive.key("chapter",chapter.id,cpActiveMode));if(id!==cpRequestId)return;
+        for(const row of rows){cpBatchNum++;cpSeenQuestions.push(...row.items.map(q=>q.q));appendPracticeQuestionsToModal(row.items,cpActiveMode,cpBatchNum,row.model||"Saved practice");}
+        cpEngineStatus.textContent=rows.length?`${cpSeenQuestions.length} saved questions · no API request`:"No saved questions";
+      }catch(e){if(id!==cpRequestId)return;archiveReadable=false;cpEngineStatus.textContent="Saved question storage unavailable. Generate More to proceed manually.";}
+      if(id!==cpRequestId)return;cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";
+      if(!cpBatchNum && archiveReadable)loadNextChapterPracticeBatch();
     }
 
     // Handle interactive Prelims MCQ option click with +2 / -0.66 UPSC Prelims negative marking!
@@ -18717,8 +18792,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 132;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261215-v132";
+    const APP_RUNNING_VERSION_NUM = 135;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v135";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25972,7 +26047,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=132, build="upscmon-20261215-v132";
+const version=135, build="upscmon-20261217-v135";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

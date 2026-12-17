@@ -1,11 +1,11 @@
 {
-  "versionNum": 132,
-  "versionLabel": "v13.2",
-  "buildSig": "upscmon-20261215-v132",
-  "note": "Compact faculty reading layout",
-  "publishedAt": "2026-12-15T15:17:51.886165+00:00",
+  "versionNum": 135,
+  "versionLabel": "v13.5",
+  "buildSig": "upscmon-20261217-v135",
+  "note": "Audit: final speech capture, translation race, archive and paper controls",
+  "publishedAt": "2026-12-17T13:50:01.311490+00:00",
   "shellHashes": {
-    "./index.html": "b1f64cb112c1929914e6e19814651f574239203fb0e9c955e283fed33b6b3385",
+    "./index.html": "92e07fdaa087bd4e3f2e15b1a10856872e9ed158f9e79461a1967d473c5e09b9",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
