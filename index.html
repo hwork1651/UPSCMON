@@ -793,6 +793,37 @@ body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;
 #daily-smart-target details[open] > summary .routine-collapse-label::after{content:'− Minimize'}
 #daily-smart-target details:not([open]) > summary .routine-collapse-label::after{content:'+ Expand'}
 #daily-smart-target .routine-summary:focus-visible{outline:3px solid #6366f1;outline-offset:4px}
+</style><style id="faculty-mobile-reading-v138">
+@media (max-width: 767px) {
+ #view-faculty {margin-inline:0!important; padding:0!important; min-width:0;}
+ body.faculty-layout-active #view-faculty:not(.hidden){left:0!important;width:100%!important;max-width:100%!important;}
+ #view-faculty > div:first-child {display:block!important;position:relative;}
+ #view-faculty > div:first-child > div:last-child {height:100%;padding:4px!important;gap:5px!important;min-width:0;}
+ #aspirants-help-sidebar[data-expanded="false"] {position:absolute!important;top:4px;left:4px;width:40px!important;height:40px!important;overflow:hidden!important;border:0;z-index:2;background:transparent;}
+ #aspirants-help-sidebar[data-expanded="false"] #aspirants-help-toggle {padding:0!important;gap:0!important;justify-content:center;}
+ #aspirants-help-sidebar[data-expanded="false"] #aspirants-help-toggle > span:last-child {display:none;}
+ #aspirants-help-sidebar[data-expanded="true"] {position:absolute!important;inset:0 auto 0 0!important;width:min(280px,90%)!important;z-index:35;overflow:auto;}
+ #aspirants-help-panel {width:100%!important;}
+ #faculty-mentor-header > div:first-child {padding-left:44px;min-height:40px;}
+ #faculty-mentor-header > div:first-child > div:first-child {display:none!important;}
+ #faculty-mentor-header h2 {font-size:15px!important;}
+ #faculty-mentor-header select,#faculty-mentor-header button {font-size:12px!important;max-width:100%;min-height:32px;}
+ #faculty-chat-feed {padding:4px!important;min-width:0;overflow-x:hidden;}
+ #faculty-chat-feed > div:not(.justify-end) {display:block!important;}
+ #faculty-chat-feed > div:not(.justify-end) > div:first-child {display:none!important;}
+ #faculty-chat-feed > div:not(.justify-end) > div:nth-child(2) {width:100%!important;max-width:100%!important;padding:8px!important;font-size:16px!important;line-height:1.65;box-sizing:border-box;}
+ #faculty-chat-feed .faculty-reply-body {font-size:16px!important;line-height:1.7!important;overflow-wrap:anywhere;}
+ #faculty-chat-feed .faculty-reply-body :is(p,li,td,th,span,div):not(.faculty-heading):not(.faculty-subheading) {font-size:inherit!important;}
+ #faculty-chat-feed .faculty-reply-body :is(h1,h2,.faculty-heading) {font-size:19px!important;line-height:1.4;}
+ #faculty-chat-feed .faculty-reply-body :is(h3,h4,.faculty-subheading) {font-size:17px!important;line-height:1.5;}
+ #faculty-chat-feed .faculty-reply-body :is(img,svg,video) {max-width:100%;height:auto;}
+ #faculty-chat-feed .faculty-reply-body :is(pre,table) {display:block;max-width:100%;overflow-x:auto;}
+ #faculty-chat-feed .faculty-reply-body ul,#faculty-chat-feed .faculty-reply-body ol {padding-inline-start:20px;}
+ #faculty-chat-feed > .justify-end > div {font-size:16px!important;line-height:1.5;overflow-wrap:anywhere;}
+ #faculty-chat-feed .faculty-listen-btn {font-size:13px!important;min-height:32px;}
+ #faculty-fixed-dock {width:100%!important;}
+ #faculty-fixed-dock #faculty-input {font-size:16px!important;min-width:0;}
+}
 </style></head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -3970,7 +4001,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v137";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v139";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18834,8 +18865,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 137;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v137";
+    const APP_RUNNING_VERSION_NUM = 139;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v139";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25972,7 +26003,8 @@ function bindUI() {
   }, { passive: true });
 }
 function onKey(e) {
-  if (!V || e.defaultPrevented) return;
+  if (e.defaultPrevented || !ui) return;
+  if (!V) { if (e.key === "Escape") close(); return; }
   var tag = (e.target && e.target.tagName) || ""; if (tag === "INPUT") return;
   var k = e.key, h = ui.scroll.clientHeight;
   if (k === "Escape") { if (document.fullscreenElement) return; close(); }
@@ -25987,7 +26019,7 @@ function onKey(e) {
 }
 var rzT = null;
 function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { if (!V) return; applyLayout(); cancelStale(); scheduleUpdate(true); }, 150); }
-function onPop() { if (V && !V.closing) { V.fromPop = true; close(); } }
+function onPop() { if (ui) close(true); }
 
 async function download() {
   if (!V) return;
@@ -26004,8 +26036,10 @@ async function download() {
 /* ---------- open / close ---------- */
 async function open(o) {
   o = o || {};
-  if (V) close(true);
+  var reuseHistory = !!(ui && ui.pushed && history.state && history.state.upv);
+  if (ui) close(true);
   buildUI();
+  ui.pushed = reuseHistory;
   document.addEventListener("keydown", onKey); window.addEventListener("resize", onResize); window.addEventListener("orientationchange", onResize); window.addEventListener("popstate", onPop);
   ui.title.textContent = o.title || "PDF";
   if (o.message) { showState(o.message, [{ label: "Theek hai", fn: function () { close(); } }]); return; }
@@ -26014,7 +26048,7 @@ async function open(o) {
   if (o.url) fallbacks.push({ label: "Browser mein kholein", fn: function () { window.open(o.url, "_blank", "noopener"); } });
   fallbacks.push({ label: "Band karein", fn: function () { close(); } });
   showState("PDF khul rahi hai…");
-  try { history.pushState({ upv: 1 }, ""); mine.pushed = true; } catch (e) {}
+  try { if (!mine.pushed) { history.pushState({ upv: 1 }, ""); mine.pushed = true; } } catch (e) {}
   var src;
   try {
     src = await loadSource(o, function (p) { if (p && p.total && open._tok === token && ui === mine) { var pc = Math.min(99, Math.round(p.loaded / p.total * 100)); var s = ui.state.firstChild; if (s) s.textContent = "PDF khul rahi hai… " + pc + "%"; } });
@@ -26024,8 +26058,9 @@ async function open(o) {
   }
   if (open._tok !== token || ui !== mine) { if (src.own) try { src.doc.destroy(); } catch (e) {} return; }
   var doc = src.doc, n = doc.numPages;
-  if (!n) { showState("Is PDF mein koi page nahi mila.", fallbacks); return; }
-  var first; try { first = (await doc.getPage(1)).getViewport({ scale: 1 }); } catch (e) { showState("PDF ka pehla page nahi padha ja saka: " + ((e && e.message) || ""), fallbacks); return; }
+  if (!n) { if (src.own) try { src.doc.destroy(); } catch(e) {} showState("Is PDF mein koi page nahi mila.", fallbacks); return; }
+  var first; try { first = (await doc.getPage(1)).getViewport({ scale: 1 }); } catch (e) { if (src.own) try { doc.destroy(); } catch (_) {} if (open._tok === token && ui === mine) showState("PDF ka pehla page nahi padha ja saka: " + ((e && e.message) || ""), fallbacks); return; }
+  if (open._tok !== token || ui !== mine) { if (src.own) try { doc.destroy(); } catch(e) {} return; }
   var dims = []; for (var i = 0; i < n; i++) dims.push({ w: first.width, h: first.height });
   V = { doc: doc, own: src.own, blob: src.blob || o.blob || null, url: src.url || o.url || "", title: o.title || "PDF", n: n, dims: dims,
     tops: new Array(n), heights: new Array(n), ps: [], zoom: 1, cssW: 0, cur: 1, queue: [], running: 0, upd: 0, posKey: POS_PREFIX + hashStr((o.key || o.title || "") + "|" + n) };
@@ -26089,7 +26124,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=137, build="upscmon-20261217-v137";
+const version=139, build="upscmon-20261217-v139";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -26098,7 +26133,7 @@ async function check(){if(busy||checking||navigator.onLine===false)return;checki
 async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.title='';b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');if('serviceWorker' in navigator){const reg=await navigator.serviceWorker.getRegistration(base.href);if(reg){await reg.update();const end=Date.now()+45000;while(!reg.waiting&&reg.installing&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');else if(reg.active){const active=reg.active;const actual=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('New service worker not ready; retry shortly'));},3000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD', [ch.port2]);});if(actual!==m.buildSig)throw Error('Release still deploying; retry shortly');}const active=reg.active;if(!active)throw Error('No active service worker; retry shortly');const verified=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('Build verification timed out'));},5000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD',[ch.port2]);});if(verified!==m.buildSig)throw Error('Activated build mismatch; retry shortly');}}
 const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash;u.searchParams.set('_u',Date.now());location.replace(u.href);
 }catch(e){b.textContent='Retry Update';b.title=e.message;b.setAttribute('aria-label','Retry update: '+e.message);console.warn('Update failed:',e);busy=false;b.disabled=false;}}
-function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(check,3000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
+function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(()=>{if(!document.hidden)check();},15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>

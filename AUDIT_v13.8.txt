@@ -1,0 +1,4 @@
+Mobile Faculty patch: scoped CSS for widths below 768px; sidebar becomes header menu and expanded overlay; reply avatar removed from mobile rows; 16px body, 19px headings, 17px subheadings. Desktop rules and existing application logic retained.
+23 inline JavaScript scripts and service worker passed node syntax checks.
+Chromium isolated faculty markup/CSS test (minimal utility CSS, not live app): 320, 360, 390, 430px widths yielded 296, 336, 366, 406px reply cards respectively, 16px body and 19px headings, no document horizontal overflow. 768px desktop breakpoint smoke check.
+Not tested: actual Android/iOS hardware, authenticated full app, remote Tailwind/API, keyboard behavior and voice playback.

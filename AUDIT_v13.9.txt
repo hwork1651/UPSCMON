@@ -1,0 +1,3 @@
+Fixed PDF viewer stale async load after close/reopen, overlapping loading dialogs, back navigation while loading, Escape during loading, owned PDF cleanup on first-page failure, duplicate history entries when switching PDFs. Reduced independent update polling from 3 to 15 seconds and suspended periodic checks in hidden tabs; handled CDN cache write rejection.
+Static checks: 22 inline scripts, SW, AI config and Apps Script syntax; Python compile; 7 shell hashes.
+Not tested: authenticated live app, device audio, PDF runtime, external backend, full functional regression. Prior mobile layout and faculty logic unchanged.
