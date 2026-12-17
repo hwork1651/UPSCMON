@@ -1,11 +1,11 @@
 {
-  "versionNum": 144,
-  "versionLabel": "v14.4",
-  "buildSig": "upscmon-20261217-v144",
-  "note": "Faculty palette and speech continuity",
-  "publishedAt": "2026-12-17T14:55:39.229476+00:00",
+  "versionNum": 145,
+  "versionLabel": "v14.5",
+  "buildSig": "upscmon-20261217-v145",
+  "note": "Startup visibility and routine gate repair",
+  "publishedAt": "2026-12-17T15:03:25.460001+00:00",
   "shellHashes": {
-    "./index.html": "97bf72fad1a879ad3dafb4236b6377e5ba5bfecada9fe23c07ac1e74292a3661",
+    "./index.html": "db35ac09d681cf2532badc355c2866977c8be6003dff7d74635a00c3d50a1404",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

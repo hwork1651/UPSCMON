@@ -434,15 +434,16 @@
         font-size: 16px !important;
       }
     }
-    body.splash-open {
+    body.splash-open:has(> #splash-screen:not(.hidden):not(.opacity-0)) {
       overflow: hidden !important;
       height: 100dvh !important;
       max-height: 100dvh !important;
       overscroll-behavior: none !important;
     }
-    body.splash-open > header,
-    body.splash-open > main,
-    body.splash-open > #mobile-focus-bar {
+    body.splash-open:has(> #splash-screen:not(.hidden):not(.opacity-0)) > header,
+    body.splash-open:has(> #splash-screen:not(.hidden):not(.opacity-0)) > main,
+    body.splash-open:has(> #splash-screen:not(.hidden):not(.opacity-0)) > #mobile-focus-bar,
+    body.splash-open > #daily-smart-target {
       visibility: hidden !important;
       pointer-events: none !important;
     }
@@ -828,6 +829,12 @@ body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;
 }
 </style>
 <style id="faculty-label-v143">.faculty-reply-body .faculty-label{display:inline;font-weight:750!important;text-decoration:none!important;margin:0!important}.faculty-reply-body .faculty-intro{color:#7e22ce!important}.faculty-reply-body .faculty-notice{color:#be185d!important}.faculty-reply-body .faculty-trap{color:#dc2626!important}.faculty-reply-body .faculty-conclusion{color:#15803d!important}.faculty-reply-body .faculty-paragraph{color:#17202a!important}.faculty-reply-body u,.faculty-reply-body .faculty-key{text-decoration:none!important}</style>
+<style id="startup-visibility-guard">
+.hidden,[hidden]{display:none!important}
+body:has(> #auth-gate-screen:not(.hidden)) > #daily-smart-target,
+body:has(> #app-permissions-modal:not(.hidden)) > #daily-smart-target,
+body:has(> #dev-control-page:not(.hidden)) > #daily-smart-target {display:none!important}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -4005,7 +4012,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v144";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v145";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -6520,7 +6527,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       updateHomePageStats();
       triggerAutoHomeTheme();
       document.body.classList.add("splash-open");
-      splashScreen.classList.remove("hidden");
+      splashScreen.classList.remove("hidden", "opacity-0", "pointer-events-none");
       splashScreen.scrollTop = 0;
       try { window.scrollTo(0, 0); } catch (e) {}
       requestAnimationFrame(() => {
@@ -6622,9 +6629,14 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     }
     function smartStudyPlanText(){const p=smartStudyPlan();return `UPSC ${p.cd.examYear}: ${p.cd.totalDays} days to planned Prelims; ${p.phase}; recommended ${p.suggested}h/day; routine ${p.hours}h/day; optional ${p.optional}. `+p.rows.map(r=>`${r.date}: ${r.chapter}; ${r.mins} min; GS1/GS2/CSAT/CA/Revision or Optional: ${r.slots.join('/')} min; suggested local time slots: ${r.times.join(', ')}`).join(' | ');}
     function dailyTargetDate(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+    function routineShellReady(){
+      const blocked = ['auth-gate-screen','app-permissions-modal','dev-control-page'].some(id=>{const e=document.getElementById(id);return e&&!e.classList.contains('hidden');});
+      const splash=document.getElementById('splash-screen');
+      return !blocked && !document.body.classList.contains('splash-open') && (!splash || splash.classList.contains('hidden') || splash.classList.contains('opacity-0'));
+    }
     function renderDailySmartTarget(){
       const el=document.getElementById('daily-smart-target');if(!el)return;
-      const session=getActiveSession();if(!session){el.hidden=true;return;}
+      const session=getActiveSession();if(!session || !routineShellReady()){el.hidden=true;return;}
       const p=smartStudyPlan(),today=dailyTargetDate(),key='upscmon_daily_target_v1:'+String(session.email).toLowerCase()+':'+p.cd.examYear;
       let log={};try{const raw=JSON.parse(localStorage.getItem(key)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))log=raw;}catch(e){}
       const save=()=>{try{localStorage.setItem(key,JSON.stringify(log));}catch(e){}};
@@ -18915,8 +18927,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 144;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v144";
+    const APP_RUNNING_VERSION_NUM = 145;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v145";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -21507,8 +21519,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           if (typeof openAppPermissionsModal === "function") openAppPermissionsModal();
           return;
         }
-        if (splashScreen && !splashScreen.classList.contains("hidden")) {
+        if (splashScreen && !splashScreen.classList.contains("hidden") && !splashScreen.classList.contains("opacity-0") && !splashScreen.classList.contains("pointer-events-none")) {
           document.body.classList.add("splash-open");
+        } else {
+          document.body.classList.remove("splash-open");
+          if (splashScreen) splashScreen.classList.add("hidden");
         }
         if (typeof restoreActivityFromDeviceStorage === "function") {
           restoreActivityFromDeviceStorage(cur.email).catch(() => {});
@@ -26174,7 +26189,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=144, build="upscmon-20261217-v144";
+const version=145, build="upscmon-20261217-v145";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -26189,6 +26204,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <script>
 (()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&header.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,header.getBoundingClientRect().bottom);const bottom=Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&innerHeight-top-bottom>160;document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
+</script>
+<script id="startup-state-repair">
+(()=>{function repair(){const sp=document.getElementById('splash-screen');if(!sp||!document.body)return;if(document.body.classList.contains('splash-open')&&(sp.classList.contains('hidden')||sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))){document.body.classList.remove('splash-open');if(sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))sp.classList.add('hidden');}}
+function start(){const sp=document.getElementById('splash-screen');if(!sp)return;const observer=new MutationObserver(repair);observer.observe(sp,{attributes:true,attributeFilter:['class']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});repair();window.addEventListener('pageshow',repair);window.addEventListener('focus',repair);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();})();
 </script>
 </body>
 </html>
