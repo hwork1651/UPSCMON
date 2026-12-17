@@ -835,7 +835,18 @@ body:has(> #auth-gate-screen:not(.hidden)) > #daily-smart-target,
 body:has(> #app-permissions-modal:not(.hidden)) > #daily-smart-target,
 body:has(> #dev-control-page:not(.hidden)) > #daily-smart-target {display:none!important}
 </style>
-</head>
+<style id="faculty-palette-v146">
+#view-faculty .faculty-reply-body .faculty-label.faculty-heading{color:#4338ca!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-topic{color:#1d4ed8!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-subheading{color:#0f766e!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-point-name{color:#927000!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-notice{color:#be185d!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-intro{color:#7e22ce!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-trap{color:#dc2626!important}
+#view-faculty .faculty-reply-body .faculty-label.faculty-conclusion{color:#15803d!important}
+#view-faculty .faculty-reply-body .faculty-paragraph{color:#17202a!important}
+#view-faculty .faculty-reply-body u,#view-faculty .faculty-reply-body .faculty-key{text-decoration:none!important}
+</style></head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
   <div id="upsc-boot-loader" data-no-translate="true" class="fixed inset-0 z-[120] bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
@@ -4012,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v145";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v147";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5555,8 +5566,21 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v145";
       return [...state.customCA, ...state.liveCA, ...DEFAULT_CA_ITEMS].sort((a, b) => b.date.localeCompare(a.date));
     }
 
+    let expectedSavedRows=[], expectedArchiveKey='', expectedArchiveReady=false, expectedArchiveRun=0;
+    let expectedArchiveBusy=false, expectedArchiveLoading=false, expectedArchiveError='';
+    async function loadExpectedArchive(){
+      const key=questionArchive.key('expected');
+      if(key!==expectedArchiveKey){expectedArchiveKey=key;expectedSavedRows=[];expectedArchiveReady=false;expectedArchiveLoading=false;expectedArchiveError='';}
+      if(expectedArchiveLoading||expectedArchiveReady)return;
+      const run=++expectedArchiveRun;expectedArchiveLoading=true;
+      try{const rows=await questionArchive.read(key);if(run!==expectedArchiveRun||key!==questionArchive.key('expected'))return;
+        expectedSavedRows=rows.flatMap(r=>Array.isArray(r.items)?r.items:[]);expectedArchiveReady=true;
+      }catch(e){if(run===expectedArchiveRun)expectedArchiveError='Saved question storage unavailable. Reopen this section to retry.';}
+      finally{if(run===expectedArchiveRun){expectedArchiveLoading=false;if(state.activeNav==='future')renderFutureQuestions(false);}}
+    }
     function getAllFutureQuestions() {
-      return [...state.liveFutureQs, ...DEFAULT_FUTURE_QUESTIONS].filter(q=>!(/direct relevance to India|connects static UPSC|स्टैटिक यूपीएससी सिलेबस|স্ট্যাটিক UPSC সিলেবাস/i.test(JSON.stringify(q.question||{}))));
+      const archived=expectedArchiveKey && expectedArchiveKey===questionArchive.key('expected')?expectedSavedRows:[];
+      return [...new Map([...archived, ...state.liveFutureQs, ...DEFAULT_FUTURE_QUESTIONS].map(q=>[q.id,q])).values()].filter(q=>!(/direct relevance to India|connects static UPSC|स्टैटिक यूपीएससी सिलेबस|স্ট্যাটিক UPSC সিলেবাস/i.test(JSON.stringify(q.question||{}))));
     }
 
     // ==================== AI PAPER SUGGESTION ENGINE ====================
@@ -5733,7 +5757,7 @@ const researchEngine = (()=>{
       return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);let prior=[];try{prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));}catch(e){}let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper');else {if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper');else {if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
 
 
     // Store last generation params for retry
@@ -5786,38 +5810,7 @@ const researchEngine = (()=>{
         // Wire retry button
         const retryBtn = document.getElementById("ai-paper-retry-btn");
         if (retryBtn) {
-          retryBtn.onclick = async () => {
-            if(practicePaperBusy)return; retryBtn.disabled=true;
-            const aiPaperGenerateBtn = document.getElementById("ai-paper-generate-btn");
-            const aiPaperProgress = document.getElementById("ai-paper-progress");
-            const aiPaperProgressBar = document.getElementById("ai-paper-progress-bar");
-
-            aiPaperGenerateBtn.disabled = true;
-            aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Retrying...`;
-            if (aiPaperProgress) aiPaperProgress.classList.remove("hidden");
-
-            let progress = 0;
-            const progressInterval = setInterval(() => {
-              progress = Math.min(90, progress + Math.random() * 15);
-              if (aiPaperProgressBar) aiPaperProgressBar.style.width = `${progress}%`;
-            }, 300);
-
-            try {
-              const paper = await generateAIPracticePaper(lastAIPaperParams.exam, lastAIPaperParams.difficulty, lastAIPaperParams.focus);
-              clearInterval(progressInterval);
-              if (aiPaperProgressBar) aiPaperProgressBar.style.width = "100%";
-              await new Promise(r => setTimeout(r, 200));
-              if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
-              renderAIPaperResults(paper);
-            } catch (e) {
-              clearInterval(progressInterval);
-              if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
-              renderAIPaperResults({ error: true, reason: `Retry failed: ${e.message}`, rawReason: "retry_exception", engine: "unknown" });
-            } finally {
-              aiPaperGenerateBtn.disabled = false;
-              aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate Paper`;
-            }
-          };
+          retryBtn.onclick = () => document.getElementById('ai-paper-generate-btn').click();
         }
 
         // Wire change settings button
@@ -6801,6 +6794,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       Object.entries(views).forEach(([key, el]) => {
         if (el) el.classList.toggle("hidden", key !== state.activeNav);
       });
+      if(state.activeNav==='future')renderFutureQuestions();
+      if(state.activeNav==='ai-paper')document.dispatchEvent(new Event('upsc-paper-open'));
       shieldRun("navigation:featureCleanup", () => {
       if (state.activeNav !== "lens" && typeof stopLensCamera === "function") stopLensCamera();
       if (state.activeNav !== "faculty") { if (typeof stopFacultySpeech === "function") stopFacultySpeech(); if (typeof stopFacultyMic === "function") stopFacultyMic(); }
@@ -7176,7 +7171,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       const nav=document.createElement("div");nav.className="md:col-span-2 flex gap-4 items-center justify-center p-4";nav.innerHTML=`<button class="px-3 py-2 border rounded" ${page===0?"disabled":""}>Previous</button><span>Page ${page+1} / ${Math.ceil(filtered.length/pageSize)}</span><button class="px-3 py-2 border rounded" ${(page+1)*pageSize>=filtered.length?"disabled":""}>Next</button>`;const buttons=nav.querySelectorAll("button");buttons[0].onclick=()=>{window.__pyqPage=page-1;renderPyqBank();pyqBankList.scrollIntoView();};buttons[1].onclick=()=>{window.__pyqPage=page+1;renderPyqBank();pyqBankList.scrollIntoView();};pyqBankList.appendChild(nav);
     }
 
-    function renderFutureQuestions() {
+    function renderFutureQuestions(loadArchive=true) {
+      if(state.activeNav==='future' && loadArchive)loadExpectedArchive();
       const t = I18N[state.lang] || I18N.en;
       const filtered = getAllFutureQuestions().filter((q) => state.futureType === "all" || q.type === state.futureType);
 
@@ -7218,7 +7214,17 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           </article>`;
       }).join("");
       futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap},filtered.indexOf(q)+1));});
-      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent='Generate More Questions';const msg=document.createElement('p');msg.className='text-sm';more.onclick=async()=>{if(more.disabled)return;more.disabled=true;more.textContent='Generating…';const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);try{const objective=state.futureType!=='mains';const rows=await scopedPracticeBatch('UPSC CSE 2027 syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);if(rows.length!==30)throw Error("A complete 30-question batch is required.");state.liveFutureQs.push(...rows.map((q,i)=>({...q,id:'expected-'+Date.now()+'-'+i,theme:q.topic,probability:'High-yield practice (not prediction)'})));saveState();renderFutureQuestions();}catch(e){msg.textContent=e.message;more.textContent='Retry / Generate More Questions';}finally{clearTimeout(timer);more.disabled=false;}};futureList.append(more,msg);
+      const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent=expectedArchiveBusy?'Generating…':'Generate More Questions';more.disabled=expectedArchiveBusy||expectedArchiveLoading||!expectedArchiveReady;
+      const msg=document.createElement('p');msg.className='text-sm';msg.textContent=expectedArchiveError||(expectedArchiveLoading?'Loading saved questions…':expectedSavedRows.length+' archived questions · saved on this device');
+      more.onclick=async()=>{if(expectedArchiveBusy||!expectedArchiveReady)return;const key=questionArchive.key('expected'),objective=state.futureType!=='mains';expectedArchiveBusy=true;expectedArchiveError='';renderFutureQuestions(false);
+        const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);
+        try{const rows=await scopedPracticeBatch('UPSC CSE syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);
+          if(rows.length!==30)throw Error('A complete 30-question batch is required.');
+          const stamp=Date.now()+'-'+Math.random().toString(36).slice(2);const batch=rows.map((q,i)=>({...q,id:'expected-'+stamp+'-'+i,type:objective?'prelims':'mains',theme:q.topic||'',subject:q.subject||q.topic||'UPSC',modelPoints:q.modelPoints||[q.explanation||''],probability:'High-yield practice (not prediction)'}));
+          await questionArchive.add(key,batch,'Expected practice');if(key===questionArchive.key('expected'))expectedSavedRows.push(...batch);
+        }catch(e){if(key===questionArchive.key('expected'))expectedArchiveError='Generation or save failed: '+e.message;}
+        finally{clearTimeout(timer);expectedArchiveBusy=false;if(state.activeNav==='future')renderFutureQuestions(false);}
+      };futureList.prepend(msg);futureList.append(more);
 
     }
 
@@ -7670,9 +7676,9 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     if (aiPaperGenerateBtn) {
       const history=document.createElement('select');history.className='p-2 rounded border text-slate-900 bg-white text-xs';history.setAttribute('aria-label','Saved papers');aiPaperGenerateBtn.after(history);
       let historyRun=0;
-      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.replaceChildren(new Option('Saved papers',''));try{const rows=await questionArchive.read(questionArchive.key('paper',params.exam,params.difficulty,params.focus));if(run!==historyRun)return;rows.forEach((r,i)=>history.add(new Option('Paper '+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(showLatest&&rows.length&&!practicePaperBusy){history.value=String(rows.length-1);history.onchange();}}catch(e){history.add(new Option('Storage unavailable',''));}}
+      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.replaceChildren(new Option('Saved papers',''));const key=questionArchive.key('paper',params.exam,params.difficulty,params.focus);if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Loading saved papers…';try{const rows=await questionArchive.read(key);if(run!==historyRun||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;rows.forEach((r,i)=>history.add(new Option('Paper '+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy&&key===questionArchive.key('paper',params.exam,params.difficulty,params.focus)){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(rows.length){history.value=String(rows.length-1);if(showLatest&&!practicePaperBusy)history.onchange();}else if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='No saved papers for these settings. Generate a paper to begin.';}catch(e){if(run!==historyRun)return;history.add(new Option('Storage unavailable',''));if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Saved paper storage unavailable.';}}
       [aiPaperExam,aiPaperDifficulty,aiPaperFocus].forEach(el=>el?.addEventListener('change',()=>loadPaperHistory()));
-      document.addEventListener('click',e=>{if(e.target.closest('[data-nav="ai-paper"]'))loadPaperHistory();});
+      document.addEventListener('upsc-paper-open',()=>loadPaperHistory());
       aiPaperGenerateBtn.addEventListener("click", async () => {
         const exam = aiPaperExam?.value || "prelims";
         const difficulty = aiPaperDifficulty?.value || "balanced";
@@ -10216,8 +10222,8 @@ STRICT RULES:
     }
 
     function facultyLabelKind(label, fallback) {
-      const t=label.replace(/^[\s\p{So}\p{P}\d]+/u,'').trim();
-      if(/^(?:UPSC\s*(?:Prelims\s*)?)?(?:trap|ट्रैप|भ्रम|गलत धारणा)/i.test(t))return 'trap';
+      const t=label.replace(/^[\s\p{So}\p{P}\d०-९]+/u,'').replace(/^(?:\([a-zक-ह]\)|[a-zक-ह][.)])\s*/i,'').trim();
+      if(/^(?:UPSC\s*(?:Prelims\s*)?[:：–-]?\s*)?(?:trap|ट्रैप|ट्रेप|भ्रम|गलत धारणा)/i.test(t))return 'trap';
       if(/^(?:introduction|intro\b|background|भूमिका|परिचय|प्रस्तावना|पृष्ठभूमि)/i.test(t))return 'intro';
       if(/^(?:conclusion|way forward|निष्कर्ष|उपसंहार|आगे की राह)/i.test(t))return 'conclusion';
       if(/^(?:notice|note\b|important facts?|key facts?|सूचना|महत्वपूर्ण तथ्य|महत्त्वपूर्ण तथ्य|ध्यान दें)/i.test(t))return 'notice';
@@ -10233,7 +10239,7 @@ STRICT RULES:
       const sub=/^(?:\([a-zक-ह]\)|[a-zक-ह][.)]|[क-ह]\s*[-–])\s*/i.test(line);
       const bullet=/^[-*•]\s*/.test(line);
       let kind=heading?(heading[1].length===1?'heading':heading[1].length===2?'topic':'subheading'):savedKind|| (sub?'subheading':num?'topic':bullet?'point-name':'');
-      const colon=line.match(/^(.{1,100}?[:：])\s*(.*)$/);
+      const colon=line.match(/^(UPSC\s*(?:Prelims\s*)?[:：–-]?\s*(?:trap|ट्रैप|ट्रेप)\s*[:：])\s*(.*)$/i)||line.match(/^(.{1,100}?[:：])\s*(.*)$/);
       if(colon && !/https?:$/i.test(colon[1]) && !/[।!?]/.test(colon[1]))return {label:colon[1],rest:colon[2],kind:facultyLabelKind(colon[1],kind||'point-name')};
       if(boldLabel && boldLabel[3].trim() && !wholeBold)return {label:boldLabel[1].replace(/\*\*/g,''),rest:boldLabel[3].trim(),kind:facultyLabelKind(line,kind||'point-name')};
       const special=facultyLabelKind(line,'');
@@ -10250,7 +10256,7 @@ STRICT RULES:
       for(const el of root.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6')){
         if(el.querySelector('.faculty-label')||el.querySelector('a,code,img,table'))continue;
         const old=['heading','topic','subheading'].find(k=>el.classList.contains('faculty-'+k))||(/^H[1-6]$/.test(el.tagName)?(el.tagName==='H1'?'heading':el.tagName==='H2'?'topic':'subheading'):'');
-        const x=facultyLineParts(el.textContent,old);if(!x.label)continue;
+        const strong=el.querySelector('strong,b'); const raw=strong&&el.textContent.trim().startsWith(strong.textContent.trim())?el.textContent.replace(strong.textContent,'**'+strong.textContent+'**'):el.textContent; const x=facultyLineParts(raw,old);if(!x.label)continue;
         el.classList.remove('faculty-heading','faculty-topic','faculty-subheading','faculty-point','faculty-subpoint');
         const span=document.createElement('span');span.className='faculty-label faculty-'+x.kind;span.textContent=x.label;el.replaceChildren(span,document.createTextNode(x.rest?' '+x.rest:''));
       }
@@ -11967,7 +11973,7 @@ CRITICAL RULES:
 
     let retainedFacultyUtterance = null;
     let facultyLastVoiceError = "";
-    function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "auto", expectedSessionId = null, localRetry = false) {
+    function speakChunkViaDeviceVoice(textChunk, shortLang, persona = "auto", expectedSessionId = null, localRetry = false, voiceState = null) {
       return new Promise((resolve) => {
         if (speechQueueCancelled || (expectedSessionId !== null && expectedSessionId !== activeFacultySpeechCtx.sessionId) || typeof window === "undefined" || !("speechSynthesis" in window)) {
           resolve(false);
@@ -11996,7 +12002,7 @@ CRITICAL RULES:
         const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()];
         const profileIndex={lyra:0,eris:1,horizon:2}[persona];
         if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="Selected neural voice unavailable; using device voice profile.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
-        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?pickCleanNaturalVoice(shortLang):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); if(matchedVoice && matchedVoice.lang.toLowerCase().startsWith(shortLang))utter.voice=matchedVoice;
+        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?pickCleanNaturalVoice(shortLang):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); const selected=(!localRetry && voiceState?.voice)||matchedVoice; if(selected && selected.lang.toLowerCase().startsWith(shortLang)){utter.voice=selected;if(voiceState)voiceState.voice=selected;}
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
         utter.pitch = 1;
@@ -12131,7 +12137,7 @@ CRITICAL RULES:
 
         const chunks = [];
         let cur = "";
-        const MAX_CHUNK = 180;
+        const MAX_CHUNK = persona === "device" ? 240 : 180;
         for (const sent of sentenceParts) {
           if (sent.length > MAX_CHUNK) {
             if (cur) { chunks.push(cur.trim()); cur = ""; }
@@ -12199,7 +12205,7 @@ CRITICAL RULES:
         const startIdx = Math.min(Math.max(0, Number(startChunkIdx) || 0), Math.max(0, chunks.length - 1));
         const hasDeviceSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
         let useBrowserVoiceDirectly = !navigator.onLine || hasDeviceSpeech;
-        let preferLocalVoice = false;
+        let preferLocalVoice = false; const voiceState={voice:null};
         let nextAudio = (!useBrowserVoiceDirectly && chunks.length > startIdx) ? makePrefetchedAudio(chunks[startIdx]) : null;
         for (let i = startIdx; i < chunks.length; i++) {
           if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
@@ -12207,12 +12213,12 @@ CRITICAL RULES:
           if(neuralAvailable){if(await tryPlayGeminiNativeTts(chunks[i],persona,mySessionId))continue;neuralAvailable=false;}
           if(speechQueueCancelled||mySessionId!==activeFacultySpeechCtx.sessionId)break;
           if (useBrowserVoiceDirectly) {
-            let ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId, preferLocalVoice);
-            if(!ok && !speechQueueCancelled && mySessionId===activeFacultySpeechCtx.sessionId){try{speechSynthesis.cancel();}catch(e){} await new Promise(r=>setTimeout(r,180));if(speechQueueCancelled || mySessionId!==activeFacultySpeechCtx.sessionId)break; ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId,true); if(ok)preferLocalVoice=true;}
+            let ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId, preferLocalVoice, voiceState);
+            if(!ok && !speechQueueCancelled && mySessionId===activeFacultySpeechCtx.sessionId){try{speechSynthesis.cancel();}catch(e){} await new Promise(r=>setTimeout(r,180));if(speechQueueCancelled || mySessionId!==activeFacultySpeechCtx.sessionId)break; ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId,true,voiceState); if(ok)preferLocalVoice=true;}
             if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
             if (!ok && !navigator.onLine) { facultyPlaybackError("Device voice unavailable. Check system speech settings.",mySessionId); break; }
             if (!ok && navigator.onLine) {
-              useBrowserVoiceDirectly = true;
+              useBrowserVoiceDirectly = false;
               try {
                 await playPreparedAudio(makePrefetchedAudio(chunks[i]));
               } catch (e2) { facultyPlaybackError("Audio failed ("+(facultyLastVoiceError||"device unavailable")+"; network fallback: "+(e2?.message||"failed")+"). Tap Listen to resume.",mySessionId); break; }
@@ -12232,6 +12238,7 @@ CRITICAL RULES:
           }
         }
       } catch (e) {
+        facultyPlaybackError("Audio failed: "+(e?.message||"unknown error"),mySessionId);
       } finally {
         if (mySessionId === activeFacultySpeechCtx.sessionId) {
           activeFacultySpeechCtx.active = false;
@@ -12376,7 +12383,7 @@ CRITICAL RULES:
         lastBody.style.opacity = "0.6";
         try {
           const translated = await localizeHtmlForUserLang(prevHtml, targetCode);
-          if (translated && run === facultyTranslationRun && lastBody.isConnected && facultyVoiceLang.value === val) lastBody.innerHTML = translated;
+          if (translated && run === facultyTranslationRun && lastBody.isConnected && facultyVoiceLang.value === val) { lastBody.innerHTML = translated; decorateFacultyNotes(lastBody); }
         } catch (e) {} finally {
           lastBody.style.opacity = "1";
         }
@@ -13183,7 +13190,7 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
         cpEngineStatus.textContent=rows.length?`${cpSeenQuestions.length} saved questions · no API request`:"No saved questions";
       }catch(e){if(id!==cpRequestId)return;archiveReadable=false;cpEngineStatus.textContent="Saved question storage unavailable. Generate More to proceed manually.";}
       if(id!==cpRequestId)return;cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";
-      if(!cpBatchNum && archiveReadable)loadNextChapterPracticeBatch();
+      if(!cpBatchNum && archiveReadable)cpEngineStatus.textContent="No saved questions. Select Generate More Questions to start.";
     }
 
     // Handle interactive Prelims MCQ option click with +2 / -0.66 UPSC Prelims negative marking!
@@ -18927,8 +18934,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 145;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v145";
+    const APP_RUNNING_VERSION_NUM = 147;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v147";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26189,7 +26196,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=145, build="upscmon-20261217-v145";
+const version=147, build="upscmon-20261217-v147";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
