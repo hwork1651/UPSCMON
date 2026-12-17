@@ -4023,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v147";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v148";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11924,7 +11924,8 @@ CRITICAL RULES:
         };
 
         const timer = setTimeout(() => done(false, new Error("audio_timeout")), 14000);
-        const endTimer=setTimeout(()=>done(false,new Error("audio_stalled")),60000);
+        let lastTime = -1;
+        const endTimer=setInterval(()=>{ if (audio.currentTime > lastTime) { lastTime=audio.currentTime; } else { done(false,new Error("audio playback stalled")); } }, 20000);
         audio.onplaying = () => {
           clearTimeout(timer);
           if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
@@ -11942,7 +11943,7 @@ CRITICAL RULES:
       const voiceName = persona === "eris" ? "Kore" : persona === "horizon" ? "Leda" : "Aoede";
       try {
         const c = new AbortController();
-        const tid = setTimeout(() => c.abort(), 14000);
+        const tid = setTimeout(() => c.abort(), 45000);
         const resp = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
@@ -11964,7 +11965,7 @@ CRITICAL RULES:
         const inlineAudio = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
         if (inlineAudio && inlineAudio.data && !speechQueueCancelled && session === activeFacultySpeechCtx.sessionId) {
           const wavUrl = pcmBase64ToWavUrl(inlineAudio.data, 24000);
-          await playAudioUrlPromise(wavUrl, 0.94, true);
+          try { await playAudioUrlPromise(wavUrl, 0.94, true); } catch(e) { facultyLastVoiceError="audio playback: "+(e?.message||"failed"); return false; }
           return true;
         }
       } catch (e) {}
@@ -11981,13 +11982,15 @@ CRITICAL RULES:
         }
         let doneFlag = false;
         let started = false;
+        let boundary = 0;
         const done = (ok = true) => {
           if (doneFlag) return;
           doneFlag = true;
           clearTimeout(safeTimer); clearTimeout(startWatch); if(retainedFacultyUtterance===utter)retainedFacultyUtterance=null;
+          if (voiceState) { voiceState.started = started; voiceState.boundary = boundary; }
           resolve(ok);
         };
-        const safeTimer = setTimeout(() => {facultyLastVoiceError="device playback timeout";done(false);if(expectedSessionId===activeFacultySpeechCtx.sessionId)try{window.speechSynthesis.cancel();}catch(e){}}, Math.max(18000, textChunk.length * 220));
+        const safeTimer = setTimeout(() => {facultyLastVoiceError="device playback timeout";done(false);if(expectedSessionId===activeFacultySpeechCtx.sessionId)try{window.speechSynthesis.cancel();}catch(e){}}, Math.max(30000, textChunk.length * 350 / facultyVoiceSpeed));
         const startWatch=setTimeout(()=>{if(!started){facultyLastVoiceError="device voice did not start";done(false);if(expectedSessionId===activeFacultySpeechCtx.sessionId)try{speechSynthesis.cancel();}catch(e){}}},12000);
         try {
           // Clear any stale paused/queued state before speaking
@@ -12002,7 +12005,7 @@ CRITICAL RULES:
         const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()];
         const profileIndex={lyra:0,eris:1,horizon:2}[persona];
         if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="Selected neural voice unavailable; using device voice profile.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
-        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?pickCleanNaturalVoice(shortLang):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); const selected=(!localRetry && voiceState?.voice)||matchedVoice; if(selected && selected.lang.toLowerCase().startsWith(shortLang)){utter.voice=selected;if(voiceState)voiceState.voice=selected;}
+        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?(distinct.find(v=>v.localService)||pickCleanNaturalVoice(shortLang)):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); const selected=(!localRetry && voiceState?.voice)||matchedVoice; if(selected && selected.lang.toLowerCase().startsWith(shortLang)){utter.voice=selected;if(voiceState)voiceState.voice=selected;}
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
         utter.pitch = 1;
@@ -12011,6 +12014,7 @@ CRITICAL RULES:
           started = true;
           if (expectedSessionId === null || expectedSessionId === activeFacultySpeechCtx.sessionId) { if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden"); }
         };
+        utter.onboundary = (event) => { if (Number.isFinite(event.charIndex)) boundary = Math.max(boundary, event.charIndex); };
         utter.onend = () => done(true);
         utter.onerror = (event) => {facultyLastVoiceError="device: "+(event.error||"unknown");done(false);};
         try {
@@ -12137,7 +12141,7 @@ CRITICAL RULES:
 
         const chunks = [];
         let cur = "";
-        const MAX_CHUNK = persona === "device" ? 240 : 180;
+        const MAX_CHUNK = 650;
         for (const sent of sentenceParts) {
           if (sent.length > MAX_CHUNK) {
             if (cur) { chunks.push(cur.trim()); cur = ""; }
@@ -12161,80 +12165,29 @@ CRITICAL RULES:
         }
         if (cur.trim()) chunks.push(cur.trim());
 
-        // Helper to pre-create & preload an Audio element, tracking early load errors so playback NEVER hangs!
-        const makePrefetchedAudio = (chunkText) => {
-          const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(googleLang)}&q=${encodeURIComponent(chunkText)}`;
-          const a = new Audio();
-          a._failed = false;
-          a.addEventListener("error", () => { a._failed = true; });
-          a.referrerPolicy = "no-referrer";
-          a.preload = "auto";
-          a.src = url;
-          a.volume = 0.95;
-          a.preservesPitch = true; a.webkitPreservesPitch = true;
-          a.playbackRate = facultyVoiceSpeed;
-          try { a.load(); } catch (e) { a._failed = true; }
-          return a;
-        };
-
-        const playPreparedAudio = (audioObj) => new Promise((resolve, reject) => {
-          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) { reject(new Error("cancelled")); return; }
-          if (!audioObj || audioObj._failed || audioObj.error) { reject(new Error("audio_prefail")); return; }
-          audioObj.playbackRate = facultyVoiceSpeed;
-          activeFacultyAudio = audioObj;
-          let settled = false;
-          const finish = (ok, err) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(startTimer); clearTimeout(endTimer); if(!ok) audioObj.pause();
-            if (activeFacultyAudio === audioObj) activeFacultyAudio = null;
-            ok ? resolve() : reject(err || new Error("audio_err"));
-          };
-          // Fast 2.8s start timeout: if Google TTS is blocked/slow in this browser, switch instantly to native Browser Voice!
-          const startTimer = setTimeout(() => finish(false, new Error("audio_start_timeout")), 8000);
-          const endTimer=setTimeout(()=>finish(false,new Error("audio_stalled")),45000);
-          audioObj.onplaying = () => {
-            clearTimeout(startTimer);
-            if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
-          };
-          audioObj.onended = () => finish(true);
-          audioObj.onerror = () => finish(false, new Error("audio_load_err"));
-          audioObj.play().catch((e) => finish(false, e));
-        });
-
         const startIdx = Math.min(Math.max(0, Number(startChunkIdx) || 0), Math.max(0, chunks.length - 1));
-        const hasDeviceSpeech = typeof window !== "undefined" && "speechSynthesis" in window;
-        let useBrowserVoiceDirectly = !navigator.onLine || hasDeviceSpeech;
-        let preferLocalVoice = false; const voiceState={voice:null};
-        let nextAudio = (!useBrowserVoiceDirectly && chunks.length > startIdx) ? makePrefetchedAudio(chunks[startIdx]) : null;
+        const voiceState = {voice:null, started:false, boundary:0};
         for (let i = startIdx; i < chunks.length; i++) {
           if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
           activeFacultySpeechCtx.currentChunkIdx = i;
-          if(neuralAvailable){if(await tryPlayGeminiNativeTts(chunks[i],persona,mySessionId))continue;neuralAvailable=false;}
-          if(speechQueueCancelled||mySessionId!==activeFacultySpeechCtx.sessionId)break;
-          if (useBrowserVoiceDirectly) {
-            let ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId, preferLocalVoice, voiceState);
-            if(!ok && !speechQueueCancelled && mySessionId===activeFacultySpeechCtx.sessionId){try{speechSynthesis.cancel();}catch(e){} await new Promise(r=>setTimeout(r,180));if(speechQueueCancelled || mySessionId!==activeFacultySpeechCtx.sessionId)break; ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId,true,voiceState); if(ok)preferLocalVoice=true;}
-            if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
-            if (!ok && !navigator.onLine) { facultyPlaybackError("Device voice unavailable. Check system speech settings.",mySessionId); break; }
-            if (!ok && navigator.onLine) {
-              useBrowserVoiceDirectly = false;
-              try {
-                await playPreparedAudio(makePrefetchedAudio(chunks[i]));
-              } catch (e2) { facultyPlaybackError("Audio failed ("+(facultyLastVoiceError||"device unavailable")+"; network fallback: "+(e2?.message||"failed")+"). Tap Listen to resume.",mySessionId); break; }
+          if (neuralAvailable) {
+            if (await tryPlayGeminiNativeTts(chunks[i], persona, mySessionId)) continue;
+            neuralAvailable = false;
+            if (facultyLastVoiceError.startsWith("audio playback")) {
+              facultyPlaybackError(facultyLastVoiceError + ". Tap Listen to retry this section.", mySessionId); break;
             }
-            await new Promise(r=>setTimeout(r,70));
-            continue;
           }
-          const currentAudio = nextAudio;
-          nextAudio = (i + 1 < chunks.length) ? makePrefetchedAudio(chunks[i + 1]) : null;
-          try {
-            await playPreparedAudio(currentAudio || makePrefetchedAudio(chunks[i]));
-          } catch (e) {
-            if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
-            useBrowserVoiceDirectly = true;
-            nextAudio = null;
-            if (!await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId)) { facultyPlaybackError("Audio failed ("+(facultyLastVoiceError||"device unavailable")+"). Tap Listen to resume.",mySessionId); break; }
+          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+          voiceState.started=false; voiceState.boundary=0;
+          let ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId, false, voiceState);
+          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+          if (!ok && !voiceState.started) {
+            voiceState.voice=null;
+            ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId,true,voiceState);
+          }
+          if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
+          if (!ok) {
+            facultyPlaybackError("Audio stopped ("+(facultyLastVoiceError||"device voice unavailable")+"). Tap Listen to retry this section.",mySessionId); break;
           }
         }
       } catch (e) {
@@ -18934,8 +18887,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 147;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v147";
+    const APP_RUNNING_VERSION_NUM = 148;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v148";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26196,7 +26149,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=147, build="upscmon-20261217-v147";
+const version=148, build="upscmon-20261217-v148";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
