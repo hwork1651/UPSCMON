@@ -737,12 +737,12 @@
 </script>
 <style id="upscmon-critical-visibility">.hidden,[hidden]{display:none!important}</style>
 <style id="faculty-fixed-dock-style">
-body.faculty-layout-active #view-faculty:not(.hidden) { position:fixed; top:var(--faculty-top, 160px); bottom:var(--faculty-bottom, 90px); left:max(8px, calc((100% - 1120px)/2)); width:min(calc(100% - 16px),1120px); margin:0!important; padding:0!important; z-index:25; min-height:0; }
+body.faculty-layout-active #view-faculty:not(.hidden) { position:fixed; top:var(--faculty-top, 160px); bottom:var(--faculty-bottom, 90px); left:0; width:100%; max-width:none; margin:0!important; padding:0!important; z-index:25; min-height:0; }
 body.faculty-layout-active #view-faculty > div:first-child { height:100%; min-height:0!important; max-height:none!important; }
 body.faculty-layout-active #view-faculty > div:first-child > div:last-child { min-height:0; overflow:visible; }
 body.faculty-layout-active #faculty-chat-feed { min-height:0!important; max-height:none!important; height:auto!important; flex:1 1 0%!important; overflow-y:auto!important; overscroll-behavior:contain; }
 body.faculty-layout-active #aspirants-help-sidebar { min-height:0; overflow-y:auto; }
-#faculty-fixed-dock { position:fixed; bottom:var(--faculty-keyboard-offset, 0px); left:50%; transform:translateX(-50%); width:min(calc(100% - 16px), 1120px); z-index:45; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:#fff; border:1px solid #cbd5e1; border-radius:16px 16px 0 0; box-shadow:0 -4px 24px #0f172a18; box-sizing:border-box; }
+#faculty-fixed-dock { position:fixed; bottom:var(--faculty-keyboard-offset, 0px); left:50%; transform:translateX(-50%); width:100%; max-width:none; z-index:45; padding:8px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background:#fff; border:1px solid #cbd5e1; border-radius:16px 16px 0 0; box-shadow:0 -4px 24px #0f172a18; box-sizing:border-box; }
 #faculty-fixed-dock #faculty-mode-menu { max-height: min(55vh, 400px); overflow-y:auto; }
 #faculty-fixed-dock #faculty-voice-status:not(.hidden) { margin-bottom:6px; }
 @media(max-width:639px){ #faculty-fixed-dock #faculty-input { flex-basis:100%; min-width:0; font-size:16px; } #faculty-fixed-dock #faculty-ask-form > div:last-child > div:last-child { flex-wrap:wrap; min-width:0; } }
@@ -4003,7 +4003,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v141";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v142";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -10207,6 +10207,7 @@ STRICT RULES:
         const heading=line.match(/^(#{1,6})\s+(.+)$/), point=line.match(/^(?:\d+[.)]|[-*•])\s+/), sub=line.match(/^\(?[a-zA-Z][.)]\s+/);
         let value=heading?heading[2]:line;
         const inline=v=>escHtml(v).replace(/__([^_]+)__/g,'<u class="faculty-key">$1</u>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+        if(!heading && !point && !sub && value.length<85 && /[:：]$/.test(value) && !/[.!?।]/.test(value))return `<p class="faculty-subheading">${inline(value)}</p>`;
         if(heading)return `<p class="${heading[1].length===1?'faculty-heading':heading[1].length===2?'faculty-topic':'faculty-subheading'}">${inline(value)}</p>`;
         if(/^\*\*[^*]+\*\*$/.test(value)&&!point)return `<p class="faculty-topic">${inline(value)}</p>`;
         return `<p class="${sub||(/^\s{2,}/.test(raw)&&point)?'faculty-subpoint':point?'faculty-point':'faculty-paragraph'}">${inline(value)}</p>`;
@@ -10217,6 +10218,7 @@ STRICT RULES:
       for(const p of root.querySelectorAll('p,li')){
         if(p.matches('.faculty-heading,.faculty-topic,.faculty-subheading')||p.querySelector('a'))continue;
         const first=p.querySelector('strong');
+        if(!first && !p.querySelector("u,span,a") && /^(?:\d+[.)]|[-*•]|\(?[a-zA-Z][.)])\s+/.test(p.textContent) && p.textContent.length<85 && !/[.!?।:：]$/.test(p.textContent)){p.classList.add("faculty-subheading");continue;}
         if(first && !first.closest('u') && /^\s*(?:(?:\d+[.)]|[-*•]|\(?[a-zA-Z][.)])\s*)?$/.test(p.textContent.slice(0,p.textContent.indexOf(first.textContent))) && ( /[:：]$/.test(first.textContent.trim()) || /^\s*[:：]/.test(first.nextSibling?.textContent||'') || p.matches('.faculty-point,.faculty-subpoint,li'))){first.classList.add('faculty-point-name');}
         if(!p.querySelector('.faculty-point-name') && !p.querySelector('strong,u,span') && p.childNodes.length===1 && p.firstChild.nodeType===3){
           const m=p.textContent.match(/^((?:(?:\d+[.)]|[-*•]|\(?[a-zA-Z][.)])\s*)?[^:：\n]{2,65}[:：])\s*(.+)$/);
@@ -10226,7 +10228,7 @@ STRICT RULES:
         // Fallback for unmarked factual references, not entire paragraphs.
         {
           const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-          for(const n of nodes){if(n.parentElement.closest('.faculty-point-name,.faculty-key,u,a,code'))continue;const re=/(?:\b(?:Articles?|Sections?|Amendments?)\s+\d+[A-Z]?(?:\(\d+\))?|(?:अनुच्छेद|धारा|অনুচ্ছেদ)\s*[0-9०-९০-৯]+[A-Z]?)/gi;const parts=n.textContent.split(re);const matches=n.textContent.match(re);if(!matches)continue;const frag=document.createDocumentFragment();parts.forEach((part,i)=>{frag.append(document.createTextNode(part));if(i<matches.length){const u=document.createElement('u');u.className='faculty-key';u.textContent=matches[i];frag.append(u);}});n.replaceWith(frag);}
+          for(const n of nodes){if(n.parentElement.closest('.faculty-point-name,.faculty-key,u,a,code'))continue;const re=/(?:[^.!?।\n;]{12,220}(?:\b(?:is defined as|refers to|means|was established|was adopted|was enacted|provides for|is responsible for|is known as|Article\s+\d+|Articles\s+\d+|\d{4})\b|(?:का अर्थ|कहा जाता है|स्थापना|अपनाया गया|प्रावधान|अनुच्छेद|मुख्य उद्देश्य|विशेषता|अधिकार))[^.!?।\n;]{0,150}[.!?।]?)/gi;const parts=n.textContent.split(re);const matches=n.textContent.match(re);if(!matches)continue;const frag=document.createDocumentFragment();parts.forEach((part,i)=>{frag.append(document.createTextNode(part));if(i<matches.length){const u=document.createElement('u');u.className='faculty-key';u.textContent=matches[i];frag.append(u);}});n.replaceWith(frag);}
         }
       }
     }
@@ -10607,7 +10609,7 @@ CRITICAL RULES:
         }
       }
 
-      roleDirective += ` MANDATORY UPSC FACULTY RULES:\nUse # main headline, ## topic names, ### subheadings, and numbered points with **short point name:** followed by plain black explanation. Never bold an entire explanation. Mark only essential exam facts or short must-remember clauses with double underscores (__important fact__). Do not underline whole paragraphs or add unsupported facts.
+      roleDirective += ` MANDATORY UPSC FACULTY RULES:\nUse # main headline, ## topic names, ### subheadings, and numbered points with **short point name:** followed by plain black explanation. Never bold an entire explanation. Mark essential exam facts, definitions, causal relationships, historical events and conclusions with double underscores (__complete meaningful fact__). Include the full meaningful clause, not just article numbers or dates. Use explicit headings and point labels consistently. Do not underline whole paragraphs or add unsupported facts.
 1. STRICT LANGUAGE LOCK: Write 100% strictly in ${detected.label}. NEVER switch to any random foreign language, Urdu/Arabic, Chinese, or unrelated script mid-answer. Keep sentences clean, natural, and easy for a UPSC aspirant to read and understand.
 2. ZERO SHORT-FORM / FULL EXPLANATION: NEVER give lazy short-form notes, cryptic abbreviations, or vague 1-line stubs! Always explain EVERY concept thoroughly in clear, simple, step-by-step classroom teaching style so the aspirant completely understands the 'What', 'Why', and 'How'. Always write full forms (e.g., "Directive Principles of State Policy (DPSP)", "International Relations (IR)", "Reserve Bank of India (RBI)").
 3. UNIVERSAL UPSC COVERAGE: Whether the question is from GS (Polity, History, Geography, Economy, Environment, Science & Tech, Ethics, Society), Optional Subject, CSAT (solve Maths, Reasoning, or Reading Comprehension step-by-step with formula, complete calculation, verification check, and exam shortcut), Current Affairs, International Relations (IR), or World Affairs — give a complete, exam-ready PRO answer with: (a) Crisp Direct Answer & Core Meaning, (b) Detailed Step-by-Step Explanation with verified Articles/Acts/Dates/Formulas/Data/Examples, (c) High-Yield UPSC Prelims Points & Negative-Marking Traps, and (d) UPSC Mains Analytical Perspective & Balanced Way Forward.
@@ -11919,7 +11921,7 @@ CRITICAL RULES:
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: `Read the following naturally, brightly, and clearly with crisp pronunciation:\n\n${textToSpeak.slice(0, 900)}` }] }],
+              contents: [{ parts: [{ text: `Speak as a natural Indian classroom teacher, with conversational intonation, meaningful pauses, and accurate pronunciation. Read only the following text:\n\n${textToSpeak.slice(0, 900)}` }] }],
               generationConfig: {
                 responseModalities: ["AUDIO"],
                 speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
@@ -11953,11 +11955,11 @@ CRITICAL RULES:
         const done = (ok = true) => {
           if (doneFlag) return;
           doneFlag = true;
-          clearTimeout(safeTimer); clearTimeout(startWatch);
+          clearTimeout(safeTimer); clearTimeout(startWatch); if(retainedFacultyUtterance===utter)retainedFacultyUtterance=null;
           resolve(ok);
         };
-        const safeTimer = setTimeout(() => {done(false);try{window.speechSynthesis.cancel();}catch(e){}}, Math.max(18000, textChunk.length * 220));
-        const startWatch=setTimeout(()=>{if(!started)done(false);},7000);
+        const safeTimer = setTimeout(() => {done(false);if(expectedSessionId===activeFacultySpeechCtx.sessionId)try{window.speechSynthesis.cancel();}catch(e){}}, Math.max(18000, textChunk.length * 220));
+        const startWatch=setTimeout(()=>{if(!started){done(false);if(expectedSessionId===activeFacultySpeechCtx.sessionId)try{speechSynthesis.cancel();}catch(e){}}},12000);
         try {
           // Clear any stale paused/queued state before speaking
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
@@ -11974,7 +11976,7 @@ CRITICAL RULES:
         const matchedVoice=profileIndex===undefined?pickCleanNaturalVoice(shortLang):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); if(matchedVoice && matchedVoice.lang.toLowerCase().startsWith(shortLang))utter.voice=matchedVoice;
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = ({lyra:1.05,eris:1.12,horizon:0.85}[persona] || 0.95);
+        utter.pitch = 1;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -12105,7 +12107,7 @@ CRITICAL RULES:
 
         const chunks = [];
         let cur = "";
-        const MAX_CHUNK = 110;
+        const MAX_CHUNK = 180;
         for (const sent of sentenceParts) {
           if (sent.length > MAX_CHUNK) {
             if (cur) { chunks.push(cur.trim()); cur = ""; }
@@ -12184,11 +12186,12 @@ CRITICAL RULES:
             if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
             if (!ok && !navigator.onLine) { facultyPlaybackError("Device voice unavailable. Check system speech settings.",mySessionId); break; }
             if (!ok && navigator.onLine) {
-              useBrowserVoiceDirectly = false;
+              useBrowserVoiceDirectly = true;
               try {
                 await playPreparedAudio(makePrefetchedAudio(chunks[i]));
               } catch (e2) { facultyPlaybackError("Audio unavailable. Tap Listen to retry.",mySessionId); break; }
             }
+            await new Promise(r=>setTimeout(r,180));
             continue;
           }
           const currentAudio = nextAudio;
@@ -12250,11 +12253,15 @@ CRITICAL RULES:
         if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
         const rawMicVal = facultyVoiceLang ? facultyVoiceLang.value : "auto";
         facultyRecognition.lang = (rawMicVal === "auto" || rawMicVal === "hinglish")
-          ? (state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
+          ? (rawMicVal === "hinglish" ? "hi-IN" : state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
           : rawMicVal;
         facultyRecognition.interimResults = true;
         facultyRecognition.continuous = true;
-        facultyRecognition.maxAlternatives = 3;
+        facultyRecognition.maxAlternatives = 1;
+        const initialDraft=facultyInput.value.trim();
+        let gotResult=false;
+        const noResultTimer=setTimeout(()=>{if(facultyRecognition===recognition&&!gotResult)facultyVoiceStatusText.textContent="No speech transcript received yet. Check microphone input or try Chrome; select Hindi for Hinglish.";},9000);
+        recognition.onspeechstart=()=>{if(facultyRecognition===recognition)facultyVoiceStatusText.textContent="Speech detected — transcribing…";};
 
         let finalTranscript = "";
         let latestTranscript = "";
@@ -12282,13 +12289,17 @@ CRITICAL RULES:
             if (event.results[i].isFinal) finalTranscript += tr + " ";
             else interim += tr;
           }
-          latestTranscript = (finalTranscript + interim).trim();
+          gotResult=true; clearTimeout(noResultTimer);
+          latestTranscript = [initialDraft,(finalTranscript + interim).trim()].filter(Boolean).join(" ");
           facultyInput.value = latestTranscript;
+          facultyInput.dispatchEvent(new Event("input",{bubbles:true}));
+          facultyVoiceStatusText.textContent=latestTranscript;
         };
 
         facultyRecognition.onerror = (event) => {
           if (facultyRecognition !== recognition) return;
           recognitionFailed = true;
+          clearTimeout(noResultTimer);
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
           if (facultyVoiceStatus && facultyVoiceStatusText && reason !== "aborted") {
@@ -12303,7 +12314,9 @@ CRITICAL RULES:
         facultyRecognition.onend = () => {
           if (facultyRecognition !== recognition) return;
           stopFacultyMic();
+          clearTimeout(noResultTimer);
           if (!recognitionFailed && latestTranscript) facultyInput.value = latestTranscript;
+          else if(!recognitionFailed){facultyVoiceStatusText.textContent="No transcript received. Check microphone and browser speech service; try Hindi or English explicitly.";facultyVoiceCancelBtn.textContent="Dismiss";facultyVoiceStatus.classList.remove("hidden");}
         };
 
         facultyRecognition.start();
@@ -18888,8 +18901,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 141;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v141";
+    const APP_RUNNING_VERSION_NUM = 142;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v142";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26147,7 +26160,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=141, build="upscmon-20261217-v141";
+const version=142, build="upscmon-20261217-v142";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

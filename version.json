@@ -1,11 +1,11 @@
 {
-  "versionNum": 141,
-  "versionLabel": "v14.1",
-  "buildSig": "upscmon-20261217-v141",
-  "note": "Faculty underline fallback, PDF loading state and cache isolation fixes",
+  "versionNum": 142,
+  "versionLabel": "v14.2",
+  "buildSig": "upscmon-20261217-v142",
+  "note": "Faculty full width, microphone feedback, playback recovery and factual notes",
   "publishedAt": "2026-12-17T14:28:07.199144+00:00",
   "shellHashes": {
-    "./index.html": "a114eaebcfcc8114a542c77851b882c03a6ce9d5cde8c5b87c68cef9be62f113",
+    "./index.html": "c93a9f4a72d40de84fd4a8c350cd7d7f27fe36719b777b3fa28c76db891ebe85",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
