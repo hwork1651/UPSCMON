@@ -1,11 +1,11 @@
 {
-  "versionNum": 149,
-  "versionLabel": "v14.9",
-  "buildSig": "upscmon-20261217-v149",
-  "note": "Isolate newspaper and faculty speech cancellation; device voice profiles and pronunciation cleanup",
-  "publishedAt": "2026-12-17T15:39:38.703251+00:00",
+  "versionNum": 150,
+  "versionLabel": "v15.0",
+  "buildSig": "upscmon-20261217-v150",
+  "note": "Language-matched voice selection and legal citation speech normalization",
+  "publishedAt": "2026-12-17T16:01:34.096139+00:00",
   "shellHashes": {
-    "./index.html": "20f9bcfa5e95a490d46b8ee76fbed32b49712785e9343ca8656a918b0bb8e7fd",
+    "./index.html": "70ea375ddbbbca2c6e5f4f2bd6526bd16a659a22896710808017b69700abd026",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

@@ -4023,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v149";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v150";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11381,6 +11381,21 @@ CRITICAL RULES:
     let facultyRecognition = null;
     let isFacultyListening = false;
 
+    function facultyLegalSpeech(text, lang) {
+      const labels = lang === 'hi' ? ['अनुच्छेद','खंड','उपखंड','मद'] : lang === 'bn' ? ['অনুচ্ছেদ','দফা','উপদফা','উপবিভাগ'] : ['Article','clause','subclause','item'];
+      const digits = lang === 'hi' ? ['शून्य','एक','दो','तीन','चार','पाँच','छह','सात','आठ','नौ'] : lang === 'en' ? ['zero','one','two','three','four','five','six','seven','eight','nine'] : null;
+      const say = x => { const t=x.replace(/[\u0966-\u096f\u09e6-\u09ef]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x09e6?0x09e6:0x0966))); return digits && /^[0-9]$/.test(t) ? digits[Number(t)] : t; };
+      return text.replace(/(?:\bArticles?\b|\bArt\.|अनुच्छेद|অনুচ্ছেদ)\s*([0-9\u0966-\u096f\u09e6-\u09ef]+[A-Za-z]?)(\s*\(\s*[0-9\u0966-\u096f\u09e6-\u09efA-Za-z]+\s*\)(?:\s*\(\s*[0-9\u0966-\u096f\u09e6-\u09efA-Za-z]+\s*\))*[0-9\u0966-\u096f\u09e6-\u09ef]*)?/gi, (all, number, tail) => {
+        const parts=[]; if(tail){ for(const m of tail.matchAll(/\(\s*([0-9\u0966-\u096f\u09e6-\u09efA-Za-z]+)\s*\)/g))parts.push(m[1]); const last=tail.match(/\)\s*([0-9\u0966-\u096f\u09e6-\u09ef]+)$/); if(last)parts.push(last[1]); }
+        return labels[0]+' '+say(number)+parts.map((v,i)=>', '+labels[Math.min(i+1,3)]+' '+say(v)).join('');
+      });
+    }
+    function facultyLanguageVoices(voices, lang) {
+      return [...new Map(voices.filter(v=>String(v.lang||'').toLowerCase().split(/[-_]/)[0]===lang).map(v=>[v.voiceURI||v.name,v])).values()].sort((a,b)=>{
+        const score=v=> (/natural|neural|google|enhanced|premium/i.test(v.name||'')?8:0)+(/espeak|compact/i.test(v.name||'')?-8:0)+(v.localService?2:0)+(v.default?1:0);
+        return score(b)-score(a)||String(a.name).localeCompare(String(b.name));
+      });
+    }
     function normalizeSpeechPronunciation(rawText, langHint = "en") {
       let s = String(rawText || "");
       const lang = (langHint === "hi" || langHint === "hinglish") ? "hi"
@@ -11451,6 +11466,7 @@ CRITICAL RULES:
         "sq. km": "square kilometres", "km": "kilometres"
       };
 
+      s = facultyLegalSpeech(s, lang);
       // Apply abbreviation expansion first (before math operators)
       for (const [abbr, full] of Object.entries(abbrevMap)) {
         const regex = new RegExp(`\\b${abbr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
@@ -12002,14 +12018,16 @@ CRITICAL RULES:
         // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
         // Explicit device voice choice uses the operating system voice.
         refreshSpeechVoices();
-        const pool=(cachedSpeechVoices||[]).filter(v=>String(v.lang).toLowerCase().startsWith(shortLang));
-        const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()].sort((a,b)=>Number(!!b.localService)-Number(!!a.localService)||String(a.name).localeCompare(String(b.name)));
+        const distinct=facultyLanguageVoices(cachedSpeechVoices||[],shortLang);
         const profileIndex={lyra:0,eris:1,horizon:2}[persona];
-        if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="This language has limited installed voices. Using a device voice with adjusted tone; not a separate neural voice.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
-        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct.find(v=>v.default)||null):profileIndex===undefined?(distinct.find(v=>v.localService)||pickCleanNaturalVoice(shortLang)):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); const selected=(!localRetry && voiceState?.voice)||matchedVoice; if(selected && selected.lang.toLowerCase().startsWith(shortLang)){utter.voice=selected;if(voiceState)voiceState.voice=selected;}
-        utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed * (profileIndex !== undefined && distinct.length < 3 ? ({lyra:1,eris:0.96,horizon:0.92}[persona]) : 1)));
-        // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = profileIndex !== undefined && distinct.length < 3 ? ({lyra:1,eris:1.08,horizon:0.92}[persona]) : 1;
+        const selector=document.getElementById("faculty-voice-tone");
+        if(selector) selector.title=distinct.length<3 ? "Only "+distinct.length+" matching device voices; install additional language voices for distinct styles." : "AI Voice Style";
+        const matchedVoice=localRetry?(distinct.find(v=>v.localService)||distinct[0]):(distinct[profileIndex]||distinct[0]);
+        const selected=(!localRetry && voiceState?.voice)||matchedVoice;
+        if(!selected){facultyLastVoiceError="No compatible "+shortLang+" voice installed. Add a speech voice in device settings or try another browser.";done(false);return;}
+        utter.voice=selected; utter.lang=selected.lang; if(voiceState)voiceState.voice=selected;
+        utter.rate=Math.max(0.75,Math.min(shortLang==='hi'?1.05:1.25,facultyVoiceSpeed));
+        utter.pitch=1;
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -12054,8 +12072,8 @@ CRITICAL RULES:
             const hiCnt = (rawProbe.match(/[\u0900-\u097F]/g) || []).length;
             const bnCnt = (rawProbe.match(/[\u0980-\u09FF]/g) || []).length;
             const detSpeech = typeof detectMessageLanguage === "function" ? detectMessageLanguage(rawProbe).code : "en";
-            if (bnCnt >= 6) shortLang = "bn";
-            else if (hiCnt >= 6) shortLang = "hi";
+            if (bnCnt > hiCnt && bnCnt > 0) shortLang = "bn";
+            else if (hiCnt > 0) shortLang = "hi";
             else if (detSpeech === "banglish") shortLang = "banglish";
             else if (detSpeech === "hinglish") shortLang = "hinglish";
             else shortLang = "en";
@@ -12068,6 +12086,8 @@ CRITICAL RULES:
         let googleLang = shortLang === "banglish" ? "bn" : shortLang === "hinglish" ? "hi" : shortLang;
 
         if (isFacultyListening || facultyRecognition) stopFacultyMic();
+        refreshSpeechVoices();
+        if (!(cachedSpeechVoices||[]).length) { await new Promise(r=>setTimeout(r,350)); refreshSpeechVoices(); }
         let cleanSpeech = stripForSpeech(htmlOrText, googleLang);
         if (!cleanSpeech) return;
         stopFacultySpeech(true);
@@ -18889,8 +18909,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 149;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v149";
+    const APP_RUNNING_VERSION_NUM = 150;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v150";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26151,7 +26171,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=149, build="upscmon-20261217-v149";
+const version=150, build="upscmon-20261217-v150";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
