@@ -769,6 +769,15 @@ body.faculty-reading #faculty-mentor-header > div:first-child > div:first-child,
 body.faculty-reading #faculty-mentor-header h2 {font-size:12px!important;}
 body.faculty-reading #faculty-mentor-header select,body.faculty-reading #faculty-mentor-header button {font-size:11px!important;padding:3px 5px!important;max-width:100%;}
 body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;}
+#faculty-mentor-header {min-width:0;max-width:100%;box-sizing:border-box;flex-wrap:wrap!important;}
+#faculty-mentor-header > div {min-width:0;max-width:100%;flex-wrap:wrap!important;}
+#faculty-mentor-header select {min-width:0;max-width:100%;width:auto;}
+#faculty-clear-btn {flex:none;white-space:nowrap;}
+#faculty-chat-feed > div:not(.justify-end) {display:flex!important;gap:6px!important;align-items:flex-start!important;min-width:0;}
+#faculty-chat-feed > div:not(.justify-end) > div:first-child {width:26px!important;height:26px!important;flex:0 0 26px!important;}
+#faculty-chat-feed > div:not(.justify-end) > div:nth-child(2) {flex:1 1 0!important;min-width:0;max-width:100%!important;overflow-wrap:anywhere;}
+#faculty-chat-feed .faculty-reply-card > div:first-child {flex-wrap:wrap;}
+#faculty-session-picker {max-width:180px;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:4px;font-size:12px;}
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
@@ -3529,6 +3538,7 @@ function doPost(e) {
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
                 🔇 Auto-Speak: OFF
               </button>
+              <select id="faculty-session-picker" aria-label="Saved conversations" data-no-translate="true"><option value="">Session history</option></select>
               <button id="faculty-clear-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">New Session</button>
             </div>
           </div>
@@ -3946,7 +3956,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v135";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v136";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11179,19 +11189,25 @@ CRITICAL RULES:
     const facultyWelcomeHtml = facultyChatFeed.innerHTML;
     let facultySavedAccount = null;
     let facultySaveTimer;
+    let facultySessionId = 'initial';
+    const facultySessionPicker = document.getElementById('faculty-session-picker');
+    function facultyArchive(key) { const raw=JSON.parse(localStorage.getItem(key+':sessions')||'null'); return raw && Array.isArray(raw.sessions) ? raw : {active:'initial',sessions:[{id:'initial',rows:JSON.parse(localStorage.getItem(key)||'[]')}]}; }
+    function facultyRefreshPicker(data) { facultySessionPicker.replaceChildren(); for(const item of data.sessions){const opt=document.createElement('option');opt.value=item.id;opt.textContent=(item.rows.find(r=>r.role==='user')?.text||'New conversation').slice(0,55);facultySessionPicker.append(opt);} facultySessionPicker.value=facultySessionId; }
+    function facultySwitchSession(id) { const key=facultyAccountKey(); if(!key||!facultySaveChat()) return; if(Array.from(facultyChatFeed.children).some(n=>!n.classList.contains('justify-end')&&!n.querySelector('.faculty-reply-card')&&n.querySelector('p.italic'))) {alert('Please wait for the current reply.');facultySessionPicker.value=facultySessionId;return;} try {const data=facultyArchive(key); if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2);data.sessions.push({id,rows:[]});} if(!data.sessions.some(x=>x.id===id))return;data.active=id;localStorage.setItem(key+':sessions',JSON.stringify(data));stopFacultySpeech();stopFacultyMic();clearPendingFacultyImage();facultySavedAccount=null;facultyRestoreAccount();}catch(e){alert('Session could not be saved. Existing chat kept.');} }
+    facultySessionPicker.addEventListener('change',()=>facultySwitchSession(facultySessionPicker.value));
     function facultyAccountKey() {
       const a = getActiveSession();
       return a && a.email ? 'upscmon_faculty_chat_v1:' + encodeURIComponent(a.email.toLowerCase()) : null;
     }
     function facultySaveChat() {
       const key = facultyAccountKey();
-      if (!key || key !== facultySavedAccount) return;
-      const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>!n.textContent.includes('deep research kar rahe hain')).map(n=>{
+      if (!key || key !== facultySavedAccount) return false;
+      const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>n.classList.contains('justify-end')||n.querySelector('.faculty-reply-card')||!n.querySelector('p.italic')).map(n=>{
         const body=n.querySelector('.faculty-reply-body');
         const badge=n.querySelector('.faculty-reply-card > div > p');
         return {role:n.classList.contains('justify-end')?'user':'faculty',text:(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||''};
       });
-      try { localStorage.setItem(key,JSON.stringify(rows)); } catch(e) { console.warn('Faculty history storage unavailable',e); }
+      try { const data=facultyArchive(key); const item=data.sessions.find(x=>x.id===facultySessionId); if(item)item.rows=rows;else data.sessions.push({id:facultySessionId,rows});data.active=facultySessionId;localStorage.setItem(key+':sessions',JSON.stringify(data));facultyRefreshPicker(data);return true; } catch(e) { console.warn('Faculty history storage unavailable',e); return false; }
     }
     function facultyRestoreAccount() {
       const key = facultyAccountKey();
@@ -11199,9 +11215,9 @@ CRITICAL RULES:
       facultySavedAccount = key;
       facultyChatFeed.innerHTML = facultyWelcomeHtml;
       facultyHistory = [];
-      if (!key) return;
+      if (!key) {facultySessionPicker.replaceChildren();return;}
       try {
-        const rows=JSON.parse(localStorage.getItem(key)||'[]');
+        const data=facultyArchive(key);facultySessionId=data.active;facultyRefreshPicker(data);const rows=data.sessions.find(x=>x.id===facultySessionId)?.rows||[];
         if(Array.isArray(rows)) rows.forEach(r=>{
           if(!r||typeof r.text!=='string')return;
           const role=r.role==='user'?'user':'faculty';
@@ -11788,13 +11804,14 @@ CRITICAL RULES:
         const done = (ok, err) => {
           if (settled) return;
           settled = true;
-          clearTimeout(timer);
+          clearTimeout(timer); clearTimeout(endTimer); if(!ok)audio.pause();
           if (activeFacultyAudio === audio) activeFacultyAudio = null;
           if (revokeAfter) try { URL.revokeObjectURL(url); } catch (e) {}
           ok ? resolve() : reject(err || new Error("audio_err"));
         };
 
         const timer = setTimeout(() => done(false, new Error("audio_timeout")), 14000);
+        const endTimer=setTimeout(()=>done(false,new Error("audio_stalled")),60000);
         audio.onplaying = () => {
           clearTimeout(timer);
           if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
@@ -11856,21 +11873,25 @@ CRITICAL RULES:
           clearTimeout(safeTimer); clearTimeout(startWatch);
           resolve(ok);
         };
-        const safeTimer = setTimeout(() => done(started), Math.max(9000, textChunk.length * 115));
-        const startWatch=setTimeout(()=>{if(!started)done(false);},3500);
+        const safeTimer = setTimeout(() => {done(false);try{window.speechSynthesis.cancel();}catch(e){}}, Math.max(18000, textChunk.length * 220));
+        const startWatch=setTimeout(()=>{if(!started)done(false);},7000);
         try {
           // Clear any stale paused/queued state before speaking
-          window.speechSynthesis.cancel();
           if (window.speechSynthesis.paused) window.speechSynthesis.resume();
         } catch (e) {}
         const utter = new SpeechSynthesisUtterance(textChunk); retainedFacultyUtterance = utter;
         utter.lang = shortLang === "hi" ? "hi-IN" : shortLang === "bn" ? "bn-IN" : "en-IN";
         // Respect system/user voice cleanly without forcing a robotic override; pick natural voice if available
         // Explicit device voice choice uses the operating system voice.
-        const matchedVoice=pickCleanNaturalVoice(shortLang); if(matchedVoice && matchedVoice.lang.toLowerCase().startsWith(shortLang))utter.voice=matchedVoice;
+        refreshSpeechVoices();
+        const pool=(cachedSpeechVoices||[]).filter(v=>String(v.lang).toLowerCase().startsWith(shortLang));
+        const distinct=[...new Map(pool.map(v=>[v.voiceURI||v.name,v])).values()];
+        const profileIndex={lyra:0,eris:1,horizon:2}[persona];
+        if(profileIndex!==undefined&&!distinct[profileIndex]&&!document.getElementById("faculty-voice-fallback")){const note=document.createElement("div");note.id="faculty-voice-fallback";note.className="text-xs text-slate-500";note.textContent="Selected neural voice unavailable; using device voice profile.";document.getElementById("faculty-voice-status")?.after(note);setTimeout(()=>note.remove(),6000);}
+        const matchedVoice=profileIndex===undefined?pickCleanNaturalVoice(shortLang):(distinct[profileIndex]||pickCleanNaturalVoice(shortLang)); if(matchedVoice && matchedVoice.lang.toLowerCase().startsWith(shortLang))utter.voice=matchedVoice;
         utter.rate = Math.max(0.75, Math.min(1.25, facultyVoiceSpeed));
         // Clean, slightly higher & brighter natural pitch (no stale pitch residue)
-        utter.pitch = 0.95;
+        utter.pitch = ({lyra:1.05,eris:1.12,horizon:0.85}[persona] || 0.95);
         utter.volume = 1.0;
         utter.onstart = () => {
           started = true;
@@ -11895,7 +11916,7 @@ CRITICAL RULES:
       document.getElementById("faculty-playback-error")?.remove();
       const el=document.createElement("div"); el.id="faculty-playback-error"; el.setAttribute("data-no-translate","true"); el.className="text-xs text-amber-800 bg-amber-50 p-2 rounded";
       el.textContent=message+" "; const b=document.createElement("button"); b.type="button"; b.textContent="Dismiss"; b.onclick=()=>el.remove(); el.append(b); document.getElementById("faculty-voice-status")?.after(el);
-      setTimeout(()=>el.remove(),6000);
+      
     }
     async function speakFacultyText(htmlOrText, forcedLangCode, startChunkIdx = 0) {
       const mySessionId = activeFacultySpeechCtx.sessionId + 1;
@@ -11984,7 +12005,7 @@ CRITICAL RULES:
         if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) return;
 
         // 1. Official Gemini 2.5 Native TTS (Lyra/Aoede, Eris/Kore, Horizon/Leda) if user saved Gemini API key
-        if (persona !== "device" && speechTextReady.length <= 900 && await tryPlayGeminiNativeTts(speechTextReady, persona, mySessionId)) return;
+        let neuralAvailable = persona !== "device";
         if (mySessionId !== activeFacultySpeechCtx.sessionId) return;
         // If neural voice is unavailable, continue with device speech instead.
         if (speechQueueCancelled) return;
@@ -12001,7 +12022,7 @@ CRITICAL RULES:
 
         const chunks = [];
         let cur = "";
-        const MAX_CHUNK = 185;
+        const MAX_CHUNK = 110;
         for (const sent of sentenceParts) {
           if (sent.length > MAX_CHUNK) {
             if (cur) { chunks.push(cur.trim()); cur = ""; }
@@ -12049,12 +12070,13 @@ CRITICAL RULES:
           const finish = (ok, err) => {
             if (settled) return;
             settled = true;
-            clearTimeout(startTimer);
+            clearTimeout(startTimer); clearTimeout(endTimer); if(!ok) audioObj.pause();
             if (activeFacultyAudio === audioObj) activeFacultyAudio = null;
             ok ? resolve() : reject(err || new Error("audio_err"));
           };
           // Fast 2.8s start timeout: if Google TTS is blocked/slow in this browser, switch instantly to native Browser Voice!
-          const startTimer = setTimeout(() => finish(false, new Error("audio_start_timeout")), 2800);
+          const startTimer = setTimeout(() => finish(false, new Error("audio_start_timeout")), 8000);
+          const endTimer=setTimeout(()=>finish(false,new Error("audio_stalled")),45000);
           audioObj.onplaying = () => {
             clearTimeout(startTimer);
             if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
@@ -12071,8 +12093,11 @@ CRITICAL RULES:
         for (let i = startIdx; i < chunks.length; i++) {
           if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
           activeFacultySpeechCtx.currentChunkIdx = i;
+          if(neuralAvailable){if(await tryPlayGeminiNativeTts(chunks[i],persona,mySessionId))continue;neuralAvailable=false;}
+          if(speechQueueCancelled||mySessionId!==activeFacultySpeechCtx.sessionId)break;
           if (useBrowserVoiceDirectly) {
-            const ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
+            let ok = await speakChunkViaDeviceVoice(chunks[i], googleLang, persona, mySessionId);
+            if(!ok && !speechQueueCancelled && mySessionId===activeFacultySpeechCtx.sessionId){try{speechSynthesis.cancel();}catch(e){} await new Promise(r=>setTimeout(r,180));ok=await speakChunkViaDeviceVoice(chunks[i],googleLang,persona,mySessionId);}
             if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) break;
             if (!ok && !navigator.onLine) { facultyPlaybackError("Device voice unavailable. Check system speech settings.",mySessionId); break; }
             if (!ok && navigator.onLine) {
@@ -12252,7 +12277,7 @@ CRITICAL RULES:
       const listenBtn = e.target.closest(".faculty-listen-btn");
       if (!listenBtn) return;
       const bubbleBody = listenBtn.closest(".faculty-reply-card")?.querySelector(".faculty-reply-body");
-      if (bubbleBody) speakFacultyText(bubbleBody.innerHTML);
+      if (bubbleBody) {const src=bubbleBody.innerHTML;const idx=document.getElementById("faculty-playback-error")&&activeFacultySpeechCtx.sourceHtml===src?activeFacultySpeechCtx.currentChunkIdx:0;speakFacultyText(src,undefined,idx);}
     });
 
     async function askUpscFaculty(questionText) {
@@ -12295,7 +12320,7 @@ CRITICAL RULES:
             <div class="faculty-reply-body space-y-1.5">${res.html}</div>
           </div>`;
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
-        if (facultyAutoSpeak && !isFacultyListening && replySpeechSession === activeFacultySpeechCtx.sessionId) {
+        if (facultyAutoSpeak && thinkingEl.isConnected && !isFacultyListening && replySpeechSession === activeFacultySpeechCtx.sessionId) {
           speakFacultyText(res.html);
         }
       } catch (err) {
@@ -12632,7 +12657,7 @@ STRICT ANTI-HALLUCINATION RULES:
             <div class="faculty-reply-body space-y-1.5">${finalRes.html}</div>
           </div>`;
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
-        if (facultyAutoSpeak) {
+        if (facultyAutoSpeak && !isFacultyListening && thinkingEl.isConnected) {
           speakFacultyText(finalRes.speakOnlyHtml || finalRes.html);
         }
       } catch (err) {
@@ -12673,21 +12698,7 @@ STRICT ANTI-HALLUCINATION RULES:
       });
     });
 
-    facultyClearBtn.addEventListener("click", () => {
-      if (!confirm("Clear this saved conversation?")) return;
-      stopFacultySpeech();
-      stopFacultyMic();
-      if (typeof clearPendingFacultyImage === "function") clearPendingFacultyImage();
-      facultyHistory = [];
-      facultyChatFeed.innerHTML = `
-        <div class="flex items-start gap-2.5">
-          <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div>
-          <div class="bg-white border border-indigo-100 rounded-xl p-3 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1">
-            <p class="font-bold text-indigo-900">Naya PRO Mentorship Session shuru ho gaya hai!</p>
-            <p>Aap Hindi, Hinglish, English ya বাংলা — jis bhi bhasha mein poochenge, main usi bhasha mein Senior IAS Faculty ki tarah jawab dunga.</p>
-          </div>
-        </div>`;
-    });
+    facultyClearBtn.addEventListener("click", () => facultySwitchSession(null));
 
     const aspirantsHelpSidebar = document.getElementById("aspirants-help-sidebar");
     const aspirantsHelpToggle = document.getElementById("aspirants-help-toggle");
@@ -18792,8 +18803,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 135;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v135";
+    const APP_RUNNING_VERSION_NUM = 136;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v136";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26047,7 +26058,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=135, build="upscmon-20261217-v135";
+const version=136, build="upscmon-20261217-v136";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

@@ -1,0 +1,4 @@
+UPSCMON v13.6 — targeted source audit
+Changes: compact reply avatar and flexible header; account-local conversation archive with migration from existing chat; session picker; short speech chunks, device retry, neural voice routing for long replies, distinct device voice selection when available, playback timeouts and retry position; detached reply auto-speech guard.
+Checks: 23 inline JavaScript scripts parsed with Node; service worker and ai-config syntax; Python backend compilation; seven release shell hashes verified.
+Limitations: no live browser/device or authenticated backend testing. Neural voices depend on configured API and availability; device fallback may share a voice if fewer than three are installed. History is local to browser/account, not cross-device, and text only. No claim of exhaustive bug-free operation.
