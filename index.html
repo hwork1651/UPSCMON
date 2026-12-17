@@ -780,12 +780,14 @@ body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;
 #faculty-session-picker {max-width:180px;min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:4px;font-size:12px;}
 </style>
 <style>
-.faculty-reply-body{color:#17202a;line-height:1.7;overflow-wrap:anywhere}
-.faculty-reply-body .faculty-heading,.faculty-reply-body h1,.faculty-reply-body h2{color:#3730a3;font-weight:800;font-size:1.12em;margin-top:.75em}
-.faculty-reply-body .faculty-subheading,.faculty-reply-body h3,.faculty-reply-body h4{color:#0f766e;font-weight:750;margin-top:.5em}
-.faculty-reply-body .faculty-point,.faculty-reply-body li{color:#1e40af;font-weight:550}
-.faculty-reply-body .faculty-subpoint{color:#7c3f12;padding-inline-start:1em}
-.faculty-reply-body .faculty-key,.faculty-reply-body p:not(.faculty-heading):not(.faculty-subheading) strong{color:inherit;text-decoration:underline;text-decoration-color:#b45309;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-skip-ink:auto}
+ .faculty-reply-body{color:#17202a;line-height:1.7;overflow-wrap:anywhere}
+.faculty-reply-body .faculty-heading,.faculty-reply-body h1,.faculty-reply-body h2{color:#3730a3!important;font-weight:800;font-size:1.12em;margin-top:.75em}
+.faculty-reply-body .faculty-topic{color:#1d4ed8!important;font-weight:750}
+.faculty-reply-body .faculty-subheading,.faculty-reply-body h3,.faculty-reply-body h4{color:#0f766e!important;font-weight:750;margin-top:.5em}
+.faculty-reply-body .faculty-point,.faculty-reply-body .faculty-subpoint,.faculty-reply-body li{color:#17202a!important;font-weight:400}
+.faculty-reply-body .faculty-subpoint{padding-inline-start:1em}
+.faculty-reply-body .faculty-point-name{color:#7c3f12!important;font-weight:750;text-decoration:none!important}
+.faculty-reply-body .faculty-key,.faculty-reply-body u{color:inherit;text-decoration-line:underline!important;text-decoration-color:#dc2626!important;text-decoration-thickness:2px!important;text-underline-offset:4px!important;text-decoration-skip-ink:none!important}
 .faculty-reply-body hr{border:0;border-top:1px solid #cbd5e1;margin:.8em 0}
 #daily-smart-target .routine-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:800;list-style:none;flex-wrap:wrap}
 #daily-smart-target .routine-summary::-webkit-details-marker{display:none}
@@ -4001,7 +4003,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v139";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v141";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -10204,11 +10206,29 @@ STRICT RULES:
         const line=raw.trim(); if(!line)return ''; if(/^[-*_]{3,}$/.test(line))return '<hr>';
         const heading=line.match(/^(#{1,6})\s+(.+)$/), point=line.match(/^(?:\d+[.)]|[-*•])\s+/), sub=line.match(/^\(?[a-zA-Z][.)]\s+/);
         let value=heading?heading[2]:line;
-        let safe=escHtml(value).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/__([^_]+)__/g,'<u class="faculty-key">$1</u>');
-        if(heading)return `<p class="${heading[1].length<=2?'faculty-heading':'faculty-subheading'}">${safe}</p>`;
-        if(/^<strong>[^<]+<\/strong>$/.test(safe)&&!point)return `<p class="faculty-heading">${safe}</p>`;
-        return `<p class="${sub||(/^\s{2,}/.test(raw)&&point)?'faculty-subpoint':point?'faculty-point':'faculty-paragraph'}">${safe}</p>`;
+        const inline=v=>escHtml(v).replace(/__([^_]+)__/g,'<u class="faculty-key">$1</u>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+        if(heading)return `<p class="${heading[1].length===1?'faculty-heading':heading[1].length===2?'faculty-topic':'faculty-subheading'}">${inline(value)}</p>`;
+        if(/^\*\*[^*]+\*\*$/.test(value)&&!point)return `<p class="faculty-topic">${inline(value)}</p>`;
+        return `<p class="${sub||(/^\s{2,}/.test(raw)&&point)?'faculty-subpoint':point?'faculty-point':'faculty-paragraph'}">${inline(value)}</p>`;
       }).join('');
+    }
+    function decorateFacultyNotes(root) {
+      if(!root)return;
+      for(const p of root.querySelectorAll('p,li')){
+        if(p.matches('.faculty-heading,.faculty-topic,.faculty-subheading')||p.querySelector('a'))continue;
+        const first=p.querySelector('strong');
+        if(first && !first.closest('u') && /^\s*(?:(?:\d+[.)]|[-*•]|\(?[a-zA-Z][.)])\s*)?$/.test(p.textContent.slice(0,p.textContent.indexOf(first.textContent))) && ( /[:：]$/.test(first.textContent.trim()) || /^\s*[:：]/.test(first.nextSibling?.textContent||'') || p.matches('.faculty-point,.faculty-subpoint,li'))){first.classList.add('faculty-point-name');}
+        if(!p.querySelector('.faculty-point-name') && !p.querySelector('strong,u,span') && p.childNodes.length===1 && p.firstChild.nodeType===3){
+          const m=p.textContent.match(/^((?:(?:\d+[.)]|[-*•]|\(?[a-zA-Z][.)])\s*)?[^:：\n]{2,65}[:：])\s*(.+)$/);
+          if(m&&!/https?$/i.test(m[1].slice(0,-1))){const label=document.createElement('span');label.className='faculty-point-name';label.textContent=m[1];p.replaceChildren(label,document.createTextNode(' '+m[2]));}
+        }
+        for(const strong of p.querySelectorAll('strong:not(.faculty-point-name)')){if(!strong.closest('u')&&!strong.querySelector('u'))strong.classList.add('faculty-key');}
+        // Fallback for unmarked factual references, not entire paragraphs.
+        {
+          const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+          for(const n of nodes){if(n.parentElement.closest('.faculty-point-name,.faculty-key,u,a,code'))continue;const re=/(?:\b(?:Articles?|Sections?|Amendments?)\s+\d+[A-Z]?(?:\(\d+\))?|(?:अनुच्छेद|धारा|অনুচ্ছেদ)\s*[0-9०-९০-৯]+[A-Z]?)/gi;const parts=n.textContent.split(re);const matches=n.textContent.match(re);if(!matches)continue;const frag=document.createDocumentFragment();parts.forEach((part,i)=>{frag.append(document.createTextNode(part));if(i<matches.length){const u=document.createElement('u');u.className='faculty-key';u.textContent=matches[i];frag.append(u);}});n.replaceWith(frag);}
+        }
+      }
     }
 
     // ==================== BUILT-IN SENIOR UPSC CSE FACULTY ADVISORY PLAYBOOKS ====================
@@ -10587,7 +10607,7 @@ CRITICAL RULES:
         }
       }
 
-      roleDirective += ` MANDATORY UPSC FACULTY RULES:\nUse ## main headings, ### subheadings, numbered points and indented subpoints. Mark only essential exam facts or short must-remember clauses with double underscores (__important fact__). Do not underline whole paragraphs or add unsupported facts.
+      roleDirective += ` MANDATORY UPSC FACULTY RULES:\nUse # main headline, ## topic names, ### subheadings, and numbered points with **short point name:** followed by plain black explanation. Never bold an entire explanation. Mark only essential exam facts or short must-remember clauses with double underscores (__important fact__). Do not underline whole paragraphs or add unsupported facts.
 1. STRICT LANGUAGE LOCK: Write 100% strictly in ${detected.label}. NEVER switch to any random foreign language, Urdu/Arabic, Chinese, or unrelated script mid-answer. Keep sentences clean, natural, and easy for a UPSC aspirant to read and understand.
 2. ZERO SHORT-FORM / FULL EXPLANATION: NEVER give lazy short-form notes, cryptic abbreviations, or vague 1-line stubs! Always explain EVERY concept thoroughly in clear, simple, step-by-step classroom teaching style so the aspirant completely understands the 'What', 'Why', and 'How'. Always write full forms (e.g., "Directive Principles of State Policy (DPSP)", "International Relations (IR)", "Reserve Bank of India (RBI)").
 3. UNIVERSAL UPSC COVERAGE: Whether the question is from GS (Polity, History, Geography, Economy, Environment, Science & Tech, Ethics, Society), Optional Subject, CSAT (solve Maths, Reasoning, or Reading Comprehension step-by-step with formula, complete calculation, verification check, and exam shortcut), Current Affairs, International Relations (IR), or World Affairs — give a complete, exam-ready PRO answer with: (a) Crisp Direct Answer & Core Meaning, (b) Detailed Step-by-Step Explanation with verified Articles/Acts/Dates/Formulas/Data/Examples, (c) High-Yield UPSC Prelims Points & Negative-Marking Traps, and (d) UPSC Mains Analytical Perspective & Balanced Way Forward.
@@ -11259,7 +11279,7 @@ CRITICAL RULES:
     }
     function restoreFacultyNotes(text,notes){
       if(!Array.isArray(notes)||!notes.length)return formatFacultyNotes(text);
-      return String(text).split(/\r?\n/).map(line=>{const n=notes.find(x=>x&&x.text===line.trim());if(!n)return formatFacultyNotes(line);let safe=escHtml(line);const keys=Array.isArray(n.keys)?n.keys.filter(x=>typeof x==='string'&&x.length>0):[];if(keys.length){const pattern=keys.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');safe=line.split(new RegExp('('+pattern+')','g')).map(x=>keys.includes(x)?'<u class="faculty-key">'+escHtml(x)+'</u>':escHtml(x)).join('');}const cls=({h:'faculty-heading',s:'faculty-subheading',p:'faculty-point',b:'faculty-subpoint'})[n.kind]||'faculty-paragraph';return '<p class="'+cls+'">'+safe+'</p>';}).join('');
+      return String(text).split(/\r?\n/).map(line=>{const n=notes.find(x=>x&&x.text===line.trim());if(!n)return formatFacultyNotes(line);let safe=escHtml(line);const keys=Array.isArray(n.keys)?n.keys.filter(x=>typeof x==='string'&&x.length>0):[];if(keys.length){const pattern=keys.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');safe=line.split(new RegExp('('+pattern+')','g')).map(x=>keys.includes(x)?'<u class="faculty-key">'+escHtml(x)+'</u>':escHtml(x)).join('');}const cls=({h:'faculty-heading',s:'faculty-subheading',t:'faculty-topic',p:'faculty-point',b:'faculty-subpoint'})[n.kind]||'faculty-paragraph';return '<p class="'+cls+'">'+safe+'</p>';}).join('');
     }
     function facultySaveChat() {
       const key = facultyAccountKey();
@@ -11267,7 +11287,7 @@ CRITICAL RULES:
       const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>n.classList.contains('justify-end')||n.querySelector('.faculty-reply-card')||!n.querySelector('p.italic')).map(n=>{
         const body=n.querySelector('.faculty-reply-body');
         const badge=n.querySelector('.faculty-reply-card > div > p');
-        return {role:n.classList.contains('justify-end')?'user':'faculty',text:(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||'',notes:body?Array.from(body.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')).map(e=>({text:e.textContent,kind:e.classList.contains('faculty-heading')?'h':e.classList.contains('faculty-subheading')?'s':e.classList.contains('faculty-point')?'p':e.classList.contains('faculty-subpoint')?'b':'',keys:Array.from(e.querySelectorAll('u.faculty-key,strong')).map(k=>k.textContent)})):[]};
+        return {role:n.classList.contains('justify-end')?'user':'faculty',text:(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||'',notes:body?Array.from(body.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')).map(e=>({text:e.textContent,kind:e.classList.contains('faculty-heading')?'h':e.classList.contains('faculty-topic')?'t':e.classList.contains('faculty-subheading')?'s':e.classList.contains('faculty-point')?'p':e.classList.contains('faculty-subpoint')?'b':'',keys:Array.from(e.querySelectorAll('u.faculty-key,strong.faculty-key')).map(k=>k.textContent)})):[]};
       });
       try { const data=facultyArchive(key); const item=data.sessions.find(x=>x.id===facultySessionId); if(item)item.rows=rows;else data.sessions.push({id:facultySessionId,rows});data.active=facultySessionId;localStorage.setItem(key+':sessions',JSON.stringify(data));facultyRefreshPicker(data);return true; } catch(e) { console.warn('Faculty history storage unavailable',e); return false; }
     }
@@ -11289,6 +11309,7 @@ CRITICAL RULES:
             if(legacy){badge=badge||legacy[1];text=text.slice(legacy[0].length).trim();}
             const wrap=appendFacultyBubble('faculty','');
             wrap.innerHTML=`<div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div><div class="faculty-reply-card max-w-[90%] bg-white border border-indigo-100 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1.5"><div class="flex items-center justify-between gap-2"><p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">${escHtml(badge||'UPSC Faculty')}</p><button type="button" class="faculty-listen-btn px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">🔊 Listen</button></div><div class="faculty-reply-body" style="white-space:pre-line">${restoreFacultyNotes(text,r.notes)}</div></div>`;
+            decorateFacultyNotes(wrap.querySelector('.faculty-reply-body'));
           }else appendFacultyBubble('user',escHtml(text));
           facultyHistory.push({role,text});
         });
@@ -12381,6 +12402,7 @@ CRITICAL RULES:
             </div>
             <div class="faculty-reply-body space-y-1.5">${res.html}</div>
           </div>`;
+        decorateFacultyNotes(thinkingEl.querySelector(".faculty-reply-body"));
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
         if (facultyAutoSpeak && thinkingEl.isConnected && !isFacultyListening && replySpeechSession === activeFacultySpeechCtx.sessionId) {
           speakFacultyText(res.html);
@@ -12584,7 +12606,7 @@ STRICT ANTI-HALLUCINATION RULES:
           { inlineData: { mimeType: imgObj.mimeType, data: imgObj.base64 } }
         ]);
         if (gem.ok && gem.text) {
-          const htmlOut = formatMarkdownToHtml(gem.text);
+          const htmlOut = formatFacultyNotes(gem.text);
           facultyHistory.push({ role: "user", text: userPrompt || (isMainsEval ? "[Uploaded Mains Answer Image]" : "[Uploaded Question Image]") }, { role: "faculty", text: gem.text });
           if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
           finalRes = { badge: isMainsEval ? `📝✨ Gemini Vision Mains Evaluator (${detected.code.toUpperCase()})` : `📷✨ Gemini Vision UPSC Solver (${detected.code.toUpperCase()})`, html: htmlOut };
@@ -12693,7 +12715,7 @@ STRICT ANTI-HALLUCINATION RULES:
             const autoSol = await callFeatureAutonomous("lens", dynSysPrompt, solveUserPrompt, []);
             let answerHtml = "";
             if (autoSol.ok && autoSol.text) {
-              answerHtml = formatMarkdownToHtml(autoSol.text);
+              answerHtml = formatFacultyNotes(autoSol.text);
               facultyHistory.push({ role: "user", text: `${isMainsEval ? "[Image Mains Answer]" : "[Image Question]"} ${bestScanned.slice(0, 400)}` }, { role: "faculty", text: autoSol.text });
               if (facultyHistory.length > 10) facultyHistory = facultyHistory.slice(-10);
             } else {
@@ -12718,6 +12740,7 @@ STRICT ANTI-HALLUCINATION RULES:
             </div>
             <div class="faculty-reply-body space-y-1.5">${finalRes.html}</div>
           </div>`;
+        decorateFacultyNotes(thinkingEl.querySelector(".faculty-reply-body"));
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
         if (facultyAutoSpeak && !isFacultyListening && thinkingEl.isConnected) {
           speakFacultyText(finalRes.speakOnlyHtml || finalRes.html);
@@ -18865,8 +18888,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 139;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v139";
+    const APP_RUNNING_VERSION_NUM = 141;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v141";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26092,7 +26115,7 @@ function close(silent) {
   if (u.pushed && !(v && v.fromPop) && !silent) { try { if (history.state && history.state.upv) history.back(); } catch (e) {} }
 }
 
-window.UpscPdfViewer = { open: open, close: function () { close(); }, isOpen: function () { return !!V; },
+window.UpscPdfViewer = { open: open, close: function () { close(); }, isOpen: function () { return !!ui; },
   _t: { pixelRatioFor: pixelRatioFor, clamp: clamp, MAX_PX: MAX_PX } };
 
 /* ---------- hooks into the existing NCERT + newspaper readers (button only; their own features stay untouched) ---------- */
@@ -26124,7 +26147,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=139, build="upscmon-20261217-v139";
+const version=141, build="upscmon-20261217-v141";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -26138,7 +26161,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn").addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&header.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,header.getBoundingClientRect().bottom);const bottom=Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&innerHeight-top-bottom>160;document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
+(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&header.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,header.getBoundingClientRect().bottom);const bottom=Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&innerHeight-top-bottom>160;document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
 </script>
 </body>
 </html>

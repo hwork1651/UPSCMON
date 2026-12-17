@@ -1,0 +1,1 @@
+v14.0: Faculty label-only colors, red underlines, text and image answer rendering, history decoration. Inline JavaScript and service worker syntax checked. Live device/API testing not performed.

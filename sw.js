@@ -2,11 +2,11 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v139-release-' + SCOPE_TAG;
+const V = 'upscmon-v141-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261217-v139';
+const BUILD = 'upscmon-20261217-v141';
 self.addEventListener('install', e => {
   e.waitUntil((async()=>{
     const manifest = await fetch('./version.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json();});
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
   if (u.origin === location.origin && u.searchParams.has("_u")) { e.respondWith(fetch(r, {cache: "no-store"})); return; }
   if (u.origin === location.origin) {
     const shellURL = SHELL.find(x=>new URL(x,self.registration.scope).pathname===u.pathname);
-    if(r.mode==='navigate'||shellURL){e.respondWith(caches.open(V).then(c=>c.match(r.mode==='navigate'?'./index.html':shellURL)).then(m=>m||fetch(r)));return;}
+    if((r.mode==='navigate' && (u.pathname===new URL('./',self.registration.scope).pathname || u.pathname===new URL('./index.html',self.registration.scope).pathname))||shellURL){e.respondWith(caches.open(V).then(c=>c.match(r.mode==='navigate'?'./index.html':shellURL)).then(m=>m||fetch(r)));return;}
   }
   if (u.origin === location.origin) {
     e.respondWith(
@@ -38,7 +38,7 @@ self.addEventListener('fetch', e => {
         if (res.status >= 500) throw new Error('Temporary server failure');
         if (res.ok) { const cp = res.clone(); caches.open(V).then(c => c.put(r, cp)).catch(() => {}); }
         return res;
-      }).catch(() => caches.open(V).then(c => c.match(r, { ignoreSearch: true }).then(m => m || (r.mode === 'navigate' ? c.match('./index.html') : Response.error()))))
+      }).catch(() => caches.open(V).then(c => c.match(r, { ignoreSearch: false }).then(m => m || (r.mode === 'navigate' ? c.match('./index.html') : Response.error()))))
     );
     return;
   }
@@ -55,4 +55,4 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('message', e => { if (e.data === 'skip') e.waitUntil(self.skipWaiting()); });
 
-self.addEventListener('message', e => { if(e.data==='UPSCMON_BUILD' && e.ports[0]) e.ports[0].postMessage(BUILD); });
+self.addEventListener('message', e => { if(e.data==='UPSCMON_BUILD' && e.ports && e.ports[0]) e.ports[0].postMessage(BUILD); });

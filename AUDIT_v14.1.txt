@@ -1,0 +1,4 @@
+v14.1 targeted static audit
+23 inline scripts and 3 external scripts syntax passed; Python AST and manifest JSON passed; 7 shell hashes verified.
+Fixed: underline fallback no longer skips paragraphs containing an existing underline; avoids nested underlines. Optional faculty controls guarded. PDF isOpen includes loading state. Service worker navigation shell limited to app entry; query-specific cache fallback; message port guard.
+No live browser, device, authenticated backend or voice tests performed.
