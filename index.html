@@ -3917,7 +3917,7 @@ function doPost(e) {
 
   <!-- Transient Live Google Translate Status Toast (Hidden unless translating) -->
   <div data-no-translate="true" class="fixed top-16 right-4 z-40 pointer-events-none">
-    <div id="live-tr-status" class="hidden text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-900/90 text-white shadow-md backdrop-blur">🌐 Google Translating...</div>
+    <div id="live-tr-status" data-no-translate="true" role="status" class="hidden text-[11px] font-semibold px-3 py-1 rounded-full bg-slate-900/90 text-white shadow-md backdrop-blur">🌐 Google Translating...</div>
   </div>
 
 <script>
@@ -4023,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v152";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5234,7 +5234,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
 
     const translationFailureNotice = new Set();
     function setLiveTrStatus(msg, autoHideMs = 0) {
-      if (/^Translation incomplete/.test(msg || "")) { const lang=state.lang; if (translationFailureNotice.has(lang)) return; translationFailureNotice.add(lang); autoHideMs=3000; }
+      if (/^Translation incomplete/.test(msg || "")) { const lang=state.lang; if (translationFailureNotice.has(lang)) msg = ""; translationFailureNotice.add(lang); autoHideMs=3000; }
       const el = document.getElementById("live-tr-status");
       if (!el) return;
       if (liveTrStatusTimer) { clearTimeout(liveTrStatusTimer); liveTrStatusTimer = null; }
@@ -5244,9 +5244,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
       }
       el.textContent = msg;
       el.classList.remove("hidden");
-      if (autoHideMs > 0) {
-        liveTrStatusTimer = setTimeout(() => el.classList.add("hidden"), autoHideMs);
-      }
+      liveTrStatusTimer = setTimeout(() => { el.classList.add("hidden"); liveTrStatusTimer = null; }, autoHideMs || (/100%$/.test(msg) ? 900 : 12000));
     }
 
     function scheduleLiveTranslate(targetLang, delayMs = 110) {
@@ -5269,6 +5267,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
       trActiveLang = lang;
       isTranslatingNow = true;
       pendingSameLangRescan = false;
+      try {
       const root = document.body;
       if (!root) return;
 
@@ -5379,7 +5378,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
       const langLabel = lang === "hi" ? "हिन्दी" : lang === "bn" ? "বাংলা" : "English";
       if (!uncachedList.length) {
         if (runId === liveTranslateRunId) isTranslatingNow = false;
-        if (!skippedFailed) setLiveTrStatus(`✓ ${langLabel} Ready`, 1400);
+        setLiveTrStatus("");
         return;
       }
 
@@ -5427,7 +5426,8 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
           applyFromMap(chunkMap);
           doneChunks++;
           const pct = Math.min(100, Math.round((doneChunks / chunks.length) * 100));
-          setLiveTrStatus(`🌐 Translating to ${langLabel}... ${pct}%`);
+          if (doneChunks < chunks.length) setLiveTrStatus(`🌐 Translating to ${langLabel}... ${Math.min(99, pct)}%`);
+          else setLiveTrStatus("");
         }));
       }
 
@@ -5436,7 +5436,19 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
         setLiveTrStatus(failedStrings ? `Translation incomplete (${failedStrings} items) — tap Sync to retry` : `✓ ${langLabel} Translated`, failedStrings ? 6500 : 1800);
         if (pendingSameLangRescan) {
           pendingSameLangRescan = false;
-          setTimeout(() => liveTranslateActiveView(state.lang), 220);
+          scheduleLiveTranslate(state.lang, 220);
+        }
+      }
+      } catch (err) {
+        if (runId === liveTranslateRunId) setLiveTrStatus("Translation interrupted — tap Sync to retry", 2500);
+      } finally {
+        if (runId === liveTranslateRunId) {
+          isTranslatingNow = false;
+          isApplyingLiveTr = false;
+          if (pendingSameLangRescan) {
+            pendingSameLangRescan = false;
+            scheduleLiveTranslate(state.lang, 220);
+          }
         }
       }
     }
@@ -5516,7 +5528,6 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
       if (!textsToBatch.size) return;
 
       const langLabel = lang === "hi" ? "हिन्दी" : lang === "bn" ? "বাংলা" : "English";
-      setLiveTrStatus(`🌐 Google Translating live updates (${langLabel})...`);
       const map = await googleTranslateBatch(Array.from(textsToBatch), lang);
 
       let changed = false;
@@ -5554,7 +5565,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
         if (state.activeNav === "ca") renderCA();
         if (state.activeNav === "future") renderFutureQuestions();
         if (state.activeNav === "pyq") renderPyqBank();
-        liveTranslateActiveView(lang);
+        if (state.lang === lang) scheduleLiveTranslate(lang, 100);
       }
     }
 
@@ -18923,8 +18934,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 151;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v151";
+    const APP_RUNNING_VERSION_NUM = 152;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v152";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26185,7 +26196,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=151, build="upscmon-20261219-v151";
+const version=152, build="upscmon-20261219-v152";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
