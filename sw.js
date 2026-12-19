@@ -2,17 +2,21 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v155-release-' + SCOPE_TAG;
+const V = 'upscmon-v156-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261219-v155';
+const BUILD = 'upscmon-20261219-v156';
 async function boundedFetch(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{cache:'no-store',signal:c.signal});const bytes=await r.arrayBuffer();return new Response(bytes,{status:r.status,statusText:r.statusText,headers:r.headers});}finally{clearTimeout(t);}}
 self.addEventListener('install', e => {
   e.waitUntil((async()=>{
     const manifest = await boundedFetch('./version.json').then(r=>{if(!r.ok)throw Error('Manifest unavailable');return r.json();});
     if(manifest.buildSig!==BUILD) throw Error('Release not ready');
+    const previous=(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)&&k!==V).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
+    async function hash(r){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
     const responses=await Promise.all(SHELL.map(async u=>{
+      const expectedHash=manifest.shellHashes?.[u];
+      if(u!=='./index.html'&&expectedHash)for(const key of previous){const cached=await (await caches.open(key)).match(u);if(cached&&await hash(cached)===expectedHash)return [u,cached];}
       const r=await boundedFetch(u); if(!r.ok)throw Error('Missing '+u);
       const key=u==='./'?'./index.html':u;
       const expected=manifest.shellHashes?.[key];
