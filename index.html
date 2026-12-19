@@ -2397,7 +2397,7 @@ function doPost(e) {
   <div id="mobile-focus-bar" data-no-translate="true" role="banner" aria-label="Focused Feature Bar">
     <button id="mobile-focus-back-btn" type="button" title="Back to Main Screen" aria-label="Back to Main Screen"
       class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-lg flex items-center justify-center shrink-0">←</button>
-    <h2 id="mobile-focus-title" class="text-sm font-extrabold text-slate-900 truncate flex-1">Feature</h2>
+    <h2 id="mobile-focus-title" data-no-translate="true" translate="no" class="text-sm font-extrabold text-slate-900 truncate flex-1">Feature</h2>
   </div>
 
   <!-- ==================== HEADER ==================== -->
@@ -3544,7 +3544,7 @@ function doPost(e) {
     <section id="view-faculty" class="hidden">
       <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-row items-stretch min-h-[74vh]">
         <!-- GEMINI-STYLE LEFT SIDEBAR RAIL: "For Aspirants Help" -->
-        <aside id="aspirants-help-sidebar" class="shrink-0 flex flex-col bg-slate-50 border-r border-slate-200 transition-all duration-200 w-12" data-expanded="false">
+        <aside id="aspirants-help-sidebar" class="shrink-0 flex flex-col bg-slate-50 border-r border-slate-200 transition-all duration-200 w-12" data-expanded="false" data-no-translate="true" translate="no">
           <!-- Collapsed Vertical Rail Button (Always on Left Side) -->
           <button id="aspirants-help-toggle" type="button" aria-expanded="false" title="For Aspirants Help"
             class="flex flex-col items-center justify-start gap-3 py-4 px-1.5 w-full h-full hover:bg-indigo-50/90 text-indigo-800 transition-colors cursor-pointer">
@@ -3609,7 +3609,7 @@ function doPost(e) {
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <select id="faculty-voice-lang" data-no-translate="true" title="Auto-Detect or Lock Answer &amp; Voice Language"
-                class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-amber-200 border border-slate-700 focus:outline-none">
+                class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-amber-200 border border-slate-700 focus:outline-none" translate="no">
                 <option value="auto" selected>🌐 Auto-Detect (Smart)</option>
                 <option value="hi-IN">🎙️ हिन्दी (Hindi)</option>
                 <option value="hinglish">🎙️ Hinglish</option>
@@ -3617,7 +3617,7 @@ function doPost(e) {
                 <option value="en-IN">🎙️ English</option>
               </select>
               <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Style"
-                class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none">
+                class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none" translate="no">
                 <option value="device" selected>🔊 Device Voice (Default — Auto Speak)</option>
                 <option value="">Voice Off (silent)</option>
                 <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
@@ -3625,16 +3625,16 @@ function doPost(e) {
                 <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
               </select>
               <button id="faculty-autospeak-btn" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors">
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" data-no-translate="true" translate="no">
                 🔇 Auto-Speak: OFF
               </button>
-              <select id="faculty-session-picker" aria-label="Saved conversations" data-no-translate="true"><option value="">Session history</option></select>
-              <button id="faculty-clear-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">New Session</button>
+              <select id="faculty-session-picker" aria-label="Recent History" data-no-translate="true" translate="no"><option value="">Recent History</option></select>
+              <button id="faculty-clear-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" data-no-translate="true" translate="no">New Chat</button>
             </div>
           </div>
 
           <!-- Mentorship Chat Feed -->
-          <div id="faculty-chat-feed" data-no-translate="true" class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 min-h-[340px] max-h-[58vh] overflow-y-auto">
+          <div id="faculty-chat-feed" data-no-translate="true" class="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3 min-h-[340px] max-h-[58vh] overflow-y-auto" translate="no">
             <div class="flex items-start gap-2.5">
               <div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div>
               <div class="bg-white border border-indigo-100 rounded-xl p-3 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1">
@@ -3648,7 +3648,7 @@ function doPost(e) {
           <!-- Live Voice Assistant Status Banner -->
           <div id="faculty-voice-status" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
             <span id="faculty-voice-status-text">🔴 Listening... Speak your UPSC doubt clearly</span>
-            <button id="faculty-voice-cancel-btn" type="button" class="text-[11px] font-bold underline text-rose-700 hover:text-rose-900">Stop Mic</button>
+            <button id="faculty-voice-cancel-btn" type="button" class="text-[11px] font-bold underline text-rose-700 hover:text-rose-900" data-no-translate="true" translate="no">Stop Mic</button>
           </div>
 
           <!-- Problem Input Form + Gemini-Style Left Mode Switcher + Image Upload + Voice Controls -->
@@ -3663,14 +3663,14 @@ function doPost(e) {
                 </div>
               </div>
               <button id="faculty-img-remove-btn" type="button" title="Remove Image"
-                class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 shrink-0" data-no-translate="true" translate="no">
                 ✕ Remove
               </button>
             </div>
 
             <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-1.5 rounded-2xl border border-slate-300 bg-white shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-400">
               <!-- Gemini-Style Search Mode Dropdown (Left Side of Search Bar) -->
-              <div id="faculty-mode-dropdown-wrap" class="relative shrink-0" data-no-translate="true">
+              <div id="faculty-mode-dropdown-wrap" class="relative shrink-0" data-no-translate="true" translate="no">
                 <button id="faculty-mode-trigger" type="button" aria-haspopup="true" aria-expanded="false"
                   class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors whitespace-nowrap">
                   <span id="faculty-mode-trigger-label">✨ General</span>
@@ -3720,7 +3720,7 @@ function doPost(e) {
 
               <!-- Upload Question Photo Button (CSAT Math / Long Questions / Handwritten Answers) -->
               <label for="faculty-img-input" id="faculty-img-btn" title="Upload Question Image (CSAT Math, Long UPSC MCQ, Mains Q or Notes)"
-                class="cursor-pointer flex items-center gap-1 px-2.5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition-colors shrink-0">
+                class="cursor-pointer flex items-center gap-1 px-2.5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition-colors shrink-0" data-no-translate="true" translate="no">
                 <span>📷</span><span class="hidden md:inline">Image</span>
                 <input id="faculty-img-input" type="file" accept="image/*" class="hidden" />
               </label>
@@ -3732,19 +3732,19 @@ function doPost(e) {
               <!-- Voice Controls + Search Submit -->
               <div class="flex items-center gap-1.5 shrink-0">
                 <button id="faculty-mic-btn" type="button" title="Speak your UPSC question (AI Voice Assistant)"
-                  class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm shrink-0 transition-all">
+                  class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
                   🎙️ Speak
                 </button>
                 <button id="faculty-stop-speak-btn" type="button" title="Stop AI Faculty Voice"
-                  class="hidden px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm shrink-0 transition-all">
+                  class="hidden px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
                   ⏹️ Stop Voice
                 </button>
                 <button id="faculty-speed-btn" type="button" title="Change AI Faculty Voice Speed"
-                  class="px-2.5 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-900 text-amber-200 border border-slate-700 shadow-sm shrink-0 transition-all">
+                  class="px-2.5 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-900 text-amber-200 border border-slate-700 shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
                   ⚡ 1.0x
                 </button>
                 <button id="faculty-submit-btn" type="submit"
-                  class="px-5 py-2 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-sm shrink-0">
+                  class="px-5 py-2 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-sm shrink-0" data-no-translate="true" translate="no">
                   Search
                 </button>
               </div>
@@ -4046,7 +4046,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v156";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v158";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -11344,12 +11344,13 @@ CRITICAL RULES:
 
     const facultyWelcomeHtml = facultyChatFeed.innerHTML;
     let facultySavedAccount = null;
+    let facultyRestoreFailed = false;
     let facultySaveTimer;
     let facultySessionId = 'initial';
     const facultySessionPicker = document.getElementById('faculty-session-picker');
-    function facultyArchive(key) { const raw=JSON.parse(localStorage.getItem(key+':sessions')||'null'); return raw && Array.isArray(raw.sessions) ? raw : {active:'initial',sessions:[{id:'initial',rows:JSON.parse(localStorage.getItem(key)||'[]')}]}; }
-    function facultyRefreshPicker(data) { facultySessionPicker.replaceChildren(); for(const item of data.sessions){const opt=document.createElement('option');opt.value=item.id;opt.textContent=(item.rows.find(r=>r.role==='user')?.text||'New conversation').slice(0,55);facultySessionPicker.append(opt);} facultySessionPicker.value=facultySessionId; }
-    function facultySwitchSession(id) { const key=facultyAccountKey(); if(!key||!facultySaveChat()) return; if(Array.from(facultyChatFeed.children).some(n=>!n.classList.contains('justify-end')&&!n.querySelector('.faculty-reply-card')&&n.querySelector('p.italic'))) {alert('Please wait for the current reply.');facultySessionPicker.value=facultySessionId;return;} try {const data=facultyArchive(key); if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2);data.sessions.push({id,rows:[]});} if(!data.sessions.some(x=>x.id===id))return;data.active=id;localStorage.setItem(key+':sessions',JSON.stringify(data));stopFacultySpeech();stopFacultyMic();clearPendingFacultyImage();facultySavedAccount=null;facultyRestoreAccount();}catch(e){alert('Session could not be saved. Existing chat kept.');} }
+    function facultyArchive(key) { const raw=JSON.parse(localStorage.getItem(key+':sessions')||'null'); if(raw!==null){if(!Array.isArray(raw.sessions)||!raw.sessions.every(x=>x&&typeof x.id==='string'&&Array.isArray(x.rows)))throw Error('Invalid chat archive');if(!raw.sessions.some(x=>x.id===raw.active))raw.active=raw.sessions[0]?.id||'initial';return raw;}const rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))throw Error('Invalid legacy chat archive');return {active:'initial',sessions:[{id:'initial',rows}]}; }
+    function facultyRefreshPicker(data) { facultySessionPicker.replaceChildren(); const heading=document.createElement('option'); heading.value=''; heading.textContent='Recent History'; heading.disabled=true; facultySessionPicker.append(heading); for(const item of data.sessions){const opt=document.createElement('option');opt.value=item.id;opt.textContent=(item.rows.find(r=>r&&r.role==='user')?.text||'Recent History').slice(0,55);facultySessionPicker.append(opt);} facultySessionPicker.value=''; }
+    function facultySwitchSession(id) { const key=facultyAccountKey(); if(!key)return; if(Array.from(facultyChatFeed.children).some(n=>!n.classList.contains('justify-end')&&!n.querySelector('.faculty-reply-card')&&n.querySelector('p.italic'))) {alert('Please wait for the current reply.');facultySessionPicker.value='';return;} if(!facultySaveChat()){facultySessionPicker.value='';alert('Chat could not be saved. Existing chat kept.');return;} try {const data=facultyArchive(key); if(!id){id=Date.now().toString(36)+Math.random().toString(36).slice(2);data.sessions.push({id,rows:[]});} if(!data.sessions.some(x=>x.id===id))return;data.active=id;localStorage.setItem(key+':sessions',JSON.stringify(data));stopFacultySpeech();stopFacultyMic();clearPendingFacultyImage();facultySavedAccount=null;facultyRestoreAccount();}catch(e){alert('Session could not be saved. Existing chat kept.');} }
     facultySessionPicker.addEventListener('change',()=>facultySwitchSession(facultySessionPicker.value));
     function facultyAccountKey() {
       const a = getActiveSession();
@@ -11360,7 +11361,7 @@ CRITICAL RULES:
     }
     function facultySaveChat() {
       const key = facultyAccountKey();
-      if (!key || key !== facultySavedAccount) return false;
+      if (!key || key !== facultySavedAccount || facultyRestoreFailed) return false;
       const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>n.classList.contains('justify-end')||n.querySelector('.faculty-reply-card')||!n.querySelector('p.italic')).map(n=>{
         const body=n.querySelector('.faculty-reply-body');
         const badge=n.querySelector('.faculty-reply-card > div > p');
@@ -11372,9 +11373,10 @@ CRITICAL RULES:
       const key = facultyAccountKey();
       if (key === facultySavedAccount) return;
       facultySavedAccount = key;
+      facultyRestoreFailed = false;
       facultyChatFeed.innerHTML = facultyWelcomeHtml;
       facultyHistory = [];
-      if (!key) {facultySessionPicker.replaceChildren();return;}
+      if (!key) {facultySessionPicker.replaceChildren(new Option("Recent History", ""));return;}
       try {
         const data=facultyArchive(key);facultySessionId=data.active;facultyRefreshPicker(data);const rows=data.sessions.find(x=>x.id===facultySessionId)?.rows||[];
         if(Array.isArray(rows)) rows.forEach(r=>{
@@ -11391,7 +11393,7 @@ CRITICAL RULES:
           facultyHistory.push({role,text});
         });
         facultyHistory=facultyHistory.slice(-16);
-      } catch(e){console.warn('Faculty history restore failed',e);}
+      } catch(e){facultyRestoreFailed=true;console.warn('Faculty history restore failed',e);}
     }
     new MutationObserver(()=>{clearTimeout(facultySaveTimer);facultySaveTimer=setTimeout(facultySaveChat,150);}).observe(facultyChatFeed,{childList:true,subtree:true,characterData:true});
     window.addEventListener('pagehide',facultySaveChat);
@@ -18957,8 +18959,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 156;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v156";
+    const APP_RUNNING_VERSION_NUM = 158;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v158";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26223,7 +26225,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=156, build="upscmon-20261219-v156";
+const version=158, build="upscmon-20261219-v158";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
