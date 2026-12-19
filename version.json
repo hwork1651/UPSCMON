@@ -1,11 +1,11 @@
 {
-  "versionNum": 154,
-  "versionLabel": "v15.4",
-  "buildSig": "upscmon-20261219-v154",
-  "note": "Bounded update and partial practice recovery",
-  "publishedAt": "2026-12-19T15:54:21.214558+00:00",
+  "versionNum": 155,
+  "versionLabel": "v15.5",
+  "buildSig": "upscmon-20261219-v155",
+  "note": "Mobile faculty viewport and compact controls",
+  "publishedAt": "2026-12-19T16:00:10.396797+00:00",
   "shellHashes": {
-    "./index.html": "ee72d028aaf833d8deb7e2605c95f1994ece5a8dddfe1b55cdddbdab4883b05a",
+    "./index.html": "fdd7cd8057aa5de6ad105e0f88124021037379d193d181b73ba705a3eed8b1a6",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

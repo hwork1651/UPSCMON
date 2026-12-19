@@ -846,7 +846,30 @@ body:has(> #dev-control-page:not(.hidden)) > #daily-smart-target {display:none!i
 #view-faculty .faculty-reply-body .faculty-label.faculty-conclusion{color:#15803d!important}
 #view-faculty .faculty-reply-body .faculty-paragraph{color:#17202a!important}
 #view-faculty .faculty-reply-body u,#view-faculty .faculty-reply-body .faculty-key{text-decoration:none!important}
-</style></head>
+</style><style id="faculty-mobile-dock-v155">
+@media(max-width:767px){
+ body.faculty-layout-active #view-faculty:not(.hidden){box-sizing:border-box;overflow:hidden;bottom:var(--faculty-bottom,0px)!important;}
+ body.faculty-layout-active #view-faculty > div:first-child > div:last-child{display:flex!important;flex-direction:column!important;overflow:hidden!important;box-sizing:border-box;min-height:0!important;}
+ #faculty-mentor-header{flex:0 0 auto;display:flex!important;flex-direction:column;align-items:stretch!important;gap:3px!important;padding:0 0 4px!important;margin:0!important;}
+ #faculty-mentor-header > div:first-child{min-height:32px!important;padding-left:40px!important;}
+ #faculty-mentor-header h2{font-size:13px!important;line-height:1.2!important;}
+ #faculty-mentor-header h2 + p{display:none!important;}
+ #faculty-mentor-header > div:last-child{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px!important;align-items:center;}
+ #faculty-mentor-header select,#faculty-mentor-header button{width:100%!important;max-width:100%!important;min-width:0!important;min-height:32px!important;font-size:11px!important;padding:3px 4px!important;box-sizing:border-box;}
+ #faculty-session-picker{grid-column:span 2;}
+ #faculty-clear-btn{white-space:normal!important;}
+ body.faculty-layout-active #faculty-chat-feed{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;scroll-padding-bottom:8px;padding-bottom:8px!important;}
+ body.faculty-layout-active #faculty-fixed-dock{position:relative!important;inset:auto!important;transform:none!important;flex:0 0 auto;width:100%!important;max-height:45%;overflow:visible;box-sizing:border-box;margin:0!important;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))!important;}
+ #faculty-fixed-dock #faculty-ask-form > div:last-child{display:grid!important;grid-template-columns:auto auto minmax(0,1fr);gap:4px!important;padding:4px!important;}
+ #faculty-fixed-dock #faculty-input{width:100%!important;min-width:0!important;font-size:16px!important;padding:6px 3px!important;}
+ #faculty-fixed-dock #faculty-ask-form > div:last-child > div:last-child{grid-column:1/-1;display:flex!important;justify-content:flex-end;gap:4px!important;flex-wrap:wrap!important;}
+ #faculty-fixed-dock #faculty-ask-form > div:last-child button,#faculty-fixed-dock #faculty-ask-form > div:last-child > label{font-size:12px!important;padding:5px 8px!important;min-height:34px;}
+ #faculty-fixed-dock #faculty-mode-trigger{max-width:120px;overflow:hidden;}
+ #faculty-fixed-dock #faculty-mode-trigger-label{overflow:hidden;text-overflow:ellipsis;}
+ #faculty-voice-status:not(.hidden){max-height:64px;overflow:auto;}
+}
+</style>
+</head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
   <div id="upsc-boot-loader" data-no-translate="true" class="fixed inset-0 z-[120] bg-slate-950/35 backdrop-blur-md flex items-center justify-center p-4">
@@ -4023,7 +4046,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v154";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v155";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -18934,8 +18957,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 154;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v154";
+    const APP_RUNNING_VERSION_NUM = 155;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v155";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26196,7 +26219,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=154, build="upscmon-20261219-v154";
+const version=155, build="upscmon-20261219-v155";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -26210,7 +26233,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&header.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,header.getBoundingClientRect().bottom);const bottom=Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&innerHeight-top-bottom>160;document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
+(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const focus=document.getElementById('mobile-focus-bar');const bar=focus&&focus.getClientRects().length?focus:header;const mobile=matchMedia('(max-width:767px)').matches;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&bar.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,bar.getBoundingClientRect().bottom,vv?vv.offsetTop:0);const bottom=mobile?offset:Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&(mobile||innerHeight-top-bottom>160);document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);const focus=document.getElementById("mobile-focus-bar");if(focus)ro.observe(focus);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
 </script>
 <script id="startup-state-repair">
 (()=>{function repair(){const sp=document.getElementById('splash-screen');if(!sp||!document.body)return;if(document.body.classList.contains('splash-open')&&(sp.classList.contains('hidden')||sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))){document.body.classList.remove('splash-open');if(sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))sp.classList.add('hidden');}}
