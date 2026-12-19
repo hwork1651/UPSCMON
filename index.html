@@ -4023,7 +4023,7 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261217-v150";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261219-v151";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -5721,13 +5721,13 @@ const researchEngine = (()=>{
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
  async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=s=>String(s||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
- async function batch(query,count,seen,objective,signal,feature='chapter'){
+ async function batch(query,count,seen,objective,signal,feature='chapter',chapter=null,csat=false){
  const out=[],stems=new Set(seen.map(norm)),concepts=new Set();
  const batchLimit=objective?20:8;
  const maxParallel=3;
  let serial=0,lastError;
  async function request(n,slot,total){
- const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Independent batch ${slot} of ${total}: emphasize a distinct mix of subtopics and question styles from other batches. Keep explanations concise but sufficient (MCQ 2–3 sentences). Match actual syllabus and difficulty, vary concepts and question formats. For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers. Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (clear worked answer; for MCQs usually 2–4 sentences, longer when needed), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
+ const prompt=`Generate ${n} original UPSC CSE ${objective?'objective MCQs':'Mains questions'} for ${query}. Independent batch ${slot} of ${total}: emphasize a distinct mix of subtopics and question styles from other batches. Keep explanations concise but sufficient (MCQ 2–3 sentences). Match actual syllabus and difficulty, vary concepts and question formats. ${csat?'For CSAT include reasoning, numeracy and self-contained comprehension passages; calculate and check answers.':'Do not generate CSAT, aptitude, standalone arithmetic, logical puzzles or reading comprehension. Stay strictly within the selected GS subject and chapter.'} ${chapter?'Use a topic copied exactly from this chapter list: '+JSON.stringify([...(L(chapter.subtopics)||[]),L(chapter.title)]):''} Do not copy or rephrase excluded questions. Return only JSON array of objects with question, topic, conceptId, options (four distinct strings for MCQ), correctIndex (zero-based), explanation (clear worked answer; for MCQs usually 2–4 sentences, longer when needed), trap (specific misconception). Never invent facts or citations. Excluded stems: ${JSON.stringify([...seen,...out.map(x=>x.question)].slice(-180))}. Excluded concepts: ${JSON.stringify([...concepts])}.`;
  const r=await sharedStudyRequest(feature,[{text:prompt}],signal,true);
  return JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());
  }
@@ -5740,7 +5740,7 @@ const researchEngine = (()=>{
  for(const result of results){
  if(result.status==='rejected'){lastError=result.reason;continue;}
  const rows=result.value;
- for(const q of Array.isArray(rows)?rows:[]){const stem=norm(q.question),concept=norm(q.conceptId);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||typeof q.explanation!=='string'||q.explanation.trim().length<25||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),source:'AI-generated practice · independently unverified',difficulty:'AI-generated'});if(out.length===count)break;}
+ for(const q of Array.isArray(rows)?rows:[]){if(chapter&&(!chapterQuestionAllowed(q,chapter)||![...(L(chapter.subtopics)||[]),L(chapter.title)].some(t=>norm(t)===norm(q.topic))))continue;const stem=norm(q.question),concept=norm(q.conceptId);if(!stem||!concept||stems.has(stem)||concepts.has(concept)||typeof q.explanation!=='string'||q.explanation.trim().length<25||typeof q.trap!=='string'||!q.trap.trim())continue;if(objective&&(!Array.isArray(q.options)||q.options.length!==4||q.options.some(x=>typeof x!=='string'||!x.trim())||new Set(q.options.map(norm)).size!==4||!Number.isInteger(q.correctIndex)||q.correctIndex<0||q.correctIndex>3))continue;stems.add(stem);concepts.add(concept);out.push({...q,type:objective?'prelims':'mains',topic:String(q.topic||query),source:'AI-generated practice · independently unverified',difficulty:'AI-generated'});if(out.length===count)break;}
 
  }
  if(signal?.aborted)throw Error('Generation cancelled');
@@ -5750,6 +5750,19 @@ const researchEngine = (()=>{
  return {ready,answer,batch};
 })();
 
+    function chapterIsCsat(chapter){return /\bcsat\b|civil services aptitude test|prelims paper ii/i.test(String(chapter?.subject?.en||'')+' '+String(chapter?.paper?.en||''));}
+    function chapterQuestionAllowed(q,chapter){
+      if(chapterIsCsat(chapter))return true;
+      const stem=String(q.question||q.q||'');
+      const topic=String(q.topic||'');
+      if(/\b(?:csat|quantitative ability|logical reasoning|reading comprehension|numerical aptitude|data interpretation)\b/i.test(topic))return false;
+      if(/\b(?:following passage|read the passage|based on the passage|number series|missing number|coding.decoding|blood relation|seating arrangement|time and work|train travels|simple interest|compound interest|profit and loss|find the value of|average speed|what is \d+\s*% of|next number in|how many ways can)\b|गद्यांश|संख्या श्रृंखला|कूट भाषा|साधारण ब्याज|चक्रवृद्धि ब्याज|औसत गति|সংখ্যা সিরিজ|গদ্যাংশ/i.test(stem))return false;
+      if(/^pre-pol-|^main.*pol/i.test(chapter.id||'')||/polity|constitution/i.test(chapter.subject?.en||'')){
+        const opts=Array.isArray(q.options)?q.options:[];
+        if(opts.length===4&&opts.every(x=>/^\s*(?:\(?[a-d]\)[\s]*)?\d+(?:\.\d+)?\s*(?:%|km|hours?|days?|rupees)?\s*$/i.test(x))&&!/constitution|article|amendment|parliament|assembly|election|president|governor|court|legislatur|schedule|quorum|संविधान|अनुच्छेद|संसद|विधान|निर्वाचन|সংবিধান|অনুচ্ছেদ/i.test(stem))return false;
+      }
+      return true;
+    }
     async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
       if(signal?.aborted)throw Error('Generation cancelled');
       const chapters=objective?SYLLABUS_DATA.prelims:SYLLABUS_DATA.mains;
@@ -5757,7 +5770,7 @@ const researchEngine = (()=>{
       return offlinePracticeEngine.build(chapters,objective,count,seen);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper');else {if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper',null,examType==='prelims-csat');else {if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
 
 
     // Store last generation params for retry
@@ -13041,7 +13054,8 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
     const fetchAiChapterPracticeBatch = (() => {
       return async function(chapter,mode,batchIndex,requestId){
         if(cpAbort.signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
-        let rows,online=false; if(researchEngine.ready())try{rows=await researchEngine.batch('UPSC '+L(chapter.subject)+' '+L(chapter.title)+' '+(L(chapter.subtopics)||[]).join('; '),30,cpSeenQuestions,mode==='prelims',cpAbort.signal);online=true;}catch(e){if(cpAbort.signal.aborted)throw e;try{rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);}catch(_){throw e;}}else rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
+        let rows,online=false; if(researchEngine.ready())try{rows=await researchEngine.batch('UPSC '+L(chapter.subject)+' '+L(chapter.title)+' '+(L(chapter.subtopics)||[]).join('; '),30,cpSeenQuestions,mode==='prelims',cpAbort.signal,'chapter',chapter,chapterIsCsat(chapter));online=true;}catch(e){if(cpAbort.signal.aborted)throw e;try{rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);}catch(_){throw e;}}else rows=offlinePracticeEngine.build([chapter],mode==='prelims',30,cpSeenQuestions);
+        if(rows.some(q=>!chapterQuestionAllowed(q,chapter)))throw Error("Off-topic questions rejected; retry generation.");
         return {items:rows.map(q=>({q:q.question,topic:q.topic,options:q.options,correctIdx:q.correctIndex,exp:q.explanation,fullAnswer:q.explanation,autopsy:q.trap||'Specific distractor analysis is not available for this bank item.'})),model:online?'AI-generated practice (not live-verified)':'Distinct offline bank questions'};
       };
     })();
@@ -13161,8 +13175,8 @@ Generate ORIGINAL practice questions, not claimed official PYQs. Use the selecte
       const id=cpRequestId; cpViewMoreBtn.disabled=true; cpEngineStatus.textContent="Loading saved questions…";
       let archiveReadable=true;
       try {const rows=await questionArchive.read(questionArchive.key("chapter",chapter.id,cpActiveMode));if(id!==cpRequestId)return;
-        for(const row of rows){cpBatchNum++;cpSeenQuestions.push(...row.items.map(q=>q.q));appendPracticeQuestionsToModal(row.items,cpActiveMode,cpBatchNum,row.model||"Saved practice");}
-        cpEngineStatus.textContent=rows.length?`${cpSeenQuestions.length} saved questions · no API request`:"No saved questions";
+        let skipped=0; for(const row of rows){const items=row.items.filter(q=>chapterQuestionAllowed(q,chapter));skipped+=row.items.length-items.length;if(!items.length)continue;cpBatchNum++;cpSeenQuestions.push(...items.map(q=>q.q));appendPracticeQuestionsToModal(items,cpActiveMode,cpBatchNum,row.model||"Saved practice");}
+        cpEngineStatus.textContent=rows.length?`${cpSeenQuestions.length} saved questions · no API request${skipped?` · ${skipped} off-topic questions hidden`:""}`:"No saved questions";
       }catch(e){if(id!==cpRequestId)return;archiveReadable=false;cpEngineStatus.textContent="Saved question storage unavailable. Generate More to proceed manually.";}
       if(id!==cpRequestId)return;cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";
       if(!cpBatchNum && archiveReadable)cpEngineStatus.textContent="No saved questions. Select Generate More Questions to start.";
@@ -18909,8 +18923,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 150;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261217-v150";
+    const APP_RUNNING_VERSION_NUM = 151;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261219-v151";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26171,7 +26185,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=150, build="upscmon-20261217-v150";
+const version=151, build="upscmon-20261219-v151";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
