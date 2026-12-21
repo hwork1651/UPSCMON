@@ -2,11 +2,11 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v162-release-' + SCOPE_TAG;
+const V = 'upscmon-v163-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261221-v162';
+const BUILD = 'upscmon-20261221-v163';
 async function boundedFetch(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{cache:'no-store',signal:c.signal});const bytes=await r.arrayBuffer();const headers=new Headers(r.headers);headers.delete("content-encoding");headers.delete("content-length");return new Response(bytes,{status:r.status,statusText:r.statusText,headers});}finally{clearTimeout(t);}}
 self.addEventListener('install', e => {
   e.waitUntil((async()=>{

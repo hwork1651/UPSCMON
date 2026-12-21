@@ -1,3 +1,34 @@
+# UPSCMON v16.3 | Chapter aur topic practice
+
+## Update kaise karein
+
+1. Live files aur Study Apps Script ka backup rakhein. ZIP ko extract karein. Is release mein Study project ke liye naya code `backend/Code.gs` mein hai.
+2. **Study Apps Script** mein agar v16.2 ka shared gateway hi chal raha hai toh uska code update karein. Agar login, OTP ya doosre custom handlers bhi hain toh sirf `study(q,p,key,e)` function ko merge karein. Apne existing handlers, script properties, API key aur access settings rakhein. Existing deployment mein **Deploy → Manage deployments → Edit → New version → Deploy** karein. Isse purana /exec URL rakh sakte hain. Faculty project alag hai toh usmein koi badlav zaroori nahi hai.
+3. Usi GitHub Pages folder mein `index.html`, `sw.js` aur `version.json` ek saath publish karein. Version number 163 hai. Custom config, manifest ya icons use karte hain toh unhein rakhein aur upload se pehle usi folder mein `python3 refresh_hashes.py` se version.json ke hashes refresh karein. Original HTML ko reformat karne se bhi hash badalta hai.
+4. App online kholkar **Update Available · v16.3** dabayein. Data clear ya uninstall na karein. Purane Study backend ke saath frontend filters kaam karte hain. Sawaal ka alag se AI topic check naye Study deployment ke baad chalta hai. GitHub par backend file upload karne bhar se Apps Script update nahi hota.
+
+## Practice
+
+- Syllabus mein chapter ka Practice button poora chapter cover karta hai. Chapter expand karke kisi ek topic ka **MCQs** ya **Practice** button use kar sakte hain. Question window mein **Topic** se pehle bhi badal sakte hain. Pehla MCQ attempt karne ke baad topic lock ho jata hai. Score bachane ke liye Close ya Back karein. Reset Score us attempt ko hata deta hai.
+- **Generate 30 Questions** ke liye AI se sirf selected syllabus topics maange jaate hain. Galat chapter, topic se sambandh na milne, adhoori explanation ya repeated options par item reject hota hai. App missing slots dobara maangti hai. Agar 30 eligible questions nahi mile toh woh adhoore AI batch ko save nahi karegi.
+- **Offline** button tab dikhta hai jab us scope mein unused local questions hon. Number available MCQs batata hai. Bank mein 173 English practice questions hain jo 102 Prelims chapters mein bante hain. Har subtopic mein offline questions nahi hain. Online generation Hindi, Bengali ya English mein app ki selected language leti hai. Mains model answers ke liye online Study service chahiye.
+- Answer se pehle explanation chhupi rehti hai. Attempt ke baad selected option, key, reasoning, har option ki explanation aur UPSC trap dekhein. Mains mein written attempt ke baad model answer aur likhne ka approach milta hai.
+- Purani saved batches delete nahi ki jaati hain. Exact local question aur options milne par purane record ke saath updated analysis dikhta hai. Jahan mapping ya analysis kaafi nahi hai, purane questions hide hote hain. Full chapter aur selected topic ki saved batches alag rehti hain.
+- Naya backend independent check ko chapter aur assigned topic deta hai. Reviewer ko MCQ ki proposed answer key nahi bheji jaati. Reviewer ke answers aur topic match dono check hote hain. AI verification mein bhi galti ho sakti hai. Important facts ko references se milayein. MCQ chapter ke 30 questions ke liye bina retries ke 5 groups aur aam taur par 15 model calls lag sakti hain. Mains ke 8 groups ki lagat 24 tak ho sakti hai. Service quota ya timeout par generation ruk sakti hai.
+
+## Publish ke baad smoke test
+
+- Economy → Monetary Policy → Quantitative Tools ko kholein. Available offline CRR question attempt karein aur verify karein ki chaaron options samjhaaye gaye hain. Back par personal notification dekhein. Iske baad kisi alag topic mein uski history nahi dikhni chahiye.
+- Online mode mein ek Hindi aur ek Bengali 30-question batch check karein. AI topic check ka label naye backend ke response par dikhega. Ek Mains answer submit karke uska structure dekhein.
+- History delete, saved login, Reset Score aur normal update bhi apne phone par verify karein.
+
+General references for checking practice explanations include the [Constitution of India, Legislative Department](https://www.legislative.gov.in/static/uploads/2025/07/ca7ce5c746fa7480804bbdeb6cb704f0.pdf), [Article 394 on commencement](https://www.constitutionofindia.net/articles/394-commencement/) and [UK Parliament's history of Company rule](https://www.parliament.uk/about/living-heritage/evolutionofparliament/legislativescrutiny/parliament-and-empire/parliament-and-the-american-colonies-before-1765/east-india-company-and-raj-1785-1858/). The offline bank contains original practice material. It is not an official UPSC answer key.
+
+---
+
+Neeche purane versions ka setup reference hai. v16.3 ke liye upar diye gaye update steps use karein.
+
+
 # UPSCMON v16.2 | Chapter results aur Recent History
 
 ## v16.1 se update
