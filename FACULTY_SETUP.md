@@ -1,3 +1,5 @@
+For v16.0, start with DEPLOYMENT.md. The optional self-hosted gateway is separate from Apps Script search.
+
 # Faculty gateway activation
 1. Create a Google Apps Script project at https://script.google.com. Paste backend/Code.gs.
 2. In Project Settings > Script properties set MASTER_AI_KEY to your existing Gemini key (never commit it). Set ADMIN_TOKEN to a random secret if using the admin endpoint.

@@ -1,3 +1,5 @@
+For v16.0, start with DEPLOYMENT.md. The optional self-hosted gateway is separate from Apps Script search.
+
 # Google Apps Script setup (no Cloudflare)
 1. Open https://script.google.com and create a project. Paste backend/Code.gs.
 2. Project Settings > Script properties: add ADMIN_TOKEN with a long random secret.

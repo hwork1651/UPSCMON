@@ -1,3 +1,26 @@
+# UPSCMON v16.0 | AI upgrade
+
+## Existing deployment ko update karna
+
+1. Original files aur Apps Script versions ka backup rakhein. ZIP mein v15.8 ke Faculty aur Study URLs hi rakhe gaye hain. User se nayi API key nahin maangi jaati.
+2. Existing **Study** Apps Script project mein `backend/Code.gs` ka naya code merge karein. Agar project sirf isi gateway ke liye hai, uski purani gateway file replace kar sakte hain. Agar usmein login, PDF ya sync ka custom code bhi hai, un handlers ko preserve karein. Same changes **Faculty** project mein bhi apply karein. Ek hi project ho to ek baar karein.
+3. Script Properties mein `MASTER_AI_KEY` pehle se set ho to use wahin rehne dein. Key ko GitHub ya HTML mein kabhi na daalein. `STUDY_MODEL` optional Gemini model ID hai. Default `gemini-3.5-flash-lite` hai. Model, Search aur quota ki availability project par depend karegi.
+4. Har changed project mein Deploy → Manage deployments → Edit → New version → Deploy use karein. Existing /exec URL same rahe to `ai-config.js` ka koi change zaroori nahin hai. URL badalne par Developer Section ke overrides bhi check karein, config file update karein aur `python3 refresh_hashes.py` chalayen.
+5. GitHub Pages par existing path mein `index.html`, `sw.js`, `version.json`, `ai-config.js`, `manifest.webmanifest` aur chaar PNG icons ek hi commit mein publish karein. HTML file ko edit ya reformat karne par hashes dobara banayein. Backend ko GitHub par upload karne bhar se Apps Script update nahin hota.
+6. Pehle test user ke saath 2027 aur 2029 set karke Planner aur Faculty mein “Prelims PYQ trend” check karein. Chapter mein 30 questions try karein. Paper ko attempt karne ke baad reference kholkar claim aur correct answer milaayein. Daily CA mein Read Source aur date check karein. Android update ke baad offline relaunch, session history, notifications aur PDF viewer bhi test karein.
+
+## What changes
+
+- The local plan uses a rolling seven-day view, saved hours, completed chapters, unfinished targets, optional subject, and scheduled reviews of practice errors. A wrong answer is due the next day. Correct answers move that topic to 3, 7, 14 and then 30 days. Review suggestions are local to the profile and exam year. A new answer updates the interval.
+- Prelims and Mains for 2027 use 23 May and 20 August from the [UPSC annual calendar](https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf). Recheck for revisions. Other years use planning estimates. Exam days show a reminder. The next day after Prelims starts a Mains study plan without assuming the candidate qualified.
+- The offline trend view uses the latest ten calendar years ending before the target year and capped by the 2026 bundled bank. It separates GS, CSAT, Essay and GS I–IV, deduplicates stems and weights annual shares by 0.87 per year of age. The online mock blueprint mixes 80% of these weights with 20% uniform coverage. These are design choices. The historical labels, answer keys and coverage in the bundled dataset have not been independently validated. Counts are descriptive. No future question is guaranteed.
+- For the research-enabled gateway, topic batches request web evidence. Reference links come from search metadata matched to model-selected evidence IDs. They require human review. The Current Affairs Heavy option for non-CSAT papers requires linked evidence. Other modes can use stable concepts without web links and disclose that limitation. New objective practice batches use a second call to the same model without the proposed key. A mismatch drops the question and the client requests replacements. This does not establish factual accuracy. CA has a separate format and source check.
+- General conversations, follow-ups and study questions use the selected language and context. Basic arithmetic, percentage calculations, trend summaries and the routine can work locally. Longer generative answers require a functioning backend. Earlier archives without a year remain accessible. Generated sets are stored only after the requested count is available.
+- The prototype gateway has a shared limit of 100 model-call units per project per UTC day, including reserved checks. A 100-question GS mock normally reserves 30 units before any retries. Search may incur provider charges. A 429 response can mean a busy service or exhausted budget. Add authenticated access and per-user limits before opening the existing public gateway to unrestricted use.
+
+The following notes relate to earlier versions. Follow the v16.0 deployment steps above for this build.
+
+
 # UPSCMON v2.3 — deployment and verification
 
 Replace the eight original PWA files together at the existing HTTPS GitHub Pages origin/path. Do not deploy version.json alone. Keep a backup. Build changes intentionally require reauthentication under the existing session policy. A packaged offline APK requires rebuilding its assets; a hosted WebView must use the same HTTPS URL and allow network access.
