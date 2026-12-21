@@ -1,3 +1,25 @@
+# UPSCMON v16.2 | Chapter results aur Recent History
+
+## v16.1 se update
+
+1. Apna backup rakhein. ZIP extract karke GitHub Pages ke **usi folder** mein `index.html`, `sw.js` aur `version.json` ek hi commit mein replace karein. Agar aapki `ai-config.js`, icons ya manifest custom hain, toh unhein rakhein aur upload se pehle `python3 refresh_hashes.py` chalakar `version.json` refresh karein.
+2. Publish hone par usi device aur browser profile mein **Update Available · v16.2** dabayein. App data clear ya uninstall karne ki zarurat nahi hai. Is release mein Apps Script aur AI endpoint settings unchanged hain.
+3. Agar aap v15.8 se seedha update kar rahe hain toh neeche diye v16.0 AI setup steps bhi dekhein.
+
+## Syllabus → Chapter → MCQ
+
+- Ek ya zyada answers select karke Back, Close ya × dabayein. Har attempted batch ka result bell ke andar aayega. Browser Back, Escape aur modal ke bahar tap bhi practice close karte hain. Bina answer wale batch ka result nahi banega. **Reset Score** current attempt ko clear karta hai.
+- GS mein sahi answer ke 2 marks milte hain. Galat answer par 2/3 mark kat-ta hai. Final total do decimal places tak round hota hai. Skipped questions par zero penalty hai. Accuracy attempted questions par nikalti hai. 30 questions mein 21 sahi aur 9 galat hone par 36/60 marks aur 70% accuracy hogi.
+- Result mein revision topics aur question numbers dikhenge. Galat answer hua ho toh **Review a mistake** kholkar ek example mein apna option, answer key aur explanation dekhein.
+- Score aur revision list device par turant bante hain. Online AI Faculty se har attempted batch ke liye ek review maanga jaata hai. Existing Faculty service ko chapter, exam year, topic-wise counts aur adhiktam 6 galat answers ke question, options aur explanation ke chhote excerpts bheje jaate hain. Review mein email, device ID ya chat history shamil nahi hoti. Isse existing AI quota use hota hai.
+- AI ka jawab milne par usi card mein advice judti hai. Internet, quota ya model response mein problem ho toh local review milta hai. Marks question bank ki answer key se nikalte hain. AI unhein change nahi karti. Ye practice results hain.
+- Personal results usi profile aur device ke in-app Notifications mein 24 ghante tak dikhte hain, maximum 50. **Mark all read** aur **Clear all** in par bhi kaam karte hain. Ye results developer announcements ya lock-screen messages ke roop mein broadcast nahi hote.
+
+## AI Faculty → Recent History
+
+Chat ka title dabakar usko kholein. Right side ka **×** sirf woh chat is browser ki saved history se turant hata deta hai. Is action ka Undo nahi hai. Current chat delete karne par bachi hui chat khulti hai. Aakhri chat delete karne par khaali chat milti hai. Agar reply ban raha hai toh us chat ko delete karne se pehle reply complete hone dein. **Done** list band karta hai. **New Chat** pehle ki chats rakhta hai.
+
+
 # UPSCMON v16.1 | Startup aur saved login
 
 1. Agar v16.0 pehle se live hai, ZIP extract karke usi GitHub Pages folder mein `index.html`, `sw.js` aur `version.json` ek hi commit mein replace karein. Baaki files v16.0 jaisi hi hain. Agar aapne config customize kiya hai, use rakhein aur `python3 refresh_hashes.py` chalaakar updated `version.json` saath publish karein. Is repair ke liye Apps Script mein koi change nahi hai.
