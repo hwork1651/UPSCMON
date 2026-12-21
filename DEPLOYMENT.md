@@ -1,3 +1,11 @@
+# UPSCMON v16.1 | Startup aur saved login
+
+1. Agar v16.0 pehle se live hai, ZIP extract karke usi GitHub Pages folder mein `index.html`, `sw.js` aur `version.json` ek hi commit mein replace karein. Baaki files v16.0 jaisi hi hain. Agar aapne config customize kiya hai, use rakhein aur `python3 refresh_hashes.py` chalaakar updated `version.json` saath publish karein. Is repair ke liye Apps Script mein koi change nahi hai.
+2. Publish complete hone par usi device aur browser profile mein app kholein. Login screen par bhi **Update Available · v16.1** dabayein. Purana build dikhe to sabhi UPSCMON windows band karke online dobara kholein. App uninstall ya site data clear karne se saved session aur local study data hat sakta hai.
+3. Valid login par wahi account, exam year aur optional subject check karein. Agar session pehle hi khatam ho gaya ya storage clear ho chuka hai, email aur OTP se login karein. Logout, admin sign-out aur account block ke rules pehle jaise hain.
+
+Pehli baar v15.8 se upgrade kar rahe hain to neeche diye gaye AI setup ke steps bhi dekhein.
+
 # UPSCMON v16.0 | AI upgrade
 
 ## Existing deployment ko update karna
@@ -23,7 +31,7 @@ The following notes relate to earlier versions. Follow the v16.0 deployment step
 
 # UPSCMON v2.3 — deployment and verification
 
-Replace the eight original PWA files together at the existing HTTPS GitHub Pages origin/path. Do not deploy version.json alone. Keep a backup. Build changes intentionally require reauthentication under the existing session policy. A packaged offline APK requires rebuilding its assets; a hosted WebView must use the same HTTPS URL and allow network access.
+Replace the eight original PWA files together at the existing HTTPS GitHub Pages origin/path. Do not deploy version.json alone. Keep a backup. A packaged offline APK requires rebuilding its assets; a hosted WebView must use the same HTTPS URL and allow network access.
 
 ## Backend contract (backend source was not supplied)
 The frontend uses the existing Google Apps Script /exec endpoint. All devices must use the same endpoint and repo scope. Set the developer admin token in Developer Console; never embed it in HTML. Backend must enforce admin authorization for feed_publish, permit public read-only feed_get for published content, and return {ok:true,events:[{msg:"JSON event string"}],now:epochMilliseconds}. Each event must preserve _scope, action, ts, IDs and full patch content. Retain events durably (including deletions), return oldest first, support since:0 or a complete snapshot and pagination if needed. The frontend currently expects the full event list for since:0. Do not expose private user data or credentials in the public feed. Existing legacy ntfy security/session transport is not a secure authoritative authentication system; migrate it to authenticated backend storage before production. The existing client-side developer session checks are UI guards, not server authentication.
@@ -45,7 +53,7 @@ Static JS syntax checked; no live backend, Android device, APK build or browser 
 Deploy index.html, sw.js and version.json together. Hosted version.json is authoritative for binary/web build updates; developer cloud patch revisions remain separate. Existing build-bound authentication requires re-login on new builds. Presence is a foreground installed-context signal every 45 seconds, expires after 180 seconds, and uses existing session feed without retry queue. Browser tabs and unsupported WebViews are excluded. This is not cryptographic installation verification; production needs authenticated server-side heartbeat leases, server timestamps, revocation checks and native attestation where applicable. Existing backend and Android runtime not tested.
 
 ## v2.6 live command integration (backend REQUIRED, not included)
-Deploy all PWA files together. Existing build-bound reauthentication is retained. Foreground feed polling is 5 seconds, full vault reconciliation 12 seconds, with focus/reconnect checks. Actual latency depends on backend and browser. Feed must retain ordered events, including deletion tombstones, and return complete batches (pagination is not implemented). Do not reuse deleted newspaper IDs. Deleted PDFs are blocked in the app and open readers closed; stored binary bytes and external downloads are not physically erased.
+Deploy all PWA files together. Foreground feed polling is 5 seconds, full vault reconciliation 12 seconds, with focus/reconnect checks. Actual latency depends on backend and browser. Feed must retain ordered events, including deletion tombstones, and return complete batches (pagination is not implemented). Do not reuse deleted newspaper IDs. Deleted PDFs are blocked in the app and open readers closed; stored binary bytes and external downloads are not physically erased.
 
 New command endpoints on the existing HTTPS Apps Script service:
 - `live_publish`: require server-verified adminToken, scope, kind (refresh, sync_content, check_update), target (all or session ID). Generate unique command ID and expiry, snapshot eligible online aspirant targets, persist durably; return `{ok:true}` only after commit.

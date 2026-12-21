@@ -4046,7 +4046,29 @@ if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261221-v160";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261221-v161";
+
+    // Set up storage keys before any UI initialization can read the saved profile.
+    const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
+    const SESSIONS_KEY = "upscmon_sessions_registry_v1";
+    const ACTIVE_SESSION_KEY = "upscmon_active_session_v1";
+    const LAST_LOGOUT_TS_KEY = "upscmon_last_logout_ts_v1";
+    const GLOBAL_ASP_SIGNOUT_TS_KEY = "upscmon_global_asp_signout_ts_v1";
+    const BANNED_KEY = "upscmon_banned_registry_v1";
+    const DEVICE_ID_KEY = "upscmon_device_fp_v1";
+    const ASPIRANT_PROFILES_KEY = "upscmon_aspirant_profiles_v1";
+    const DAILY_PAPERS_KEY = "upscmon_daily_papers_v1";
+    const NOTIFS_KEY = "upscmon_notifications_v1";
+    const FEEDBACKS_KEY = "upscmon_user_feedbacks_v1";
+    const NOTIF_READ_KEY = "upscmon_notif_read_v1";
+    const NOTIF_CLEARED_AT_KEY = "upscmon_notif_cleared_at_v1";
+    const NOTIF_DELETED_IDS_KEY = "upscmon_notif_deleted_ids_v1";
+    const SIGNOUT_CLEARED_AT_KEY = "upscmon_signout_cleared_at_v1";
+    const FEEDBACKS_CLEARED_AT_KEY = "upscmon_feedbacks_cleared_at_v1";
+    const DELETED_SESSION_IDS_KEY = "upscmon_deleted_session_ids_v1";
+    const DELETED_INTRUDER_KEYS_KEY = "upscmon_deleted_intruder_keys_v1";
+    const DEV_ALERTS_KEY = "upscmon_dev_alerts_v1";
+    const DEV_ALERTS_READ_KEY = "upscmon_dev_alerts_read_v1";
 
     // ==================== 0. FULL TRILINGUAL UI STRINGS ====================
     const I18N = {
@@ -13343,7 +13365,7 @@ STRICT ANTI-HALLUCINATION RULES:
       const meta = modeMeta[facultyMode] || modeMeta.general;
       if (facultyModeTriggerLabel) facultyModeTriggerLabel.textContent = meta.label;
       if (facultyModeTrigger) facultyModeTrigger.className = meta.triggerCls;
-      if (facultyInput) facultyInput.placeholder = personalizeYearText(meta.placeholder);
+      if (facultyInput) facultyInput.placeholder = meta.placeholder;
 
       // Update sidebar mentorship buttons active state
       document.querySelectorAll(".faculty-mode-btn").forEach((b) => {
@@ -14084,27 +14106,6 @@ ${qText}`, []);
 
 
     // ==================== PAGE 1 (WHITE UPSCMON AUTH GATE) & PAGE 2 (EXCLUSIVE DEVELOPER CONTROL CENTER) ====================
-    const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
-    const SESSIONS_KEY = "upscmon_sessions_registry_v1";
-    const ACTIVE_SESSION_KEY = "upscmon_active_session_v1";
-    const LAST_LOGOUT_TS_KEY = "upscmon_last_logout_ts_v1";
-    const GLOBAL_ASP_SIGNOUT_TS_KEY = "upscmon_global_asp_signout_ts_v1";
-    const BANNED_KEY = "upscmon_banned_registry_v1";
-    const DEVICE_ID_KEY = "upscmon_device_fp_v1";
-    const ASPIRANT_PROFILES_KEY = "upscmon_aspirant_profiles_v1";
-    const DAILY_PAPERS_KEY = "upscmon_daily_papers_v1";
-    const NOTIFS_KEY = "upscmon_notifications_v1";
-    const FEEDBACKS_KEY = "upscmon_user_feedbacks_v1";
-    const NOTIF_READ_KEY = "upscmon_notif_read_v1";
-    const NOTIF_CLEARED_AT_KEY = "upscmon_notif_cleared_at_v1";
-    const NOTIF_DELETED_IDS_KEY = "upscmon_notif_deleted_ids_v1";
-    const SIGNOUT_CLEARED_AT_KEY = "upscmon_signout_cleared_at_v1";
-    const FEEDBACKS_CLEARED_AT_KEY = "upscmon_feedbacks_cleared_at_v1";
-    const DELETED_SESSION_IDS_KEY = "upscmon_deleted_session_ids_v1";
-    const DELETED_INTRUDER_KEYS_KEY = "upscmon_deleted_intruder_keys_v1";
-    const DEV_ALERTS_KEY = "upscmon_dev_alerts_v1";
-    const DEV_ALERTS_READ_KEY = "upscmon_dev_alerts_read_v1";
-
     const authGateScreen = document.getElementById("auth-gate-screen");
     const aspAuthMsg = document.getElementById("asp-auth-msg");
     const aspEmailForm = document.getElementById("asp-email-form");
@@ -19377,8 +19378,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 160;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261221-v160";
+    const APP_RUNNING_VERSION_NUM = 161;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261221-v161";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26645,7 +26646,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=160, build="upscmon-20261221-v160";
+const version=161, build="upscmon-20261221-v161";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}

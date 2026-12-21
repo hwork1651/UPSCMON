@@ -1,11 +1,11 @@
 {
-  "versionNum": 160,
-  "versionLabel": "v16.0",
-  "buildSig": "upscmon-20261221-v160",
-  "note": "Exam-year study plans, evidence-linked practice, smarter Faculty and Daily CA",
-  "publishedAt": "2026-12-21T00:00:00+05:30",
+  "versionNum": 161,
+  "versionLabel": "v16.1",
+  "buildSig": "upscmon-20261221-v161",
+  "note": "Startup repair for AI Faculty and saved login restoration after updates",
+  "publishedAt": "2026-12-21T09:23:30+05:30",
   "shellHashes": {
-    "./index.html": "80eb63ef85c6fdc8fdf6d0b632fceac3904d85505c7208f243265bc124ac7b70",
+    "./index.html": "a7e989928dd2d89336e404e0358edfda88e1da2057b1ebd6c4f9840340fe84eb",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
