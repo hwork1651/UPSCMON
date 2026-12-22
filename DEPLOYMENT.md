@@ -341,3 +341,64 @@ Foreground clients poll every 3 seconds after deployment. Background timers may 
 - The new non-mutating `admin_token_check_v1` action in `backend/ContentSync.gs` authenticates against the existing ADMIN_TOKEN Script Property, with the same canonical `upscmon` scope and schema. It returns only a verification acknowledgement rather than private records. Older compatible v17.5/v17.6 servers can verify via their already authenticated `control_status_v1` route; an unrecognized deployment is not represented as verified.
 - For the dedicated verification route, update ContentSync.gs in the **existing canonical OTP/control-plane Apps Script** (not the Study gateway) and deploy a new version using the existing URL. Preserve all existing properties, OTP/feed handlers and CloudRelay.gs/Preparation.gs/ControlSessions.gs. If the earlier screen reports “Content sync add-on is not deployed,” complete the v17.5/v17.6 backend integration steps as well. No new Admin token is required unless the existing one is incorrect/compromised.
 - Tests exercise actual scoped-storage wrappers, normal and duplicate-click saves, blank input, silent/exception storage failures, read-back mismatch/rollback, reload, offline and old-backend compatibility, authorization, and backend verification response semantics using controlled fixtures. Actual installed-device storage behavior and live Apps Script token acceptance must still be checked on the user's deployment. The exact cause of the reported device failure cannot be established remotely from the status alone.
+
+## v17.8 — Cloud fallback, protected language, presence ledger, and math
+
+Publish all extracted release files together at the same GitHub Pages path. Keep the
+existing ai-config.js control endpoint and all current Apps Script properties, Admin
+token, authentication secret, existing question library folder and catalog intact.
+Do not clear local storage, uninstall the app or reset user learning history.
+
+**Backend upgrade is required for new verified presence and private legacy-event
+fallback.** In the existing Google Apps Script project used by the app, update
+ContentSync.gs, ControlSessions.gs and CloudRelay.gs to the included versions
+(also retain Preparation.gs and your OTP handler). Preserve the existing
+handleUpscmonContent_(q) routing from doPost, and the successful server OTP
+verification integration that returns the signed control session token from
+issueUpscmonControlSession_(verifiedEmail, 'Aspirant', verifiedDeviceId).
+If not already set up, run setupUpscmonControlSessions and
+setupUpscmonPreparationStorage once as the backend owner. Never regenerate an
+existing session signing secret or delete the existing folder/property values.
+Deploy a **new version of the existing Web App deployment** so its /exec URL is
+unchanged. Use the same Admin token. An older session without a server-signed
+control token must complete its next genuine OTP sign-in before being counted
+as verified, without resetting its study data.
+
+- Login, foreground workspace entry, navigation, focus, online recovery and heartbeat
+  report private verified session/activity state; pagehide and visibility changes
+  report close/background best-effort. Logout receipts retry from a scoped local
+  outbox. The private ledger is separate from the legacy active-session list and
+  survives Clear Logged-Out. Present/Past counts are distinct accounts, not device
+  rows. Past means ever recorded by this ledger, including current accounts.
+  Present authenticated means last known signed in with an unexpired server
+  credential; Present Active means last known inside workspace; Online is a
+  recent foreground heartbeat (75-second lease), Offline/Background is last-known.
+  A disconnected, force-killed or sleeping device cannot publish instant telemetry;
+  the lease/cached timestamp communicates uncertainty. The Admin view checks the
+  shared backend every five seconds while open/online. History before this
+  release cannot be reconstructed as verified from unsigned local records.
+- Confirm Cloud Sync by checking the shared catalog and acknowledged Admin snapshot
+  with the queue empty. When ntfy is unavailable, supported legacy private registry
+  events use the new Admin-only journal. A blocked ntfy route stays in cooldown;
+  unsupported, unverified or oversized items remain in the durable queue, never
+  falsely marked delivered. A full private ledger/journal returns a capacity error
+  rather than deleting existing data. Owner-side storage monitoring is necessary.
+- The login, entry/permissions and Developer screens retain fixed English UI; the
+  saved study language is applied only inside the authenticated Aspirant workspace.
+  User-entered names, feedback, file titles and source material are not translated
+  merely because they happen to appear in Admin. Normal and uploaded-file replies
+  share escaped structured Markdown and the same reply card/sanitizer.
+- KaTeX is embedded in the app shell; no additional CDN needed. Native MathML is
+  rendered in supported browsers after text rendering. Malformed formulas are
+  isolated with readable fallback, and raw source remains available to chat history
+  and speech. The parser cannot repair a model's incorrect arithmetic.
+
+**Deployment checks:** In Developer, use Check Backend & OTP and Cloud Sync. On a
+second device sign in as an Aspirant with a genuine OTP, pass the entry screen,
+open a section, background/restore it and sign out. Observe the four counters,
+online/offline badge, and timestamp. Upload a test newspaper/notification and
+check the User UI on another device. Switch EN/HI/BN in User, revisit login and
+Developer to verify English-only controls. Attach a representative PDF and test
+headings, citations, readable body, voice and history. Solve a CSAT item with
+fractions/inline math and a malformed equation. Validate actual Windows and
+Android installations before broad rollout.

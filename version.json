@@ -1,11 +1,11 @@
 {
-  "versionNum": 177,
-  "versionLabel": "v17.7",
-  "buildSig": "upscmon-20261222-v177",
-  "note": "Admin token durable-save read-back and backend verification",
-  "publishedAt": "2026-12-22T21:26:41+05:30",
+  "versionNum": 178,
+  "versionLabel": "v17.8",
+  "buildSig": "upscmon-20261222-v178",
+  "note": "English-only auth/entry/developer screens, private presence ledger, Cloud Sync fallback, unified faculty renderer and offline math typesetting",
+  "publishedAt": "2026-12-23T00:09:42+05:30",
   "shellHashes": {
-    "./index.html": "4112e97657197c9703b194e85aa81d88da14e3327182f4d8b4cab0a1a6025f45",
+    "./index.html": "a8faf4e498df987324680965db370851e22a115ce8f85c59afdf63028f04849d",
     "./ai-config.js": "1356ee22f300f5e6bc45d8015a68dda84037f149dd773febc565ad56b04422ed",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
