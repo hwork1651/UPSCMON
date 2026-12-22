@@ -1214,59 +1214,13 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
           </div>
         </div>
 
-        <!-- 3. Camera (Optional) -->
-        <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
-          <div class="flex items-start gap-2.5 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 text-base shrink-0 mt-0.5">📷</span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <p class="text-xs sm:text-sm font-bold text-slate-900">Camera</p>
-                <span id="perm-cam-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Optional</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Scan printed questions or upload notes using Smart Lens.</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button translate="no" lang="en" id="perm-cam-allow-btn" type="button"
-              class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors">
-              Allow
-            </button>
-            <button translate="no" lang="en" id="perm-cam-deny-btn" type="button" title="Skip Camera"
-              class="px-2 py-1.5 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
-              Later
-            </button>
-          </div>
-        </div>
-
-        <!-- 4. Microphone (Optional) -->
-        <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors">
-          <div class="flex items-start gap-2.5 min-w-0">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 text-base shrink-0 mt-0.5">🎙️</span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <p class="text-xs sm:text-sm font-bold text-slate-900">Microphone</p>
-                <span id="perm-mic-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Optional</span>
-              </div>
-              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Ask doubts by voice in AI Faculty Mentor.</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button translate="no" lang="en" id="perm-mic-allow-btn" type="button"
-              class="px-3 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors">
-              Allow
-            </button>
-            <button translate="no" lang="en" id="perm-mic-deny-btn" type="button" title="Skip Microphone"
-              class="px-2 py-1.5 text-[11px] font-semibold rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
-              Later
-            </button>
-          </div>
-        </div>
+        <p class="px-3 py-2 text-xs text-slate-600">Camera and Microphone access is requested only when you open a camera or voice-input feature. Neither is required to continue.</p>
       </div>
 
       <div class="space-y-2 pt-1">
         <button translate="no" lang="en" id="perm-allow-all-btn" type="button"
           class="w-full py-2.5 text-sm font-extrabold rounded-xl bg-gradient-to-r from-emerald-600 to-indigo-600 hover:brightness-110 text-white shadow-md transition-all cursor-pointer">
-          Allow All and Continue →
+          Grant Required Permissions →
         </button>
         <button translate="no" lang="en" id="perm-continue-btn" type="button" disabled
           class="w-full py-2 text-xs font-bold rounded-xl bg-slate-200 text-slate-500 cursor-not-allowed transition-all">
@@ -3605,10 +3559,8 @@ function doPost(e) {
               <option value="ben+eng">OCR: বাংলা + Eng</option>
             </select>
             <button translate="no" lang="en" id="lens-start-cam-btn" type="button" style="touch-action: manipulation;" class="col-span-2 sm:col-span-1 min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white shadow-sm flex items-center justify-center gap-1">🎥 Open Live Camera</button>
-            <label style="touch-action: manipulation;" class="cursor-pointer min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm flex items-center justify-center gap-1 text-center">
-              📸 Camera Photo
-              <input id="lens-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
-            </label>
+            <button type="button" id="lens-camera-photo-btn" title="Capture a photo with your camera" data-no-translate="true" translate="no" style="touch-action: manipulation;" class="cursor-pointer min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white shadow-sm flex items-center justify-center gap-1 text-center">📸 Camera Photo</button>
+            <input id="lens-camera-input" type="file" accept="image/*" capture="environment" class="hidden" />
             <label style="touch-action: manipulation;" class="cursor-pointer min-h-[38px] sm:min-h-0 px-3 py-2 sm:py-1.5 text-xs font-semibold rounded-lg bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-slate-950 shadow-sm flex items-center justify-center gap-1 text-center">
               🖼️ Upload Image
               <input id="lens-upload-input" type="file" accept="image/*" class="hidden" />
@@ -3616,6 +3568,13 @@ function doPost(e) {
           </div>
         </div>
 
+<div id="lens-media-recovery" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950" role="status" aria-live="polite" style="max-height:110px;overflow:auto;color:#78350f">
+            <p data-media-message></p>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button type="button" data-media-retry data-no-translate="true" translate="no" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Retry</button>
+              <button type="button" data-media-dismiss data-no-translate="true" translate="no" class="px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">Dismiss</button>
+            </div>
+          </div>
         <!-- Live Camera Stream Box (Optional when user clicks Open Live Camera) -->
         <div id="lens-camera-box" class="hidden rounded-xl border-2 border-indigo-300 bg-slate-950 p-3 space-y-2.5">
           <div id="lens-cam-status" class="hidden text-center text-xs font-semibold text-amber-300 bg-slate-900/90 border border-amber-500/40 rounded-lg px-3 py-2"></div>
@@ -3770,6 +3729,13 @@ function doPost(e) {
           </div>
 
           <div id="faculty-fixed-dock">
+<div id="faculty-media-recovery" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950" role="status" aria-live="polite" style="max-height:110px;overflow:auto;color:#78350f">
+            <p data-media-message></p>
+            <div style="display:flex;gap:8px;margin-top:6px">
+              <button type="button" data-media-retry data-no-translate="true" translate="no" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Retry</button>
+              <button type="button" data-media-dismiss data-no-translate="true" translate="no" class="px-3 py-1.5 rounded-lg bg-white text-slate-800 border border-slate-300">Dismiss</button>
+            </div>
+          </div>
           <!-- Live Voice Assistant Status Banner -->
           <div id="faculty-voice-status" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
             <span id="faculty-voice-status-text">🔴 Listening... Speak your UPSC doubt clearly</span>
@@ -7523,7 +7489,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v167";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v168";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -9100,9 +9066,9 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v167";
       const day=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/oneDay);
       function calendar(now=new Date(),year=+getUserExamYear()){
         // https://www.upsc.gov.in/examination-calendar/ · Annual Calendar 2027, issued 20 May 2026
-        const published=year===2027, may=new Date(year,4,31), aug=new Date(year,7,31);
-        const pre=new Date(year,4,published?23:31-may.getDay());
-        const main=new Date(year,7,published?20:31-(aug.getDay()+2)%7);
+        const custom=routineExamDates(year),published=year===2027&&!custom, may=new Date(year,4,31), aug=new Date(year,7,31);
+        const pre=custom?.pre||new Date(year,4,year===2027?23:31-may.getDay());
+        const main=custom?.main||new Date(year,7,year===2027?20:31-(aug.getDay()+2)%7);
         const today=day(now), preLeft=day(pre)-today, mainLeft=day(main)-today;
         const stage=preLeft>=0?'Prelims':mainLeft>=0?'Mains':'Complete';
         const days=Math.max(0,stage==='Prelims'?preLeft:mainLeft);
@@ -9111,8 +9077,9 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v167";
           stage==='Mains'?(days>20?'Mains · answer writing and optional':'Mains · timed practice and revision'):
           days>365?'Foundation · NCERT and optional':days>180?'Integrated GS and Mains':days>90?'Core syllabus and PYQs':days>30?'Prelims revision and mocks':'Final revision and error review';
         const target=stage==='Prelims'?pre:main, date=dailyTargetDate(target);
-        const label=stage==='Complete'?phase:`${days} days to ${stage} · ${date} (${published?'UPSC calendar':'planning estimate'})`;
-        return {examYear:String(year),stage,phase,preLeft,mainLeft,date,published,totalDays:days,years:Math.floor(days/365),months:Math.floor(days%365/30),days:days%365%30,totalMonths:Math.max(1,Math.round(days/30)),label,fullLabel:`UPSC CSE ${year} · ${label}`};
+        const dateSource=custom?'user-configured dates':published?'UPSC calendar default':'planning estimate';
+        const label=stage==='Complete'?phase:`${days} days to ${stage} · ${date} (${dateSource})`;
+        return {examYear:String(year),stage,phase,preLeft,mainLeft,date,published,dateSource,prelimsDate:dailyTargetDate(pre),mainsDate:dailyTargetDate(main),totalDays:days,years:Math.floor(days/365),months:Math.floor(days%365/30),days:days%365%30,totalMonths:Math.max(1,Math.round(days/30)),label,fullLabel:`UPSC CSE ${year} · ${label}`};
       }
       const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu,' ').trim();
       const terms=s=>new Set(norm(s).split(' ').filter(w=>w.length>2&&!/^(the|and|for|with|in|this|that|what|would|about|which|from|following|statement|statements|only|correct|select|answer|given|consider|above|how|are|india|upsc|paper|indian|general|studies)$/.test(w)));
@@ -10355,97 +10322,231 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     }
     function customScheduleValid(a){return Array.isArray(a)&&a.length===5&&a.every((x,i)=>x&&Number.isInteger(x.start)&&Number.isInteger(x.mins)&&x.start>=0&&x.mins>=1&&x.start+x.mins<=1440&&(!i||x.start>=a[i-1].start+a[i-1].mins))&&a.reduce((n,x)=>n+x.mins,0)<=600;}
     function scheduleClock(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
-    function scheduleEditor(p){const names=p.rows[0]?.labels.map(x=>escHtml(x))||[];const r=p.rows[0];if(!r)return '';const values=p.custom||r.times.map((t,i)=>{const [h,m]=t.split('–')[0].split(':').map(Number);return {start:h*60+m,mins:r.slots[i]};});return `<details data-schedule-editor><summary aria-label="Add or edit custom study schedule" style="cursor:pointer;font-weight:700;display:inline-block;list-style:none;padding:6px 14px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81">＋ Add</summary><p class="text-xs">Set your available time and duration for each session. Total hours are calculated automatically (maximum 10 hours).</p>${values.map((v,i)=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0"><label>${names[i]} <input aria-label="${names[i]} start" data-start type="time" value="${scheduleClock(v.start)}" style="color:#172554;background:white"></label><label>Minutes <input aria-label="${names[i]} duration" data-mins type="number" min="1" max="600" value="${v.mins}" style="width:70px;color:#172554;background:white"></label></div>`).join('')}<p data-total></p><p data-schedule-error role="alert" style="color:#b91c1c"></p><button type="button" data-schedule-save>Save custom schedule</button> <button type="button" data-schedule-auto>Restore automatic schedule</button></details>`;}
+    function scheduleEditor(p){const names=p.rows[0]?.labels.map(x=>escHtml(x))||[];const r=p.rows[0];if(!r)return '';const values=p.editor;return `<details data-schedule-editor><summary aria-label="Add or edit custom study schedule" style="cursor:pointer;font-weight:700;display:inline-block;list-style:none;padding:6px 14px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81">＋ Add</summary><p class="text-xs">Set preferred start times and study-minute availability (maximum 10 hours). The audit may redistribute minutes and adjust starts for breaks. Your saved preference is retained.</p>${values.map((v,i)=>`<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0"><label>${names[i]} <input aria-label="${names[i]} start" data-start type="time" value="${scheduleClock(v.start)}" style="color:#172554;background:white"></label><label>Minutes <input aria-label="${names[i]} duration" data-mins type="number" min="1" max="600" value="${v.mins}" style="width:70px;color:#172554;background:white"></label></div>`).join('')}<p data-total></p><p data-schedule-error role="alert" style="color:#b91c1c"></p><button type="button" data-schedule-save>Save custom schedule</button> <button type="button" data-schedule-auto>Restore automatic schedule</button></details>`;}
     function bindScheduleEditor(el,p){const ed=el.querySelector('[data-schedule-editor]');if(!ed)return;const read=()=>[...ed.querySelectorAll('[data-start]')].map((x,i)=>{const [h,m]=x.value.split(':').map(Number);return {start:x.value?h*60+m:NaN,mins:Number(ed.querySelectorAll('[data-mins]')[i].value)};});const total=()=>{const n=read().reduce((a,x)=>a+x.mins,0);ed.querySelector('[data-total]').textContent='Total: '+Math.floor(n/60)+' h '+n%60+' min';};ed.addEventListener('input',total);total();const save=auto=>{const a=read();if(!auto&&!customScheduleValid(a)){ed.querySelector('[data-schedule-error]').textContent='Enter valid, non-overlapping sessions in chronological order, within one day and 10 total hours.';return;}try{if(auto){localStorage.removeItem(p.scheduleKey);localStorage.removeItem(p.prefKey);}else localStorage.setItem(p.scheduleKey,JSON.stringify(a));}catch(e){ed.querySelector('[data-schedule-error]').textContent='Could not save on this device.';return;}const target=document.getElementById('daily-smart-target');if(target)target.dataset.signature='';ed.open=false;renderDailySmartTarget();renderSmartStudyPlanner();updateFacultySidebarPersonalization();};ed.querySelector('[data-schedule-save]').onclick=()=>save(false);ed.querySelector('[data-schedule-auto]').onclick=()=>save(true);}
+    // Deterministic, local verification. Both reviews execute before any routine reaches the UI.
+    function routineDateKey(year=getUserExamYear()){
+      return 'upscmon_routine_dates_v168:'+String(getActiveSession()?.email||'guest').toLowerCase()+':'+year;
+    }
+    function routineParseDate(s,year){
+      if(typeof s!=='string'||!/^20\d{2}-\d{2}-\d{2}$/.test(s)||s.slice(0,4)!==String(year))return null;
+      const [y,m,d]=s.split('-').map(Number),result=new Date(y,m-1,d);
+      return dailyTargetDate(result)===s?result:null;
+    }
+    function routineExamDates(year){
+      try{
+        const s=JSON.parse(safeLSGet(routineDateKey(year))||'null');
+        const pre=routineParseDate(s?.prelims,year),main=routineParseDate(s?.mains,year);
+        return pre&&main&&pre<main?{pre,main}:null;
+      }catch{return null}
+    }
+    function routineDateEditor(p){
+      const cd=p.cd;return `<details data-routine-dates style="margin:5px 0"><summary data-no-translate="true" translate="no" style="cursor:pointer;color:#4338ca;font-weight:600">Exam dates</summary><div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0"><label>Prelims <input data-routine-pre type="date" value="${escHtml(cd.prelimsDate)}" min="${cd.examYear}-01-01" max="${cd.examYear}-12-31"></label><label>Mains <input data-routine-main type="date" value="${escHtml(cd.mainsDate)}" min="${cd.examYear}-01-01" max="${cd.examYear}-12-31"></label></div><p class="text-xs">Dates: ${escHtml(cd.dateSource)}. Confirm revised dates on the <a href="https://www.upsc.gov.in/examination-calendar/" target="_blank" rel="noopener noreferrer">UPSC calendar</a>.</p><p data-date-error role="alert" style="color:#b91c1c"></p><button type="button" data-date-save>Save exam dates</button> <button type="button" data-date-reset>Use calendar defaults</button></details>`;
+    }
+    function bindRoutineDateEditor(el,p){
+      const ed=el.querySelector('[data-routine-dates]');if(!ed)return;
+      const key=routineDateKey(p.cd.examYear);
+      const update=reset=>{
+        if(key!==routineDateKey()||p.cd.examYear!==getUserExamYear())return;
+        const pre=ed.querySelector('[data-routine-pre]').value,main=ed.querySelector('[data-routine-main]').value;
+        if(!reset&&(!routineParseDate(pre,p.cd.examYear)||!routineParseDate(main,p.cd.examYear)||pre>=main)){ed.querySelector('[data-date-error]').textContent='Enter valid dates this exam year; Mains must follow Prelims.';return;}
+        try{if(reset)localStorage.removeItem(key);else localStorage.setItem(key,JSON.stringify({prelims:pre,mains:main}));}catch(e){ed.querySelector('[data-date-error]').textContent='Could not save dates on this device.';return;}
+        ed.open=false;const daily=document.getElementById('daily-smart-target');if(daily)daily.dataset.signature='';
+        renderDailySmartTarget();renderSmartStudyPlanner();updateFacultySidebarPersonalization();
+      };
+      ed.querySelector('[data-date-save]').onclick=()=>update(false);ed.querySelector('[data-date-reset]').onclick=()=>update(true);
+    }
+    // Treat existing timer balance as today's legacy balance on first use. On a new date
+    // measure only the change since yesterday. Never clear or alter the underlying timer logs.
+    function routineLoggedMinutes(now=new Date()){
+      const value=Number(state.todayMins),total=Number.isFinite(value)?Math.max(0,Math.floor(value)):0,date=dailyTargetDate(now);
+      if(date!==dailyTargetDate())return 0;
+      const key='upscmon_routine_timer_v168:'+String(getActiveSession()?.email||'guest').toLowerCase();
+      let old=null;try{old=JSON.parse(safeLSGet(key)||'null')}catch{}
+      let base=0;
+      if(old&&Number.isFinite(old.base)&&Number.isFinite(old.last)&&typeof old.date==='string'){
+        base=old.date===date?old.base:old.last;
+        if(total<old.last||total<base)base=0;
+      }
+      const rec={date,base,last:total};
+      if(!old||old.date!==date||old.base!==base||old.last!==total)safeLSSet(key,JSON.stringify(rec));
+      return Math.max(0,total-base);
+    }
+    const routineAudit168=(()=>{
+      // Allocate the integer budget once, without losing or inventing minutes.
+      function distribute(total,weights){
+        const n=Math.max(0,Math.floor(total)),out=weights.map(()=>0),sum=weights.reduce((a,b)=>a+b,0);
+        if(!n)return out;
+        const raw=weights.map(w=>n*w/sum);raw.forEach((x,i)=>out[i]=Math.floor(x));
+        const order=raw.map((x,i)=>({i,r:x-out[i],w:weights[i]})).sort((a,b)=>b.r-a.r||b.w-a.w||a.i-b.i);
+        const left=n-out.reduce((a,b)=>a+b,0);
+        for(let i=0;i<left;i++)out[order[i%order.length].i]++;
+        return out;
+      }
+      const breaks=n=>10*Math.max(0,Math.ceil(n/50)-1),span=n=>n+breaks(n);
+      function times(slots,custom){
+        const preferred=custom?custom.map(x=>x.start):[420,600,840,990,1140];
+        let end=0;
+        const windows=slots.map((n,i)=>{
+          const start=Math.max(preferred[i],i?end+10:0);
+          end=start+span(n);return {start,end};
+        });
+        let adjusted=!!custom&&windows.some((x,i)=>slots[i]>0&&x.start!==preferred[i]);
+        // Back-plan from a 22:30 cutoff for automatic blocks. Use the day limit for a
+        // user-specified schedule, but never extend a custom block beyond midnight.
+        if(end>(custom?1440:1350)){
+          if(custom){const auto=times(slots,null);return {...auto,adjusted:true,fallback:true}}
+          let next=1350;
+          for(let i=slots.length-1;i>=0;i--){
+            const e=Math.min(windows[i].end,next),start=e-span(slots[i]);windows[i]={start,end:e};next=start-10;
+          }
+        }
+        return {windows,adjusted,fallback:false,breaks:slots.map(breaks),times:windows.map(w=>scheduleClock(w.start)+'–'+scheduleClock(w.end))};
+      }
+      function phaseWeights(c){
+        if(c.mains)return c.days<=30?[.29,.22,.19,.08,.22]:[.26,.20,.17,.10,.27];
+        if(c.days<=7)return [.23,.22,.18,.08,.29];
+        if(c.days<=30)return [.20,.27,.18,.08,.27];
+        if(c.days<=90||c.review)return [.24,.25,.18,.10,.23];
+        if(c.days<=180)return [.30,.22,.17,.10,.21];
+        if(c.days<=365)return [.34,.20,.16,.10,.20];
+        return [.37,.18,.16,.09,.20];
+      }
+      function redTeam(candidate,c){
+        const red=[],r={...candidate,slots:candidate.slots.slice()};
+        if(c.logged>0)red.push('Timer already logged '+c.logged+' min → allocate only '+c.remaining+' min more; chapters are not marked complete from time alone.');
+        if(c.customInvalid)red.push('Saved schedule is invalid or overlaps → automatic timings used. Re-enter valid availability in Add.');
+        if(c.budget>=540)red.push('Long study day ('+c.budget+' min) → protect breaks, stop once the remaining target is met; reduce hours if fatigue affects recall.');
+        // Minimum stage-specific practice/retrieval shares. Transfer time only from
+        // sessions that exceed their respective minimums; keep total minutes unchanged.
+        if(c.remaining>=10){
+          const mins=(c.mains?[.20,.14,.12,.06,.15]:[.15,.15,.14,.06,.15]).map(w=>Math.max(1,Math.floor(c.remaining*w)));
+          const fixes=[];
+          for(let i=0;i<5;i++){
+            if(r.slots[i]>=mins[i])continue;
+            const initial=r.slots[i];
+            for(const j of [0,1,3,4,2].filter(j=>j!==i)){
+              const move=Math.min(mins[i]-r.slots[i],Math.max(0,r.slots[j]-mins[j]));
+              r.slots[j]-=move;r.slots[i]+=move;
+              if(r.slots[i]>=mins[i])break;
+            }
+            if(r.slots[i]>initial)fixes.push(r.labels[i]+' '+initial+' → '+r.slots[i]+' min');
+          }
+          if(fixes.length)red.push('Missing or undersized essential practice → '+fixes.join('; ')+'.');
+        }
+        const due=c.due.filter(x=>x.streak===0||x.due<=c.nowDay);
+        if(due.length)red.push('Weak/due concepts could be missed → reserve retrieval and retry for '+due.map(x=>x.topic).join(' · ')+'.');
+        if(c.carryUsed)red.push('Unfinished prior target → carry its pending chapter forward before new material.');
+        if(c.pendingCount===0)red.push('No pending chapters in this stage → consolidate with recall, PYQs and error review instead of repeating new coverage.');
+        if(c.days<=7)red.push('Final week → no large new syllabus commitments; revise errors, practise timed sets and protect sleep.');
+        if(c.skippedInvalid)red.push('Saved target no longer belongs to this exam stage → reselect eligible syllabus chapters.');
+        if(!c.remaining)red.push('Daily study-minute budget reached → no extra sessions required; progress remains unchanged.');
+        r.red=red;return r;
+      }
+      function devilAdvocate(r,c){
+        const notes=[],weights=phaseWeights(c),before=r.slots;
+        if(c.due.length){weights[0]-=.03;weights[4]+=.03;}
+        const slots=distribute(c.remaining,weights);
+        if(c.remaining&&slots.some((n,i)=>n!==before[i])){
+          const gains=slots.map((n,i)=>n>before[i]?r.labels[i]+' +'+(n-before[i])+'m':'').filter(Boolean);
+          const reductions=slots.map((n,i)=>n<before[i]?r.labels[i]+' −'+(before[i]-n)+'m':'').filter(Boolean);
+          notes.push('Rebalanced for '+c.days+' days to '+c.stage+': '+(reductions.join(', ')||'reduced lower-return work')+' → '+(gains.join(', ')||'targeted practice')+'.');
+        }
+        if(c.remaining){
+          notes.push(c.mains?'Passive reading → timed GS answers, an essay/ethics exercise, an example bank and optional/rewrite practice.':
+            c.days<=90||c.review?'Broad reading → timed PYQs/CSAT, active recall and mock/error analysis.':
+            'Reading alone → brief concept study followed by closed-book recall, PYQ elimination and a Mains/optional outline.');
+          if(!c.mains&&c.coverage<.5&&c.days<=30)notes.push('Large syllabus backlog close to Prelims → prioritize recurring PYQ themes and foundational gaps; no claim of full coverage.');
+          if(c.mains&&c.days<=30&&c.coverage<.5)notes.push('Mains backlog close to exam → favour answer outlines, past questions and reusable examples over lengthy new notes.');
+        }
+        return {...r,slots,devil:notes};
+      }
+      function finalize(candidate,c){
+        let r=devilAdvocate(redTeam(candidate,c),c);
+        const timing=times(r.slots,c.custom);
+        if(r.slots.some(n=>n>50))r.red.push('Unbroken long blocks → use focus bouts of at most 50 min, with 10-min breaks inside each displayed window.');
+        if(timing.adjusted)r.red.push(timing.fallback?'Custom timings plus breaks cannot fit before midnight → automatic non-overlapping windows used. Adjust availability in Add.':'Custom session starts adjusted to fit focus breaks and prevent overlap.');
+        if(!r.red.length)r.red.push('No capacity or syllabus conflict detected; stage balance and recovery time checked.');
+        if(!r.devil.length)r.devil.push('No further timed work recommended today. Resume with the next day’s plan.');
+        return {...r,...timing,mins:r.slots.reduce((a,b)=>a+b,0)};
+      }
+      return {distribute,breaks,times,phaseWeights,finalize};
+    })();
     function smartStudyPlan(now=new Date()) {
       const cd=studyCoach.calendar(now), days=cd.totalDays, mains=cd.stage==='Mains';
       const suggested=!days?0:days>365?6:days>30?8:7;
       const session=getActiveSession(), account=String(session?.email||'guest').toLowerCase();
       const prefKey='upscmon_routine_hours:'+account,scheduleKey=prefKey+':schedule';
-      let manual=Number(safeLSGet(prefKey)),custom=null;
+      let manual=Number(safeLSGet(prefKey)),custom=null,customInvalid=false;
       if(!Number.isFinite(manual)||manual<.5)manual=0;
-      try{const a=JSON.parse(safeLSGet(scheduleKey)||'null');if(customScheduleValid(a))custom=a;}catch{}
+      try{const raw=safeLSGet(scheduleKey),a=JSON.parse(raw||'null');if(customScheduleValid(a))custom=a;else if(raw)customInvalid=true;}catch{customInvalid=true}
       const hours=custom?custom.reduce((n,x)=>n+x.mins,0)/60:manual?Math.min(10,manual):suggested;
+      const budget=Math.round(hours*60),logged=routineLoggedMinutes(now);
       const all=mains?SYLLABUS_DATA.mains.filter(x=>/^GS Paper/.test(x.paper.en)):SYLLABUS_DATA.prelims;
-      const pending=all.filter(x=>!state.completed[x.id]), rows=[], optional=getUserOptionalSubject()||'Optional not selected';
-      const groups=new Map(),nowDay=studyCoach.day(now),history=studyCoach.memory().sort((a,b)=>a.due-b.due);
-      let log={};try{log=JSON.parse(safeLSGet('upscmon_daily_target_v1:'+account+':'+cd.examYear)||'{}')||{};}catch{}
-      const today=dailyTargetDate(now),old=Object.keys(log).filter(k=>k<today&&!log[k]?.reviewed&&log[k]?.ids?.length).sort().pop();
-      const carry=new Set(log[old]?.ids||[]);
+      const pending=all.filter(x=>!state.completed[x.id]),rows=[],optional=getUserOptionalSubject()||'Optional not selected';
+      const groups=new Map(),nowDay=studyCoach.day(now),history=studyCoach.memory().sort((a,b)=>(a.streak||0)-(b.streak||0)||a.due-b.due);
+      let log={};try{const value=JSON.parse(safeLSGet('upscmon_daily_target_v1:'+account+':'+cd.examYear)||'{}');if(value&&typeof value==='object'&&!Array.isArray(value))log=value;}catch{}
+      const today=dailyTargetDate(now),old=Object.keys(log).filter(k=>k<today&&!log[k]?.reviewed&&log[k]?.stage===cd.stage&&log[k]?.ids?.length).sort().pop();
+      const carry=new Set((log[old]?.ids||[]).filter(id=>!state.completed[id]&&all.some(x=>x.id===id)));
       const weights=new Map(studyCoach.trends(mains?'mains':'prelims').ranked.map(x=>[x.name,x.weight]));
-      for(const x of pending){
-        const key=x.subject.en;
-        if(!groups.has(key))groups.set(key,[]);
-        groups.get(key).push(x);
-      }
+      for(const x of pending){const key=x.subject.en;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
       const used=new Map(),seen=new Set();
-      const priority=(c,i)=>((!i&&carry.has(c.id))?100:0)+(history.some(t=>t.chapterId===c.id&&t.due<=nowDay+i)?20:0);
+      const priority=(c,i)=>((!i&&carry.has(c.id))?1000:0)+history.filter(t=>t.chapterId===c.id&&t.due<=nowDay+i).reduce((n,t)=>n+(t.streak===0?80:35),0);
+      const coverage=all.length?(all.length-pending.length)/all.length:0;
       for(let i=0;i<Math.min(7,days);i++){
         const d=new Date(now);d.setDate(d.getDate()+i);
-        const review=d.getDay()===0||days-i<=7||!pending.length,mins=Math.round(hours*60);
-        const due=history.filter(t=>t.due<=nowDay+i&&!seen.has(t.key)).slice(0,2);
-        due.forEach(t=>seen.add(t.key));
-        const choices=[];
-        for(const [key,g] of groups){
-          if(!g.length)continue;
-          g.sort((a,b)=>priority(b,i)-priority(a,i));
-          const bias=weights.get(studyCoach.group(key))||0;
-          const rank=priority(g[0],i)+bias-4*(used.get(key)||0)+((nowDay+i+choices.length)%7)/25;
-          choices.push({key,rank,g});
+        const left=days-i,remaining=Math.max(0,budget-(i?0:logged));
+        const review=d.getDay()===0||left<=7||!pending.length;
+        const due=history.filter(t=>t.due<=nowDay+i&&!seen.has(t.key)).slice(0,2);due.forEach(t=>seen.add(t.key));
+        let chapters=[],skippedInvalid=false;
+        const fixedIds=!i&&Array.isArray(log[today]?.ids)&&log[today].stage===cd.stage?log[today].ids:[];
+        // Fixed daily targets preserve Accept/Deny and completion. Never reuse a chapter
+        // from a different stage, and remove fixed IDs from upcoming rotation.
+        if(!review&&fixedIds.length){
+          chapters=[...new Set(fixedIds)].slice(0,2).map(id=>all.find(c=>c.id===id)).filter(Boolean);
+          skippedInvalid=chapters.length!==fixedIds.length;
         }
-        const chapters=review?[]:choices.sort((a,b)=>b.rank-a.rank).slice(0,2).map(({key,g})=>{
-          used.set(key,(used.get(key)||0)+1);return g.shift();
-        });
-        if(i===0&&Array.isArray(log[today]?.ids)&&!review&&log[today].stage===cd.stage){
-          const fixed=log[today].ids.map(id=>all.find(c=>c.id===id)).filter(Boolean);
-          if(fixed.length)chapters.splice(0,chapters.length,...fixed);
+        if(!review&&chapters.length<2){
+          const choices=[];
+          for(const [key,g] of groups){
+            const candidates=g.filter(c=>!chapters.some(x=>x.id===c.id));
+            if(!candidates.length||chapters.some(c=>c.subject.en===key))continue;
+            candidates.sort((a,b)=>priority(b,i)-priority(a,i));
+            const bias=Number(weights.get(studyCoach.group(key))||0);
+            choices.push({key,rank:priority(candidates[0],i)+bias-4*(used.get(key)||0),chapter:candidates[0]});
+          }
+          chapters.push(...choices.sort((a,b)=>b.rank-a.rank).slice(0,2-chapters.length).map(x=>x.chapter));
         }
-        const w=mains?[.25,.2,.15,.1]:review?[.25,.22,.18,.12]:days-i<=90?[.26,.23,.23,.12]:[.3,.23,.16,.12];
-        const slots=custom?custom.map(x=>x.mins):w.map(x=>Math.max(1,Math.floor(mins*x)));
-        if(!custom)slots.push(mins-slots.reduce((a,b)=>a+b,0));
-        const labels=mains?['GS answer writing','Second GS / case study','Essay / ethics','Current examples',optional==='Optional not selected'?'Optional / revision':optional]:
+        for(const c of chapters){const key=c.subject.en;used.set(key,(used.get(key)||0)+1);groups.set(key,(groups.get(key)||[]).filter(x=>x.id!==c.id));}
+        const labels=mains?['GS answer writing','Second GS / case study','Essay / ethics','Current examples',optional==='Optional not selected'?'Optional / revision':optional+' / revision']:
           review?['Active recall','Timed PYQs','CSAT practice','Daily CA revision','Mock analysis']:
-          ['Core GS','Second GS / PYQs','CSAT','Daily CA',days-i<=90?'Mock analysis':optional==='Optional not selected'?'Mains / revision':optional];
+          ['Core GS + recall','Second GS / PYQs','CSAT','Daily CA',left<=90?'Mock / error analysis':optional==='Optional not selected'?'Mains / revision':optional+' / Mains / revision'];
+        // A candidate reflects available/custom minutes; audits re-weight the same remaining budget.
+        const provisional=custom?custom.map(x=>x.mins):[.38,.19,.13,.13,.17];
+        const candidate={slots:routineAudit168.distribute(remaining,provisional),labels};
+        const result=routineAudit168.finalize(candidate,{days:left,stage:cd.stage,mains,review,coverage,custom,customInvalid,budget,remaining,logged:i?0:logged,nowDay:nowDay+i,due,pendingCount:pending.length,carryUsed:chapters.some(x=>carry.has(x.id)),skippedInvalid});
+        const slots=result.slots;
         const tasks=[
-          review?'Recall key rules and exceptions without notes.':mains?'Draft a short introduction, arguments and conclusion.':'Study one subtopic and recall three key ideas.',
-          mains?'Outline a counterargument and one example.':`Attempt ${Math.max(1,Math.floor(slots[1]/3))} PYQs. Explain each elimination.`,
-          mains?['Outline an essay with a counterargument.','Map the stakeholders and choices in one dilemma.'][(nowDay+i)%2]:
-          ['Read a passage and justify the inference.','Practise ratios and verify by substitution.','Solve a reasoning set and check each condition.'][(nowDay+i)%3],
-          mains?'Add a dated example to a GS answer.':'Read a source, tag its GS paper and note one trap.',
-          due.length?'Recall and retry: '+due.map(t=>t.topic).join(' · '):mains?'Review optional notes and rewrite a weak paragraph.':days-i<=90||review?'Log errors by concept and retry missed questions.':'Revise an optional topic or draft a Mains outline.'
-        ];
-        const reason=review?'Consolidate covered topics with retrieval and timed practice.':chapters.some(x=>carry.has(x.id))?'Carry forward unfinished work before adding another chapter.':'Rotate pending subjects, using recent PYQ coverage and your practice errors.';
-        rows.push({date:d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),mins,ids:chapters.map(x=>x.id),
-          chapter:chapters.map(x=>x.subject.en+' — '+x.title.en).join(' / ')||'Revision + PYQs',slots,
-          times:custom?custom.map(x=>scheduleClock(x.start)+'–'+scheduleClock(x.start+x.mins)):studySessionTimes(slots),review,labels,tasks,reason});
+          mains?'Write timed GS answers; check demand, evidence and conclusion against a rubric.':review?'Recall key rules and exceptions without notes.':'Study one subtopic, close the notes and recall three key ideas.',
+          mains?'Outline counterarguments, examples and one improvement.':`Attempt ${Math.max(1,Math.floor(slots[1]/3))} PYQs or timed MCQs; explain each elimination.`,
+          mains?['Outline an essay with a counterargument.','Map stakeholders and choices in one ethics dilemma.'][(nowDay+i)%2]:
+          ['Read a passage and justify inference.','Practise ratios and verify by substitution.','Solve a reasoning set and check each condition.'][(nowDay+i)%3],
+          mains?'Add a dated example to a GS answer.':'Review one relevant news source, tag its GS paper and note one trap.',
+          (due.length?'Recall and retry: '+due.map(t=>t.topic).join(' · ')+'. ':'')+(mains?'Review optional notes or rewrite a weak answer.':left<=90||review?'Analyze errors by concept and retry missed questions.':'Revise an optional topic or draft a Mains outline.')
+        ].map((t,j)=>slots[j]?t:'No additional minutes allocated.');
+        const reason=review?'Consolidate covered topics with retrieval and timed practice.':chapters.some(x=>carry.has(x.id))?'Carry forward unfinished work before adding another chapter.':'Rotate current-stage pending subjects using syllabus order, PYQ coverage and practice errors.';
+        rows.push({...result,date:d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),budgetMins:budget,logged:i?0:logged,ids:chapters.map(x=>x.id),chapter:chapters.map(x=>x.subject.en+' — '+x.title.en).join(' / ')||'Revision + PYQs',review,labels,tasks,reason});
       }
-      return {cd,hours,suggested,phase:cd.phase,rows,optional,pending:pending.length,prefKey,manual,custom,scheduleKey};
+      const suggestedSlots=routineAudit168.distribute(budget,routineAudit168.phaseWeights({mains,days,review:false}));
+      const editor=custom||routineAudit168.times(suggestedSlots,null).windows.map((w,i)=>({start:w.start,mins:suggestedSlots[i]}));
+      return {cd,hours,suggested,phase:cd.phase,rows,optional,pending:pending.length,coverage,prefKey,manual,custom,scheduleKey,editor,logged,budget};
+    }
+    function routineAuditMarkup(r){
+      return `<div class="routine-audit-168" style="border:1px solid #c7d2fe;background:#eef2ff;border-radius:8px;padding:8px;margin:8px 0;font-size:12px;color:#334155"><strong data-no-translate="true">Red Team &amp; Devil's Advocate Adjustments</strong><div><b data-no-translate="true">@Red Team</b><ul style="list-style:disc;padding-left:18px">${r.red.map(x=>'<li>'+escHtml(x)+'</li>').join('')}</ul></div><div><b data-no-translate="true">@Devil's Advocate</b><ul style="list-style:disc;padding-left:18px">${r.devil.map(x=>'<li>'+escHtml(x)+'</li>').join('')}</ul></div></div>`;
     }
     function smartStudyPlanText(){
-      const p=smartStudyPlan();return [p.cd.fullLabel,p.phase,p.hours+' h/day · '+p.optional,...p.rows.map(r=>r.date+' · '+r.chapter+' · '+r.labels.map((l,i)=>r.times[i]+' '+l+' ('+r.slots[i]+'m)').join(', ')+' · '+r.tasks[4])].join('\n');
+      const p=smartStudyPlan();return [p.cd.fullLabel,p.phase,p.hours+' h/day · '+p.optional+' · '+Math.round(p.coverage*100)+'% stage chapters completed',...p.rows.map(r=>r.date+' · '+r.chapter+' · '+r.labels.map((l,i)=>r.times[i]+' '+l+' ('+r.slots[i]+'m study'+(r.breaks[i]?', '+r.breaks[i]+'m break':'')+')').join(', ')+' · '+r.tasks[4]+' · Red Team: '+r.red.join(' ')+' · Devil’s Advocate: '+r.devil.join(' '))].join('\n');
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     function dailyTargetDate(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
     function routineShellReady(){
@@ -10460,9 +10561,9 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       let log={};try{const raw=JSON.parse(localStorage.getItem(key)||'{}');if(raw&&typeof raw==='object'&&!Array.isArray(raw))log=raw;}catch(e){}
       const save=()=>{try{localStorage.setItem(key,JSON.stringify(log));}catch(e){}};
       const all=p.cd.stage==='Mains'?SYLLABUS_DATA.mains.filter(c=>/^GS Paper/.test(c.paper.en)):SYLLABUS_DATA.prelims,find=id=>all.find(x=>x.id===id),ids=e=>Array.isArray(e?.ids)?e.ids:e?.id?[e.id]:[];
-      const row=p.rows[0];if(!row){el.hidden=false;el.textContent=p.phase;return;}
+      const row=p.rows[0];if(!row){el.hidden=false;if(el.querySelector('[data-routine-dates][open]'))return;const sig=JSON.stringify([key,p.cd]);if(el.dataset.signature===sig)return;el.dataset.signature=sig;el.innerHTML='<p>'+escHtml(p.cd.fullLabel)+'</p>'+routineDateEditor(p);bindRoutineDateEditor(el,p);return;}
       const prev=Object.keys(log).filter(d=>d<today&&log[d]&&!log[d].reviewed&&ids(log[d]).some(id=>find(id)&&!state.completed[id])).sort().pop();
-      if(!log[today]||log[today].stage!==p.cd.stage||!Array.isArray(log[today].ids)||(row.review&&log[today].ids.length)){
+      if(!log[today]||log[today].stage!==p.cd.stage||!Array.isArray(log[today].ids)||JSON.stringify(log[today].ids)!==JSON.stringify(row.ids)){
         const old=log[today]||{};
         log[today]={...old,ids:row.ids,stage:p.cd.stage};save();
 
@@ -10470,14 +10571,14 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       }
       const t=log[today];if(t.cleared){el.hidden=true;return;}
       const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=state.lang,name=x=>x?.[lang]||x?.en||'', done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
-      if(el.querySelector("[data-schedule-editor][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),state.todayMins,lang,p.hours,p.cd.totalDays,row.tasks,row.labels]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
+      if(el.querySelector("[data-schedule-editor][open],[data-routine-dates][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),p.logged,lang,p.hours,p.cd,row.tasks,row.labels,row.slots,row.times,row.red,row.devil,p.coverage]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
       const labels=row.labels;
       const wasOpen=el.querySelector(':scope > details')?.open ?? true;
-      el.innerHTML=`<details ${wasOpen?'open':''}><summary class="routine-summary"><span><span data-no-translate="true" translate="no">🎯 Daily Smart Study Routine · UPSC ${escHtml(p.cd.examYear)}</span> · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</span><span class="routine-collapse-label" aria-hidden="true"></span></summary><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)}</p><p>Recommended ${p.suggested} h/day · Today ${row.mins} min · Logged ${Math.max(0,Number(state.todayMins)||0)} min</p><p>Why today · ${escHtml(row.reason)} Times are local and exclude breaks.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min</strong><div>${escHtml(row.tasks[i])}</div>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
-      el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear')t.cleared=true;else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);
+      el.innerHTML=`<details ${wasOpen?'open':''}><summary class="routine-summary"><span><span data-no-translate="true" translate="no">🎯 Daily Smart Study Routine · UPSC ${escHtml(p.cd.examYear)}</span> · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</span><span class="routine-collapse-label" aria-hidden="true"></span></summary><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)}</p><p>Recommended ${p.suggested} h/day · Goal ${row.budgetMins} min · Logged ${row.logged} min · Remaining ${row.mins} min · Syllabus ${Math.round(p.coverage*100)}% complete</p><p>Why today · ${escHtml(row.reason)} Local time windows include breaks; minutes shown are study minutes. A logged minute does not mark a chapter complete.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min study${row.breaks[i]?' + '+row.breaks[i]+' min breaks':''}</strong><div>${escHtml(row.tasks[i])}</div>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${routineAuditMarkup(row)}${routineDateEditor(p)}${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
+      el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear'){if(t.decision||done)t.cleared=true;}else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);
     }
     setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
-    function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 data-no-translate="true" translate="no" class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)} · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday keeps the same hours for revision and mock analysis. <a data-ui-label translate="no" lang="en" href="https://www.upsc.gov.in/examination-calendar/" target="_blank" rel="noopener noreferrer" style="color:#4338ca">Check UPSC calendar ↗</a></p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>${p.cd.stage==='Mains'?'Essay / ethics':'CSAT'}</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td>${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m<br>${escHtml(r.times[i+2])}<br>${escHtml(r.tasks[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${scheduleEditor(p)}`;bindScheduleEditor(el,p);}
+    function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open],[data-routine-dates][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 data-no-translate="true" translate="no" class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)} · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday prioritizes revision and mock analysis. Study minutes exclude breaks; windows include breaks. <a data-ui-label translate="no" lang="en" href="https://www.upsc.gov.in/examination-calendar/" target="_blank" rel="noopener noreferrer" style="color:#4338ca">Check UPSC calendar ↗</a></p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>${p.cd.stage==='Mains'?'Essay / ethics':'CSAT'}</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td>${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m study)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m study${r.breaks[i+2]?' + '+r.breaks[i+2]+'m breaks':''}<br>${escHtml(r.times[i+2])}<br>${escHtml(r.tasks[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${p.rows[0]?routineAuditMarkup(p.rows[0]):''}${routineDateEditor(p)}${scheduleEditor(p)}`;bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);}
     setInterval(()=>{const el=document.getElementById('view-planner');if(el&&!el.classList.contains('hidden'))renderSmartStudyPlanner();},15000);
     function updateFacultySidebarPersonalization() {
       const cd = getExamCountdownInfo();
@@ -11917,7 +12018,9 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         } else {
           stopTimerInterval();
           state.timerRunning = false;
+          routineLoggedMinutes();
           state.todayMins += state.timerPresetMins;
+          routineLoggedMinutes();
           if (state.streakDays < 1) state.streakDays = 1;
           const finishedMins = state.timerPresetMins;
           state.timerSecondsLeft = state.timerPresetMins * 60;
@@ -12012,6 +12115,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         state.timerRunning = false;
         state.dailyGoalHours = 6;
         state.todayMins = 0;
+        routineLoggedMinutes();
         state.timerPresetMins = 25;
         state.timerSecondsLeft = 25 * 60;
         timerPresetBtns.forEach((b) => {
@@ -12033,7 +12137,9 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         const elapsedMins = Math.max(1, Math.round((state.timerPresetMins * 60 - state.timerSecondsLeft) / 60) || state.timerPresetMins);
         stopTimerInterval();
         state.timerRunning = false;
+        routineLoggedMinutes();
         state.todayMins += elapsedMins;
+        routineLoggedMinutes();
         if (state.streakDays < 1) state.streakDays = 1;
         state.timerSecondsLeft = state.timerPresetMins * 60;
         saveState();
@@ -15044,6 +15150,66 @@ ${history}`;
     });
 
     // ==================== AUTONOMOUS LENS SCANNER (GOOGLE LENS STYLE PHOTO/CAMERA -> UPSC EXTRACT) ====================
+    // Query only after a deliberate feature action. No probe, recording or permission prompt at launch.
+    const mediaAccess168=(()=>{
+      const release=stream=>{try{for(const track of stream?.getTracks?.()||[])try{track.stop()}catch(_){}}catch(_){}};
+      const err=(name,message)=>Object.assign(new Error(message||name),{name});
+      async function status(kind){
+        try{
+          if(navigator.permissions?.query){
+            const p=await navigator.permissions.query({name:kind});
+            if(['granted','prompt','denied'].includes(p?.state))return p.state;
+          }
+        }catch(_){}
+        return 'unknown';
+      }
+      const supported=()=>typeof navigator.mediaDevices?.getUserMedia==='function';
+      async function acquire(kind,constraints,valid,options={}){
+        const permission=await status(kind);
+        if(!valid())throw err('AbortError','Request cancelled');
+        if(permission==='denied')throw err('NotAllowedError','Access is blocked');
+        if(options.skipWhenGranted&&permission==='granted')return null;
+        if(!supported()){
+          // On older browsers the speech recognition API may request microphone access itself.
+          if(options.allowNativeSpeech)return null;
+          throw err('NotSupportedError','Media capture is unavailable');
+        }
+        let stream;
+        try{stream=await navigator.mediaDevices.getUserMedia(constraints)}
+        catch(e){
+          if(options.fallback&&['OverconstrainedError','ConstraintNotSatisfiedError'].includes(e?.name)&&valid()){
+            stream=await navigator.mediaDevices.getUserMedia(options.fallback);
+          }else throw e;
+        }
+        if(!valid()){release(stream);throw err('AbortError','Request cancelled')}
+        return stream;
+      }
+      function message(kind,error){
+        const label=kind==='camera'?'Camera':'Microphone',name=error?.name||error?.error||'';
+        if(['NotAllowedError','SecurityError','PermissionDeniedError','not-allowed','service-not-allowed'].includes(name)){
+          return label+' access is off. In browser site settings (lock / site information icon), allow '+label+'. For an installed app, open Device Settings → Apps → UPSCMON or your browser → Permissions; on iOS, check Settings → Privacy & Security or Safari website settings. Then tap Retry.';
+        }
+        if(['NotFoundError','DevicesNotFoundError','audio-capture'].includes(name))return 'No '+label.toLowerCase()+' found. Connect or enable one, then tap Retry.';
+        if(['NotReadableError','TrackStartError','AbortError'].includes(name))return label+' is busy or unavailable. Close another recording app, then tap Retry.';
+        if(name==='NotSupportedError')return label+' capture is not available here. Open UPSCMON in a supported secure browser (HTTPS) and try again.';
+        return label+' could not start'+(name?' ('+name+')':'')+'. Check the device and tap Retry.';
+      }
+      function hide(kind){
+        const el=document.getElementById(kind==='camera'?'lens-media-recovery':'faculty-media-recovery');
+        if(el){el.classList.add('hidden');const button=el.querySelector('[data-media-retry]');if(button)button.onclick=null;}
+      }
+      function recovery(kind,error,retry){
+        const el=document.getElementById(kind==='camera'?'lens-media-recovery':'faculty-media-recovery');
+        if(!el)return;
+        const msg=el.querySelector('[data-media-message]'),button=el.querySelector('[data-media-retry]'),dismiss=el.querySelector('[data-media-dismiss]');
+        if(msg)msg.textContent=message(kind,error);
+        if(button)button.onclick=()=>{hide(kind);retry()};
+        if(dismiss)dismiss.onclick=()=>hide(kind);
+        el.classList.remove('hidden');
+      }
+      return {release,status,acquire,supported,err,message,hide,recovery};
+    })();
+
     const lensCameraInput = document.getElementById("lens-camera-input");
     const lensUploadInput = document.getElementById("lens-upload-input");
     const lensStartCamBtn = document.getElementById("lens-start-cam-btn");
@@ -15062,16 +15228,17 @@ ${history}`;
     const lensRescanBtn = document.getElementById("lens-rescan-btn");
     const lensClearBtn = document.getElementById("lens-clear-btn");
 
-    let lensCameraStream = null;
+    let lensCameraStream = null, lensCamEpoch=0;
     let lastLensDataUrl = null;
 
     let lensCamWatchdog = null;
     let lensCamFacing = "environment";
 
     function stopLensCamera() {
+      lensCamEpoch++;mediaAccess168.hide("camera");if(lensStartCamBtn)lensStartCamBtn.disabled=false;
       if (lensCamWatchdog) { clearTimeout(lensCamWatchdog); lensCamWatchdog = null; }
       if (lensCameraStream) {
-        lensCameraStream.getTracks().forEach((tr) => tr.stop());
+        mediaAccess168.release(lensCameraStream);
         lensCameraStream = null;
       }
       if (lensVideo) {
@@ -15277,7 +15444,7 @@ ${history}`;
       reader.readAsDataURL(file);
     }
 
-    lensCameraInput.addEventListener("change", (e) => handleLensImageFile(e.target.files && e.target.files[0]));
+    lensCameraInput.addEventListener("change", (e) => {if(state.activeNav==="lens")handleLensImageFile(e.target.files && e.target.files[0]);});
     lensUploadInput.addEventListener("change", (e) => handleLensImageFile(e.target.files && e.target.files[0]));
     lensRescanBtn.addEventListener("click", () => { if (lastLensDataUrl) runAutonomousLensScan(lastLensDataUrl); });
     lensClearBtn.addEventListener("click", () => {
@@ -15298,89 +15465,58 @@ ${history}`;
     const lensCamStatusEl = document.getElementById("lens-cam-status");
 
     async function openLiveLensCamera(facingMode) {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showSyncBanner("Live camera preview is not supported in this browser — use 📸 Camera Photo or 🖼️ Upload Page Image instead.");
-        return;
-      }
       stopLensCamera();
+      const token=lensCamEpoch, owner=getActiveSession()?.id;
+      const valid=()=>token===lensCamEpoch&&document.visibilityState!=='hidden'&&state.activeNav==='lens'&&owner===getActiveSession()?.id;
+      if(!valid())return;
+      mediaAccess168.hide('camera');
       lensCameraBox.classList.remove("hidden");
-      if (lensCamStatusEl) {
-        lensCamStatusEl.textContent = "📷 Starting live camera...";
-        lensCamStatusEl.classList.remove("hidden");
-      }
-
-      try {
-        let stream = null;
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: false
-          });
-        } catch (e1) {
-          // Fallback to default available webcam/camera if facingMode constraint fails
-          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        }
-
-        lensCameraStream = stream;
-        lensVideo.muted = true;
-        lensVideo.setAttribute("muted", "");
-        lensVideo.setAttribute("playsinline", "");
-        lensVideo.srcObject = stream;
-
-        await new Promise((resolve) => {
-          const onMeta = () => {
-            lensVideo.removeEventListener("loadedmetadata", onMeta);
-            resolve();
-          };
-          lensVideo.addEventListener("loadedmetadata", onMeta);
-          setTimeout(resolve, 1200);
-        });
-
-        try { await lensVideo.play(); } catch (playErr) {}
-
-        // Watchdog: verify real non-black video frames arrived!
-        lensCamWatchdog = setTimeout(() => {
-          if (!lensCameraStream) return;
-          if (!lensVideo.videoWidth || !lensVideo.videoHeight) {
-            if (lensCamStatusEl) {
-              lensCamStatusEl.textContent = "⚠️ Camera stream blocked/blank in preview (check webcam cover or click 🔄 Switch Camera, or use 📸 Camera Photo / 🖼️ Upload Page Image).";
-              lensCamStatusEl.classList.remove("hidden");
-            }
-          } else if (lensCamStatusEl) {
-            lensCamStatusEl.classList.add("hidden");
-          }
-        }, 1800);
-      } catch (err) {
+      lensStartCamBtn.disabled=true;
+      if(lensCamStatusEl){lensCamStatusEl.textContent="Starting camera… Allow access if prompted.";lensCamStatusEl.classList.remove("hidden");}
+      try{
+        const stream=await mediaAccess168.acquire('camera',{video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:720}},audio:false},valid,{fallback:{video:true,audio:false}});
+        if(!valid()){mediaAccess168.release(stream);return}
+        lensCameraStream=stream;
+        lensVideo.muted=true;lensVideo.setAttribute("muted","");lensVideo.setAttribute("playsinline","");lensVideo.srcObject=stream;
+        await new Promise(resolve=>{const onMeta=()=>{lensVideo.removeEventListener("loadedmetadata",onMeta);resolve()};lensVideo.addEventListener("loadedmetadata",onMeta);setTimeout(onMeta,1200)});
+        if(!valid())return;
+        try{await lensVideo.play()}catch(_){}
+        if(!valid())return;
+        lensCamWatchdog=setTimeout(()=>{
+          if(!valid()||lensCameraStream!==stream)return;
+          if(!lensVideo.videoWidth||!lensVideo.videoHeight){
+            if(lensCamStatusEl){lensCamStatusEl.textContent="Camera frame not ready. Check the camera cover, switch camera or upload a page image.";lensCamStatusEl.classList.remove("hidden")}
+          }else if(lensCamStatusEl)lensCamStatusEl.classList.add("hidden");
+        },1800);
+        for(const tr of stream.getVideoTracks?.()||[])tr.addEventListener?.('ended',()=>{
+          if(!valid()||lensCameraStream!==stream)return;
+          stopLensCamera();mediaAccess168.recovery('camera',mediaAccess168.err('NotReadableError'),()=>openLiveLensCamera(facingMode));
+        },{once:true});
+      }catch(e){
+        if(!valid())return;
         stopLensCamera();
-        const blocked = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
-        if (lensCamStatusEl) {
-          lensCamStatusEl.textContent = blocked
-            ? "❌ Camera permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Camera → Allow, then press ▶️ Start Camera again."
-            : "❌ Camera permission denied — no camera found or it is busy. Close other apps using the camera and press ▶️ Start Camera again, or use 📸 Camera Photo / 🖼️ Upload Page Image.";
-          lensCamStatusEl.classList.remove("hidden");
-        }
-        showSyncBanner(blocked
-          ? "📷 Camera permission denied — allow Camera in browser settings (🔒 icon → Permissions → Camera), then press ▶️ Start Camera again."
-          : "📷 Camera permission denied — no camera found or it is busy. Close other camera apps and try again, or use 📸 Camera Photo / 🖼️ Upload Page Image instead.");
-      }
+        mediaAccess168.recovery('camera',e,()=>openLiveLensCamera(facingMode));
+      }finally{if(valid())lensStartCamBtn.disabled=false;}
     }
-
-    let lensCamBusy = false;
-    lensStartCamBtn.addEventListener("click", async () => {
-      if (lensCamBusy) return;
-      lensCamBusy = true;
-      lensStartCamBtn.disabled = true;
-      try { await openLiveLensCamera(lensCamFacing); } finally {
-        lensCamBusy = false;
-        lensStartCamBtn.disabled = false;
+    lensStartCamBtn.addEventListener("click",()=>openLiveLensCamera(lensCamFacing));
+    const lensCameraPhotoBtn=document.getElementById("lens-camera-photo-btn");
+    if(lensCameraPhotoBtn)lensCameraPhotoBtn.addEventListener("click",async()=>{
+      // The native capture picker is a browser/OS-owned fallback on older devices only.
+      // It is directly triggered by the user's click, and produces no JS media stream.
+      if(!mediaAccess168.supported()){
+        stopLensCamera();
+        const token=lensCamEpoch, owner=getActiveSession()?.id;
+        const permission=await mediaAccess168.status('camera');
+        if(token!==lensCamEpoch||owner!==getActiveSession()?.id||state.activeNav!=='lens'||document.visibilityState==='hidden')return;
+        if(permission==='denied'){mediaAccess168.recovery('camera',mediaAccess168.err('NotAllowedError'),()=>lensCameraPhotoBtn.click());return;}
+        lensCameraInput.value="";lensCameraInput.click();return;
       }
+      openLiveLensCamera(lensCamFacing);
     });
-    if (lensSwitchCamBtn) {
-      lensSwitchCamBtn.addEventListener("click", () => {
-        lensCamFacing = lensCamFacing === "environment" ? "user" : "environment";
-        openLiveLensCamera(lensCamFacing);
-      });
-    }
+    if(lensSwitchCamBtn)lensSwitchCamBtn.addEventListener("click",()=>{
+      lensCamFacing=lensCamFacing==="environment"?"user":"environment";
+      openLiveLensCamera(lensCamFacing);
+    });
 
     lensStopCamBtn.addEventListener("click", stopLensCamera);
     lensCaptureBtn.addEventListener("click", () => {
@@ -16438,7 +16574,9 @@ ${history}`;
       }
     }
 
+    let facultyMicEpoch=0,facultyMicProbe=null,facultyMicNoResultTimer=null;
     function stopFacultyMic() {
+      facultyMicEpoch++;mediaAccess168.hide("microphone");mediaAccess168.release(facultyMicProbe);facultyMicProbe=null;clearTimeout(facultyMicNoResultTimer);facultyMicNoResultTimer=null;
       clearTimeout(facultyMicFinishTimer); facultyMicFinishTimer = null;
       isFacultyListening = false;
       const old = facultyRecognition; facultyRecognition = null;
@@ -16459,7 +16597,9 @@ ${history}`;
       try { rec.stop(); } catch (e) { stopFacultyMic(); return; }
       facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 2500);
     }
-    function startFacultyMic() {
+    async function startFacultyMic() {
+      if(isFacultyListening||facultyRecognition)return;
+      mediaAccess168.hide("microphone");
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         if (facultyVoiceStatus && facultyVoiceStatusText) {
@@ -16471,7 +16611,20 @@ ${history}`;
       }
 
       stopFacultySpeech();
+      const token=++facultyMicEpoch,owner=getActiveSession()?.id;
+      const valid=()=>token===facultyMicEpoch&&document.visibilityState!=="hidden"&&state.activeNav==="faculty"&&owner===getActiveSession()?.id;
+      if(!valid())return;
+      isFacultyListening=true;
+      if(facultyMicBtn){facultyMicBtn.setAttribute("aria-pressed","true");facultyMicBtn.setAttribute("aria-label","Cancel microphone request");facultyMicBtn.title="Cancel microphone request";}
+      if(facultyVoiceCancelBtn)facultyVoiceCancelBtn.textContent="Cancel Mic";
+      if(facultyVoiceStatusText)facultyVoiceStatusText.textContent="Checking microphone access… Allow access if prompted.";
+      if(facultyVoiceStatus)facultyVoiceStatus.classList.remove("hidden");
       try {
+        const probe=await mediaAccess168.acquire("microphone",{audio:true,video:false},valid,{skipWhenGranted:true,allowNativeSpeech:true});
+        if(!valid()){mediaAccess168.release(probe);return;}
+        facultyMicProbe=probe;
+        // SpeechRecognition owns its capture. Release the temporary permission probe first.
+        mediaAccess168.release(facultyMicProbe);facultyMicProbe=null;
         facultyRecognition = new SpeechRec();
         const recognition = facultyRecognition; isFacultyListening = true;
         if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
@@ -16484,7 +16637,7 @@ ${history}`;
         facultyRecognition.maxAlternatives = 1;
         const initialDraft=facultyInput.value.trim();
         let gotResult=false;
-        const noResultTimer=setTimeout(()=>{if(facultyRecognition===recognition&&!gotResult)facultyVoiceStatusText.textContent="No speech transcript received yet. Check microphone input or try Chrome; select Hindi for Hinglish.";},9000);
+        const noResultTimer=facultyMicNoResultTimer=setTimeout(()=>{if(facultyRecognition===recognition&&!gotResult)facultyVoiceStatusText.textContent="No speech transcript received yet. Check microphone input or try Chrome; select Hindi for Hinglish.";},9000);
         recognition.onspeechstart=()=>{if(facultyRecognition===recognition)facultyVoiceStatusText.textContent="Speech detected — transcribing…";};
 
         let finalTranscript = "";
@@ -16526,13 +16679,7 @@ ${history}`;
           clearTimeout(noResultTimer);
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
-          if (facultyVoiceStatus && facultyVoiceStatusText && reason !== "aborted") {
-            if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
-            facultyVoiceStatusText.textContent = reason === "not-allowed"
-              ? "⚠️ Microphone permission blocked — allow mic access in browser settings to speak."
-              : `⚠️ Voice input stopped (${reason}). Click 🎙️ Speak to try again.`;
-            facultyVoiceStatus.classList.remove("hidden");
-          }
+          if (reason !== "aborted")mediaAccess168.recovery("microphone",{name:reason},startFacultyMic);
         };
 
         facultyRecognition.onend = () => {
@@ -16545,7 +16692,8 @@ ${history}`;
 
         facultyRecognition.start();
       } catch (e) {
-        stopFacultyMic();
+        if(!valid())return;
+        stopFacultyMic();mediaAccess168.recovery("microphone",e,startFacultyMic);
       }
     }
 
@@ -16556,12 +16704,16 @@ ${history}`;
       });
     }
     if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.addEventListener("click", finishFacultyMic);
+    // On hidden tabs and page exits, invalidate pending permission requests and release tracks.
+    const stopCapture168=()=>{stopLensCamera();stopFacultyMic();};
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")stopCapture168();});
+    window.addEventListener("pagehide",stopCapture168);
     if (facultyStopSpeakBtn) facultyStopSpeakBtn.addEventListener("click", () => stopFacultySpeech());
     let facultyTranslationRun = 0;
     if (facultyVoiceLang) {
       facultyVoiceLang.addEventListener("change", async () => {
         const run = ++facultyTranslationRun;
-        stopFacultySpeech();
+        stopFacultyMic();stopFacultySpeech();
         const val = facultyVoiceLang.value;
         if (val === "auto" || !facultyChatFeed) return;
         const codeMap = { "hi-IN": "hi", "bn-IN": "bn", "en-IN": "en", "hinglish": "hinglish" };
@@ -20490,14 +20642,8 @@ ${qText}`, []);
     const permStorageAllowBtn = document.getElementById("perm-storage-allow-btn");
     const permStorageOnceBtn = document.getElementById("perm-storage-once-btn");
     const permLocStatus = document.getElementById("perm-loc-status");
-    const permCamStatus = document.getElementById("perm-cam-status");
-    const permMicStatus = document.getElementById("perm-mic-status");
     const permLocAllowBtn = document.getElementById("perm-loc-allow-btn");
     const permLocOnceBtn = document.getElementById("perm-loc-once-btn");
-    const permCamAllowBtn = document.getElementById("perm-cam-allow-btn");
-    const permCamDenyBtn = document.getElementById("perm-cam-deny-btn");
-    const permMicAllowBtn = document.getElementById("perm-mic-allow-btn");
-    const permMicDenyBtn = document.getElementById("perm-mic-deny-btn");
     const permAllowAllBtn = document.getElementById("perm-allow-all-btn");
     const permContinueBtn = document.getElementById("perm-continue-btn");
     const DEVICE_LOC_PERM_KEY = "upscmon_device_loc_perm_v1";
@@ -20636,10 +20782,6 @@ ${qText}`, []);
         if(btn){btn.dataset.permissionState="region";if(!btn.disabled)btn.textContent="Region verified (GPS not granted)";}
         if(permLocStatus)permLocStatus.textContent="Region only";
       }
-      paint(permCamAllowBtn,appPermState.camera==="granted","📷 Allow");
-      paint(permMicAllowBtn,appPermState.mic==="granted","🎙️ Allow");
-      paint(permCamDenyBtn,appPermState.camera==="denied","Later",true);
-      paint(permMicDenyBtn,appPermState.mic==="denied","Later",true);
       if (!permContinueBtn) return;
       const ready = Boolean(appPermState.storageGranted && appPermState.locationGranted);
       permContinueBtn.disabled = !ready;
@@ -20682,18 +20824,7 @@ ${qText}`, []);
       return null;
     }
 
-    function paintMediaPermission(name, state) {
-      const camera = name === "camera", status = camera ? permCamStatus : permMicStatus, btn = camera ? permCamAllowBtn : permMicAllowBtn;
-      const granted = state === "granted", denied = state === "denied";
-      appPermState[camera ? "camera" : "mic"] = state;
-      if(status){status.textContent = granted ? "✓ Allowed" : denied ? (camera ? "Camera permission denied" : "Mic permission denied") : "Optional"; status.className = "text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 " + (granted ? "bg-emerald-100 text-emerald-800" : denied ? "bg-red-100 text-red-800" : "bg-slate-100 text-slate-600");}
-      if(btn){btn.textContent = granted ? "✓ Allowed" : camera ? "📷 Allow" : "🎙️ Allow"; btn.className = "px-3 py-2 rounded-lg text-xs font-bold " + (granted ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-800");}
-    }
-    async function refreshMediaPermissions(){
-      if(!navigator.permissions?.query) return;
-      for(const name of ["camera","microphone"]){try{const p=await navigator.permissions.query({name}); const apply=()=>paintMediaPermission(name,p.state === "prompt" ? "unset" : p.state); apply(); p.onchange=apply;}catch(e){}}
-    }
-    window.addEventListener("focus",()=>{if(appPermModal && !appPermModal.classList.contains("hidden")) refreshMediaPermissions();});
+
     function openAppPermissionsModal() {
       const savedStor = readAnyPermRec(DEVICE_STORAGE_PERM_KEY);
       const savedLoc = readAnyPermRec(DEVICE_LOC_PERM_KEY);
@@ -20745,10 +20876,7 @@ ${qText}`, []);
         permLocOnceBtn.textContent = "Only this time";
         permLocOnceBtn.className = "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors";
       }
-      if (permCamStatus) { permCamStatus.textContent = "Optional"; permCamStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"; }
-      if (permMicStatus) { permMicStatus.textContent = "Optional"; permMicStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600"; }
-      paintMediaPermission("camera", "unset"); paintMediaPermission("microphone", "unset"); refreshMediaPermissions();
-      if (permAllowAllBtn) { permAllowAllBtn.disabled = false; permAllowAllBtn.textContent = "Allow All and Continue →"; }
+      if (permAllowAllBtn) { permAllowAllBtn.disabled = false; permAllowAllBtn.textContent = "Grant Required Permissions →"; }
       updatePermContinueBtn();
       // Lock background scroll & hide splash screen so scrolling down can NEVER bypass the Permissions gate!
       const spEl = document.getElementById("splash-screen");
@@ -20911,93 +21039,6 @@ ${qText}`, []);
     if (permLocAllowBtn) permLocAllowBtn.addEventListener("click", () => grantLocationPermission("always"));
     if (permLocOnceBtn) permLocOnceBtn.addEventListener("click", () => grantLocationPermission("once"));
 
-    if (permCamAllowBtn) {
-      permCamAllowBtn.addEventListener("click", async () => {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          if (permCamStatus) permCamStatus.textContent = "Unavailable";
-          return;
-        }
-        permCamAllowBtn.disabled = true;
-        permCamAllowBtn.textContent = "⏳ Requesting...";
-        try {
-          const st = await navigator.mediaDevices.getUserMedia({ video: true });
-          st.getTracks().forEach((tr) => tr.stop());
-          appPermState.camera = "granted";
-          if (permCamStatus) {
-            permCamStatus.textContent = "✓ Allowed";
-            permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0";
-          }
-          showAuthBanner(permModalMsg, "📷 Camera allowed — you can now use Lens, OCR scan and Camera Photo features.", false);
-        } catch (e) {
-          appPermState.camera = "denied";
-          if (permCamStatus) {
-            permCamStatus.textContent = "Camera permission denied";
-            permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
-          }
-          const blocked = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-          showAuthBanner(permModalMsg, blocked
-            ? "📷 Camera permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Camera → Allow, then press Allow again here."
-            : "📷 Camera permission denied — no camera found or it is busy. Close other apps using the camera and press Allow again.", true);
-        } finally {
-          permCamAllowBtn.disabled = false;
-          paintMediaPermission("camera", appPermState.camera); updatePermContinueBtn();
-        }
-      });
-    }
-    if (permCamDenyBtn) {
-      permCamDenyBtn.addEventListener("click", () => {
-        appPermState.camera = "denied"; updatePermContinueBtn();
-        if (permCamStatus) {
-          permCamStatus.textContent = "Camera permission denied";
-          permCamStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
-        }
-        showAuthBanner(permModalMsg, "📷 Camera skipped — you can allow it later by pressing 📷 Allow here, or via browser settings (🔒 icon → Permissions → Camera).", true);
-      });
-    }
-
-    if (permMicAllowBtn) {
-      permMicAllowBtn.addEventListener("click", async () => {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          if (permMicStatus) permMicStatus.textContent = "Unavailable";
-          return;
-        }
-        permMicAllowBtn.disabled = true;
-        permMicAllowBtn.textContent = "⏳ Requesting...";
-        try {
-          const st = await navigator.mediaDevices.getUserMedia({ audio: true });
-          st.getTracks().forEach((tr) => tr.stop());
-          appPermState.mic = "granted";
-          if (permMicStatus) {
-            permMicStatus.textContent = "✓ Allowed";
-            permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0";
-          }
-          showAuthBanner(permModalMsg, "🎙️ Mic allowed — you can now use voice search, AI Faculty voice and voice notes.", false);
-        } catch (e) {
-          appPermState.mic = "denied";
-          if (permMicStatus) {
-            permMicStatus.textContent = "Mic permission denied";
-            permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
-          }
-          const blocked = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
-          showAuthBanner(permModalMsg, blocked
-            ? "🎙️ Mic permission denied — tap the 🔒/ℹ️ icon in the browser address bar → Permissions → Microphone → Allow, then press Allow again here."
-            : "🎙️ Mic permission denied — no microphone found or it is busy. Close other apps using the mic and press Allow again.", true);
-        } finally {
-          permMicAllowBtn.disabled = false;
-          paintMediaPermission("microphone", appPermState.mic); updatePermContinueBtn();
-        }
-      });
-    }
-    if (permMicDenyBtn) {
-      permMicDenyBtn.addEventListener("click", () => {
-        appPermState.mic = "denied"; updatePermContinueBtn();
-        if (permMicStatus) {
-          permMicStatus.textContent = "Mic permission denied";
-          permMicStatus.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800 shrink-0";
-        }
-        showAuthBanner(permModalMsg, "🎙️ Mic skipped — you can allow it later by pressing 🎙️ Allow here, or via browser settings (🔒 icon → Permissions → Microphone).", true);
-      });
-    }
 
     if (permStorageAllowBtn) {
       permStorageAllowBtn.addEventListener("click", async () => {
@@ -21075,7 +21116,7 @@ ${qText}`, []);
         if (permAllowAllBtn.dataset.busy === "1") return;
         permAllowAllBtn.dataset.busy = "1";
         permAllowAllBtn.disabled = true;
-        permAllowAllBtn.textContent = "⏳ Granting All Permissions...";
+        permAllowAllBtn.textContent = "⏳ Checking Required Permissions...";
         try {
           if (!appPermState.storageGranted) await grantDeviceStoragePermission("always");
           if (!appPermState.locationGranted) await grantLocationPermission("always");
@@ -21088,7 +21129,7 @@ ${qText}`, []);
           permAllowAllBtn.disabled = false;
           permAllowAllBtn.textContent = (appPermState.storageGranted && appPermState.locationGranted)
             ? "✓ Permissions Ready — Continue →"
-            : "Allow All and Continue →";
+            : "Grant Required Permissions →";
         }
       });
     }
@@ -23685,8 +23726,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 167;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v167";
+    const APP_RUNNING_VERSION_NUM = 168;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v168";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -30939,7 +30980,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=167, build="upscmon-20261222-v167";
+const version=168, build="upscmon-20261222-v168";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
