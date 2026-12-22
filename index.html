@@ -1694,10 +1694,10 @@ function doPost(e) {
 </div>
 <pre id="dev-sdoc-out" style="margin:8px 0 0;white-space:pre-wrap;font:12px/1.5 monospace"></pre></div>
 <div id="dev-admin-token-card" style="margin:12px 0;padding:12px;border:1px solid #c7d2fe;border-radius:12px;background:#eef2ff;color:#1e1b4b;font-size:13px">
-<b>🔐 Backend Admin Token</b> <span id="dev-admin-token-status" style="float:right;font-size:12px"></span>
-<div style="display:flex;gap:6px;margin-top:8px"><input id="dev-admin-token-input" type="password" autocomplete="off" placeholder="Paste ADMIN_TOKEN from Apps Script" style="flex:1;padding:6px 8px;border:1px solid #a5b4fc;border-radius:8px">
-<button translate="no" lang="en" type="button" id="dev-admin-token-show" style="padding:6px 10px;border:1px solid #a5b4fc;border-radius:8px;background:#fff">👁️</button>
-<button translate="no" lang="en" type="button" id="dev-admin-token-save" style="padding:6px 10px;border-radius:8px;background:#4338ca;color:#fff">Save</button></div><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button translate="no" lang="en" type="button" id="dev-backend-check" style="padding:6px 10px;border-radius:8px;background:#0f766e;color:#fff">Check Backend &amp; OTP</button><span id="dev-backend-result" style="font-size:12px"></span></div></div><div id="dev-sec-vault" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-3">
+<b>🔐 Backend Admin Token</b> <span id="dev-admin-token-status" role="status" aria-live="polite" translate="no" lang="en" style="float:right;font-size:12px"></span>
+<div style="display:flex;gap:6px;margin-top:8px"><input id="dev-admin-token-input" type="password" name="upscmon-backend-admin-token" autocomplete="new-password" autocapitalize="off" spellcheck="false" translate="no" aria-label="Backend Admin Token" aria-describedby="dev-admin-token-detail" placeholder="Paste ADMIN_TOKEN from Apps Script" style="flex:1;padding:6px 8px;border:1px solid #a5b4fc;border-radius:8px">
+<button translate="no" lang="en" type="button" id="dev-admin-token-show" aria-label="Show typed token" aria-pressed="false" style="padding:6px 10px;border:1px solid #a5b4fc;border-radius:8px;background:#fff">👁️</button>
+<button translate="no" lang="en" type="button" id="dev-admin-token-save" style="padding:6px 10px;border-radius:8px;background:#4338ca;color:#fff">Save</button></div><p id="dev-admin-token-detail" role="status" aria-live="polite" translate="no" lang="en" style="margin:6px 0;font-size:12px;overflow-wrap:anywhere"></p><div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button translate="no" lang="en" type="button" id="dev-admin-token-verify" style="padding:6px 10px;border:1px solid #a5b4fc;border-radius:8px;background:#fff;color:#312e81">Verify Token</button><button translate="no" lang="en" type="button" id="dev-backend-check" style="padding:6px 10px;border-radius:8px;background:#0f766e;color:#fff">Check Backend &amp; OTP</button><span id="dev-backend-result" style="font-size:12px"></span></div></div><div id="dev-sec-vault" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-3">
         <div class="border-b border-slate-800 pb-2.5">
           <h2 class="text-sm sm:text-base font-extrabold text-white">🔑 Developer Vault Security (Update Password / Secret Question)</h2>
           <p class="text-xs text-slate-400">Change your Master Password or Security Question Answer anytime (stored securely as SHA-256 hash).</p>
@@ -7509,7 +7509,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v176";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v177";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -24260,8 +24260,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 176;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v176";
+    const APP_RUNNING_VERSION_NUM = 177;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v177";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -30558,10 +30558,6 @@ ${fbObj.message}`;
  function fixEyes(){document.querySelectorAll("button").forEach(function(b){var t=((b.title||"")+(b.getAttribute("aria-label")||"")).toLowerCase();
   if(/show\s*\/\s*hide/.test(t)&&!b.__eyeFixed){b.__eyeFixed=1;b.type="button";b.setAttribute("aria-pressed","false");b.addEventListener("mousedown",function(e){e.preventDefault()});b.addEventListener("click",function(){setTimeout(function(){var i=b.parentElement&&b.parentElement.querySelector("input");if(i)b.setAttribute("aria-pressed",String(i.type==="text"))},0)})}})}
  function boot(){fixEyes();new MutationObserver(fixEyes).observe(document.body,{childList:true,subtree:true});
-  var tok=document.getElementById("dev-admin-token-input"),st=document.getElementById("dev-admin-token-status"),sv=document.getElementById("dev-admin-token-save"),sh=document.getElementById("dev-admin-token-show");
-  function stat(){var v="";try{v=localStorage.getItem("upscmon_admin_token")||""}catch(e){}if(st)st.textContent=v?"✅ token set":"⚠️ not set"}
-  if(sv)sv.addEventListener("click",function(){try{if(getActiveSession()?.role!=="developer"||!isCurrentSessionStrictlyValid(getActiveSession())){if(st)st.textContent="Developer login required";return;}localStorage.setItem("upscmon_admin_token",(tok.value||"").trim());tok.value=""}catch(e){if(st)st.textContent="Token could not be saved";return;}stat()});
-  if(sh)sh.addEventListener("click",function(){tok.type=tok.type==="password"?"text":"password"});stat();
   setTimeout(function(){if(!window.tailwind&&!document.getElementById("tw-warn")){var d=document.createElement("div");d.id="tw-warn";d.textContent="⚠️ Styles could not load (offline or blocked). Reconnect and reload for the full layout.";d.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#fef3c7;color:#92400e;padding:8px;text-align:center;font:13px sans-serif";document.body.appendChild(d)}},6000);
   var P="dp-inline-prev-btn",N="dp-inline-next-btn";
   document.addEventListener("keydown",function(e){var v=document.getElementById("view-dailypaper");if(!v||v.offsetParent===null)return;var tg=(e.target.tagName||"");if(/INPUT|TEXTAREA|SELECT/.test(tg))return;
@@ -31340,7 +31336,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:176, build=recovery?'':"upscmon-20261222-v176";
+const version=recovery?0:177, build=recovery?'':"upscmon-20261222-v177";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -31818,5 +31814,129 @@ mount();
 })();
 </script>
 
+<script id="upscmon-admin-token-controller">
+/* Backend Admin Token: durable read-back, explicit verification and blank-save protection.
+   No token in status messages, logs, cloud snapshots or public URLs. */
+(function(){
+"use strict";
+const KEY="upscmon_admin_token";
+let bound=false,checking=false,verifiedValue=null,verifiedState="idle",revision=0;
+const el=id=>document.getElementById(id);
+function adminSession(){try{return getActiveSession()?.role==="developer"&&isCurrentSessionStrictlyValid();}catch(e){return false;}}
+function read(){try{return {ok:true,value:localStorage.getItem(KEY)||""};}catch(e){return {ok:false,value:""};}}
+function status(label,detail="",kind="neutral"){
+ const st=el("dev-admin-token-status"),d=el("dev-admin-token-detail");
+ if(st){st.textContent=label;st.style.color=kind==="ok"?"#047857":kind==="error"?"#b91c1c":"#92400e";}
+ if(d){d.textContent=detail;d.style.color=kind==="error"?"#b91c1c":"#475569";}
+}
+function controls(){
+ const verify=el("dev-admin-token-verify"),save=el("dev-admin-token-save");
+ if(verify)verify.disabled=checking;
+ if(save)save.disabled=checking;
+}
+function showStored(){
+ const r=read();
+ if(!r.ok)return status("Storage unavailable","Browser storage could not be read. Your token has not been removed.","error");
+ if(!r.value)return status("⚠ Not set","Paste the ADMIN_TOKEN from the existing Apps Script project.", "neutral");
+ if(verifiedValue===r.value&&verifiedState==="verified")return status("✓ Saved & verified","The configured backend accepted this token.","ok");
+ if(verifiedValue===r.value&&verifiedState==="rejected")return status("Saved locally · rejected","The backend rejected this token. Check the ADMIN_TOKEN in the same Apps Script project.","error");
+ return status("✓ Saved locally","The token is stored on this device. Backend verification is separate.","ok");
+}
+function missingRoute(e){return /content sync add-on is not deployed|unknown (?:action|route)|unsupported (?:action|route)|invalid action|unrecognized action|not implemented|not found/i.test(String(e?.message||""));}
+function denied(e){return /administrator authentication required|unauthori[sz]ed|invalid (?:admin )?token|forbidden|token mismatch/i.test(String(e?.message||""));}
+function resetVerification(){revision++;verifiedValue=null;verifiedState="idle";}
+async function verifyStored(){
+ if(checking)return false;
+ if(!adminSession()){status("Developer login required","Sign in as Administrator to verify the token.","error");return false;}
+ const r=read();
+ if(!r.ok||!r.value){showStored();return false;}
+ if(!navigator.onLine){status("✓ Saved locally · offline","Token is retained. Verify when internet access returns.","ok");return false;}
+ const api=window.__upscmonContentSync;
+ if(!api||typeof api.request!=="function"){status("✓ Saved locally · unverified","Shared backend is not available yet. Try Verify Token again.","neutral");return false;}
+ const value=r.value,seq=++revision;
+ checking=true;verifiedValue=value;verifiedState="checking";controls();
+ status("✓ Saved locally · checking","Verifying with the shared Apps Script backend…","neutral");
+ function current(){const s=read();return seq===revision&&adminSession()&&s.ok&&s.value===value;}
+ try{
+   let accepted=false;
+   try{
+     const result=await api.request("admin_token_check_v1",{adminToken:value});
+     accepted=result?.ok===true&&result.verified===true&&result.schema===1&&result.scope==="upscmon";
+     if(!accepted)throw Error("Content sync add-on is not deployed");
+   }catch(e){
+     if(!missingRoute(e))throw e;
+     // v17.5/v17.6 servers can prove acceptance via their existing authenticated read.
+     const result=await api.request("control_status_v1",{adminToken:value});
+     accepted=result?.ok===true&&result.schema===1&&result.scope==="upscmon"&&Array.isArray(result.sessions)&&Array.isArray(result.commands);
+     if(!accepted)throw Error("Content sync add-on is not deployed");
+   }
+   if(!current())return false;
+   verifiedState="verified";status("✓ Saved & verified","The configured backend accepted this token.","ok");
+   try{window.__upscmonControlWake?.();}catch(e){}
+   return true;
+ }catch(e){
+   if(!current())return false;
+   if(denied(e)){verifiedState="rejected";status("Saved locally · rejected","The backend rejected this token. Check the ADMIN_TOKEN in the same Apps Script project.","error");}
+   else if(/ADMIN_TOKEN is not configured/i.test(String(e?.message||""))){verifiedState="unverified";status("✓ Saved locally · server not configured","Set ADMIN_TOKEN in the existing Apps Script project's Script Properties.","neutral");}
+   else if(missingRoute(e)||e?.name==="SyntaxError"){verifiedState="unverified";status("✓ Saved locally · backend not deployed","Update the existing Apps Script deployment using the included ContentSync.gs, then verify again.","neutral");}
+   else{verifiedState="unverified";status("✓ Saved locally · verification pending","Network or backend unavailable. The token remains saved; try Verify Token later.","neutral");}
+   return false;
+ }finally{checking=false;controls();if(seq!==revision)showStored();}
+}
+function saveToken(){
+ if(checking)return false;
+ if(!adminSession()){status("Developer login required","Sign in as Administrator before saving a token.","error");return false;}
+ const input=el("dev-admin-token-input");if(!input)return false;
+ const candidate=String(input.value||"").trim(),previous=read();
+ if(!candidate){
+   // An empty or duplicate click must never overwrite a saved credential.
+   if(previous.ok&&previous.value){
+     if(verifiedValue===previous.value&&verifiedState==="verified")status("✓ Saved & verified","No new token entered. The previously verified token was retained.","ok");
+     else status("✓ Saved locally","No new token entered. The existing token was retained.","ok");
+   }else if(!previous.ok)status("Storage unavailable","Browser storage could not be read. Nothing was deleted.","error");
+   else status("⚠ Not set","Enter your Admin token before pressing Save.","neutral");
+   return false;
+ }
+ if(!previous.ok){status("Token not saved","Browser storage is unavailable. The input has been kept; enable storage and try again.","error");return false;}
+ // Keep the original credential on a failed replacement, and never clear typed text on failure.
+ try{
+   localStorage.setItem(KEY,candidate);
+   const saved=read();
+   if(!saved.ok||saved.value!==candidate)throw Error("Storage read-back failed");
+ }catch(e){
+   try{const now=read();if(now.ok&&now.value!==previous.value){if(previous.value)localStorage.setItem(KEY,previous.value);else localStorage.removeItem(KEY);}}catch(_){}
+   const after=read(),retained=after.ok&&after.value===previous.value&&!!previous.value;
+   status("Token not saved",retained?"Storage write failed. Your previous token and typed input were retained.":"Storage write could not be confirmed. Your typed token is still in the input; retry after enabling storage.","error");
+   return false;
+ }
+ resetVerification();
+ // Clear only after exact persistent storage read-back; never reveal or re-populate the token.
+ input.value="";input.type="password";
+ const eye=el("dev-admin-token-show");if(eye){eye.setAttribute("aria-pressed","false");eye.setAttribute("aria-label","Show typed token");}
+ status("✓ Saved locally","The exact token was saved on this device. Checking the backend separately…","ok");
+ try{void verifyStored();}catch(e){}
+ return true;
+}
+function bind(){
+ if(bound)return;bound=true;
+ // Delegation resolves the current input even if a panel is re-rendered. Capture only these own controls.
+ document.addEventListener("click",event=>{
+   const id=event.target?.closest?.("button")?.id||event.target?.id;
+   if(!["dev-admin-token-save","dev-admin-token-verify","dev-admin-token-show"].includes(id))return;
+   event.preventDefault();event.stopImmediatePropagation();
+   if(id==="dev-admin-token-save")saveToken();
+   else if(id==="dev-admin-token-verify")void verifyStored();
+   else {const i=el("dev-admin-token-input"),b=el("dev-admin-token-show");if(i&&b){i.type=i.type==="password"?"text":"password";b.setAttribute("aria-pressed",String(i.type==="text"));b.setAttribute("aria-label",i.type==="text"?"Hide typed token":"Show typed token");}}
+ },true);
+ document.addEventListener("keydown",event=>{if(event.target?.id==="dev-admin-token-input"&&event.key==="Enter"){event.preventDefault();event.stopImmediatePropagation();saveToken();}},true);
+ window.addEventListener("storage",event=>{const scoped=(window.__UPSCMON_LS_PREFIX||"")+KEY;if(event.key===null||event.key===KEY||event.key===scoped){resetVerification();showStored();}});
+ window.addEventListener("online",()=>{if(adminSession()&&read().value&&!checking)void verifyStored();});
+ window.addEventListener("pageshow",()=>{if(!checking)showStored();});
+ showStored();if(adminSession()&&read().value)void verifyStored();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",bind,{once:true});else bind();
+})();
+
+</script>
 </body>
 </html>
