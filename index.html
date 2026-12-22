@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v171";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v172";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -22060,10 +22060,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
       if (fixId === "clear_stale_caches") {
         if ("caches" in window && caches.keys) {
-          const ks = await caches.keys().catch(() => []);
-          await Promise.all(ks.map((k) => caches.delete(k).catch(() => {})));
+          const tag = new URL("./", location.href).pathname.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_|_$/g, "").toLowerCase() || "root";
+          const ks = (await caches.keys().catch(() => [])).filter(k => /^upscmon-v\d+-release-/.test(k) && k.endsWith("-release-" + tag)).sort((a,b) => Number(b.match(/v(\d+)/)[1]) - Number(a.match(/v(\d+)/)[1]));
+          await Promise.all(ks.filter((k,i) => i >= 3 && Number(k.match(/v(\d+)/)[1]) < APP_RUNNING_VERSION_NUM).map(k => caches.delete(k).catch(() => {})));
         }
-        return "Cleared stale browser CacheStorage entries.";
+        return "Pruned older UPSCMON release caches; current and recent releases retained.";
       }
       return "Repair step completed.";
     }
@@ -24069,8 +24070,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 171;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v171";
+    const APP_RUNNING_VERSION_NUM = 172;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v172";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -24257,6 +24258,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     async function checkForGlobalAppUpdates(manual = false) {
+      if (window.__upscmonCheckHostedNow) return window.__upscmonCheckHostedNow(manual);
       if (updateBusy || updateCheckBusy) return false;
       if (!navigator.onLine) { if (manual) setUpdateStatus("error", "You are offline. Connect to the internet to check for updates."); return false; }
       updateCheckBusy = true;
@@ -24297,23 +24299,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       };
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run); else setTimeout(run, 300);
     }
-    finalizeUpdateOnBoot();
+    // Verified updater owns completion reporting; legacy HTML-only success is disabled.
 
     try { writeJsonLS(LOADED_VERSION_ACK_KEY, { versionNum: APP_RUNNING_VERSION_NUM, buildSig: APP_RUNNING_BUILD_SIG }); } catch (e) {}
     // Developer/Admin: tap the version pill to check for an update on demand.
     try { if (devAppVersionPill) { devAppVersionPill.style.cursor = "pointer"; devAppVersionPill.title = "Tap to check for updates"; devAppVersionPill.addEventListener("click", () => checkForGlobalAppUpdates(true)); } } catch (e) {}
 
-    // Auto-check: 30s interval (was 60s), on load, focus, page show, reconnect and when the app becomes visible.
-    setInterval(() => { if (document.visibilityState === "visible") checkForGlobalAppUpdates(false); }, 30000);
-    setTimeout(() => { checkForGlobalAppUpdates(false); }, 1500);
-    window.addEventListener("online", () => { setTimeout(() => checkForGlobalAppUpdates(false), 800); });
-    window.addEventListener("focus", () => { setTimeout(() => checkForGlobalAppUpdates(false), 500); });
-    window.addEventListener("pageshow", () => { setTimeout(() => checkForGlobalAppUpdates(false), 500); });
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && navigator.onLine) {
-        setTimeout(() => checkForGlobalAppUpdates(false), 500);
-      }
-    });
+    // Automatic hosted-release checks are owned by the single verified updater below.
 
     async function applyReceivedAppUpdate(meta, opts = {}) {
       if (!meta || !meta.versionLabel) return { ok: false, error: "Invalid update metadata" };
@@ -31142,18 +31134,228 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 </script>
 
-<script>
+<script id="upscmon-verified-updater">
+/* One verified updater for app and same-origin recovery page. No study/auth storage is changed. */
 (function(){
-const version=171, build="upscmon-20261222-v171";
-let busy=false, checking=false, target=null, announced=null;
+"use strict";
+const recovery=!!document.getElementById('upscmon-recovery-page');
+const version=recovery?0:172, build=recovery?'':"upscmon-20261222-v172";
 const base=new URL('./',location.href);
-async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
-function button(){let b=document.getElementById('upscmon-independent-update');if(!b){b=document.createElement('button');b.id='upscmon-independent-update';b.type='button';b.setAttribute('data-no-translate','true');b.style.cssText='position:fixed;top:10px;right:10px;z-index:2147483646;background:#047857;color:white;border:1px solid #065f46;border-radius:999px;padding:9px 13px;font:700 12px system-ui;box-shadow:0 2px 8px #0004';document.body.appendChild(b);b.onclick=install;}return b;}
-async function check(){if(busy||checking||navigator.onLine===false)return;checking=true;try{const m=await (await fresh('version.json')).json();const n=Number(m.versionNum);if(!Number.isSafeInteger(n)||!m.buildSig)throw Error('Invalid release');if(n>version||(n===version&&m.buildSig!==build)){target=m;if(!document.getElementById('upscmon-independent-update')?.title)button().textContent='⬇ Update Available · '+(m.versionLabel||n);if(announced!==m.buildSig){announced=m.buildSig;const notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;top:58px;right:10px;max-width:280px;z-index:2147483645;background:#064e3b;color:white;padding:12px;border-radius:12px;font:14px system-ui;box-shadow:0 2px 8px #0004';notice.textContent='New UPSCMON update '+(m.versionLabel||n)+' is available. Tap Update Available to install.';document.body.appendChild(notice);setTimeout(()=>notice.remove(),9000);}const old=document.getElementById('guest-update-button');if(old)old.remove();}else{target=null;document.getElementById('upscmon-independent-update')?.remove();}}catch(e){console.warn('UPSCMON update check:',e);}finally{checking=false;}}
-async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.title='';b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();if(!('serviceWorker' in navigator)){const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');}b.textContent='Installing…';if('serviceWorker' in navigator){const reg=await Promise.race([navigator.serviceWorker.getRegistration(base.href),new Promise((_,reject)=>setTimeout(()=>reject(Error("Service worker lookup timed out")),10000))]);if(!reg)throw Error("Service worker not ready; reopen app and retry");if(reg){await Promise.race([reg.update(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Service worker update timed out; retry shortly")),30000))]);const end=Date.now()+45000;while(!reg.waiting&&reg.installing&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');else if(reg.active){const active=reg.active;const actual=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('New service worker not ready; retry shortly'));},3000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD', [ch.port2]);});if(actual!==m.buildSig)throw Error('Release still deploying; retry shortly');}const active=reg.active;if(!active)throw Error('No active service worker; retry shortly');const verified=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('Build verification timed out'));},5000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD',[ch.port2]);});if(verified!==m.buildSig)throw Error('Activated build mismatch; retry shortly');}}
-b.textContent='Restarting…';setTimeout(()=>{busy=false;b.disabled=false;b.textContent='Retry Update';b.title='Restart did not complete';},10000);const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash;u.searchParams.delete('_u');location.replace(u.href);
-}catch(e){b.textContent='Retry Update';b.title=e.message;b.setAttribute('aria-label','Retry update: '+e.message);console.warn('Update failed:',e);busy=false;b.disabled=false;}}
-function start(){window.__upscmonCheckHostedNow=check;window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(()=>{if(!document.hidden)check();},15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
+const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
+let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
+const current=m=>same(m,{versionNum:version,buildSig:build});
+const newer=m=>m.versionNum>version||m.versionNum===version&&m.buildSig!==build;
+const label=m=>m.versionLabel||'v'+(m.versionNum/10).toFixed(1);
+function valid(m){
+ if(!m||!Number.isSafeInteger(m.versionNum)||m.versionNum<1||typeof m.buildSig!=='string'||!/^[-A-Za-z0-9_.]{1,120}$/.test(m.buildSig)||!m.shellHashes||!files.every(f=>/^[a-f0-9]{64}$/i.test(m.shellHashes[f]||'')))throw Error('Invalid or incomplete version.json. Upload the complete release.');
+ return m;
+}
+function deadline(p,ms,msg,onTimeout){return new Promise((resolve,reject)=>{let stop=false;const t=setTimeout(()=>{if(stop)return;stop=true;try{onTimeout?.()}catch(e){}reject(Error(msg));},ms);Promise.resolve(p).then(v=>{if(stop)return;stop=true;clearTimeout(t);resolve(v)},e=>{if(stop)return;stop=true;clearTimeout(t);reject(e)});});}
+async function fresh(file,ms=60000){
+ const c=new AbortController(),u=new URL(file,base);u.searchParams.set('_u',String(Date.now())+'-'+Math.random().toString(36).slice(2,7));
+ return deadline((async()=>{const r=await fetch(u,{cache:'no-store',signal:c.signal,credentials:'same-origin'});if(!r.ok)throw Error(file+' HTTP '+r.status);return await r.arrayBuffer();})(),ms,'Download timed out: '+file,()=>c.abort());
+}
+async function manifest(){try{return valid(JSON.parse(new TextDecoder().decode(await fresh('version.json',15000))));}catch(e){throw Error('Release check failed: '+(e.message||e));}}
+async function digest(bytes){if(!crypto?.subtle)throw Error('Secure browser connection needed to verify the release');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');}
+async function verifyFile(file,m){const bytes=await fresh(file,file==='./index.html'?90000:40000);if(await digest(bytes)!==String(m.shellHashes[file]).toLowerCase())throw Error('Hosted file mismatch: '+file+'. Upload all files together and regenerate version.json.');if(file==='./index.html'){const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+m.versionNum+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('The hosted HTML does not match version.json.');}}
+function el(id){return document.getElementById(id)}
+function ensureUI(){
+ let box=el('upscmon-update-panel');
+ if(!box){
+   box=document.createElement('section');box.id='upscmon-update-panel';box.setAttribute('data-no-translate','true');box.setAttribute('translate','no');
+   box.style.cssText=recovery?'padding:16px;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#172554':'position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100vw - 24px));padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#172554;z-index:2147483640;box-shadow:0 6px 25px #0003;font:13px/1.45 system-ui;box-sizing:border-box';
+   box.innerHTML='<strong id="upscmon-update-title">UPSCMON Update</strong><p id="upscmon-update-message" role="status" aria-live="polite" style="margin:7px 0;color:#334155;overflow-wrap:anywhere"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="upscmon-update-action" style="border:0;background:#047857;color:#fff;padding:8px 12px;border-radius:8px;font-weight:700;cursor:pointer">Update</button><button type="button" id="upscmon-update-online" hidden style="border:1px solid #64748b;background:white;color:#334155;padding:7px 9px;border-radius:8px;cursor:pointer">Open latest online</button><button type="button" id="upscmon-update-dismiss" style="margin-left:auto;background:none;border:0;color:#475569;cursor:pointer">Dismiss</button></div>';
+   (recovery?el('upscmon-recovery-page'):document.body).appendChild(box);
+   el('upscmon-update-action').onclick=()=>mode==='error'&&!target?check(true):install();
+   el('upscmon-update-online').onclick=()=>openOnline();
+   el('upscmon-update-dismiss').onclick=()=>{if(!busy){box.hidden=true;box.style.display='none';}};
+ }
+ return box;
+}
+let dismissedBuild='', bootAttempted=false;
+function hide(){const box=el('upscmon-update-panel');if(box&&!recovery){box.hidden=true;box.style.display='none';}}
+function status(phase,msg,m=null){
+ mode=phase;window.__upscmonUpdatePhase=phase;
+ const box=ensureUI();box.hidden=false;box.style.display='block';
+ el('upscmon-update-title').textContent=m?'UPSCMON '+label(m):'UPSCMON Update';
+ el('upscmon-update-message').textContent=msg;
+ const action=el('upscmon-update-action'),online=el('upscmon-update-online'),dismiss=el('upscmon-update-dismiss');
+ action.hidden=phase==='completed' || phase==='uptodate';action.style.display=action.hidden?'none':'inline-block';
+ action.disabled=busy||phase==='checking';action.textContent=busy?(phase==='downloading'?'Downloading…':phase==='applying'?'Installing…':phase==='reloading'?'Opening…':'Please wait…'):phase==='error'?'Retry':repair?'Repair installation':target?'Install '+label(target):'Check update';
+ online.hidden=!(phase==='error'&&target&&lastFailure==='worker');online.style.display=online.hidden?'none':'inline-block';online.disabled=busy;
+ dismiss.disabled=busy;dismiss.hidden=recovery;dismiss.style.display=recovery?'none':'inline-block';
+ dismiss.onclick=()=>{if(!busy){dismissedBuild=target?.buildSig||build;if(!recovery)hide();}};
+ const h=el('header-update-available');if(h){h.hidden=!(target&&(newer(target)||repair));h.style.display=h.hidden?'none':'inline-flex';h.disabled=busy;h.textContent=busy?'Updating…':repair?'Repair Update':'⬇ Update Available';h.onclick=()=>{dismissedBuild='';if(!busy)install();};}
+ if(!busy&&(phase==='completed'||phase==='uptodate')&&!recovery)setTimeout(()=>{if(mode===phase)hide();},7000);
+}
+function cleanHeader(){const h=el('header-update-available');if(h){h.hidden=true;h.style.display='none';}el('guest-update-button')?.remove();el('global-app-update-banner')?.remove();}
+function getPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey)||'null')}catch(e){return null}}
+function setPending(m,online){try{sessionStorage.setItem(pendingKey,JSON.stringify({versionNum:m.versionNum,buildSig:m.buildSig,versionLabel:label(m),at:Date.now(),online}));}catch(e){}}
+function removePending(){try{sessionStorage.removeItem(pendingKey)}catch(e){}}
+function workerBuild(w,ms=4500){
+ if(!w||!window.MessageChannel)return Promise.resolve(null);
+ return new Promise(resolve=>{const ch=new MessageChannel();let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(t);try{ch.port1.close()}catch(e){}resolve(typeof v==='string'?v:null);};const t=setTimeout(()=>finish(null),ms);ch.port1.onmessage=e=>finish(e.data);try{w.postMessage('UPSCMON_BUILD',[ch.port2]);}catch(e){finish(null);}});
+}
+function regMatches(r){try{return !!r&&new URL(r.scope).href===base.href;}catch(e){return false}}
+async function getReg(create=false){
+ if(!navigator.serviceWorker)throw Error('This browser does not support offline installation.');
+ let r=await deadline(navigator.serviceWorker.getRegistration(base.href),10000,'Service worker lookup timed out');
+ if(regMatches(r))return r;
+ if(!create)return null;
+ if(!registrationAttempt)registrationAttempt=deadline(navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'}),25000,'Service worker registration timed out').finally(()=>registrationAttempt=null);
+ r=await registrationAttempt;if(!regMatches(r))throw Error('Service worker scope mismatch');return r;
+}
+function onWorkerMessage(e){
+ const d=e.data;if(!busy||!target||!d||d.type!=='UPSCMON_UPDATE_PROGRESS'||d.build!==target.buildSig)return;
+ if(d.phase==='error'){progressFailure=String(d.message||'Release rejected by service worker').slice(0,240);return;}
+ // Worker is scoped to the current repository and target build.
+ if(d.phase==='downloading'||d.phase==='verifying')status('downloading',String(d.message||'Preparing verified update…').slice(0,240),target);
+ if(d.phase==='ready')status('applying','All release files verified. Activating…',target);
+}
+async function ensureWorker(m){
+ if(!navigator.serviceWorker||!window.MessageChannel)throw Error('Offline installer is unavailable in this browser.');
+ progressFailure='';
+ const r=await getReg(true);
+ const until=Date.now()+135000;
+ let triedUpdate=false,settled=false,updateError='',lastUpdateAt=0,activationSent=null;
+ let seen=new Map();
+ async function identify(w){
+   if(!w)return null;
+   const old=seen.get(w);
+   if(old&&old.result!==null)return old.result;
+   if(old&&Date.now()-old.at<3000)return null;
+   const result=await workerBuild(w);seen.set(w,{result,at:Date.now()});return result;
+ }
+ while(Date.now()<until){
+   if(progressFailure)throw Error(progressFailure);
+   const active=r.active,waiting=r.waiting;
+   if(active?.state==='activated'&&await identify(active)===m.buildSig)return r;
+   if(waiting&&await identify(waiting)===m.buildSig){
+     if(activationSent!==waiting){activationSent=waiting;status('applying','Verified worker ready. Activating and checking the running worker…',m);try{waiting.postMessage('skip')}catch(e){throw Error('Could not activate the verified worker: '+e.message)}}
+   }else if(!triedUpdate&&!r.installing){
+     triedUpdate=true;lastUpdateAt=Date.now();
+     Promise.resolve().then(()=>deadline(r.update(),30000,'Browser update request timed out')).then(()=>settled=true,e=>{settled=true;updateError=e.message||String(e)});
+   }else if(!triedUpdate&&r.installing){
+     // An existing registration is already downloading; do not start a competing update.
+     triedUpdate=true;lastUpdateAt=Date.now();settled=true;
+   }
+   if(activationSent?.state==='redundant')throw Error('The verified worker became redundant before activation. Retry the release.');
+   if(triedUpdate&&settled&&!r.installing&&!r.waiting&&!activationSent&&Date.now()-lastUpdateAt>8000)throw Error(updateError||'No new service worker became available. Check that sw.js and version.json are deployed together.');
+   if(triedUpdate&&settled&&!r.installing&&r.waiting&&activationSent!==r.waiting&&Date.now()-lastUpdateAt>12000)throw Error('A different service worker is waiting. Publish matching sw.js and retry.');
+   await sleep(350);
+ }
+ throw Error('Installation timed out while waiting for the verified service worker. Your old app is still usable.');
+}
+async function ensureSameHosted(m){const latest=await manifest();if(!same(latest,m)||files.some(f=>latest.shellHashes[f]!==m.shellHashes[f])){target=null;throw Error('A different release is now hosted. Check for the latest update and retry.');}return latest;}
+function saveCurrent(){
+ // Existing persistence functions operate only on their own normal user data. They do not clear or replace it.
+ if(recovery)return;
+ try{if(typeof isCurrentSessionStrictlyValid==='function'&&!isCurrentSessionStrictlyValid())return;}catch(e){return;}
+ try{if(typeof saveState==='function')saveState();}catch(e){}
+ try{if(typeof facultySaveChat==='function')facultySaveChat();}catch(e){}
+}
+function navigate(m,online=false){
+ setPending(m,online);saveCurrent();status('reloading',online?'Opening the verified online version. Offline setup will be checked after launch.':'Files verified and worker activated. Opening the updated app…',m);
+ const u=new URL('index.html',base);if(!recovery){u.search=location.search;u.hash=location.hash;}u.searchParams.delete('_u');if(online)u.searchParams.set('_u',String(Date.now()));
+ clearTimeout(restartTimer);restartTimer=setTimeout(()=>{busy=false;lastFailure='worker';status('error','The app did not reopen. Tap Retry. No login or study data was cleared.',m);},15000);
+ location.replace(u.href);
+}
+async function install(){
+ if(busy)return false;
+ if(!target){await check(true);if(!target||busy)return false;}
+ const selected=target;if(!confirm((repair?'Repair installation of ':'Install ')+label(selected)+'? Save any unfinished work first.'))return false;
+ busy=true;lastFailure='';dismissedBuild='';status('checking','Checking the hosted release…',selected);
+ try{
+   const m=await manifest();if(!same(m,selected)){target=null;throw Error('The available release changed. Check again before installing.');}target=m;
+   if(!newer(m)&&!repair&&!recovery)throw Error('This version is already open.');
+   status('downloading','Downloading and verifying release files. Large apps can take a little time…',m);
+   try{await ensureWorker(m);}catch(e){lastFailure='worker';throw e;}
+   await ensureSameHosted(m);
+   navigate(m,false);return true;
+ }catch(e){busy=false;status('error',String(e.message||e).slice(0,280),target);return false;}
+}
+async function openOnline(){
+ if(busy||!target)return false;
+ const selected=target;
+ if(!confirm('Open the latest verified online version? Offline installation may still need repair. Your saved study data will stay on this device.'))return false;
+ busy=true;status('downloading','Checking all hosted files for a safe online recovery…',selected);
+ try{
+   const m=await manifest();if(!same(m,selected)){target=null;throw Error('The available release changed. Check again.');}target=m;
+   for(let i=0;i<files.length;i++){status('downloading','Verifying '+(i+1)+'/'+files.length+': '+files[i].split('?')[0],m);await verifyFile(files[i],m);}
+   await ensureSameHosted(m);navigate(m,true);return true;
+ }catch(e){busy=false;lastFailure='worker';status('error','Online recovery blocked: '+String(e.message||e).slice(0,250),target);return false;}
+}
+async function verifyBoot(m,pending){
+ if(!pending||!current(m)||bootAttempted||busy)return;
+ bootAttempted=true;
+ // A fresh page can be running the new HTML while the previous worker is still active.
+ busy=true;repair=true;target=m;status('applying','New app opened; confirming the active offline installer…',m);
+ try{
+   const r=await getReg(false);
+   if(!r||r.active?.state!=='activated'||await workerBuild(r.active)!==m.buildSig){
+     if(navigator.onLine===false)throw Error('Connect to the internet to repair offline installation.');
+     const hosted=await manifest();if(!same(hosted,m))throw Error('A newer release is available. Check again.');
+     await ensureWorker(hosted);
+   }
+   busy=false;repair=false;target=null;removePending();
+   const u=new URL(location.href);if(u.searchParams.has('_u')){u.searchParams.delete('_u');try{history.replaceState(history.state,'',u.href);}catch(e){}}
+   cleanHeader();status('completed','Update installed and running: '+label(m)+'. The updater did not clear login or study data.',m);
+ }catch(e){busy=false;lastFailure='worker';status('error','The new online app is open, but offline installation is not confirmed: '+String(e.message||e).slice(0,210),m);}
+}
+async function check(manual=false){
+ if(busy)return !!target;if(checking)return checking;
+ if(navigator.onLine===false){if(manual||recovery)status('error','Offline. Connect to the internet and retry.');return false;}
+ if(manual||recovery)status('checking','Checking for a hosted release…');
+ checking=(async()=>{try{
+   const m=await manifest();
+   if(newer(m)||recovery){
+     const changed=!same(target,m);target=m;repair=false;
+     if(changed)lastFailure='';
+     if(manual||changed||dismissedBuild!==m.buildSig&&mode==='idle')status('available','Update '+label(m)+' is available. Install when you are ready.',m);
+     return true;
+   }
+   if(current(m)){
+     const pend=getPending();
+     if(!bootAttempted&&pend&&Date.now()-Number(pend.at)<30*60*1000&&same(pend,m)){
+       // Schedule outside this single-flight check; no automatic page reload.
+       setTimeout(()=>verifyBoot(m,pend),0);return false;
+     }
+     if(!bootAttempted&&!recovery&&new URL(location.href).searchParams.has('_u')){
+       setPending(m,true);setTimeout(()=>verifyBoot(m,getPending()||m),0);return false;
+     }
+     // A normal page that was opened while a previous worker remained active can repair without a data reset.
+     if(!manual&&bootAttempted&&repair&&mode==='error')return true;
+     if(manual&&navigator.serviceWorker){
+       const r=await getReg(false).catch(()=>null);
+       if(!r||await workerBuild(r.active)!==m.buildSig){target=m;repair=true;lastFailure='worker';status('available','App version is current, but its offline installer needs repair.',m);return true;}
+     }
+   }
+   const pend=getPending();
+   if(pend&&Date.now()-Number(pend.at)<30*60*1000&&!same(pend,{versionNum:version,buildSig:build})&&newer(pend)){
+     target=m;repair=false;lastFailure='worker';status('error','The previous update did not open. Retry after all hosted files are ready.',m);return true;
+   }
+   if(pend&&Date.now()-Number(pend.at)>=30*60*1000)removePending();
+   target=null;repair=false;cleanHeader();if(manual)status('uptodate','You are on v'+(version/10).toFixed(1)+'. No newer release is available.',{versionNum:version,buildSig:build});else if(mode==='available')hide();
+   return false;
+ }catch(e){if(manual||recovery||!target&&new URL(location.href).searchParams.has('_u'))status('error',String(e.message||e).slice(0,260),target);return false;}finally{checking=null;}})();
+ return checking;
+}
+function start(){
+ // These hooks replace the older, overlapping updater without changing remote content sync.
+ el('upscmon-independent-update')?.remove();el('guest-update-button')?.remove();
+ window.__upscmonCheckHostedNow=check;window.__upscmonInstallAvailable=async()=>{if(!target)await check(true);return target?install():false};
+ window.__upscmonUpdater172={check,install,openOnline,workerBuild,get busy(){return busy},get target(){return target},get mode(){return mode}};
+ if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',onWorkerMessage);
+ const pend=getPending();
+ if(!recovery&&pend&&current(pend)&&Date.now()-Number(pend.at)<30*60*1000)verifyBoot(pend,pend);
+ else check(recovery);
+ setInterval(()=>{if(!document.hidden&&!recovery)check(false);},20000);
+ for(const ev of ['online','focus','pageshow'])window.addEventListener(ev,()=>{if(!recovery||mode==='error'&&!target)check(false);});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check(false);});
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>

@@ -1,11 +1,11 @@
 {
-  "versionNum": 171,
-  "versionLabel": "v17.1",
-  "buildSig": "upscmon-20261222-v171",
-  "note": "AI Faculty scoped creator/origin attribution in English, Hindi, Hinglish and Bengali; existing features retained",
-  "publishedAt": "2026-12-22T09:53:13+05:30",
+  "versionNum": 172,
+  "versionLabel": "v17.2",
+  "buildSig": "upscmon-20261222-v172",
+  "note": "Single verified updater, bounded installation and explicit retry/recovery; no account or study-data reset",
+  "publishedAt": "2026-12-22T18:27:55+05:30",
   "shellHashes": {
-    "./index.html": "50c1362af176b89c477bf518120207e65f7c613f630ca6c7f71a0a3fc0b28eff",
+    "./index.html": "6ca6160eb7e5a1db49e8479011e6b11b53731cdf24ebb3d79ae7a85e8738cfbc",
     "./ai-config.js": "1356ee22f300f5e6bc45d8015a68dda84037f149dd773febc565ad56b04422ed",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
