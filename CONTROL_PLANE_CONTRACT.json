@@ -1,0 +1,14 @@
+{
+  "scope": "upscmon",
+  "catalogSchema": 1,
+  "extendedProtocol": 2,
+  "defaultControlEndpoint": "https://script.google.com/macros/s/AKfycbyk7fHpmKz8fmLm_bMS4m5c3o9nFJ6cJcz0y5FCarVUR8Z1CdJbEx24Cp4apmVEeakA/exec",
+  "explicitContentEndpoint": "",
+  "publicStoragePrefix": "UPSCMON_PUBLIC_CONTENT_1_",
+  "publicRevisionKey": "UPSCMON_PUBLIC_REVISION_1",
+  "questionStorageFolderKey": "UPSCMON_QUESTION_LIBRARY_FOLDER",
+  "sessionSecretProperty": "UPSCMON_CONTROL_SESSION_SECRET",
+  "clientSnapshot": "upscmon_shared_content_snapshot_v2",
+  "legacySnapshot": "upscmon_shared_content_snapshot_v1",
+  "outbox": "upscmon_shared_content_outbox_v1"
+}
