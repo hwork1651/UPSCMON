@@ -1,3 +1,74 @@
+# UPSCMON v16.6 | AI Faculty conversation
+
+## v16.5 se update
+
+1. ZIP extract karein. Apna existing GitHub Pages repo aur folder use karein. Agar custom `ai-config.js`, manifest ya icons hain toh unki current copies rakhein aur release folder mein `python3 refresh_hashes.py` se hashes update karein.
+2. `index.html`, `sw.js` aur `version.json` publish karein. Alag uploads mein `version.json` sabse aakhir mein daalein. Is update ke liye Apps Script mein koi change zaroori nahi hai.
+3. App online kholkar **Update Available · v16.6** select karein. Version 166 check karein. Site data clear ya uninstall karne ki zaroorat nahi hai.
+
+## AI Faculty mein kya badla
+
+General aur Mentor mode mein akele likhe gaye “nothing”, “noyhing”, “kuch nahi” aur “kichu na” jaise messages par app chhota jawab deti hai. Iske liye AI request ki zaroorat nahi padti. Pura sawaal, jaise “What does nothing mean?”, study question ki tarah handle hota hai.
+
+Naye sawaal ke saath purani discussion tabhi jaati hai jab app use follow-up samajhti hai. Baat khatam karne ke baad “Why?” jaise adhure message par Faculty topic pooch sakti hai. Recent History mein pehle ke messages waise hi rehte hain. Purane galat jawab apne aap replace nahi honge.
+
+## Device par check
+
+General mode mein “Explain citizenship” ke baad “hello” aur “noyhing” bhejein. Chhota reply milna chahiye. App dobara khol kar Recent History check karein. Phir “Explain RBI monetary policy” aur “Give an example” bhejein. Online AI ka example RBI ke baare mein hona chahiye. Language aur voice ke liye existing controls kaam karte hain.
+
+---
+
+# Pichhle releases ke notes
+
+# UPSCMON v16.5 | English controls, Hindi aur Bengali study content
+
+## v16.4 se update
+
+1. ZIP extract karein. Agar aapne `ai-config.js`, manifest ya icons badle hain toh apni current files rakhein. Aise mein release folder mein `python3 refresh_hashes.py` chala kar hashes update karein.
+2. Usi GitHub Pages repo aur folder mein `index.html`, `sw.js` aur `version.json` ek saath publish karein. Alag upload kar rahe hain toh `version.json` sabse aakhir mein daalein. Is update ke liye Apps Script mein koi badlav zaroori nahi hai.
+3. App online khol kar **Update Available · v16.5** select karein. Version 165 confirm karein. App uninstall ya site data clear karne ki zaroorat nahi hai.
+
+## Language menu
+
+- English, Hindi aur Bengali mein buttons, navigation, feature titles aur action labels English mein rehte hain. Menu mein **EN**, **HI** ya **BN** selected study language dikhata hai.
+- Chapter ke topics, questions, MCQ answer choices, explanations aur Current Affairs ka text selected language mein padh sakte hain. Naye content ke pehle translation ke liye internet ki zaroorat pad sakti hai. Connection wapas aane par Language menu se **Sync** daba sakte hain.
+- AI Faculty ke jawaab aur aawaaz ke liye uske language controls use karein. Purani chats automatic page translation se alag rehti hain.
+
+## Phone par check
+
+Hindi select karke **Syllabus** mein ek chapter kholein. **Practice Prelims MCQs (AI)** button English mein aur sawaal aur answer choices Hindi mein check karein. Bengali select karke app dobara kholein. **BN**, **Home**, **Daily CA**, **Planner** aur **Sync** ke labels English mein rehne chahiye. **Daily CA** mein Bengali content check karein.
+
+---
+
+# Pichhle releases ke notes
+
+Purane version ki instructions aur screenshots mein labels alag ho sakte hain. v16.5 mein translation dobara chalane ke liye **Sync** use karein.
+
+# UPSCMON v16.4 | Hindi aur Bengali translation
+
+## v16.3 se update
+
+1. Apna current build aur settings ka backup rakhein. Naya ZIP extract karein. Agar apni `ai-config.js`, manifest ya icons use karte hain toh unki current copies rakhein aur release folder mein `python3 refresh_hashes.py` chala kar hashes update karein.
+2. Wahi GitHub Pages repo aur folder use karein. `index.html` aur `sw.js` ke saath `version.json` publish karein. Alag uploads hon toh `version.json` last mein daalein. Is translation update ke liye backend ya Apps Script mein koi change nahi chahiye.
+3. App online kholein aur **Update Available · v16.4** select karein. Version 164 confirm karein. App uninstall ya site data clear karne se saved language aur local progress hat sakti hai.
+
+## Language aur offline use
+
+- App ke language menu mein हिन्दी, বাংলা ya English select karein. Wahi browser aur app path use karne par agle startup mein saved language padhi jaati hai. Pehle ke build ki language setting bhi migrate hoti hai.
+- Main labels, syllabus aur saved translations device se milte hain. Naye questions, articles aur newspaper ke text ke liye pehli baar internet ki zaroorat pad sakti hai. App active screen ko pehle translate karti hai. Capital letters wale UPSC, GS aur PYQ jaise terms reh sakte hain.
+- Connection tootne par original text dikhega. Internet aane par app dobara koshish karti hai. Language menu mein **फिर अनुवाद करें** ya **আবার অনুবাদ করুন** dabakar bhi retry kar sakte hain. Isse saved attempts aur chats delete nahi hote.
+- AI Faculty ke English controls, conversations aur pehle se protected text automatic page translation se alag hain. Faculty ke jawaab aur aawaaz ke liye uska language control use karein.
+
+## Phone par check karein
+
+Hindi mein ek syllabus chapter aur ek naya sawaal kholein. Answer ke baad explanation dekhein. Refresh karein, phir Bengali select karein aur app dobara kholein. Language, selected chapter ke labels, numbers aur explanation check karein. Internet band karke pehle dekhe gaye text ko phir kholein. English par wapas jaane par original text dekhein. In checks ke liye current app data banaye rakhein.
+
+---
+
+# Pichhle releases ke notes
+
+Neeche diye gaye version numbers aur setup steps purane releases ke liye hain. v16.4 ka update upar diya hai.
+
 # UPSCMON v16.3 | Chapter aur topic practice
 
 ## Update kaise karein

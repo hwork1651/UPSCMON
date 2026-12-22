@@ -1,11 +1,11 @@
 {
-  "versionNum": 165,
-  "versionLabel": "v16.5",
-  "buildSig": "upscmon-20261221-v165",
-  "note": "English buttons, feature names and navigation in every study language",
-  "publishedAt": "2026-12-21T20:45:42+05:30",
+  "versionNum": 166,
+  "versionLabel": "v16.6",
+  "buildSig": "upscmon-20261222-v166",
+  "note": "AI Faculty understands casual replies and keeps unrelated past topics out of new questions",
+  "publishedAt": "2026-12-22T08:27:18+05:30",
   "shellHashes": {
-    "./index.html": "4c20f2a66527d30c3b7cb596dcf1228ec2b2979368326bf7301052f56e5032d6",
+    "./index.html": "e393b0f9fed3c6df40486542af9876aee7738d65bc5235be8dbbd8bf2fb79173",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
