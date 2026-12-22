@@ -53,11 +53,11 @@
   const key='upscmon_ai_backend_urls_v1';
   function valid(value){const u=new URL(String(value).trim());if(u.origin!=='https://script.google.com'||!/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)||u.search||u.hash||u.username||u.password)throw Error('Use a valid Google Apps Script Web app /exec URL.');return u.href;}
   function apply(v){window.UPSCMON_AI_PROXY=v.faculty;window.UPSCMON_STUDY_ENDPOINT=v.study;}
-  try{const raw=JSON.parse(localStorage.getItem(key)||'null');if(raw)apply({faculty:valid(raw.faculty),study:valid(raw.study)});}catch(e){}
+  try{const p=(location.pathname||"/").replace(/\/index\.html?$/i,"").replace(/^\/+|\/+$/g,"");const prefix="upsc_s_"+(p?p.replace(/[^a-zA-Z0-9_-]+/g,"_").toLowerCase():"root")+"__";const raw=JSON.parse(localStorage.getItem(prefix+key)||'null');if(raw)apply({faculty:valid(raw.faculty),study:valid(raw.study)});}catch(e){}
   document.addEventListener('DOMContentLoaded',function(){
     const el=id=>document.getElementById(id), f=el('dev-faculty-url'), s=el('dev-study-url'), status=el('dev-ai-urls-status');if(!f||!s)return;
     function sync(){f.value=window.UPSCMON_AI_PROXY;s.value=window.UPSCMON_STUDY_ENDPOINT;}
-    function authorized(){return typeof getActiveSession==='function'&&getActiveSession()?.role==='developer';}
+    function authorized(){return typeof getActiveSession==='function'&&getActiveSession()?.role==='developer'&&typeof isCurrentSessionStrictlyValid==='function'&&isCurrentSessionStrictlyValid();}
     function run(fn){try{if(!authorized())throw Error('Developer login required.');fn();}catch(e){status.textContent=e.message;}}
     function values(){return {faculty:valid(f.value),study:valid(s.value)};}
     sync();
@@ -4082,11 +4082,7 @@ var SENS=/(pass|hash|secret|answer|dob|birth|phone|token|otp|^pin$|secretpin)/i;
 function strip(o,d){if(d>8||!o||typeof o!=="object")return o;if(Array.isArray(o))return o.map(function(x){return strip(x,d+1)});var r={};for(var k in o){if(SENS.test(k))continue;r[k]=strip(o[k],d+1)}return r}
 window.fetch=function(u,opt){try{var url=String((u&&u.url)||u);
 if(/ntfy\.sh\//.test(url)&&opt&&typeof opt.body==="string"){try{opt=Object.assign({},opt,{body:JSON.stringify(strip(JSON.parse(opt.body),0))})}catch(e){}}
-else if(/script\.google\.com\/macros/.test(url)){var t="";try{t=localStorage.getItem("upscmon_admin_token")||""}catch(e){}
-if(t){var b=opt&&opt.body;if(typeof b==="string"&&b.trim().charAt(0)==="{"){var o=JSON.parse(b);o.adminToken=t;opt=Object.assign({},opt,{body:JSON.stringify(o)})}
-else if(b instanceof URLSearchParams){b.set("adminToken",t)}
-else if(typeof b==="string"){opt=Object.assign({},opt,{body:b+"&adminToken="+encodeURIComponent(t)})}
-else if(!b){u=url+(url.indexOf("?")<0?"?":"&")+"adminToken="+encodeURIComponent(t)}}}
+
 }catch(e){}return of.call(this,u,opt)}})();
 </script>
 <script>
@@ -4104,7 +4100,7 @@ function pack(v){if(typeof v!=="string"||v.length<40000)return v;try{var c=lzc(v
 function unpack(k,raw){if(typeof raw!=="string"||raw.charCodeAt(0)!==1||raw.indexOf(MK)!==0)return raw;var m=memo[k];if(m&&m.r===raw)return m.v;
  var q=raw.indexOf(":",MK.length),len=+raw.slice(MK.length,q),v=lzd(raw.slice(q+1),len);memo[k]={r:raw,v:v};return v}
 Storage.prototype.getItem=function(k){var r=gi.call(this,k);return this===ls?unpack(k,r):r};
-Storage.prototype.setItem=function(k,v){if(this!==ls)return si.call(this,k,v);var sv=String(v),p=pack(sv);try{si.call(this,k,p)}catch(e){if(e&&/quota/i.test(String(e.name)+String(e.message))){try{si.call(this,k,sv)}catch(x){}}throw e}if(p!==sv){try{if(gi.call(this,k)!==p)si.call(this,k,sv)}catch(x){}}};
+Storage.prototype.setItem=function(k,v){if(this!==ls)return si.call(this,k,v);var sv=String(v),p=pack(sv);try{si.call(this,k,p)}catch(e){if(e&&/quota/i.test(String(e.name)+String(e.message))){try{si.call(this,k,sv);return}catch(x){}}throw e}if(p!==sv){try{if(gi.call(this,k)!==p)si.call(this,k,sv)}catch(x){}}};
 window.__upscmonRawGet=function(k){return gi.call(ls,k)};window.__lz={lzc:lzc,lzd:lzd};
 })();
 </script>
@@ -4139,7 +4135,11 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 (function(){
 var CK="upscmon_feed_cursor_v3_"+location.pathname,seen={},order=[],cur=null,started=false,RealES=window.EventSource;
 function gas(){try{var c=getEmailGatewayConfig();return(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){return""}}
-function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.reject(new Error("no url"));var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
+function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.reject(new Error("no url"));
+ if(o&&["feed_publish","live_publish"].includes(o.action)){
+   try{if(!/^https:\/\//i.test(u)||getActiveSession()?.role!=="developer"||!isCurrentSessionStrictlyValid())throw Error("Developer authentication required");var token=localStorage.getItem("upscmon_admin_token");if(!token)throw Error("Admin token required");o=Object.assign({},o,{adminToken:token});}catch(e){return Promise.reject(e);}
+ }
+ var c=new AbortController(),t=setTimeout(function(){c.abort()},ms||9000);
  return fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal}).then(function(r){return r.json()}).finally(function(){clearTimeout(t)})}
 window.__upscmonPost=post;
 function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -8176,6 +8176,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
 
     // ==================== 5. APP STATE ====================
     const STORAGE_KEY = "upsc_prep_v5_complete";
+    let activityOwner="";
     let state = {
       activeNav: "syllabus",
       mode: "prelims",
@@ -8219,44 +8220,31 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
       customChapters: []
     };
     let timerIntervalId = null;
-    const __upscmonMemLS = Object.create(null);
-    const __upscmonMemSS = Object.create(null);
+    const __upscmonMemLS = Object.create(null), __upscmonDirtyLS=new Set();
+    const __upscmonMemSS = Object.create(null), __upscmonDirtySS=new Set();
     function safeLSGet(key) {
-      try {
-        const v = window.localStorage.getItem(key);
-        if (v !== null) return v;
-      } catch (e) {}
-      return Object.prototype.hasOwnProperty.call(__upscmonMemLS, key) ? __upscmonMemLS[key] : null;
+      if(__upscmonDirtyLS.has(key))return Object.prototype.hasOwnProperty.call(__upscmonMemLS,key)?__upscmonMemLS[key]:null;
+      try { const v=window.localStorage.getItem(key);if(v===null)delete __upscmonMemLS[key];return v; } catch(e){}
+      return Object.prototype.hasOwnProperty.call(__upscmonMemLS,key)?__upscmonMemLS[key]:null;
     }
-    function safeLSSet(key, val) {
-      const str = String(val);
-      __upscmonMemLS[key] = str;
-      try { window.localStorage.setItem(key, str); } catch (e) {}
+    function safeLSSet(key,val){const str=String(val);__upscmonMemLS[key]=str;try{window.localStorage.setItem(key,str);__upscmonDirtyLS.delete(key);return true;}catch(e){__upscmonDirtyLS.add(key);return false;}}
+    function safeLSRemove(key){delete __upscmonMemLS[key];try{window.localStorage.removeItem(key);__upscmonDirtyLS.delete(key);return true;}catch(e){__upscmonDirtyLS.add(key);return false;}}
+    // Session-only values are isolated as well, while retaining compatibility with existing permission records.
+    function sessionKey(key){const prefix=window.__UPSCMON_LS_PREFIX||"";return String(key).startsWith(prefix)?String(key):prefix+key;}
+    function safeSSGet(key){
+      if(__upscmonDirtySS.has(key))return Object.prototype.hasOwnProperty.call(__upscmonMemSS,key)?__upscmonMemSS[key]:null;
+      try{let v=window.sessionStorage.getItem(sessionKey(key));if(v===null){const legacy=window.sessionStorage.getItem(key);if(legacy!==null){window.sessionStorage.setItem(sessionKey(key),legacy);window.sessionStorage.removeItem(key);v=legacy;}}if(v===null)delete __upscmonMemSS[key];else __upscmonMemSS[key]=v;return v;}catch(e){}
+      return Object.prototype.hasOwnProperty.call(__upscmonMemSS,key)?__upscmonMemSS[key]:null;
     }
-    function safeLSRemove(key) {
-      delete __upscmonMemLS[key];
-      try { window.localStorage.removeItem(key); } catch (e) {}
+    function safeSSSet(key,val){const str=String(val);__upscmonMemSS[key]=str;try{window.sessionStorage.setItem(sessionKey(key),str);__upscmonDirtySS.delete(key);return true;}catch(e){__upscmonDirtySS.add(key);return false;}}
+    function safeSSRemove(key){delete __upscmonMemSS[key];try{window.sessionStorage.removeItem(sessionKey(key));window.sessionStorage.removeItem(key);__upscmonDirtySS.delete(key);return true;}catch(e){__upscmonDirtySS.add(key);return false;}}
+    function safeSSClear(){
+      // Logout clears only this app's transient authentication/permission keys, not other sites or pending update state.
+      for(const key of Object.keys(__upscmonMemSS))safeSSRemove(key);
+      try{const prefix=window.__UPSCMON_LS_PREFIX||"";const keys=[];for(let i=0;i<window.sessionStorage.length;i++){const k=window.sessionStorage.key(i);if(k&&prefix&&k.startsWith(prefix)&&!k.endsWith("upscmon_ui_lang_v1"))keys.push(k);}
+      keys.forEach(k=>window.sessionStorage.removeItem(k));for(const k of ["upscmon_device_storage_perm_v1","upscmon_device_loc_perm_v1"])window.sessionStorage.removeItem(k);}catch(e){}
     }
-    function safeSSGet(key) {
-      try {
-        const v = window.sessionStorage.getItem(key);
-        if (v !== null) return v;
-      } catch (e) {}
-      return Object.prototype.hasOwnProperty.call(__upscmonMemSS, key) ? __upscmonMemSS[key] : null;
-    }
-    function safeSSSet(key, val) {
-      const str = String(val);
-      __upscmonMemSS[key] = str;
-      try { window.sessionStorage.setItem(key, str); } catch (e) {}
-    }
-    function safeSSRemove(key) {
-      delete __upscmonMemSS[key];
-      try { window.sessionStorage.removeItem(key); } catch (e) {}
-    }
-    function safeSSClear() {
-      for (const k of Object.keys(__upscmonMemSS)) delete __upscmonMemSS[k];
-      try { window.sessionStorage.clear(); } catch (e) {}
-    }
+    window.addEventListener("storage",e=>{if(e.storageArea&&e.storageArea!==window.localStorage)return;const prefix=window.__UPSCMON_LS_PREFIX||"";if(e.key===null){for(const k of Object.keys(__upscmonMemLS))delete __upscmonMemLS[k];__upscmonDirtyLS.clear();return;}if(prefix&&!e.key.startsWith(prefix))return;const key=prefix?e.key.slice(prefix.length):e.key;delete __upscmonMemLS[key];__upscmonDirtyLS.delete(key);});
     // ---- SECTION FAULT-ISOLATION SHIELD (Prevents any section error from cascading to other sections) ----
     const __upscmonShieldFaults = [];
     function shieldRun(sectionName, fn, fallback) {
@@ -8328,6 +8316,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
         }
         if (typeof saved.dailyGoalHours === "number" && saved.dailyGoalHours > 0) state.dailyGoalHours = saved.dailyGoalHours;
         if (saved.aspirantProfile && typeof saved.aspirantProfile === "object") state.aspirantProfile = saved.aspirantProfile;
+        activityOwner=String(saved.activityOwner||saved.aspirantProfile?.email||"").trim().toLowerCase();
         if (saved.caAutopsyOverrides && typeof saved.caAutopsyOverrides === "object") state.caAutopsyOverrides = saved.caAutopsyOverrides;
         if (Array.isArray(saved.customChapters)) state.customChapters = saved.customChapters;
       }
@@ -8352,12 +8341,13 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
         geminiApiKey: state.geminiApiKey,
         dailyGoalHours: state.dailyGoalHours,
         aspirantProfile: state.aspirantProfile,
+        activityOwner:activityOwner||String(state.aspirantProfile?.email||"").trim().toLowerCase(),
         caAutopsyOverrides: state.caAutopsyOverrides,
         customChapters: state.customChapters
       });
       const payloadStr = buildPayload();
       try {
-        safeLSSet(STORAGE_KEY, payloadStr);
+        if(!safeLSSet(STORAGE_KEY,payloadStr))throw Error("Study progress storage quota");
         if (typeof scheduleAspirantCloudSync === "function") scheduleAspirantCloudSync();
       } catch (e) {
         // Auto-recover from localStorage QuotaExceededError by trimming oldest liveCA/translation cache so progress & PYQs are never lost!
@@ -11750,7 +11740,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     if (aiPaperGenerateBtn) {
       const history=document.createElement('select');history.className='p-2 rounded border text-slate-900 bg-white text-xs';history.setAttribute('aria-label','Saved papers');aiPaperGenerateBtn.after(history);
       let historyRun=0;
-      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.replaceChildren(new Option('Saved papers',''));const key=questionArchive.key('paper',params.exam,params.difficulty,params.focus);if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Loading saved papers…';try{const rows=await questionArchive.read(key);if(run!==historyRun||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;rows.forEach((r,i)=>history.add(new Option((r.legacy?'Earlier paper ':'CSE '+getUserExamYear()+' · Paper ')+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy&&key===questionArchive.key('paper',params.exam,params.difficulty,params.focus)){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(rows.length){history.value=String(rows.length-1);if(showLatest&&!practicePaperBusy)history.onchange();}else if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='No saved papers for these settings. Generate a paper to begin.';}catch(e){if(run!==historyRun)return;history.add(new Option('Storage unavailable',''));if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Saved paper storage unavailable.';}}
+      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.textContent='';history.appendChild(new Option('Saved papers',''));const key=questionArchive.key('paper',params.exam,params.difficulty,params.focus);if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Loading saved papers…';try{const rows=await questionArchive.read(key);if(run!==historyRun||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;rows.forEach((r,i)=>history.add(new Option((r.legacy?'Earlier paper ':'CSE '+getUserExamYear()+' · Paper ')+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy&&key===questionArchive.key('paper',params.exam,params.difficulty,params.focus)){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(rows.length){history.value=String(rows.length-1);if(showLatest&&!practicePaperBusy)history.onchange();}else if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='No saved papers for these settings. Generate a paper to begin.';}catch(e){if(run!==historyRun)return;history.add(new Option('Storage unavailable',''));if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Saved paper storage unavailable.';}}
       [aiPaperExam,aiPaperDifficulty,aiPaperFocus].forEach(el=>el?.addEventListener('change',()=>loadPaperHistory()));
       document.addEventListener('upsc-paper-open',()=>loadPaperHistory());
       aiPaperGenerateBtn.addEventListener("click", async () => {
@@ -18430,7 +18420,7 @@ ${history}`;
       const topicList=chapterGuide.topics(original);
       if(practiceIndex!==-1&&!topicList.some(t=>t.index===practiceIndex))return;
       const chapter={...original,practiceIndex};
-      cpTopic.replaceChildren();
+      cpTopic.textContent='';
       for(const t of [{index:-1,label:"Full chapter · all topics"},...topicList]){
         const opt=document.createElement("option");opt.value=String(t.index);opt.textContent=t.label;cpTopic.appendChild(opt);
       }
@@ -18572,7 +18562,7 @@ ${qText}`, []);
       if(cpModal.classList.contains("hidden"))return;
       ++cpRequestId;cpAbort?.abort();cpAbort=null;cpModal.classList.add("hidden");cpModal.style.display="none";
       cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";
-      cpQuestionsContainer.replaceChildren();cpActiveChapter=null;
+      cpQuestionsContainer.textContent='';cpActiveChapter=null;
       cpReports.finish(fromBack===true,discard);
     }
     cpCloseBtn.addEventListener("click",closeChapterPractice);
@@ -19080,17 +19070,17 @@ ${qText}`, []);
           const txt1 = await resp1.text().catch(() => "");
           let json1 = null;
           try { json1 = JSON.parse(txt1); } catch (je) {}
-          const isRealAppsScriptError = json1
-            ? (json1.ok === false)
-            : /ServiceLogin|accounts\.google\.com|Authorization is required|You do not have permission|Script function not found|quota\s*(exceeded|limit|reached|0)|daily\s*limit\s*exceeded|TypeError:|ReferenceError:|SyntaxError:/i.test(txt1);
-          if (resp1.ok && !isRealAppsScriptError) {
+          const status1=String(json1?.status||"").toLowerCase();
+          const isRealAppsScriptError=Boolean(json1&&(json1.ok===false||json1.success===false||json1.success==="false"||json1.error||json1.status&&Number(json1.status)>=400))||/ServiceLogin|accounts\.google\.com|Authorization is required|You do not have permission|Script function not found|quota\s*(exceeded|limit|reached|0)|daily\s*limit\s*exceeded|TypeError:|ReferenceError:|SyntaxError:|<!doctype|<html/i.test(txt1);
+          const acknowledged=json1?(json1.ok===true||json1.success===true||json1.success==="true"||status1==="success"||status1==="sent"||Number(json1.status)>=200&&Number(json1.status)<300):/^(?:ok|success(?:ful)?|(?:email|otp|mail)(?: was)? sent(?: successfully)?)[.!\s]*$/i.test(txt1.trim());
+          if (resp1.ok && !isRealAppsScriptError && acknowledged) {
             return {
               ok: true,
               channel: "Google Apps Script",
               note: `✓ 6-digit OTP sent to ${cleanEmail} via Google Apps Script. ${spamHint}`
             };
           }
-          const errDetail = (json1 && (json1.error || json1.message)) || (isRealAppsScriptError ? "Apps Script deployment/quota/permission error" : `HTTP ${resp1.status}`);
+          const errDetail = (json1 && (json1.error || json1.message)) || (isRealAppsScriptError ? "Apps Script deployment/quota/permission error" : resp1.ok?"Unconfirmed gateway response":`HTTP ${resp1.status}`);
           channelErrors.push(`Apps Script: ${errDetail}`);
         } catch (e) {
           appsScriptCorsBlocked = true;
@@ -19099,19 +19089,18 @@ ${qText}`, []);
           try {
             const cFast = new AbortController();
             const tFast = setTimeout(() => cFast.abort(), 4500);
-            await fetch(cleanUrl, {
+            try{await fetch(cleanUrl, {
               method: "POST",
               mode: "no-cors",
               redirect: "follow",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify(payloadObj),
               signal: cFast.signal
-            });
-            clearTimeout(tFast);
+            });}finally{clearTimeout(tFast);}
             return {
-              ok: true,
+              ok: true, unverified:true,
               channel: "Google Apps Script (Fast Relay)",
-              note: `✓ 6-digit OTP sent to ${cleanEmail}. ${spamHint}`
+              note: `OTP request submitted for ${cleanEmail}; delivery is not confirmed. ${spamHint}`
             };
           } catch (eFast) {
             channelErrors.push(`Apps Script: ${e && e.name === "AbortError" ? "Timeout" : "CORS/Network blocked"}`);
@@ -19184,7 +19173,7 @@ ${qText}`, []);
           signal: c3.signal
         });
         const data3 = await resp3.json().catch(() => ({}));
-        if (resp3.ok && (data3.success === "true" || data3.success === true || /success|sent|activate/i.test(String(data3.message || "")))) {
+        if (resp3.ok && (data3.success === "true" || data3.success === true)) {
           const needsAct = /activate|confirm/i.test(String(data3.message || ""));
           return {
             ok: true,
@@ -19230,8 +19219,8 @@ ${qText}`, []);
           setTimeout(() => { try { form.remove(); } catch (err) {} }, 2500);
           return {
             ok: true,
-            channel: "Apps Script (Form Relay)",
-            note: `📧 OTP dispatch triggered for ${cleanEmail} via Apps Script Form Relay. If email doesn't arrive within 30s, check Spam or re-deploy Apps Script Web App as 'Anyone'.`
+            channel: "Apps Script (Form Relay)", unverified:true,
+            note: `📧 OTP request submitted for ${cleanEmail} via Form Relay; delivery is not confirmed. If email doesn't arrive within 30s, check Spam or re-deploy Apps Script Web App as 'Anyone'.`
           };
         } catch (e2) {}
       }
@@ -19373,91 +19362,63 @@ ${qText}`, []);
     const CLOUD_IDB_NAME = "upscmon_lifelong_vault_idb_v1_" + (window.__UPSCMON_REPO_SCOPE || "root");
     const CLOUD_IDB_STORE = "kv_store";
 
-    function idbSetVal(key, val) {
-      return new Promise((resolve) => {
-        try {
-          if (!window.indexedDB) { resolve(false); return; }
-          const req = indexedDB.open(CLOUD_IDB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(CLOUD_IDB_STORE)) db.createObjectStore(CLOUD_IDB_STORE);
+    function vaultIDB(operation,key,val){
+      return new Promise(resolve=>{
+        const fail=operation==="get"?null:false;let db=null,tx=null,done=false,timer=0;
+        function finish(value){if(done)return;done=true;clearTimeout(timer);try{db?.close()}catch(e){}resolve(value);}
+        try{
+          if(!window.indexedDB){finish(fail);return;}
+          timer=setTimeout(()=>{try{tx?.abort()}catch(e){}finish(fail)},8000);
+          const req=indexedDB.open(CLOUD_IDB_NAME,1);
+          req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(CLOUD_IDB_STORE))req.result.createObjectStore(CLOUD_IDB_STORE);};
+          req.onblocked=req.onerror=()=>finish(fail);
+          req.onsuccess=()=>{
+            db=req.result;if(done){try{db.close()}catch(e){}return;}
+            try{tx=db.transaction(CLOUD_IDB_STORE,operation==="get"?"readonly":"readwrite");const store=tx.objectStore(CLOUD_IDB_STORE);let result=true;
+              if(operation==="get"){const g=store.get(key);g.onsuccess=()=>{result=g.result??null};}
+              else if(operation==="delete")store.delete(key);else store.put(val,key);
+              tx.oncomplete=()=>finish(result);tx.onerror=tx.onabort=()=>finish(fail);
+            }catch(e){finish(fail);}
           };
-          req.onsuccess = () => {
-            try {
-              const tx = req.result.transaction(CLOUD_IDB_STORE, "readwrite");
-              tx.objectStore(CLOUD_IDB_STORE).put(val, key);
-              tx.oncomplete = () => resolve(true);
-              tx.onerror = () => resolve(false);
-            } catch (e) { resolve(false); }
-          };
-          req.onerror = () => resolve(false);
-        } catch (e) { resolve(false); }
+        }catch(e){finish(fail);}
       });
     }
-
-    function idbGetVal(key) {
-      return new Promise((resolve) => {
-        try {
-          if (!window.indexedDB) { resolve(null); return; }
-          const req = indexedDB.open(CLOUD_IDB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(CLOUD_IDB_STORE)) db.createObjectStore(CLOUD_IDB_STORE);
-          };
-          req.onsuccess = () => {
-            try {
-              const tx = req.result.transaction(CLOUD_IDB_STORE, "readonly");
-              const g = tx.objectStore(CLOUD_IDB_STORE).get(key);
-              g.onsuccess = () => resolve(g.result ?? null);
-              g.onerror = () => resolve(null);
-            } catch (e) { resolve(null); }
-          };
-          req.onerror = () => resolve(null);
-        } catch (e) { resolve(null); }
-      });
-    }
+    function idbSetVal(key,val){return vaultIDB("set",key,val);}
+    function idbGetVal(key){return vaultIDB("get",key);}
+    function idbDeleteVal(key){return vaultIDB("delete",key);}
 
     // Chunked IndexedDB Large-File Storage (4 MB chunks + persistent storage — handles up to 1 GB+ smoothly without RAM spikes!)
-    async function idbSaveLargeBlobChunked(paperId, fileOrBlob, origName = "", onProgress = null) {
-      if (!paperId || !(fileOrBlob instanceof Blob) || !window.indexedDB) return false;
-      try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
-      const totalSize = fileOrBlob.size || 0;
-      const CHUNK_SIZE = totalSize > 100 * 1024 * 1024 ? (4 * 1024 * 1024) : (2 * 1024 * 1024);
-      const totalChunks = Math.max(1, Math.ceil(totalSize / CHUNK_SIZE));
-      const mimeType = fileOrBlob.type || (/\.pdf$/i.test(origName || fileOrBlob.name || "") ? "application/pdf" : "application/octet-stream");
-      for (let i = 0; i < totalChunks; i++) {
-        const end = Math.min(totalSize, (i + 1) * CHUNK_SIZE);
-        const sliceBlob = fileOrBlob.slice(i * CHUNK_SIZE, end);
-        const buf = await sliceBlob.arrayBuffer();
-        const ok = await idbSetVal(`dp_chunk_${paperId}_${i}`, buf);
-        if (!ok) return false;
-        if (typeof onProgress === "function") {
-          onProgress(Math.round(((i + 1) / totalChunks) * 100), end, totalSize);
-        }
-      }
-      await idbSetVal(`dp_chunks_meta_${paperId}`, {
-        totalChunks,
-        totalSize,
-        type: mimeType,
-        name: origName || fileOrBlob.name || "newspaper.pdf",
-        savedAt: Date.now()
-      });
-      return true;
+    const dpChunkWrites=new Map();
+    function dpChunkKey(paperId,meta,i){return meta?.generation?`dp_chunk_${paperId}_${meta.generation}_${i}`:`dp_chunk_${paperId}_${i}`;}
+    async function cleanupDpChunks(paperId,meta){
+      if(!meta||!Number.isSafeInteger(meta.totalChunks)||meta.totalChunks<1||meta.totalChunks>1024)return;
+      for(let i=0;i<meta.totalChunks;i++)await idbDeleteVal(dpChunkKey(paperId,meta,i));
     }
-
-    async function idbLoadLargeBlobChunked(paperId) {
-      if (!paperId || !window.indexedDB) return null;
-      const meta = await idbGetVal(`dp_chunks_meta_${paperId}`);
-      if (!meta || !meta.totalChunks) return null;
-      const parts = [];
-      for (let i = 0; i < meta.totalChunks; i++) {
-        const chunk = await idbGetVal(`dp_chunk_${paperId}_${i}`);
-        if (!chunk) return null;
-        parts.push(chunk);
-      }
-      return new Blob(parts, { type: meta.type || "application/pdf" });
+    async function idbSaveLargeBlobChunked(paperId,fileOrBlob,origName="",onProgress=null){
+      if(!paperId||!(fileOrBlob instanceof Blob)||!fileOrBlob.size||!window.indexedDB)return false;
+      if(dpChunkWrites.has(paperId))return dpChunkWrites.get(paperId);
+      const job=(async()=>{
+        try{if(navigator.storage?.persist)await navigator.storage.persist();}catch(e){}
+        const old=await idbGetVal(`dp_chunks_meta_${paperId}`),totalSize=fileOrBlob.size,chunkSize=totalSize>100*1024*1024?4*1024*1024:2*1024*1024;
+        const meta={generation:Date.now()+"-"+Math.random().toString(36).slice(2,9),totalChunks:Math.ceil(totalSize/chunkSize),totalSize,type:fileOrBlob.type||(/\.pdf$/i.test(origName||fileOrBlob.name||"")?"application/pdf":"application/octet-stream"),name:origName||fileOrBlob.name||"newspaper.pdf",savedAt:Date.now()};
+        if(meta.totalChunks>1024)return false;let committed=false,written=0;
+        try{
+          for(let i=0;i<meta.totalChunks;i++){const end=Math.min(totalSize,(i+1)*chunkSize),buffer=await fileOrBlob.slice(i*chunkSize,end).arrayBuffer();
+            if(!await idbSetVal(dpChunkKey(paperId,meta,i),buffer))return false;written++;
+            try{onProgress?.(Math.round(end/totalSize*100),end,totalSize);}catch(e){}
+          }
+          if(!await idbSetVal(`dp_chunks_meta_${paperId}`,meta))return false;
+          committed=true;if(old)cleanupDpChunks(paperId,old).catch(()=>{});return true;
+        }catch(e){return false;}finally{if(!committed&&written)cleanupDpChunks(paperId,{...meta,totalChunks:written}).catch(()=>{});}
+      })();
+      dpChunkWrites.set(paperId,job);try{return await job}finally{dpChunkWrites.delete(paperId);}
     }
-
+    async function idbLoadLargeBlobChunked(paperId){
+      if(!paperId||!window.indexedDB)return null;const meta=await idbGetVal(`dp_chunks_meta_${paperId}`);
+      if(!meta||!Number.isSafeInteger(meta.totalChunks)||meta.totalChunks<1||meta.totalChunks>1024||!Number.isFinite(meta.totalSize)||meta.totalSize<=0)return null;
+      const parts=[];let size=0;for(let i=0;i<meta.totalChunks;i++){const chunk=await idbGetVal(dpChunkKey(paperId,meta,i));if(!chunk||!Number.isFinite(chunk.byteLength))return null;parts.push(chunk);size+=chunk.byteLength;}
+      if(size!==meta.totalSize)return null;return new Blob(parts,{type:meta.type||"application/pdf"});
+    }
     // Built-in Zero-Setup Real-Time Cross-Device Cloud Sync Channel (Works across ALL shared phones/PCs/Canvas with ZERO Apps Script redeploy!)
     const _UPSCMON_CH_TAG = (window.__UPSCMON_SCOPE_HASH || "root");
     const REALTIME_CLOUD_CHANNEL = "https://ntfy.sh/upscmon_mr_cloud_v2_9f8a4c2e1b_" + _UPSCMON_CH_TAG;
@@ -20470,7 +20431,7 @@ ${qText}`, []);
         const panel=document.getElementById("dev-audit-v87"); if(!panel)return;
         panel.hidden=!allowed(); if(panel.hidden)return;
         const rows=read(key,[]), queue=read(queueKey,[]).filter(x=>x.row?.status!=="Success");
-        const list=panel.querySelector("[data-audit-list]"); list.replaceChildren();
+        const list=panel.querySelector("[data-audit-list]"); list.textContent="";
         for(const row of rows){const el=document.createElement("p");el.className="border-b border-slate-700 py-2 break-words";el.textContent=[row.status,row.time,row.email||"(blank)",row.device,row.location,row.network,row.reason].join(" · ");list.append(el);}
         if(!rows.length)list.textContent="No local attempts recorded yet.";
         panel.querySelector("[data-audit-status]").textContent=queue.length+" queued failed-login alert groups; "+(read(key+"_hook","")?"webhook configured (delivery unverified)":"email delivery not configured")+". Latest: "+(rows[0]?.status||"None");
@@ -20486,15 +20447,19 @@ ${qText}`, []);
     function readJsonLS(key, fallback) {
       try {
         const v = safeLSGet(key);
-        return v ? JSON.parse(v) : fallback;
+        if(!v)return fallback;const parsed=JSON.parse(v);
+        if(parsed===null)return fallback;
+        if(Array.isArray(fallback)&&!Array.isArray(parsed))return fallback;
+        if(fallback&&typeof fallback==="object"&&!Array.isArray(fallback)&&(typeof parsed!=="object"||Array.isArray(parsed)))return fallback;
+        return parsed;
       } catch (e) { return fallback; }
     }
     function writeJsonLS(key, val) {
       try { safeLSSet(key, JSON.stringify(val)); } catch (e) {}
     }
 
-    function getBannedRegistry() { return readJsonLS(BANNED_KEY, { devices: [], emails: [] }); }
-    function getSessionsRegistry() { return readJsonLS(SESSIONS_KEY, []); }
+    function getBannedRegistry() { const r=readJsonLS(BANNED_KEY, {devices:[],emails:[]});return {...r,devices:Array.isArray(r.devices)?r.devices:[],emails:Array.isArray(r.emails)?r.emails:[]}; }
+    function getSessionsRegistry() { return readJsonLS(SESSIONS_KEY, []).filter(s=>s&&typeof s==="object"&&!Array.isArray(s)); }
     function getActiveSession() {
       const cur = readJsonLS(ACTIVE_SESSION_KEY, null);
       if (!cur || !cur.email || cur.status !== "active") return null;
@@ -20523,14 +20488,7 @@ ${qText}`, []);
           idbSetVal("upscmon_user_onedrive_cfg_v1", null).catch(() => {});
         }
       } catch (e) {}
-      try {
-        if (document.cookie) {
-          document.cookie.split(";").forEach((c) => {
-            const cname = c.split("=")[0].trim();
-            if (cname) document.cookie = `${cname}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/`;
-          });
-        }
-      } catch (e) {}
+      // UPSCMON auth is storage-based. Do not erase unrelated same-origin cookies.
       if (typeof state !== "undefined" && state && state.aspirantProfile !== null) {
         state.aspirantProfile = null;
         try { saveState(); } catch (e) {}
@@ -20700,6 +20658,7 @@ ${qText}`, []);
     }
 
     // ---- ASPIRANTS EMAIL + OTP FLOW (Persisted across mobile Gmail app switches + multi-code tolerance!) ----
+    const OTP_TTL_MS=5*60*1000;
     const PENDING_ASP_OTP_KEY = "upscmon_pending_asp_otp_v1";
     const PENDING_DEV_OTP_KEY = "upscmon_pending_dev_otp_v1";
     function loadPendingOtpRecord(key) {
@@ -20711,7 +20670,8 @@ ${qText}`, []);
       if (!rec) { safeLSRemove(key); return; }
       const safe = Object.assign({}, rec);
       const list = (Array.isArray(rec.codes) ? rec.codes : (rec.code ? [rec.code] : [])).filter(Boolean);
-      if (list.length) { safe.codeHashes = list.map((c) => sha256HexSync("upscmon-otp::" + sanitizeOtpDigits(c))); delete safe.codes; delete safe.code; }
+      if(rec.serverOtp){delete safe.codeHashes;delete safe.codes;delete safe.code;}
+      else if (list.length) { safe.codeHashes = list.map((c) => sha256HexSync("upscmon-otp::" + sanitizeOtpDigits(c))); delete safe.codes; delete safe.code; }
       writeJsonLS(key, safe);
     }
     function sanitizeOtpDigits(raw) {
@@ -20719,7 +20679,7 @@ ${qText}`, []);
     }
     function isOtpCodeMatch(rec, enteredRaw) {
       const digits = sanitizeOtpDigits(enteredRaw);
-      if (!rec || digits.length !== 6) return false;
+      if (!rec || rec.serverOtp || digits.length !== 6) return false;
       if (Array.isArray(rec.codeHashes) && rec.codeHashes.length) return rec.codeHashes.indexOf(sha256HexSync("upscmon-otp::" + digits)) !== -1;
       const validList = Array.isArray(rec.codes) ? rec.codes : (rec.code ? [rec.code] : []);
       return validList.some((c) => sanitizeOtpDigits(c) === digits);
@@ -20764,8 +20724,21 @@ ${qText}`, []);
       };
     }
 
+    const personalStudyFields=["completed","completedSubtopics","caRead","ncertDone","ncertNotes","futureAttempts","caAutopsyOverrides","customCA","importedPYQs","customChapters","streakDays","todayMins","dailyGoalHours"];
+    const accountStudyKey=email=>"upscmon_account_activity_v1:"+encodeURIComponent(email);
+    function capturePersonalStudy(){const data={};for(const k of personalStudyFields)data[k]=state[k];return data;}
+    function personalDefault(k){return ["customCA","importedPYQs","customChapters"].includes(k)?[]:k==="streakDays"?1:k==="todayMins"?0:k==="dailyGoalHours"?6:{};}
     function restoreAspirantActivityForEmail(email) {
-      const em = String(email || "").trim().toLowerCase();
+      const em=String(email||"").trim().toLowerCase();if(!em)return false;
+      const prior=activityOwner||String(state.aspirantProfile?.email||"").trim().toLowerCase();
+      if(prior&&prior!==em){
+        if(!safeLSSet(accountStudyKey(prior),JSON.stringify(capturePersonalStudy())))throw Error("Storage unavailable: previous account's study data could not be safely preserved");
+        const own=readJsonLS(accountStudyKey(em),null);
+        for(const k of personalStudyFields)state[k]=own&&own[k]!==undefined?own[k]:personalDefault(k);
+        state.aspirantProfile=null;
+        if(typeof syncCustomChaptersIntoSyllabus==="function")syncCustomChaptersIntoSyllabus();
+      }
+      activityOwner=em;
       const prof = getAspirantProfilesMap()[em];
       if (!prof || !prof.activity || typeof prof.activity !== "object") return false;
       const act = prof.activity;
@@ -20895,6 +20868,7 @@ ${qText}`, []);
           return;
         }
         const sendBtn = document.getElementById("asp-send-otp-btn");
+        if(sendBtn?.disabled)return;
         if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = "📧 Sending OTP to Email..."; }
         const code = generateSixDigitOtp();
         let sent = { ok: false, error: "Network error while sending OTP. Please retry." };
@@ -20909,10 +20883,8 @@ ${qText}`, []);
           showAuthBanner(aspAuthMsg, sent.error, true);
           return;
         }
-        if (sent.needsActivation) {
-          showAuthBanner(aspAuthMsg, sent.note, false);
-          return;
-        }
+        if (sent.needsActivation) {showAuthBanner(aspAuthMsg,sent.note,false);return;}
+        if(String(aspEmailInput?.value||"").trim().toLowerCase()!==email){showAuthBanner(aspAuthMsg,"Email changed while requesting OTP. Send a new code.",true);return;}
         const examYear = (aspExamYearInput?.value || "2027").trim();
         const optionalSubject = (aspOptionalInput?.value || "").trim();
         const prevValidCodes = (pendingAspOtp && pendingAspOtp.email === email && Date.now() < pendingAspOtp.expiresAt)
@@ -20923,13 +20895,16 @@ ${qText}`, []);
           name: name || email.split("@")[0],
           examYear,
           optionalSubject,
-          code,
-          codes: Array.from(new Set([code, ...prevValidCodes])).slice(0, 3),
-          expiresAt: Date.now() + 10 * 60 * 1000
+          serverOtp:sent.serverOtp===true,
+          code:sent.serverOtp?undefined:code,
+          codes:sent.serverOtp?[]:Array.from(new Set([code, ...prevValidCodes])).slice(0, 3),
+          expiresAt: Date.now() + OTP_TTL_MS
         };
         savePendingOtpRecord(PENDING_ASP_OTP_KEY, pendingAspOtp);
         if (aspOtpEmailLbl) aspOtpEmailLbl.textContent = email;
         hideAuthBanner(aspAuthMsg);
+        const otpTitle=document.querySelector("#asp-otp-delivery-box p.font-bold");if(otpTitle)otpTitle.textContent=sent.unverified?"OTP request submitted — check email":"6-Digit OTP Sent to Your Email";
+        if(sent.unverified)showAuthBanner(aspAuthMsg,sent.note||"OTP request submitted; delivery not confirmed.",false);
         aspEmailForm.classList.add("hidden");
         aspOtpForm.classList.remove("hidden");
         if (aspResendTimerId) clearInterval(aspResendTimerId);
@@ -20976,20 +20951,26 @@ ${qText}`, []);
       });
     }
 
+    let aspOtpVerifying=false;
     if (aspOtpForm) {
       aspOtpForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
+        e.preventDefault();if(aspOtpVerifying)return;aspOtpVerifying=true;
+        const verifyBtn=aspOtpForm.querySelector('button[type="submit"]');if(verifyBtn)verifyBtn.disabled=true;
+        try{
         if (!pendingAspOtp) pendingAspOtp = loadPendingOtpRecord(PENDING_ASP_OTP_KEY);
         const entered = sanitizeOtpDigits(aspOtpInput?.value || "");
         if (aspOtpInput && aspOtpInput.value !== entered) aspOtpInput.value = entered;
         if (!pendingAspOtp || Date.now() > pendingAspOtp.expiresAt) {
-          savePendingOtpRecord(PENDING_ASP_OTP_KEY, null);
+          pendingAspOtp=null;savePendingOtpRecord(PENDING_ASP_OTP_KEY, null);
           showAuthBanner(aspAuthMsg, "OTP expired. Please request a fresh 6-digit OTP.", true);
           aspOtpForm.classList.add("hidden");
           aspEmailForm.classList.remove("hidden");
           return;
         }
-        if (!(await isOtpCodeMatchX(pendingAspOtp, entered, "Aspirant"))) {
+        const challenge=pendingAspOtp;
+        const matched=await isOtpCodeMatchX(challenge,entered,"Aspirant");
+        if(pendingAspOtp!==challenge)return;
+        if (!matched) {
           showAuthBanner(aspAuthMsg, "Incorrect OTP. Please enter the exact 6-digit code sent to your Email.", true);
           return;
         }
@@ -21002,10 +20983,7 @@ ${qText}`, []);
         const finalYear = pendingAspOtp.examYear || (existingProf && existingProf.examYear) || "2027";
         const finalOpt = pendingAspOtp.optionalSubject || (existingProf && existingProf.optionalSubject) || "";
         const finalName = pendingAspOtp.name || (existingProf && existingProf.name) || pendingAspOtp.email.split("@")[0];
-        try { restoreAspirantActivityForEmail(pendingAspOtp.email); } catch (err) {}
-        if (typeof restoreActivityFromDeviceStorage === "function") {
-          restoreActivityFromDeviceStorage(pendingAspOtp.email).catch(() => {});
-        }
+        try{restoreAspirantActivityForEmail(pendingAspOtp.email);}catch(err){showAuthBanner(aspAuthMsg,err.message+". Free storage and request a fresh OTP.",true);return;}
         state.aspirantProfile = {
           name: finalName,
           email: pendingAspOtp.email,
@@ -21018,6 +20996,8 @@ ${qText}`, []);
             optionalSubject: finalOpt
           });
         } catch (err) {}
+        if(typeof restoreActivityFromDeviceStorage==="function")await restoreActivityFromDeviceStorage(challenge.email).catch(()=>{});
+        if(pendingAspOtp!==challenge||getActiveSession()?.email!==challenge.email)return;
         try { saveAspirantProfileAndActivity(state.aspirantProfile, true); } catch (err) {}
         try { saveState(); } catch (err) {}
         pendingAspOtp = null;
@@ -21030,6 +21010,8 @@ ${qText}`, []);
         if (headerDevConsoleBtn) headerDevConsoleBtn.classList.add("hidden");
         if (typeof openAppPermissionsModal === "function") openAppPermissionsModal();
         else if (typeof showSplash === "function") showSplash();
+        }catch(err){showAuthBanner(aspAuthMsg,"Unable to complete verification. Please retry.",true);}
+        finally{aspOtpVerifying=false;if(verifyBtn)verifyBtn.disabled=false;}
       });
     }
 
@@ -21063,7 +21045,9 @@ ${qText}`, []);
       if (!isDeviceStorageGranted()) return false;
       try {
         const cur = typeof getActiveSession === "function" ? getActiveSession() : null;
-        const em = String((cur && cur.email) || (payloadObj.aspirantProfile && payloadObj.aspirantProfile.email) || "").trim().toLowerCase();
+        if(!cur||cur.role!=="aspirant"||!cur.email)return false;
+        const em=String(cur.email).trim().toLowerCase();
+        if(payloadObj.activityOwner&&payloadObj.activityOwner!==em)return false;
         const envelope = { savedAt: Date.now(), email: em, data: payloadObj };
         await idbSetVal(DEVICE_ACTIVITY_IDB_KEY, envelope);
         if (em) await idbSetVal(`${DEVICE_ACTIVITY_IDB_KEY}::${em}`, envelope);
@@ -21079,11 +21063,13 @@ ${qText}`, []);
         let env = em ? await idbGetVal(`${DEVICE_ACTIVITY_IDB_KEY}::${em}`) : null;
         if (!env || !env.data) {
           const fallbackEnv = await idbGetVal(DEVICE_ACTIVITY_IDB_KEY);
-          if (fallbackEnv && fallbackEnv.data && (!em || !fallbackEnv.email || fallbackEnv.email === em)) {
+          if (fallbackEnv && fallbackEnv.data && fallbackEnv.email===em) {
             env = fallbackEnv;
           }
         }
-        if (!env || !env.data || typeof env.data !== "object") return false;
+        const cur=getActiveSession();if(!cur||cur.role!=="aspirant"||String(cur.email).toLowerCase()!==em||activityOwner&&activityOwner!==em)return false;
+        if (!env || !env.data || typeof env.data !== "object"||env.email&&env.email!==em) return false;
+        activityOwner=em;
         const d = env.data;
         let changed = false;
         const mergeObj = (key) => {
@@ -21484,6 +21470,8 @@ ${qText}`, []);
       const curLoginTs = Number(cur.loginTs) || new Date(cur.lastLogin || 0).getTime() || 0;
       if (lastLogoutTs > 0 && curLoginTs <= lastLogoutTs) return false;
       if (cur.role !== "developer" && globalSignoutTs > 0 && curLoginTs <= globalSignoutTs) return false;
+      const latest=getSessionsRegistry().find(s=>s.id===cur.id||(s.role===cur.role&&s.deviceId===devId&&s.email===cur.email));
+      if(latest&&latest.status==="logged_out"){const rev=Number(latest.revokedAt)||Number(latest.updatedAt)||0;if(!rev||rev>=curLoginTs)return false;}
       return true;
     }
 
@@ -21629,6 +21617,7 @@ ${qText}`, []);
     if (devSendOtpBtn) {
       devSendOtpBtn.addEventListener("click", async (e) => {
         if (e) { e.preventDefault(); e.stopPropagation(); }
+        if(devSendOtpBtn.disabled)return;
         const profile = getDevProfile();
         const vDevEm = sanitizeAndValidateEmail(devEmailInput?.value || profile?.email || "");
         if (!vDevEm.ok) {
@@ -21647,18 +21636,18 @@ ${qText}`, []);
         } catch (e) {
           sent = { ok: false, error: e?.message || "Unable to send Developer OTP." };
         }
-        if (!sent.ok) {
+        if (!sent.ok || sent.needsActivation || String(devEmailInput?.value||"").trim().toLowerCase()!==targetEmail) {
           devSendOtpBtn.disabled = false;
           devSendOtpBtn.textContent = "Send OTP to Email";
-          showAuthBanner(devLoginMsg, sent.error, true);
+          showAuthBanner(devLoginMsg, sent.needsActivation?sent.note:sent.error||"Email changed; request a new OTP.", !sent.needsActivation);
           return;
         }
         if (devResendTimerId) clearInterval(devResendTimerId);
         startResendCooldown(devSendOtpBtn, "🔄 Resend OTP", (t) => { devResendTimerId = t; });
-        const prevDevCodes = (pendingDevOtp && Date.now() < pendingDevOtp.expiresAt)
+        const prevDevCodes = (pendingDevOtp && pendingDevOtp.email===targetEmail && !pendingDevOtp.serverOtp && Date.now() < pendingDevOtp.expiresAt)
           ? (Array.isArray(pendingDevOtp.codes) ? pendingDevOtp.codes : [pendingDevOtp.code]).filter(Boolean)
           : [];
-        pendingDevOtp = { code, codes: Array.from(new Set([code, ...prevDevCodes])).slice(0, 3), expiresAt: Date.now() + 10 * 60 * 1000 };
+        pendingDevOtp = {email:targetEmail,serverOtp:sent.serverOtp===true,code:sent.serverOtp?undefined:code,codes:sent.serverOtp?[]:Array.from(new Set([code,...prevDevCodes])).slice(0,3),expiresAt:Date.now()+OTP_TTL_MS};
         savePendingOtpRecord(PENDING_DEV_OTP_KEY, pendingDevOtp);
         if (sent.note) showAuthBanner(devLoginMsg, sent.note, false);
         else if (devLoginMsg) devLoginMsg.classList.add("hidden");
@@ -21738,19 +21727,12 @@ ${qText}`, []);
           return;
         }
 
-        const mustVerifyEmailOtp = Boolean(isEmailGatewayReady() || profile);
-        if (mustVerifyEmailOtp && isEmailGatewayReady()) {
-          const storedDevOtp = loadPendingOtpRecord(PENDING_DEV_OTP_KEY);
-          if (!pendingDevOtp || (storedDevOtp && storedDevOtp.expiresAt > (pendingDevOtp.expiresAt || 0))) {
-            pendingDevOtp = storedDevOtp || pendingDevOtp;
-          }
-          const matchedInMem = pendingDevOtp && Date.now() <= Number(pendingDevOtp.expiresAt || 0) && (await isOtpCodeMatchX(pendingDevOtp, otpVal, "Developer"));
-          const matchedInStore = storedDevOtp && Date.now() <= Number(storedDevOtp.expiresAt || 0) && (await isOtpCodeMatchX(storedDevOtp, otpVal, "Developer"));
-          if (!matchedInMem && !matchedInStore) {
-            
-            showDevErr("Invalid or missing 6-digit Email OTP. Click 'Send OTP to Email' and enter the code from your inbox.");
-            return;
-          }
+        async function verifyBoundDeveloperOtp(){
+          const inStore=loadPendingOtpRecord(PENDING_DEV_OTP_KEY);
+          const candidates=[pendingDevOtp,inStore].filter(x=>x&&x.email===emailVal&&Date.now()<=Number(x.expiresAt));
+          const record=candidates.sort((a,b)=>Number(b.expiresAt)-Number(a.expiresAt))[0];
+          if(!record||!await isOtpCodeMatchX(record,otpVal,"Developer")){showDevErr("Invalid or missing Email OTP for this address. Request a new code.");return false;}
+          pendingDevOtp=null;savePendingOtpRecord(PENDING_DEV_OTP_KEY,null);return true;
         }
         if (!profile) {
           // First-time Developer Registration
@@ -21762,6 +21744,7 @@ ${qText}`, []);
             showDevErr("Please fill Name, Email, Phone, Password (4+ chars) and Security Answer.");
             return;
           }
+          if(!await verifyBoundDeveloperOtp())return;
           const passHash = await hashSecretValue(passVal);
           const secaHash = await hashSecretValue(secaVal);
           const dobHash = await hashSecretValue(dobVal);
@@ -21833,6 +21816,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           return;
         }
 
+        if(!await verifyBoundDeveloperOtp())return;
         // If upgrading an existing Developer Vault that predates DOB/PIN, lock them in permanently now!
         if (!profile.dobHash || !profile.pinHash) {
           profile.dobHash = dobHash;
@@ -21867,7 +21851,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     function isLiveInstalledSession(s) {
       const age = Date.now()-Number(s?.presenceAt || 0);
-      return !!s && s.status === "active" && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
+      return !!s && s.installedContext===true && s.status === "active" && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
     }
     function refreshLocalPresence(){
       if(document.visibilityState!=="visible" || !isCurrentSessionStrictlyValid()) return null;
@@ -21911,7 +21895,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       let totalBytes = 0;
       try {
         for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
+          const k = localStorage.key(i);if(!k||!k.startsWith(window.__UPSCMON_LS_PREFIX||""))continue;
           totalBytes += ((k || "").length + (safeLSGet(k) || "").length) * 2;
         }
       } catch (e) {}
@@ -24005,30 +23989,35 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (aspResendOtpBtn) {
       aspResendOtpBtn.addEventListener("click", async () => {
         if (!pendingAspOtp) pendingAspOtp = loadPendingOtpRecord(PENDING_ASP_OTP_KEY);
-        if (!pendingAspOtp || !pendingAspOtp.email) return;
+        if (!pendingAspOtp || !pendingAspOtp.email || aspResendOtpBtn.disabled || aspOtpVerifying) return;
+        const challenge=pendingAspOtp;
         aspResendOtpBtn.disabled = true;
         aspResendOtpBtn.textContent = "📧 Resending...";
         const freshCode = generateSixDigitOtp();
         let sent = { ok: false, error: "Network error while resending OTP." };
         try {
-          sent = await sendRealEmailOtp(pendingAspOtp.email, freshCode, "Aspirant");
+          sent = await sendRealEmailOtp(challenge.email, freshCode, "Aspirant");
         } catch (e) {
           sent = { ok: false, error: e?.message || "Unable to resend OTP." };
         }
-        if (!sent.ok) {
+        if(pendingAspOtp!==challenge){aspResendOtpBtn.disabled=false;aspResendOtpBtn.textContent="🔄 Resend OTP";return;}
+        if (!sent.ok || sent.needsActivation) {
           aspResendOtpBtn.disabled = false;
           aspResendOtpBtn.textContent = "🔄 Resend OTP";
-          showAuthBanner(aspAuthMsg, sent.error, true);
+          showAuthBanner(aspAuthMsg,sent.needsActivation?sent.note:sent.error,!sent.needsActivation);
           return;
         }
         const prevCodes = Array.isArray(pendingAspOtp.codes) ? pendingAspOtp.codes : (pendingAspOtp.code ? [pendingAspOtp.code] : []);
-        pendingAspOtp.code = freshCode;
-        pendingAspOtp.codes = Array.from(new Set([freshCode, ...prevCodes])).slice(0, 3);
-        pendingAspOtp.expiresAt = Date.now() + 10 * 60 * 1000;
+        pendingAspOtp.serverOtp=sent.serverOtp===true;
+        pendingAspOtp.code=sent.serverOtp?undefined:freshCode;
+        pendingAspOtp.codes=sent.serverOtp?[]:Array.from(new Set([freshCode,...prevCodes])).slice(0,3);
+        delete pendingAspOtp.codeHashes;
+        pendingAspOtp.expiresAt=Date.now()+OTP_TTL_MS;
         savePendingOtpRecord(PENDING_ASP_OTP_KEY, pendingAspOtp);
         hideAuthBanner(aspAuthMsg);
         const blueBoxTitle = document.querySelector("#asp-otp-delivery-box p.font-bold");
-        if (blueBoxTitle) blueBoxTitle.textContent = "📧 Fresh 6-Digit OTP Sent to Your Email";
+        if(blueBoxTitle)blueBoxTitle.textContent=sent.unverified?"OTP request submitted — check email":"📧 Fresh 6-Digit OTP Sent to Your Email";
+        if(sent.unverified)showAuthBanner(aspAuthMsg,sent.note||"OTP request submitted; delivery not confirmed.",false);
         if (aspResendTimerId) clearInterval(aspResendTimerId);
         startResendCooldown(aspResendOtpBtn, "🔄 Resend OTP", (t) => { aspResendTimerId = t; });
       });
@@ -24127,8 +24116,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 173;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v173";
+    const APP_RUNNING_VERSION_NUM = 174;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v174";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -24407,14 +24396,20 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // Also listen for cross-tab localStorage updates so every open Aspirant tab updates live!
     window.addEventListener("storage", (ev) => {
-      if (ev.key === APP_UPDATE_KEY && ev.newValue) {
+      if(ev.storageArea&&ev.storageArea!==window.localStorage)return;
+      const prefix=window.__UPSCMON_LS_PREFIX||"";
+      if(ev.key!==null&&prefix&&!ev.key.startsWith(prefix))return;
+      const key=ev.key===null?null:ev.key.slice(prefix.length);
+      if (key === APP_UPDATE_KEY && ev.newValue) {
         try { applyReceivedAppUpdate(JSON.parse(ev.newValue)); } catch (e) {}
-      } else if (ev.key === NOTIFS_KEY || ev.key === NOTIF_DELETED_IDS_KEY) {
+      } else if (key === NOTIFS_KEY || key === NOTIF_DELETED_IDS_KEY) {
         try { if (typeof renderNotificationsDrawer === "function") renderNotificationsDrawer(); } catch (e) {}
         try { if (typeof renderDevSentNotifications === "function") renderDevSentNotifications(); } catch (e) {}
-      } else if (ev.key === ACTIVE_SESSION_KEY || ev.key === LAST_LOGOUT_TS_KEY || ev.key === GLOBAL_ASP_SIGNOUT_TS_KEY) {
+      } else if (key === null || key === ACTIVE_SESSION_KEY || key === LAST_LOGOUT_TS_KEY || key === GLOBAL_ASP_SIGNOUT_TS_KEY) {
+        // Ignore heartbeat-only changes; do not interrupt navigation or open the Developer dashboard again.
+        if(key===ACTIVE_SESSION_KEY&&ev.oldValue&&ev.newValue){try{const before=JSON.parse(ev.oldValue),after=JSON.parse(ev.newValue);if(before&&after&&["id","role","email","status","loginTs"].every(k=>before[k]===after[k]))return;}catch(e){}}
         try { if (typeof bootAuthGate === "function") bootAuthGate(); } catch (e) {}
-      } else if (ev.key === PATCHES_KEY) {
+      } else if (key === PATCHES_KEY) {
         try { applyAllLiveCodePatches(true); } catch (e) {}
       }
     });
@@ -26375,7 +26370,12 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     function enforceRemoteSecurityOnCurrentDevice() {
       const cur = getActiveSession();
       const devId = getOrCreateDeviceId();
-      if (!cur || cur.role === "developer") return;
+      if (!cur) {
+        const raw=readJsonLS(ACTIVE_SESSION_KEY,null);
+        if(raw?.status==="active"&&raw.email&&authGateScreen?.classList.contains("hidden"))logoutCurrentSession("⏏️ Session ended. Please sign in again.");
+        return;
+      }
+      if (cur.role === "developer") return;
       if (isBannedUserOrDevice(cur.email, devId)) {
         logoutCurrentSession("🚫 Access Blocked: Your device/account has been banned by Developer.");
         return;
@@ -26588,6 +26588,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           openDevControlPage();
           return;
         }
+        if(activityOwner&&activityOwner!==String(cur.email).toLowerCase()){
+          try{restoreAspirantActivityForEmail(cur.email);}catch(e){showAuthBanner(aspAuthMsg,"Storage unavailable: cannot safely restore this account.",true);authGateScreen?.classList.remove("hidden");return;}
+        }else activityOwner=String(cur.email).toLowerCase();
         // Enforce mandatory Device Storage + Location permissions (respects 'While using the app' in localStorage and 'Only this time' in sessionStorage)
         const readPermRec = (k) => {
           const ls = readJsonLS(k, null);
@@ -28944,7 +28947,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
               if(!checked.length)throw Error("Remote file could not be verified. Newspaper was NOT published. Retry or provide a publicly readable direct PDF link.");
               checked.sort((a,b)=>Number(/ntfy\.sh|litterbox|tmpfiles/i.test(a))-Number(/ntfy\.sh|litterbox|tmpfiles/i.test(b)));
               p.cloudFileUrl=checked[0];p.backupFileUrls=checked.slice(1,3);p.availability=/ntfy\.sh|litterbox|tmpfiles/i.test(p.cloudFileUrl)?"temporary":"verified";
-              await idbSaveLargeBlobChunked(p.id,file,file.name).catch(()=>idbSetVal("dp_blob_"+p.id,file).catch(()=>{}));
+              if(!await idbSaveLargeBlobChunked(p.id,file,file.name).catch(()=>false))await idbSetVal("dp_blob_"+p.id,file).catch(()=>false);
               if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){
                 if(file.size<=25*1024*1024&&typeof pdfjsLib!=="undefined"){
                   let pdf;try{pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const parts=[];for(let i=1;i<=Math.min(3,pdf.numPages);i++){const pg=await pdf.getPage(i);const data=await pg.getTextContent();parts.push(data.items.map(x=>x.str||"").join(" "));}p.extractedText=parts.join("\n").slice(0,1000);}catch(e){}finally{if(pdf)Promise.resolve(pdf.destroy()).catch(()=>{});}
@@ -30428,7 +30431,7 @@ ${fbObj.message}`;
  function boot(){fixEyes();new MutationObserver(fixEyes).observe(document.body,{childList:true,subtree:true});
   var tok=document.getElementById("dev-admin-token-input"),st=document.getElementById("dev-admin-token-status"),sv=document.getElementById("dev-admin-token-save"),sh=document.getElementById("dev-admin-token-show");
   function stat(){var v="";try{v=localStorage.getItem("upscmon_admin_token")||""}catch(e){}if(st)st.textContent=v?"✅ token set":"⚠️ not set"}
-  if(sv)sv.addEventListener("click",function(){try{localStorage.setItem("upscmon_admin_token",(tok.value||"").trim());tok.value=""}catch(e){}stat()});
+  if(sv)sv.addEventListener("click",function(){try{if(getActiveSession()?.role!=="developer"||!isCurrentSessionStrictlyValid(getActiveSession())){if(st)st.textContent="Developer login required";return;}localStorage.setItem("upscmon_admin_token",(tok.value||"").trim());tok.value=""}catch(e){if(st)st.textContent="Token could not be saved";return;}stat()});
   if(sh)sh.addEventListener("click",function(){tok.type=tok.type==="password"?"text":"password"});stat();
   setTimeout(function(){if(!window.tailwind&&!document.getElementById("tw-warn")){var d=document.createElement("div");d.id="tw-warn";d.textContent="⚠️ Styles could not load (offline or blocked). Reconnect and reload for the full layout.";d.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99999;background:#fef3c7;color:#92400e;padding:8px;text-align:center;font:13px sans-serif";document.body.appendChild(d)}},6000);
   var P="dp-inline-prev-btn",N="dp-inline-next-btn";
@@ -30543,42 +30546,41 @@ function init(){wrapPush();wrapPill()}init();setTimeout(init,1500);window.addEve
 </script>
 <script>
 (function(){
-var TTL=600000,SK="upscmon_srv_otp",memo={};
-function load(){try{return JSON.parse(localStorage.getItem(SK)||"{}")}catch(e){return{}}}
+var TTL=5*60*1000,SK="upscmon_srv_otp",CAP="upscmon_srv_otp_backend";
+function load(){try{var x=JSON.parse(localStorage.getItem(SK)||"{}");return x&&typeof x==="object"&&!Array.isArray(x)?x:{}}catch(e){return{}}}
 function save(o){try{localStorage.setItem(SK,JSON.stringify(o))}catch(e){}}
 function url(){try{var c=getEmailGatewayConfig();return(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){return""}}
-async function call(o){var u=url();if(!/^https?:\/\//i.test(u))throw new Error("no url");var c=new AbortController(),t=setTimeout(function(){c.abort()},9000);try{var r=await fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}window.__upscmonCall=call;
-var origSend=sendRealEmailOtp;
-sendRealEmailOtp=async function(to,code,role){var email=String(to||"").trim().toLowerCase();
+function known(){try{return localStorage.getItem(CAP)===url()}catch(e){return false}}
+async function call(o){var u=url();if(!/^https?:\/\//i.test(u))throw Error("no url");var c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{var r=await fetch(u,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),signal:c.signal});if(!r.ok)throw Error("OTP backend HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+window.__upscmonCall=call;var origSend=sendRealEmailOtp;
+function challengeKey(email,role){return role+"::"+email}
+sendRealEmailOtp=async function(to,code,role){var email=String(to||"").trim().toLowerCase(),key=challengeKey(email,role);
  try{var r=await call({action:"otp_send",role:role,email:email});
-  if(r&&r.otpServer){
-    if(r.ok){var m=load();var key=role==="Developer"?"Developer":email;m[key]={email:email,role:role,ts:Date.now()};save(m);return{ok:true,note:""}}
-    return{ok:false,error:r.error||"Could not send OTP."}
+  if(r&&r.otpServer){try{localStorage.setItem(CAP,url())}catch(e){}
+    if(r.ok){var m=load();m[key]={email,role,ts:Date.now()};save(m);return{ok:true,serverOtp:true,note:"OTP sent to the requested email."}}
+    return{ok:false,error:r.error||"Could not send OTP."};
   }
-  // Backend doesn't support server-side OTP - fall back to original method
-  return origSend.apply(this,arguments);
- }catch(e){
-  // Network error or backend unavailable - fall back to original method
-  return origSend.apply(this,arguments);
- }};
-window.isOtpCodeMatchX=async function(rec,entered,role){
-  var email=rec&&rec.email?String(rec.email).toLowerCase():"";
-  var key=role==="Developer"?"Developer":email;
-  var e=load()[key];
-  if(!email&&role!=="Developer") return isOtpCodeMatch(rec,entered);
-  if(e&&Date.now()-e.ts<TTL){
-    var code=String(entered||"").replace(/\D/g,"").slice(0,6);
-    var mk=key+"|"+code;
-    var h=memo[mk];
-    if(h&&Date.now()-h.t<3000) return h.v;
-    var v=false;
-    try{var r=await call({action:"otp_verify",role:e.role,email:e.email,code:code});v=!!(r&&r.otpServer&&r.valid)}catch(x){}
-    memo[mk]={v:v,t:Date.now()};
-    if(v){var m=load();delete m[key];save(m)}
-    return v;
-  }
-  return isOtpCodeMatch(rec,entered);
+  if(known())return{ok:false,error:"Server OTP response was not confirmed. Retry."};
+ }catch(e){if(known())return{ok:false,error:"Server OTP service unavailable. Retry."};}
+ // Legacy email gateways remain compatible only when server-side OTP has not been detected.
+ var legacy=load();delete legacy[key];var oldKey=role==="Developer"?"Developer":email;if(legacy[oldKey]?.email===email)delete legacy[oldKey];save(legacy);
+ return origSend.apply(this,arguments);
 };
+window.isOtpCodeMatchX=async function(rec,entered,role){
+ var email=String(rec?.email||"").trim().toLowerCase(),code=String(entered||"").replace(/\D/g,"").slice(0,6);
+ if(!rec||!email||code.length!==6||Date.now()>Number(rec.expiresAt||0))return false;
+ var key=challengeKey(email,role),m=load(),legacyKey=role==="Developer"?"Developer":email;
+ var e=m[key]||m[legacyKey];
+ if(e&&e.email===email&&e.role===role){
+   if(Date.now()-e.ts>=TTL)return false;
+   try{var r=await call({action:"otp_verify",role,email,code});if(r&&r.otpServer&&r.valid){var latest=load();delete latest[key];delete latest[legacyKey];save(latest);return true;}}catch(x){}
+   return false;
+ }
+ // Never fall back to a client placeholder for a server challenge or a mismatched stored challenge.
+ if(rec.serverOtp||e||known())return false;
+ return isOtpCodeMatch(rec,code);
+};
+
 })();
 </script>
 <script>
@@ -30683,9 +30685,9 @@ var f0=window.fetch;window.fetch=function(u,o){try{var url=String((u&&u.url)||u)
   if(ev&&PUB[ev.action])return Promise.resolve(new Response("Verified developer and backend token required",{status:403}));}}catch(e){}
  return f0.apply(this,arguments)};
 function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localStorage.getItem(k);return(k?k.length:0)+(v?v.length:0)}
-function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++)t+=rawLen(localStorage.key(i))}catch(e){return-1}return Math.round(t*2/1024)}
+function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith(window.__UPSCMON_LS_PREFIX||""))t+=rawLen(k)}}catch(e){return-1}return Math.round(t*2/1024)}
 getLocalStorageUsageKB=usedKB;
-function rows(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i),raw=window.__upscmonRawGet(k)||"",comp=raw.charCodeAt(0)===1&&raw.indexOf("\u0001LZ:")===0;r.push({k:k,kb:Math.round(raw.length*2/1024),comp:comp})}return r.sort(function(a,b){return b.kb-a.kb})}
+function rows(){var r=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!k||!k.startsWith(window.__UPSCMON_LS_PREFIX||""))continue;var raw=window.__upscmonRawGet(k)||"",comp=raw.charCodeAt(0)===1&&raw.indexOf("\u0001LZ:")===0;r.push({k:k,kb:Math.round(raw.length*2/1024),comp:comp})}return r.sort(function(a,b){return b.kb-a.kb})}
 var TR="upsc_google_tr_cache_v2",ERR="upscmon_dev_runtime_errors_v1";
 function save(deep){var before=usedKB();
  try{["upscmon_autobackup_1","upscmon_autobackup_2","upscmon_autobackup_3"].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
@@ -30694,7 +30696,7 @@ function save(deep){var before=usedKB();
  try{rows().forEach(function(r){if(!r.comp&&r.kb>80){var v=localStorage.getItem(r.k);if(v!==null)localStorage.setItem(r.k,v)}})}catch(e){}
  return{before:before,after:usedKB()}}
 window.__upscmonStorageSaver=save;
-var si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){try{return si.call(this,k,v)}catch(e){if(e&&/quota/i.test(String(e.name)+String(e.message))){save();return si.call(this,k,v)}throw e}};
+var si=Storage.prototype.setItem,repairing=false;Storage.prototype.setItem=function(k,v){try{return si.call(this,k,v)}catch(e){if(this===window.localStorage&&!repairing&&e&&/quota/i.test(String(e.name)+String(e.message))){repairing=true;try{save();return si.call(this,k,v)}finally{repairing=false}}throw e}};
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 // built-in console buttons become effective
 if(typeof runDevAutoFixAll==="function"){var af=runDevAutoFixAll;runDevAutoFixAll=async function(){try{save(true)}catch(e){}return af.apply(this,arguments)}}
@@ -30743,7 +30745,7 @@ if(cur.role==="developer"){const el=document.getElementById("live-command-result
 }catch(e){status("Live commands unavailable · retrying");delay=Math.min(60000,delay*2);next=Date.now()+delay}finally{busy=false}}
 function resume(){next=0;poll();if(session()&&navigator.onLine){pullFromCloudVault().catch(()=>{});checkForGlobalAppUpdates(false).catch(()=>{})}}
 function mount(){const anchor=document.getElementById("dev-admin-token-input");if(!anchor)return;const panel=document.createElement("section");panel.className="mt-3 p-3 rounded-xl border border-indigo-200";panel.innerHTML='<strong>Live developer commands</strong><p id="live-command-status" class="text-xs"></p><select id="live-command-kind"><option value="refresh">Force refresh</option><option value="sync_content">Repair content sync</option><option value="check_update">Check hosted update</option></select><select id="live-command-target"><option value="all">All online aspirants</option></select><button type="button" id="live-command-send" class="px-3 py-2 rounded bg-indigo-600 text-white">Send</button><pre id="live-command-results" style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre>';anchor.parentElement.after(panel);
-const target=panel.querySelector("#live-command-target");target.addEventListener("focus",()=>{const old=target.value;target.replaceChildren(new Option("All online aspirants","all"));getSessionsRegistry().filter(x=>x.role!=="developer"&&isLiveInstalledSession(x)).forEach(x=>target.add(new Option(x.name||x.id,x.id)));if([...target.options].some(o=>o.value===old))target.value=old});
+const target=panel.querySelector("#live-command-target");target.addEventListener("focus",()=>{const old=target.value;target.textContent="";target.appendChild(new Option("All online aspirants","all"));getSessionsRegistry().filter(x=>x.role!=="developer"&&isLiveInstalledSession(x)).forEach(x=>target.add(new Option(x.name||x.id,x.id)));if([...target.options].some(o=>o.value===old))target.value=old});
 panel.querySelector("#live-command-send").onclick=async()=>{if(session()?.role!=="developer")return;const btn=panel.querySelector("#live-command-send");btn.disabled=true;try{const r=await post("live_publish",{kind:panel.querySelector("#live-command-kind").value,target:target.value});if(!r?.ok)throw Error("Rejected");status("Accepted by backend · awaiting device receipt");}catch(e){status("Command not published: backend unavailable or unauthorized")}finally{btn.disabled=false}};status(last)}
 setInterval(poll,5000);window.addEventListener("focus",resume);window.addEventListener("online",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume()});mount();setTimeout(resume,500);
 })();
@@ -31196,7 +31198,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:173, build=recovery?'':"upscmon-20261222-v173";
+const version=recovery?0:174, build=recovery?'':"upscmon-20261222-v174";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -31244,7 +31246,12 @@ function status(phase,msg,m=null){
  action.disabled=busy||phase==='checking';action.textContent=busy?(phase==='downloading'?'Downloading…':phase==='applying'?'Installing…':phase==='reloading'?'Opening…':'Please wait…'):phase==='error'?'Retry':repair?'Repair installation':target?'Install '+label(target):'Check update';
  online.hidden=!(phase==='error'&&target&&lastFailure==='worker');online.style.display=online.hidden?'none':'inline-block';online.disabled=busy;
  dismiss.disabled=busy;dismiss.hidden=recovery;dismiss.style.display=recovery?'none':'inline-block';
- dismiss.onclick=()=>{if(!busy){dismissedBuild=target?.buildSig||build;if(!recovery)hide();}};
+ dismiss.onclick=()=>{if(!busy){dismissedBuild=target?.buildSig||build;if(!recovery){hide();
+   const h=el('header-update-available');if(target&&(!h||typeof h.getClientRects==='function'&&!h.getClientRects().length)){
+     let guest=el('guest-update-button');if(!guest){guest=document.createElement('button');guest.id='guest-update-button';guest.type='button';guest.setAttribute('aria-label','Open available update');guest.style.cssText='position:fixed;right:12px;bottom:12px;z-index:10001;padding:10px 14px;background:#4338ca;color:white;border-radius:10px;border:0';document.body.appendChild(guest);}
+     guest.textContent='Update available';guest.onclick=()=>{guest.remove();dismissedBuild='';status('available','Update '+label(target)+' is available. Install when ready.',target);};
+   }
+ }}};
  const h=el('header-update-available');if(h){h.hidden=!(target&&(newer(target)||repair));h.style.display=h.hidden?'none':'inline-flex';h.disabled=busy;h.textContent=busy?'Updating…':repair?'Repair Update':'⬇ Update Available';h.onclick=()=>{dismissedBuild='';if(!busy)install();};}
  if(!busy&&(phase==='completed'||phase==='uptodate')&&!recovery)setTimeout(()=>{if(mode===phase)hide();},7000);
 }
@@ -31443,7 +31450,7 @@ function endpoint(){return window.UPSCMON_CONTENT_ENDPOINT||DEFAULT_APPS_SCRIPT_
 async function request(action,fields={}){
  const u=endpoint();if(!/^https:\/\//i.test(u))throw Error('Shared content endpoint is not configured');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),18000);
- try{const x=await fetch(u,{method:'POST',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,scope:SCOPE,schema,...fields}),signal:c.signal});if(!x.ok)throw Error('Content backend HTTP '+x.status);const r=await x.json();if(!r?.ok||r.schema!==schema||r.scope!==SCOPE)throw Error(r?.error||'Content sync add-on is not deployed');return r;}
+ try{const x=await fetch(u,{method:'POST',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,scope:SCOPE,schema,...fields}),signal:c.signal});if(!x.ok)throw Error('Content backend HTTP '+x.status);const r=await x.json();if(!r?.ok||r.schema!==schema||r.scope!==SCOPE){const e=Error(r?.error||'Content sync add-on is not deployed');e.permanent=/^(?:Invalid (?:publication ID|publication|edition date|shared chapter|hosted release manifest)|HTTPS URL required|Missing accessible paper or text|Uploaded file needs|Title, subject and topics required|ID already exists|Deleted ID cannot be reused|Use a newer hosted version|Publication metadata too large|Unsupported publication)/i.test(String(r?.error||''));throw e;}return r;}
  finally{clearTimeout(t)}
 }
 function applyChapters(){
@@ -31506,17 +31513,41 @@ async function poll(force=false){
 function outbox(){const q=readJsonLS(QUEUE,[]);return Array.isArray(q)?q:[]}
 function saveQueue(q){localStorage.setItem(QUEUE,JSON.stringify(q));}
 const key=c=>c.kind+':'+c.id;
+async function sendQueued(change){
+ if(flushing)return false;if(!admin())throw Error('Sign in as Developer and configure the Admin token');
+ if(!navigator.onLine)throw Error('Saved to publication queue — will retry online');
+ if(!outbox().some(x=>key(x)===key(change)&&JSON.stringify(x)===JSON.stringify(change)))return false;
+ flushing=true;
+ try{
+   if(busy)await busy;
+   if(!admin())throw Error('Developer session ended');
+   if(!outbox().some(x=>key(x)===key(change)&&JSON.stringify(x)===JSON.stringify(change)))return false;
+   const r=await request('content_publish_v1',{change,adminToken:localStorage.getItem('upscmon_admin_token')});
+   // A different tab may have already accepted a more recent full snapshot. Do not undo it.
+   if(r.revision>=snapshot.revision)accept(r);
+   saveQueue(outbox().filter(x=>key(x)!==key(change)||JSON.stringify(x)!==JSON.stringify(change)));
+   status('Published to shared backend · revision '+r.revision);return true;
+ }catch(e){
+   // Permanent validation errors must not hold the rest of the outbox hostage. The form stays intact.
+   if(e.permanent){saveQueue(outbox().filter(x=>key(x)!==key(change)||JSON.stringify(x)!==JSON.stringify(change)));status('Publication rejected: '+e.message);}
+   throw e;
+ }finally{flushing=false;}
+}
 async function publish(change){
  if(!admin())throw Error('Sign in as Developer and configure the Admin token');
  const q=outbox().filter(x=>key(x)!==key(change));q.push(change);saveQueue(q);
- if(!navigator.onLine)throw Error('Saved to publication queue — will retry online');
- // Serialize with background queue to prevent stale writes overtaking newer deletes.
  if(flushing)throw Error('Publication queued — previous sync is completing');
- flushing=true;
- try{if(busy)await busy;const r=await request('content_publish_v1',{change,adminToken:localStorage.getItem('upscmon_admin_token')});accept(r);saveQueue(outbox().filter(x=>key(x)!==key(change)||JSON.stringify(x)!==JSON.stringify(change)));status('Published to shared backend · revision '+r.revision);return true;}
- finally{flushing=false}
+ if(!await sendQueued(change))throw Error("Publication superseded or cancelled — refresh to check status");return true;
 }
-async function flush(){if(flushing||!admin()||!navigator.onLine||document.hidden)return;for(const c of outbox()){try{await publish(c)}catch(e){status('Publication queued — '+String(e.message||e).slice(0,130));break;}}}
+async function flush(){
+ if(flushing||!admin()||!navigator.onLine||document.hidden)return;
+ // Pick one fresh entry at a time; never re-enqueue an older captured mutation.
+ let n=0;
+ while(n++<20&&!flushing&&admin()&&navigator.onLine&&!document.hidden){const c=outbox()[0];if(!c)return;
+   try{if(!await sendQueued(c))return;}
+   catch(e){if(e.permanent)continue;status('Publication queued — '+String(e.message||e).slice(0,130));break;}
+ }
+}
 function renderSharedChapters(){const box=document.getElementById('shared-chapter-list');if(!box)return;box.textContent='';for(const r of rows('chapter'))if(r.value){const line=document.createElement('div'),btn=document.createElement('button');line.className='flex gap-2 items-center';line.append(document.createTextNode(r.value.title+' '));btn.type='button';btn.textContent='Delete';btn.className='border rounded px-2';btn.onclick=async()=>{if(!confirm('Remove this shared chapter? Saved study records will remain.'))return;try{await publish({kind:'chapter',id:r.id,value:null});}catch(e){status(e.message)}};line.append(btn);box.append(line);}}
 function mount(){
  const papers=document.getElementById('dp-list')||dpListEl;if(papers&&!document.getElementById('shared-content-status')){const p=document.createElement('p');p.id='shared-content-status';p.className='text-xs text-slate-500 mb-2';p.setAttribute('role','status');papers.before(p);}
