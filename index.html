@@ -7528,7 +7528,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v186";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v187";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -22868,33 +22868,73 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       };
 
       const unifiedMap = new Map();
+      const normDevId = (d) => {
+        const s = String(d || "").trim();
+        return (!s || /^(?:unknown|n\/a|none|null|undefined)$/i.test(s)) ? "" : s;
+      };
       const upsertUnified = (r) => {
         if (!r || (!r.email && !r.deviceId)) return;
         const email = String(r.email || "").trim().toLowerCase();
-        const deviceId = String(r.deviceId || "").trim();
+        const deviceId = normDevId(r.deviceId);
         const role = r.role === "developer" ? "developer" : "aspirant";
-        const id = String(r.id || (role === "developer" ? `developer::${email}` : `aspirant::${deviceId}::${email}`));
+        const id = String(r.id || (role === "developer" ? `developer::${email}` : `aspirant::${deviceId || "unknown"}::${email || "unknown"}`));
         const banned = isBannedUserOrDevice(email, deviceId);
         if (!banned && deletedIds.has(id)) return;
-        const key = role === "developer" ? `developer::${email}` : `aspirant::${deviceId || "unknown"}::${email || "unknown"}`;
+        // Deduplicate strictly by (normalizedEmail, deviceId); preserve banned devices by deviceId.
+        let key = role === "developer"
+          ? `developer::${email}`
+          : (email && deviceId ? `aspirant::${email}::${deviceId}`
+            : deviceId ? `aspirant::device::${deviceId}`
+              : `aspirant::email::${email}`);
+        // If a real (email, deviceId) row arrives, absorb any placeholder email-only or device-only row.
+        if (role === "aspirant" && email && deviceId) {
+          const emailOnlyKey = `aspirant::email::${email}`;
+          const devOnlyKey = `aspirant::device::${deviceId}`;
+          if (unifiedMap.has(emailOnlyKey) && !unifiedMap.has(key)) {
+            unifiedMap.set(key, unifiedMap.get(emailOnlyKey));
+            unifiedMap.delete(emailOnlyKey);
+          }
+          if (unifiedMap.has(devOnlyKey) && !unifiedMap.has(key)) {
+            unifiedMap.set(key, unifiedMap.get(devOnlyKey));
+            unifiedMap.delete(devOnlyKey);
+          }
+        } else if (role === "aspirant" && email && !deviceId) {
+          for (const [ek, ev] of unifiedMap.entries()) {
+            if (ev && ev.role === "aspirant" && ev.email === email && normDevId(ev.deviceId)) {
+              key = ek;
+              break;
+            }
+          }
+        } else if (role === "aspirant" && !email && deviceId) {
+          for (const [ek, ev] of unifiedMap.entries()) {
+            if (ev && ev.role === "aspirant" && normDevId(ev.deviceId) === deviceId) {
+              key = ek;
+              break;
+            }
+          }
+        }
         const prev = unifiedMap.get(key) || {};
-        const loginMs = Math.max(Number(r.lastLoginMs || 0), Number(prev.lastLoginMs || 0));
-        const seenMs = Math.max(Number(r.lastSeenMs || 0), Number(prev.lastSeenMs || 0), loginMs);
+        const rLogin = Number(r.lastLoginMs || 0), pLogin = Number(prev.lastLoginMs || 0);
+        const rSeen = Number(r.lastSeenMs || 0), pSeen = Number(prev.lastSeenMs || 0);
+        const loginMs = Math.max(rLogin, pLogin);
+        const seenMs = Math.max(rSeen, pSeen, loginMs);
         const fromBackend = r.source === "backend";
         const prevBackend = prev.source === "backend";
+        const incomingNewer = rLogin > pLogin || (rLogin === pLogin && rSeen >= pSeen);
         let signedIn = prev.signedIn;
-        if (fromBackend) signedIn = !!r.signedIn;
-        else if (!prevBackend) signedIn = typeof r.signedIn === "boolean" ? r.signedIn : !!prev.signedIn;
+        if (fromBackend && (!prevBackend || incomingNewer)) signedIn = !!r.signedIn;
+        else if (!prevBackend && (incomingNewer || typeof prev.signedIn !== "boolean")) signedIn = typeof r.signedIn === "boolean" ? r.signedIn : !!prev.signedIn;
         let online = prev.online;
-        if (fromBackend) online = !!r.online;
-        else if (!prevBackend) online = !!r.online;
+        if (fromBackend && (!prevBackend || incomingNewer)) online = !!r.online;
+        else if (!prevBackend && (incomingNewer || typeof prev.online !== "boolean")) online = !!r.online;
+        else if (r.online && !prev.online && (Date.now() - rSeen < 180000)) online = true;
         const merged = {
           id: fromBackend ? id : (prev.id || id),
-          name: r.name || prev.name || (email ? email.split("@")[0] : "Aspirant"),
+          name: (incomingNewer && r.name) || prev.name || r.name || (email ? email.split("@")[0] : "Aspirant"),
           email: email || prev.email || "Unknown email",
           role,
-          deviceId: deviceId || prev.deviceId || "Unknown",
-          deviceInfo: r.deviceInfo || prev.deviceInfo || "Browser / App",
+          deviceId: deviceId || normDevId(prev.deviceId) || "Unknown",
+          deviceInfo: (incomingNewer && r.deviceInfo) || prev.deviceInfo || r.deviceInfo || "Browser / App",
           location: cleanLoc(r.location) || cleanLoc(prev.location) || "",
           examYear: r.examYear || prev.examYear || "",
           optionalSubject: r.optionalSubject || prev.optionalSubject || "",
@@ -22939,8 +22979,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       // 2) Shared backend verified ledger rows (authoritative across all devices)
       (Array.isArray(sharedSnapshot?.rows) ? sharedSnapshot.rows : []).forEach((r) => {
         if (!r) return;
-        const current = !!r.signedIn && Number(r.expiresAt || 0) > sharedAsOf;
-        const isOnline = current && (sharedLiveIds.has(r.id) || (!!r.workspace && !!r.foreground && sharedAsOf - Number(r.seenAt || 0) < 75000));
+        const sharedLeaseMs = Number(sharedSnapshot?.summary?.heartbeatLeaseMs) || 180000;
+        const current = !!r.signedIn && Number(r.expiresAt || 0) > sharedAsOf && r.status !== "logged_out" && r.status !== "banned";
+        const isOnline = current && (r.status === "online" || sharedLiveIds.has(r.id) || (r.foreground !== false && sharedAsOf - Number(r.seenAt || 0) < sharedLeaseMs));
         upsertUnified({
           id: r.id,
           name: r.name,
@@ -23051,7 +23092,11 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const kAct = document.getElementById("dev-kpi-active");
       const kBan = document.getElementById("dev-kpi-banned");
       const kSto = document.getElementById("dev-kpi-storage");
-      if (kAct && !window.__upscmonRenderPresence) kAct.textContent = String(onlineCnt);
+      if (kAct) {
+        const sharedOnline = Number(sharedSnapshot?.summary?.onlineDevices);
+        const displayOnline = Number.isFinite(sharedOnline) && sharedOnline >= 0 ? Math.max(sharedOnline, onlineCnt) : onlineCnt;
+        kAct.textContent = String(displayOnline);
+      }
       if (kBan) kBan.textContent = String(bannedCnt);
       if (kSto) kSto.textContent = `${Math.round(totalBytes / 1024)} KB`;
 
@@ -25300,7 +25345,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
     const APP_RUNNING_VERSION_NUM = 186;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v186";
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v187";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -32467,8 +32512,10 @@ setTimeout(auto,5000);setInterval(auto,300000);
    const t=result?.telemetry,rows=result?.ledger;
    if(!Array.isArray(rows)||!t||!Number.isFinite(t.asOf)||t.asOf<=0||!["presentLoggedIn","pastLoggedIn","presentActive","pastActive","online","offline"].every(k=>Number.isSafeInteger(t[k])&&t[k]>=0))throw Error("Shared presence ledger not deployed");
    if(t.online+t.offline!==t.presentActive||t.presentActive>t.presentLoggedIn||t.presentLoggedIn>t.pastLoggedIn)throw Error("Shared presence ledger invalid");
-   const onlineDevices=Number.isSafeInteger(t.onlineDevices)&&t.onlineDevices>=0?t.onlineDevices:new Set(rows.filter(r=>r.signedIn&&r.expiresAt>t.asOf&&r.workspace&&r.foreground&&t.asOf-r.seenAt<75000).map(r=>r.deviceId||r.id)).size;
-   return {...t,onlineDevices};
+   const leaseMs=Number.isSafeInteger(t.heartbeatLeaseMs)&&t.heartbeatLeaseMs>=60000?t.heartbeatLeaseMs:180000;
+   const computedOnlineDevices=new Set(rows.filter(r=>r&&r.signedIn&&Number(r.expiresAt||0)>t.asOf&&(r.status==="online"||(r.foreground!==false&&t.asOf-Number(r.seenAt||0)<leaseMs))).map(r=>String(r.email||"").trim().toLowerCase()+"::"+String(r.deviceId||r.id||"").trim())).size;
+   const onlineDevices=Math.max(Number.isSafeInteger(t.onlineDevices)&&t.onlineDevices>=0?t.onlineDevices:0,computedOnlineDevices);
+   return {...t,heartbeatLeaseMs:leaseMs,onlineDevices};
  }
  function workspace(){try{return workspaceLanguageActive()}catch(e){return false}}
  function stateFor(lifecycle="heartbeat"){
@@ -32477,7 +32524,9 @@ setTimeout(auto,5000);setInterval(auto,300000);
    if(!loc&&cur?.role==="aspirant"&&typeof window.__upscmonResolveSilentLocation==="function")window.__upscmonResolveSilentLocation().catch(()=>{});
    const devInfo=typeof getDeviceSummary==="function"?getDeviceSummary():String(cur?.deviceInfo||"");
    const name=String(cur?.name||"");
-   return {installedContext:installedAppContext(),workspace:workspace(),foreground:!document.hidden&&navigator.onLine&&lifecycle!=="close"&&lifecycle!=="offline",lifecycle,eventAt:Date.now(),name,deviceInfo:devInfo,location:loc};
+   const isExit=lifecycle==="logout";
+   const isFg=!isExit&&!document.hidden&&navigator.onLine&&lifecycle!=="close"&&lifecycle!=="offline"&&lifecycle!=="background";
+   return {installedContext:installedAppContext(),workspace:!isExit&&(workspace()||cur?.role==="aspirant"),foreground:isFg,lifecycle,eventAt:Date.now(),name,deviceInfo:devInfo,location:loc};
  }
  function rememberLocal(cur,fields,exit=false){
    if(cur?.role!=="aspirant")return;
@@ -32488,7 +32537,8 @@ setTimeout(auto,5000);setInterval(auto,300000);
  function renderPresence(){
    const cur=session();if(cur?.role!=="developer")return;
    const api=sync(),scope=adminScope(cur,api),cache=api?.admin()&&verifiedLedger?.owner===scope.owner&&verifiedLedger?.endpoint===scope.endpoint?verifiedLedger:null;
-   const fresh=!!cache&&presenceConfirmed&&navigator.onLine&&Date.now()-cache.receivedAt<75000;
+   const leaseMs=Number(cache?.summary?.heartbeatLeaseMs)||180000;
+   const fresh=!!cache&&presenceConfirmed&&navigator.onLine&&Date.now()-cache.receivedAt<leaseMs;
    window.__upscmonSharedPresenceFresh=()=>!!fresh;
    const rows=cache?.rows||[],summary=cache?.summary;
    for(const [id,key] of [["dev-pres-present-login","presentLoggedIn"],["dev-pres-past-login","pastLoggedIn"],["dev-pres-present-active","presentActive"],["dev-pres-past-active","pastActive"],["dev-kpi-active","onlineDevices"]]){const el=document.getElementById(id);if(el){el.textContent=summary?String(summary[key]):"—";el.title=fresh?"Shared backend verified":cache?"Last verified shared snapshot; not live":"Global count unavailable";}}
@@ -33155,7 +33205,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:186, build=recovery?'':"upscmon-20261223-v186";
+const version=recovery?0:186, build=recovery?'':"upscmon-20261223-v187";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
