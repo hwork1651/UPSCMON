@@ -1,11 +1,11 @@
 {
-  "versionNum": 187,
-  "versionLabel": "v18.7",
-  "buildSig": "upscmon-20261223-v187",
-  "note": "Developer Section device deduplication by (email, deviceId), ban-preserving Clear Logged-Out, and accurate RECENTLY ONLINE DEVICES + Online/Offline/Logged Out states",
-  "publishedAt": "2026-12-23T04:40:00+05:30",
+  "versionNum": 188,
+  "versionLabel": "v18.8",
+  "buildSig": "upscmon-20261223-v188",
+  "note": "Update installation fix: align app, manifest, recovery updater and service worker build versions; reject inconsistent releases before caching; preserve v18.7 Developer Control and user data.",
+  "publishedAt": "2026-12-23T05:01:52+05:30",
   "shellHashes": {
-    "./index.html": "65865a6d41c0cf69ab92552db3050fbc47361f6d4835d28f1d97ee326ed60f98",
+    "./index.html": "e7ea26a96596844354aeadfc3a342704f42a0189d6cb7156055381e505f24f51",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
