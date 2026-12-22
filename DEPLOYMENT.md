@@ -425,3 +425,66 @@ timer to pass 30, 35 and 90 seconds, check it keeps increasing and the generatio
 remains disabled, verify only 30 validated items appear, and test Cancel plus actual
 quota/network errors. The update does not promise that a broken or unavailable AI
 provider can produce questions.
+
+## v18.0 — Shared presence and independent delivery queue
+
+### Required deployment (same existing URL and data)
+1. Extract all release files and publish to the same GitHub Pages path. Do not clear site data.
+2. Open the **existing OTP/control Apps Script project**, not the separate AI proxy.
+   Replace its `ContentSync.gs`, `ControlSessions.gs`, and `CloudRelay.gs` with the
+   included files; retain `Preparation.gs` (or install the included version if missing).
+   Add `ControlGateway.gs`. If your existing `doPost(e)` already dispatches content and
+   calls `issueUpscmonControlSession_` only after genuine server OTP verification, you may
+   continue using it; for automatic registration at verification, use the gateway wrapper.
+   Rename the existing `doPost(e)` to `upscmonExistingDoPost_(e)`, then add exactly one:
+   ```javascript
+   function doPost(e) {
+     return upscmonCanonicalDoPost_(e, upscmonExistingDoPost_);
+   }
+   ```
+   **Do not replace the existing OTP handler with the AI proxy Code.gs.** The wrapper
+   delegates all unrelated actions and does not change existing OTP validation. It adds a
+   monitoring credential only when the existing trusted server OTP handler reports
+   `otpServer:true, valid:true` for the verified Aspirant email/role/device. A legacy
+   client-generated/email-only OTP gateway does not establish server-authenticated presence;
+   upgrade its OTP verification before using verified counts. Do not issue tokens from
+   client-supplied email alone. Keep Admin tokens and signing secrets private.
+3. Run `setupUpscmonControlSessions` and `setupUpscmonPreparationStorage` once if not already
+   configured. Existing secrets/folder IDs are retained. Deploy a new version of the **same**
+   Web App deployment so the /exec URL and all storage keys remain unchanged.
+4. In the Developer Section, verify the already-saved Admin token and select **Retry Presence**.
+   Confirm "Shared backend · verified" and server timestamp. Sign in through real OTP on
+   a separate browser/device and enter the user workspace. Compare counters on the Admin
+   device after the next heartbeat/presence fetch (normally ~5 seconds plus network time).
+   Existing signed-in users with valid signed session tokens restore automatically. Old
+   email-only sessions without a signed token need genuine server OTP sign-in at their
+   next login; they cannot safely be counted from local records or silently authenticated.
+5. Open **Pending cloud events (separate from presence)** and select **Repair Cloud** or
+   **Cloud Sync**. Eligible pending writes retry through the authenticated catalog, private
+   snapshot/event relay, verified presence, and existing feed. Only a positive server
+   acknowledgement removes an item. If anything remains, inspect the per-action English
+   status; unsupported/unauthenticated or oversized legacy events need their original
+   backend, valid authentication or a migration. Never clear pending events merely to make
+   the count zero. A failed ntfy connection does not invalidate successful presence reads.
+
+### Semantics and limits
+The four counters are distinct verified aspirant email accounts, not browser records.
+Recently Online Devices counts distinct verified devices (including ordinary browser clients),
+not local admin activity or just installed browsers. Online/Offline is from the shared
+ledger at server timestamp; foreground heartbeat leases expire after 75 seconds, and an
+offline/backgrounded workspace is last-known, not evidence of real-time offline activity.
+Current authenticated sessions expire with the server-issued credential; history is retained.
+Clear Logged-Out retains its legacy cleanup behavior and does not destroy verified historical
+account counts. Sign Out ALL, individual sign-out and ban/unban events also update the
+authenticated ledger; the existing feed remains for older clients and pending delivery is
+reported separately. Local legacy device-control records remain clearly labeled, while
+verified remote user/device records are available in their own list. Server snapshots are
+cached by Admin identity/endpoint; unreachable/unconfigured backend shows the previous
+verified numbers as stale or an unavailable state (never local counts as global counts).
+Presence polling is single-flight and independent of the ntfy circuit breaker.
+
+Apps Script property and request quotas still apply. Closed/suspended or disconnected clients
+cannot send live heartbeats. The actual installed Admin device's queue cannot be inspected
+from this release package, and the 12 pending items in the reported screenshot cannot be
+claimed cleared without acknowledgements on that device. The deployed backend, physical
+Android/Windows clients, and external transport acceptance require production verification.
