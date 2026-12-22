@@ -1,11 +1,11 @@
 {
-  "versionNum": 181,
-  "versionLabel": "v18.1",
-  "buildSig": "upscmon-20261223-v181",
-  "note": "Owner-confirmed OTP and shared control Apps Script endpoint; safe catalog endpoint migration; verified update shell",
-  "publishedAt": "2026-12-23T01:32:12+05:30",
+  "versionNum": 182,
+  "versionLabel": "v18.2",
+  "buildSig": "upscmon-20261223-v182",
+  "note": "Faculty Devanagari language validation and Markdown normalization; shared presence health and verified device list; canonical queue receipts",
+  "publishedAt": "2026-12-23T02:00:00+05:30",
   "shellHashes": {
-    "./index.html": "786017437cf0dcfa638b2469bfbcce54b34247dbdbf737d70ae0b6908d467baa",
+    "./index.html": "7fc93f27d8f6e11d443797d91c70573c5d22300f2cd57c87c3952d693d76363c",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

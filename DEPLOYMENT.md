@@ -522,3 +522,13 @@ that supplied endpoint.
   local storage or uninstall. Frontend compatibility and update hashes are verified
   locally, but live Google Apps Script deployment and actual pending queue
   acknowledgements still require verification on the installed user device.
+
+## v18.2 — Hindi Faculty and shared presence diagnostic
+
+Deploy the app files as usual to the existing UPSCMON GitHub Pages repository. The control endpoint, storage schema, question batching, and user data keys are unchanged.
+
+**Existing OTP Apps Script project:** use the separately delivered complete v18.2 Code.gs text file. Back up the current Code.gs first. Replace its contents with the complete integrated code; do not add the separate backend modules again. Keep the existing Script Properties (especially ADMIN_TOKEN, session signing secret, and private folder ID). Run `setupUpscmonBackend` in the editor, then **Deploy → Manage deployments → Edit → New version → Deploy**. Keep the web-app URL and access settings already used by the app.
+
+Open the exact existing /exec URL with `?action=upscmon_health_v2`. Expected JSON: `backendBuild: "upscmon-presence-v182"`, `presenceReady: true`, `privateRelayReady: true`. If the response is only otp-v2, the updated deployment has not been confirmed. In the Developer Section click **Verify Token**, then **Retry Presence**, then **Repair Cloud**. Keep all pending events until acknowledged. The legacy feed is not implemented in this integrated OTP backend; canonical shared content and verified control receipts are authoritative for updated clients.
+
+Current/past counts include only server-verified OTP sessions recorded by this backend. Older known session metadata from the original SESSIONS registry is shown separately, explicitly unverified. Users with an old unsigned login may need one fresh OTP login; never force logout simply for migration. Unrecorded past activity cannot be reconstructed. The queue is not manually cleared; unsupported actions stay pending with an error, and verified control delivery no longer depends on ntfy or the unsupported legacy feed. Test with two independent aspirant accounts/devices (login, enter workspace, background, logout, search, show all devices) before considering production verification complete.
