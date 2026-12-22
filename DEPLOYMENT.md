@@ -488,3 +488,37 @@ cannot send live heartbeats. The actual installed Admin device's queue cannot be
 from this release package, and the 12 pending items in the reported screenshot cannot be
 claimed cleared without acknowledgements on that device. The deployed backend, physical
 Android/Windows clients, and external transport acceptance require production verification.
+
+## v18.1 — Owner-confirmed Apps Script endpoint correction
+
+The owner supplied the existing deployed OTP/control Web App URL after v18.0 showed
+"Saved locally · backend not deployed". v18.0's hardcoded default differed from
+that supplied endpoint.
+
+- The default OTP backend and explicit shared-control endpoint now use the owner's
+  supplied /exec deployment. Server OTP, private feed requests and shared presence
+  all target this canonical URL; known prior built-in webhook URLs in saved settings
+  migrate automatically. Other optional email settings and the separate AI and Study
+  gateways remain unchanged. The active endpoint is displayed under Live developer
+  commands for comparison. There is no replacement of the deployed Apps Script
+  code or Admin token required merely to install this frontend URL correction.
+- The existing UPSCMON_v18.0_Complete_Apps_Script_Code.txt must already have been
+  installed and setupUpscmonBackend executed and redeployed on the supplied URL.
+  If no verified server response is obtained, inspect the existing deployment's
+  version and execution log rather than generating a new token.
+- Previous local catalog snapshots are preserved until the first successful full
+  catalog response from the approved backend, and any nonempty mismatched catalog
+  is archived locally before changing the revision sequence. Do not automatically
+  rerun commands or release metadata from a prior deployment. Admin can explicitly
+  use Publish saved older editions to republish accessible archived newspaper
+  metadata. Other archived catalog content is not automatically transferred between
+  independent server databases; existing study progress and local outboxes remain.
+  Newly issued presence credentials carry issuer endpoint metadata. Old valid
+  sessions may continue, but aspirant accounts without a verified token from this
+  backend need a genuine OTP sign-in before appearing in verified global counts.
+- Publish the complete ZIP at the same existing GitHub Pages repository path; use
+  the same build for any separate Developer installation if applicable. Check
+  the version and then Verify Token / Retry Presence / Repair Cloud; do not reset
+  local storage or uninstall. Frontend compatibility and update hashes are verified
+  locally, but live Google Apps Script deployment and actual pending queue
+  acknowledgements still require verification on the installed user device.

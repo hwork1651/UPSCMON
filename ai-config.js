@@ -9,6 +9,6 @@ window.UPSCMON_STUDY_ENDPOINT = "https://script.google.com/macros/s/AKfycbyzDlkw
 
 // Public content endpoint: identical in Admin and User builds. Install ContentSync.gs in this Apps Script deployment.
 // Leave empty to use DEFAULT_APPS_SCRIPT_OTP_URL. Change here (in both builds), not in local device settings.
-window.UPSCMON_CONTENT_ENDPOINT = "";
+window.UPSCMON_CONTENT_ENDPOINT = "https://script.google.com/macros/s/AKfycbzOV6g9S7rOBgi5EG-SMUVguxLLJOXEV9LZK81Fmek-MvDI7x_r49IKhV4RZcRTYJuHbQ/exec";
 // Standalone Developer repo publishes the corresponding User app's verified release, not its own shell.
 window.UPSCMON_USER_APP_URL = /\/UPSCMON-DEVLOPER(?:\/|$)/i.test(location.pathname) ? "https://hwork1651.github.io/UPSCMON/" : "";
