@@ -7524,7 +7524,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v182";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v183";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -19833,7 +19833,7 @@ ${qText}`, []);
     const cloudRouteState = new Map(), cloudRouteBusy = new Set();
     const CLOUD_PROTECTED = new Set(["push_notification","delete_notification","clear_all_notifications","publish_daily_paper","delete_daily_paper","app_update","apply_code_patch","apply_code_patch_chunk","remove_code_patch","clear_all_patches","signout_all_aspirants","signout_one","sync_bans","logout_session"]);
     let _cloudQueueFlushing = false, cloudQueueJob = null, cloudQueueRestore = null, cloudQueueMirror=Promise.resolve(), cloudQueueStorageWarning=false;
-    let snapshotJob=null, snapshotLastFingerprint="", snapshotLastAt=0;
+    let snapshotJob=null, snapshotLastFingerprint="", snapshotLastAt=0, cloudLastVerifiedReadAt=0;
     function cloudBytes(s){return typeof TextEncoder==="function"?new TextEncoder().encode(s).length:new Blob([s]).size;}
     function cloudHasAdminSession(){try{return getActiveSession()?.role==="developer"&&isCurrentSessionStrictlyValid();}catch(e){return false;}}
     function cloudIsAdmin(){try{return cloudHasAdminSession()&&!!localStorage.getItem("upscmon_admin_token");}catch(e){return false;}}
@@ -19932,6 +19932,13 @@ ${qText}`, []);
             if(old&&Array.isArray(old.items)&&Number(old.stamp)>stamp){
               await cloudQueueSave(old.items.filter(x=>x?.id&&x.event));
             }else if(!stamp&&!ls.length&&Array.isArray(old)&&old.length)await cloudQueueSave(old.filter(x=>x?.id&&x.event));
+            // Existing pending profile events were timed out by the obsolete ntfy route.
+            if(!readJsonLS("upscmon_private_profile_queue_migrated_v1",false)){
+              const q=cloudQueueRead();if(q.some(x=>x.event.action==="upsert_aspirant_profile")){
+                const migrated=q.map(x=>x.event.action==="upsert_aspirant_profile"?{...x,nextAt:0,attempts:0,reason:"Waiting for authenticated private profile storage"}:x);
+                if(await cloudQueueSave(migrated))writeJsonLS("upscmon_private_profile_queue_migrated_v1",true);
+              }else writeJsonLS("upscmon_private_profile_queue_migrated_v1",true);
+            }
           });
         }catch(e){}
       })();
@@ -19975,8 +19982,9 @@ ${qText}`, []);
       if(cloudQueueStorageWarning){msg="⚠️ Sync storage unavailable — keep app open";warning=true;}
       else if(!navigator.onLine){msg="☁️ Offline ("+n+" Queued)";warning=true;}
       else if(n){msg="⚠️ Cloud Queue: "+n+" Pending"+(cool?" · ntfy paused":"");warning=true;}
-      else if(cool){msg="☁️ ntfy paused · using backend when available";warning=true;}
+      else if(cool){msg="☁️ Queue empty · ntfy paused";warning=true;}
       else if(err&&Date.now()-Number(err.ts)<120000){msg="⚠️ Cloud sync pending";warning=true;}
+      else if(cloudLastVerifiedReadAt&&Date.now()-cloudLastVerifiedReadAt<120000)msg="☁️ Queue empty · cloud read confirmed";
       pill.textContent=msg;
       pill.title="Pending delivery queue only; shared presence is checked separately.";
        const details=document.getElementById("dev-cloud-queue-details");
@@ -20001,10 +20009,75 @@ ${qText}`, []);
         const r=await sync.request(action,fields);return r?.ok===true?{ok:true,value:r,transport:route}:{ok:false,reason:"Backend did not acknowledge sync"};
       });
     }
+    function cloudProfileToken(cur){
+      try{
+        if(cur?.role!=="aspirant"||!isCurrentSessionStrictlyValid())return "";
+        const rec=JSON.parse(localStorage.getItem("upscmon_live_session_token_v2")||"null"),api=window.__upscmonContentSync;
+        return rec?.sessionId===cur.id&&(!rec.endpoint||rec.endpoint===api?.endpoint?.())?String(rec.token||""):"";
+      }catch(e){return "";}
+    }
+    function cloudMergeOwnProfile(profile,expected){
+      try{
+        const cur=getActiveSession(),email=String(expected?.email||"").trim().toLowerCase();
+        if(!profile||!email||cur?.role!=="aspirant"||cur.id!==expected.id||String(cur.email).trim().toLowerCase()!==email||profile.email!==email||!isCurrentSessionStrictlyValid())return false;
+        const map=getAspirantProfilesMap(),local=map[email]||{},old=profile.activity||{},own=local.activity||{};
+        const localNewer=Number(local.updatedAt||0)>=Number(profile.updatedAt||0),activity=localNewer?{...old,...own}:{...own,...old};
+        const maps=["completed","completedSubtopics","caRead","ncertDone","ncertNotes","futureAttempts"];
+        const active=activityOwner===email;
+        for(const k of maps){
+          if(old[k]||own[k]||active&&state[k]){
+            // Do not overwrite an in-progress study edit in the currently open workspace.
+            const merged=localNewer?{...old[k],...own[k]}:{...own[k],...old[k]};
+            activity[k]=active?{...merged,...state[k]}:merged;
+            if(active)state[k]=activity[k];
+          }
+        }
+        activity.streakDays=Math.max(Number(old.streakDays)||0,Number(own.streakDays)||0,active?Number(state.streakDays)||0:0);
+        if(active)state.streakDays=activity.streakDays||state.streakDays;
+        const next={...(localNewer?profile:local),...(localNewer?local:profile),email,deviceIds:[...new Set([...(profile.deviceIds||[]),...(local.deviceIds||[])])],updatedAt:Math.max(Number(profile.updatedAt)||0,Number(local.updatedAt)||0),activity};
+        if(JSON.stringify(local)!==JSON.stringify(next)){map[email]=next;writeJsonLS(ASPIRANT_PROFILES_KEY,map);idbSetVal(ASPIRANT_PROFILES_KEY,map);}
+        return true;
+      }catch(e){return false;}
+    }
+    let cloudProfileReadJob=null,cloudProfileReadKey="",cloudProfileReadNext=0;
+    function cloudPullOwnProfile(cur){
+      const token=cloudProfileToken(cur),api=window.__upscmonContentSync;
+      if(!token||!api||!navigator.onLine)return Promise.resolve(false);
+      const key=cur.id+"|"+cur.loginTs+"|"+String(api.endpoint?.()||"");
+      if(cloudProfileReadJob)return cloudProfileReadJob;
+      if(cloudProfileReadKey===key&&Date.now()<cloudProfileReadNext)return Promise.resolve(false);
+      cloudProfileReadKey=key;cloudProfileReadNext=Date.now()+60000;
+      cloudProfileReadJob=(async()=>{
+        try{
+          const r=await api.request("cloud_profile_get_v1",{sessionToken:token,email:String(cur.email).trim().toLowerCase()});
+          if(r?.profileRead!==true)return false;
+          if(r.profile&& !cloudMergeOwnProfile(r.profile,cur))return false;
+          cloudProfileReadNext=Date.now()+300000;return true;
+        }catch(e){return false;}
+      })().finally(()=>{cloudProfileReadJob=null;});
+      return cloudProfileReadJob;
+    }
     async function postEventToCloudWithBackoff(cloudEvent,maxAttempts=1,priorAcks={}){
       // The durable outbox owns retries. Never nest another retry loop in a send.
       if(!navigator.onLine)return {ok:false,reason:"Device offline",deferred:true,nextAt:Date.now()+15000};
       const {ev,json}=compactCloudEventPayload(cloudEvent);
+      if(ev.action==="upsert_aspirant_profile"){
+        const profile=ev.aspirantProfile,email=String(profile?.email||"").trim().toLowerCase(),updatedAt=Number(profile?.updatedAt||ev.ts);
+        if(!email||!Number.isFinite(updatedAt)||updatedAt<=0)return {ok:false,reason:"Invalid profile record; preserved locally",permanent:true};
+        const cur=getActiveSession(),admin=cloudIsAdmin(),sessionToken=cloudProfileToken(cur);
+        if(!admin&&(!sessionToken||String(cur?.email||"").trim().toLowerCase()!==email))return {ok:false,reason:"Matching verified OTP session or Admin token required; profile saved locally",deferred:true,nextAt:Date.now()+60000};
+        const auth=admin?{adminToken:localStorage.getItem("upscmon_admin_token")}:{sessionToken};
+        // Private per-account transport only. Never send profile/activity to public ntfy.
+        const result=await cloudRunRoute("private-profile-write",async()=>{
+          const api=window.__upscmonContentSync;if(!api)throw Error("Private profile backend not initialized");
+          let r;try{r=await api.request("cloud_profile_put_v1",{...auth,profile:{...profile,email,updatedAt},eventAt:ev.ts});}
+          catch(e){const reason=String(e?.message||"Profile transport unavailable");if(/invalid profile|profile account mismatch|profile exceeds|profile device limit|unsafe profile field|invalid activity|profile structure too deeply/i.test(reason))return {ok:false,permanent:true,reason:reason+"; preserved locally"};throw e;}
+          if(r?.ok!==true||r.profileAck!==true||r.email!==email||!Number.isFinite(r.storedUpdatedAt)||r.storedUpdatedAt<updatedAt)return {ok:false,reason:"Private profile receipt missing; preserved locally"};
+          return {ok:true,value:r,transport:"private-profile-write"};
+        });
+        if(result.ok&&!admin&&result.value?.profile)cloudMergeOwnProfile(result.value.profile,cur);
+        return result;
+      }
       if(ev.action==="dev_state_snapshot"){
         if(!cloudIsAdmin())return {ok:false,reason:"Developer authentication and Admin token required for private snapshot",deferred:true,nextAt:Date.now()+60000};
         return cloudBackendRequest("snapshot-write","cloud_snapshot_put_v1",{adminToken:localStorage.getItem("upscmon_admin_token"),event:cloudStripSecrets(ev)});
@@ -20142,7 +20215,7 @@ ${qText}`, []);
         if (!silent && typeof reportDevActionOutcome === "function") {
           reportDevActionOutcome({
             actionName: "Cloud Storage Repair",
-            status: verifiedOk ? "VERIFIED_SUCCESS" : (flushRes.flushed > 0 ? "PARTIAL" : "FAILED"),
+            status: verifiedOk ? "VERIFIED_SUCCESS" : (flushRes.flushed > 0 || sharedOk===true ? "PARTIAL" : "FAILED"),
             sectionName: sharedOk===true?"Shared backend":ping.ok ? `${ping.ms}ms` : String(ping.status),
             summary: verifiedOk
               ? `Cloud delivery verified via ${sharedOk===true?"shared backend":"legacy transport"}; ${flushRes.flushed} queued item(s) synced. ntfy: ${ping.status}.`
@@ -20150,7 +20223,7 @@ ${qText}`, []);
             notifyAspirants: false
           });
         }
-        return { ok: verifiedOk, flushed: flushRes.flushed, remaining: flushRes.remaining, ping };
+        return { ok: verifiedOk, flushed: flushRes.flushed, remaining: cloudQueueRead().length, ping };
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = origTxt || "☁️ Repair Cloud Storage"; }
       }
@@ -20729,16 +20802,9 @@ ${qText}`, []);
         }
       } catch (e) {}
 
-      const pill = document.getElementById("dev-cloud-status-pill");
-      if (pill) {
-        if (syncedOk) {
-          pill.textContent = "☁️ Live Cross-Device Cloud Synced";
-          pill.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
-        } else {
-          pill.textContent = "📡 Offline / Local Mode";
-          pill.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
-        }
-      }
+      // A successful read never implies pending writes reached the backend.
+      if(syncedOk)cloudLastVerifiedReadAt=Date.now();
+      updateCloudStatusPillFromQueue();
       return syncedOk ? { ok: true } : null;
     }
 
@@ -24139,8 +24205,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         window.__upscmonManualFlushAt=Date.now();
         // A setup/auth failure can be rectified without waiting for an obsolete
         // breaker. Preserve actual network/rate-limit cooldowns and active locks.
-        for(const route of ["snapshot-write","private-event-write","catalog-write","presence-admin-write","verified-presence-write","feed-write"]){const info=cloudRouteInfo(route);if(!cloudRouteBusy.has(route)&&/not deployed|not configured|administrator authentication required|admin token/i.test(info.reason||""))cloudRouteSuccess(route);}
-        await cloudMutateQueue(async()=>{const q=cloudQueueRead();await cloudQueueSave(q.map(item=>(CLOUD_PROTECTED.has(item.event.action)||["dev_state_snapshot","upsert_session","request_dev_snapshot","sync_sessions","clear_loggedout_sessions","delete_saved_session","delete_intruder","clear_feedbacks"].includes(item.event.action))?{...item,nextAt:Math.min(Number(item.nextAt)||0,Date.now())}:item));});
+        for(const route of ["snapshot-write","private-event-write","private-profile-write","catalog-write","presence-admin-write","verified-presence-write","feed-write"]){const info=cloudRouteInfo(route);if(!cloudRouteBusy.has(route)&&/not deployed|not configured|administrator authentication required|admin token/i.test(info.reason||""))cloudRouteSuccess(route);}
+        await cloudMutateQueue(async()=>{const q=cloudQueueRead();await cloudQueueSave(q.map(item=>(CLOUD_PROTECTED.has(item.event.action)||["dev_state_snapshot","upsert_session","upsert_aspirant_profile","request_dev_snapshot","sync_sessions","clear_loggedout_sessions","delete_saved_session","delete_intruder","clear_feedbacks"].includes(item.event.action))?{...item,nextAt:Math.min(Number(item.nextAt)||0,Date.now())}:item));});
       }
       const start=Date.now(),delivered=[];for(let batch=0;batch<3&&Date.now()-start<25000;batch++){const res=await flushCloudRetryQueue();delivered.push(...(res.delivered||[]));if(!res.remaining||!cloudQueueRead().some(item=>Number(item.nextAt||0)<=Date.now()))break;}
       return {flushed:delivered.length,remaining:cloudQueueRead().length,delivered};
@@ -24477,8 +24543,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 182;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v182";
+    const APP_RUNNING_VERSION_NUM = 183;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v183";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -31186,13 +31252,14 @@ setTimeout(auto,5000);setInterval(auto,300000);
     const lifecycle=lastPresenceKey!==cur.id?"login":lastRoute!==String(state.activeNav)?"route":"heartbeat";
      lastPresenceKey=cur.id;lastRoute=String(state.activeNav);const fields=stateFor(lifecycle);rememberLocal(cur,fields);
      const result=await api.request("control_checkin_v1",{sessionToken:token,...fields});
+    if(typeof cloudPullOwnProfile==="function")cloudPullOwnProfile(cur).catch(()=>{});
     for(const c of result.commands||[])await execute(cur,c,token,true);
     status("Shared control connected");
    }
   }catch(e){if(cur.role==="developer"){let message=englishPresenceError(e);
       if(/add-on unavailable/.test(message)&&Date.now()-lastHealthCheck>60000){
         lastHealthCheck=Date.now();
-        try{const health=await api.request("upscmon_health_v2");if(health.backendBuild==="upscmon-presence-v182")message=health.presenceReady?"Presence endpoint responded but snapshot failed. Retry Presence; check backend executions.":"Backend v18.2 deployed; run setupUpscmonBackend in Apps Script.";else message="Presence add-on unavailable: old backend version. Deploy v18.2 to this exact configured URL.";}catch(_){message="Presence add-on unavailable: health route missing. Deploy the v18.2 complete Code.gs to this exact configured URL.";}
+        try{const health=await api.request("upscmon_health_v2");if(["upscmon-presence-v182","upscmon-presence-v183"].includes(health.backendBuild))message=health.presenceReady?"Presence endpoint responded but snapshot failed. Retry Presence; check backend executions.":"Backend v18.2 deployed; run setupUpscmonBackend in Apps Script.";else message="Presence add-on unavailable: old backend version. Deploy v18.2 to this exact configured URL.";}catch(_){message="Presence add-on unavailable: health route missing. Deploy the v18.3 complete Code.gs to this exact configured URL.";}
       }
       if(session()?.id===cur.id){status(message);presenceStatus(message);}}else {status("Control check pending: "+String(e.message||e).slice(0,150));if(e.message==="Server session revoked"&&session()?.id===cur.id){logoutCurrentSession("Session ended by Developer. Please sign in again.");}}next=Date.now()+15000}
   finally{busy=false;if(wakePending){wakePending=false;setTimeout(()=>poll(true),100)}}
@@ -31677,7 +31744,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:182, build=recovery?'':"upscmon-20261223-v182";
+const version=recovery?0:183, build=recovery?'':"upscmon-20261223-v183";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -32231,7 +32298,7 @@ async function verifyStored(){
    if(!current())return false;
    if(denied(e)){verifiedState="rejected";status("Saved locally · rejected","The backend rejected this token. Check the ADMIN_TOKEN in the same Apps Script project.","error");}
    else if(/ADMIN_TOKEN is not configured/i.test(String(e?.message||""))){verifiedState="unverified";status("✓ Saved locally · server not configured","Set ADMIN_TOKEN in the existing Apps Script project's Script Properties.","neutral");}
-   else if(missingRoute(e)||e?.name==="SyntaxError"){verifiedState="unverified";status("✓ Saved locally · backend not deployed","Deploy the complete v18.2 Code.gs to the existing OTP Apps Script web app, then verify again.","neutral");}
+   else if(missingRoute(e)||e?.name==="SyntaxError"){verifiedState="unverified";status("✓ Saved locally · backend not deployed","Deploy the complete v18.3 Code.gs to the existing OTP Apps Script web app, then verify again.","neutral");}
    else{verifiedState="unverified";status("✓ Saved locally · verification pending","Network or backend unavailable. The token remains saved; try Verify Token later.","neutral");}
    return false;
  }finally{checking=false;controls();if(seq!==revision)showStored();}
