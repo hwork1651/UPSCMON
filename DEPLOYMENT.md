@@ -402,3 +402,26 @@ Developer to verify English-only controls. Attach a representative PDF and test
 headings, citations, readable body, voice and history. Solve a CSAT item with
 fractions/inline math and a malformed equation. Validate actual Windows and
 Android installations before broad rollout.
+
+## v17.9 — Manual generation timer
+
+Manual Syllabus chapter, Expected Questions and AI Paper generation use the actual
+elapsed time from the user's click. The old Expected Questions 35-second forced abort
+is removed. The foreground job has no fixed total generation deadline and does not
+re-submit in-flight requests on a periodic timer. A foreground click can join/promote
+the same background preparation job; the background-only budget remains unchanged.
+
+A completed provider response that leaves missing/invalid slots can request just those
+slots again within the same manual job (maximum three attempts per slot). Only a complete
+validated set is published. Provider quota/auth/network errors and nonresponsive requests
+remain real errors, rather than endless spinners. A single foreground gateway request
+has a defensive 150-second transport timeout; the existing backend may have a shorter
+server-side limit. Cancellation remains available. Previously completed archives and
+prepared Batch #1 remain intact. No backend/configuration or storage-key change is
+needed for this update; publish the entire verified release on the same path.
+
+Test: manually generate Expected and chapter questions with a slow service, allow the
+timer to pass 30, 35 and 90 seconds, check it keeps increasing and the generation button
+remains disabled, verify only 30 validated items appear, and test Cancel plus actual
+quota/network errors. The update does not promise that a broken or unavailable AI
+provider can produce questions.
