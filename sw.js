@@ -2,11 +2,11 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v183-release-' + SCOPE_TAG;
+const V = 'upscmon-v184-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
-const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261223-v183';
+const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
+const BUILD = 'upscmon-20261223-v184';
 const SCOPE = new URL(self.registration.scope);
 const scopedVersions=async()=>(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
 async function prune(){const old=(await scopedVersions()).filter(k=>k!==V);await Promise.all(old.slice(2).map(k=>caches.delete(k).catch(()=>false)));}

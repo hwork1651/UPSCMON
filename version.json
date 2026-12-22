@@ -1,11 +1,11 @@
 {
-  "versionNum": 183,
-  "versionLabel": "v18.3",
-  "buildSig": "upscmon-20261223-v183",
-  "note": "Private authenticated aspirant profile sync and legacy queue migration; honest cloud status; verified presence unchanged",
-  "publishedAt": "2026-12-23T02:15:17+05:30",
+  "versionNum": 184,
+  "versionLabel": "v18.4",
+  "buildSig": "upscmon-20261223-v184",
+  "note": "Developer Device Control upgrade: unified real-time backend user/device list with location and status badges, red Ban/Force Sign-Out controls, ban-preserving Clear Logged-Out, and strict English-only Dev Console",
+  "publishedAt": "2026-12-23T03:00:00+05:30",
   "shellHashes": {
-    "./index.html": "1b4a8348f72069497abf44edb3a0cfcc698a8911dd97b84a05a2ab713592752d",
+    "./index.html": "4e5d651e335bc96bfd0477281b56846ffa5629a90d98d8cfb6d4459df57bfb86",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
