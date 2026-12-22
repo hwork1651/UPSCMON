@@ -1,11 +1,11 @@
 {
-  "versionNum": 172,
-  "versionLabel": "v17.2",
-  "buildSig": "upscmon-20261222-v172",
-  "note": "Single verified updater, bounded installation and explicit retry/recovery; no account or study-data reset",
-  "publishedAt": "2026-12-22T18:27:55+05:30",
+  "versionNum": 173,
+  "versionLabel": "v17.3",
+  "buildSig": "upscmon-20261222-v173",
+  "note": "Faster question generation: concurrent validated batches, bounded wait, selective retry, research evidence cache",
+  "publishedAt": "2026-12-22T19:02:14+05:30",
   "shellHashes": {
-    "./index.html": "6ca6160eb7e5a1db49e8479011e6b11b53731cdf24ebb3d79ae7a85e8738cfbc",
+    "./index.html": "ef8a490f707c1f6b18e75f6ffced0b1900376d8175f0a7c20220f3b5318244a6",
     "./ai-config.js": "1356ee22f300f5e6bc45d8015a68dda84037f149dd773febc565ad56b04422ed",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

@@ -3133,7 +3133,7 @@ function doPost(e) {
         <div id="ai-paper-progress" class="hidden">
           <div class="flex items-center gap-2 text-xs">
             <span class="upsc-spinner" aria-hidden="true"></span>
-            <span>Generating high-accuracy practice paper...</span>
+            <span id="ai-paper-progress-label" role="status" aria-live="polite">Preparing question batches…</span>
             <span class="text-purple-200">(Aligning with syllabus weightage, PYQ patterns & relevant current affairs)</span>
           </div>
           <div class="h-1.5 rounded-full bg-white/20 overflow-hidden mt-2">
@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v172";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v173";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -9176,7 +9176,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v172";
         }
         ranked.sort((a,b)=>b.weight-a.weight);
         const years=[...totals.keys()].sort(),range=years.length?years[0]+'–'+years[years.length-1]:'no data';
-        const result={ranked,rows,code,range,summary:`${code} · ${rows.length} bundled PYQs · ${range}`};
+        const result={ranked,rows,stems:seen,code,range,summary:`${code} · ${rows.length} bundled PYQs · ${range}`};
         cache.set(key,result);return result;
       }
       function related(text,exam,limit=3){
@@ -9384,7 +9384,15 @@ const researchEngine = (()=>{
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
  async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=studyCoach.norm;
- async function batch(query,count,seen,objective,signal,feature='chapter',chapter=null,csat=false,exam=csat?'prelims-csat':objective?'prelims':'mains',focus='auto'){
+ // A 30-question session launches all five/six independent slot groups together.
+ // A larger full paper gets an extended budget, still with bounded concurrency.
+ const budgetMs=count=>count<=30?28000:55000;
+ const pendingRequests=new Map(); // short-lived, RAM-only; never an archive or a published batch
+ async function batch(query,count,seen,objective,signal,feature='chapter',chapter=null,csat=false,exam=csat?'prelims-csat':objective?'prelims':'mains',focus='auto',onProgress=null){
+   if(signal?.aborted)throw Error('Generation cancelled');
+   const started=Date.now(),budget=budgetMs(count),end=started+budget;
+   const controller=new AbortController(),workSignal=controller.signal;
+   const cancel=()=>controller.abort();
    if(chapter&&!objective){
      const code=['GS Paper I','GS Paper II','GS Paper III','GS Paper IV'].indexOf(chapter.paper.en);
      if(code>=0)exam='mains-gs'+(code+1);
@@ -9407,8 +9415,21 @@ const researchEngine = (()=>{
    const themes=chapter||focus==='static'||csat?[]:caContext().slice(0,10);
    const prior=seen.filter(q=>typeof q==='string'),stems=new Set(prior.map(studyCoach.norm)),concepts=new Set(),out=new Map();
    const recent=prior.slice(-160).map(q=>studyCoach.terms(q));
-   const corpus=new Set(t.rows.map(q=>studyCoach.norm(q.question)));
-   const batchLimit=chapter?(objective?6:4):(objective?10:5),maxWaves=Math.ceil(count/(2*batchLimit))+3;
+   const corpus=t.stems||new Set(t.rows.map(q=>studyCoach.norm(q.question)));
+   // Resume a failed batch only for the same account, settings, exact plan and
+   // previously published history. This avoids paying for already eligible slots.
+   const resumeKey=JSON.stringify([user||'guest',year,lang,feature,query,count,objective,exam,focus,chapter?.id||'',csat,dailyTargetDate(),plan.map(s=>[s.slot,s.topic,s.task,s.label]),prior]);
+   const now=Date.now();for(const [key,record] of pendingRequests)if(now-record.at>5*60*1000)pendingRequests.delete(key);
+   const saved=pendingRequests.get(resumeKey);pendingRequests.delete(resumeKey);
+   if(saved)for(const [slot,row] of saved.rows){
+     if(!plan.some(s=>s.slot===slot&&s.topic===row.topic)||stems.has(norm(row.question))||concepts.has(row.conceptId))continue;
+     out.set(slot,row);stems.add(norm(row.question));concepts.add(row.conceptId);recent.push(studyCoach.terms(row.question));
+   }
+   const batchLimit=count<=30?(objective?6:5):(objective?10:5);
+   const concurrency=6;
+   function profileMatches(){return user===getActiveSession()?.email&&year===getUserExamYear()&&lang===state.lang;}
+   function progress(){if(workSignal.aborted)return;try{if(feature==='paper'&&aiPaperProgressBar)aiPaperProgressBar.style.width=Math.floor(out.size/count*100)+'%';if(typeof onProgress==='function')onProgress({accepted:out.size,total:count,seconds:Math.floor((Date.now()-started)/1000),target:Math.round(budget/1000)});}catch(e){}}
+
    const rubric=objective?'Four distinct options, zero-based integer correctIndex. Explain the concept and work through statements or calculation in at least 120 characters in explanation. Include optionReasons, four distinct sentences of at least 35 characters per item in the order of options, explaining why each succeeds or fails. Include a specific trap in at least 30 characters. No answer hints in the stem.':'No options or key. Supply a structured answer outline addressing the directive, evidence, competing considerations and conclusion. Respect each slot label.';
    const modes={auto:'Integrate static fundamentals with recent applications where relevant.',current:'Prioritise supported current developments linked to underlying syllabus concepts. Avoid ephemeral trivia.',static:'Use durable static concepts only.',traps:'Distinguish close distractors, exceptions and swapped pairs.',analytical:'Require comparison, application and analysis of trade-offs.'};
    const chapterRules=chapter?`The chapter is ${JSON.stringify(L(chapter.title))} with chapterId ${JSON.stringify(chapter.id)}. For every row include chapterId exactly. The assigned topic must be the central knowledge tested by the question. Never solve a general-knowledge question by prefixing a topic label. Require a decision about a specific idea in the assigned topic. Include a meaningful term from slot.anchors verbatim in BOTH the actual stem and the reasoning. Do not paste a heading before the question. Use distinct factual angles in each slot.
@@ -9426,21 +9447,14 @@ ${rubric} Return only a JSON array of objects with slot (copy the integer), ques
      const prompt=`Generate ${slots.length} original UPSC CSE ${objective?'objective MCQs':'Mains questions'}. ${context}
 Use one row for each slot in order. Copy slot.topic exactly into topic, including language. The question itself must test its assigned topic. Its example is indicative. Never override the topic or repeat a concept. Slots: ${JSON.stringify(slots)}
 Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid these concepts: ${JSON.stringify([...concepts])}.`;
-     const r=await sharedStudyRequest(feature,[{text:prompt}],signal,true,{year,objective,csat,focus,exam,topics:slots.map(s=>s.topic+(s.example?' / '+s.example:'')),scope:query.slice(0,450),asOf:dailyTargetDate(),...(chapter?{chapterReview:1,chapterTitle:L(chapter.title),assigned:slots.map(s=>({slot:s.slot,topic:s.topic}))}:{})});
+     const r=await sharedStudyRequest(feature,[{text:prompt}],workSignal,true,{year,objective,csat,focus,exam,topics:slots.map(s=>s.topic+(s.example?' / '+s.example:'')),speedBudgetMs:Math.max(1000,end-Date.now()-1000),scope:query.slice(0,450),asOf:dailyTargetDate(),...(chapter?{chapterReview:1,chapterTitle:L(chapter.title),assigned:slots.map(s=>({slot:s.slot,topic:s.topic}))}:{})});
      const list=JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());
      if(!Array.isArray(list))throw Error('Expected question array');
      return {list,slots,evidence:r.evidence||[],reviewed:r.reviewed,chapterReviewed:r.chapterReviewed};
    }
-   for(let wave=0;out.size<count&&wave<maxWaves;wave++){
-     if(signal?.aborted)throw Error('Generation cancelled');
-     const pending=plan.filter(s=>!out.has(s.slot)),jobs=[];
-     for(let i=0;i<Math.min(2*batchLimit,pending.length);i+=batchLimit)jobs.push(request(pending.slice(i,i+batchLimit)));
-     const results=await Promise.allSettled(jobs);
-     if(signal?.aborted||user!==getActiveSession()?.email||year!==getUserExamYear()||lang!==state.lang)throw Error('Study settings changed or request cancelled');
-     if(results.every(r=>r.status==='rejected'))throw results[0].reason;
-     for(const res of results){
-       if(res.status!=='fulfilled')continue;
-       const {list,slots,evidence,reviewed}=res.value;
+   function acceptResponse(result){
+       if(workSignal.aborted||!profileMatches())return;
+       const {list,slots,evidence,reviewed}=result;
        for(const [idx,q] of list.entries()){
          if(!q||typeof q.question!=='string'||q.question.trim().length<14||typeof q.topic!=='string'||!q.topic.trim()||questionMetaFluff(q.question)||/^(?:answer|correct option)\s*[:=]/im.test(q.question))continue;
          const slot=q.slot==null?slots[idx]:slots.find(s=>s.slot===q.slot);
@@ -9459,18 +9473,55 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
          if(!csat&&words.size>=7&&recent.some(set=>studyCoach.overlap(words,set)/Math.max(words.size,set.size)>.86))continue;
          const refs=Array.isArray(q.evidenceIds)?evidence.filter(x=>q.evidenceIds.includes(x.id)&&/^https:\/\//i.test(x.url)).slice(0,4):[];
          if(!csat&&focus==='current'&&!refs.length)continue;
-         const trace=[refs.length?'Search references attached':'No linked web evidence',reviewed?'Second AI check':'No second key check',...(res.value.chapterReviewed?['AI topic check']:[]),'Independent verification pending'].join(' · ');
+         const trace=[refs.length?'Search references attached':'No linked web evidence',reviewed?'Second AI check':'No second key check',...(result.chapterReviewed?['AI topic check']:[]),'Independent verification pending'].join(' · ');
          const why=String(q.rationale||'').slice(0,300);
          out.set(slot.slot,{question:q.question.trim(),topic:q.topic,conceptId:concept,chapterId:chapter?.id||'',type:objective?'prelims':'mains',
            ...(objective?{options:q.options,correctIndex:q.correctIndex}:{}),optionReasons:q.optionReasons,approach:q.approach,explanation:q.explanation,trap:q.trap,refs,year,slotLabel:slot.label,
            source:trace+(why?' · '+why:''),difficulty:'AI practice',exam});
          stems.add(stem);concepts.add(concept);recent.push(words);
        }
-     }
-     if(feature==='paper'&&aiPaperProgressBar)aiPaperProgressBar.style.width=Math.floor(out.size/count*100)+'%';
+     progress();
    }
-   if(out.size!==count)throw Error(`${out.size}/${count} eligible questions. No partial set saved. ${focus==='current'?'Current focus needs the research-enabled Study deployment and sources.':'Retry or check the Study gateway.'}`);
+   // All initial groups are queued at once. A completed group frees its own
+   // worker immediately; only missing/rejected slots are retried, never the full batch.
+   const queue=[],initial=plan.filter(s=>!out.has(s.slot));for(let i=0;i<initial.length;i+=batchLimit)queue.push({slots:initial.slice(i,i+batchLimit),retry:false});
+   const errors=[];let timedOut=false,stopTimer=0,progressTimer=0,abortReject=null;
+   const abortWait=new Promise((_,reject)=>{abortReject=()=>reject(Error(timedOut?'Generation time limit reached':'Generation cancelled'));workSignal.addEventListener('abort',abortReject,{once:true});});
+   async function worker(){
+     while(!workSignal.aborted&&queue.length&&out.size<count&&Date.now()<end){
+       if(!profileMatches()){cancel();return;}
+       const job=queue.shift(),slots=job.slots.filter(s=>!out.has(s.slot));if(!slots.length)continue;
+       if(job.retry&&end-Date.now()<9000)continue;
+       let failed='';
+       try{const r=await request(slots);if(workSignal.aborted)return;if(!profileMatches()){cancel();return;}acceptResponse(r);}
+       catch(e){if(workSignal.aborted)return;failed=String(e.message||e);errors.push(failed);}
+       const missing=slots.filter(s=>!out.has(s.slot));
+       // Do not waste more requests on quota/auth failures or a nearly expired deadline.
+       if(missing.length&&!job.retry&&end-Date.now()>=9000&&!/(?:401|403|429)|daily gateway|quota/i.test(failed))queue.push({slots:missing,retry:true});
+     }
+   }
+   try{
+     signal?.addEventListener('abort',cancel,{once:true});if(signal?.aborted)cancel();
+     stopTimer=setTimeout(()=>{timedOut=true;cancel();},Math.max(0,end-Date.now()));
+     if(typeof onProgress==='function'){progress();progressTimer=setInterval(progress,1000);}
+     await Promise.race([Promise.all(Array.from({length:Math.min(concurrency,queue.length)},()=>worker())),abortWait]);
+     if(!profileMatches())throw Error('Study settings changed or request cancelled');
+     if(signal?.aborted)throw Error('Generation cancelled');
+   }catch(e){
+     if(signal?.aborted||!profileMatches())throw Error('Study settings changed or request cancelled');
+     if(!timedOut)throw e;
+   }finally{
+     clearTimeout(stopTimer);if(progressTimer)clearInterval(progressTimer);workSignal.removeEventListener('abort',abortReject);
+     signal?.removeEventListener('abort',cancel);cancel();
+   }
+   if(out.size!==count){
+     if(out.size&&profileMatches()&&!signal?.aborted){pendingRequests.set(resumeKey,{at:Date.now(),rows:[...out.entries()]});while(pendingRequests.size>4)pendingRequests.delete(pendingRequests.keys().next().value);}
+     const hint=focus==='current'?'Current focus needs linked research evidence.':'Retry when the Study service is available.';
+     const why=timedOut?'Time limit reached':errors.length?errors[0].slice(0,120):'Some questions did not pass validation';
+     throw Error(why+'. '+out.size+'/'+count+' eligible questions; no partial set saved. '+(out.size?'Eligible slots retained briefly for Retry. ':'')+hint);
+   }
    return plan.map(s=>out.get(s.slot));
+
  }
 
 
@@ -9497,7 +9548,7 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
 
 
 
- return {ready,answer,batch};
+ return {ready,answer,batch,budgetMs};
 })();
 
     function chapterIsCsat(chapter){return /\bcsat\b|civil services aptitude test|prelims paper ii/i.test(String(chapter?.subject?.en||'')+' '+String(chapter?.paper?.en||''));}
@@ -9513,14 +9564,14 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
       }
       return true;
     }
-    async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false){
+    async function scopedPracticeBatch(scope,count,seen,objective,signal,allowPartial=false,onProgress=null){
       if(signal?.aborted)throw Error('Generation cancelled');
       const chapters=objective?SYLLABUS_DATA.prelims:SYLLABUS_DATA.mains.filter(c=>/^GS Paper/.test(c.paper.en));
-      if(researchEngine.ready())try{return await researchEngine.batch(scope,count,seen,objective,signal,'expected');}catch(e){if(signal?.aborted)throw e;try{return offlinePracticeEngine.build(chapters,objective,count,seen,'balanced',true);}catch(_){throw e;}}
-      return offlinePracticeEngine.build(chapters,objective,count,seen,'balanced',true);
+      if(researchEngine.ready())try{return await researchEngine.batch(scope,count,seen,objective,signal,'expected',null,false,objective?'prelims':'mains','auto',onProgress);}catch(e){if(signal?.aborted)throw e;try{return offlinePracticeEngine.build(chapters,objective,count,seen,'balanced',allowPartial);}catch(_){throw e;}}
+      return offlinePracticeEngine.build(chapters,objective,count,seen,'balanced',allowPartial);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper',null,examType==='prelims-csat',examType,focus);else {if(focus==='current')throw Error('Current focus needs online evidence.');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}if(key!==questionArchive.key('paper',examType,difficulty,focus))throw Error('Profile changed. Retry with current settings.');const labels=studyCoach.plan(examType,spec[2]);paper.forEach((q,i)=>{q.year=getUserExamYear();if(!q.slotLabel&&examType==='mains-essay')q.slotLabel=labels[i].label;});try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
+    async function generateAIPracticePaper(examType,difficulty,focus,onProgress=null){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper',null,examType==='prelims-csat',examType,focus,onProgress);else {if(focus==='current')throw Error('Current focus needs online evidence.');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}if(key!==questionArchive.key('paper',examType,difficulty,focus))throw Error('Profile changed. Retry with current settings.');const labels=studyCoach.plan(examType,spec[2]);paper.forEach((q,i)=>{q.year=getUserExamYear();if(!q.slotLabel&&examType==='mains-essay')q.slotLabel=labels[i].label;});try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
 
 
     // Store last generation params for retry
@@ -11231,10 +11282,13 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       }).join("");
       futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap,source:q.source,refs:q.refs,slotLabel:q.slotLabel},filtered.indexOf(q)+1));});
       const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent=expectedArchiveBusy?'Generating…':'Generate More Questions';more.disabled=expectedArchiveBusy||expectedArchiveLoading||!expectedArchiveReady;
-      const msg=document.createElement('p');msg.className='text-sm';msg.textContent=expectedArchiveError||(expectedArchiveLoading?'Loading saved questions…':'CSE '+getUserExamYear()+' · '+expectedSavedRows.length+' archived questions · saved on this device');
+      const msg=document.createElement('p');msg.className='text-sm';msg.dataset.expectedProgress='1';msg.setAttribute('role','status');msg.textContent=expectedArchiveError||(expectedArchiveLoading?'Loading saved questions…':'CSE '+getUserExamYear()+' · '+expectedSavedRows.length+' archived questions · saved on this device');
       more.onclick=async()=>{if(expectedArchiveBusy||!expectedArchiveReady)return;const key=questionArchive.key('expected'),objective=state.futureType!=='mains';expectedArchiveBusy=true;expectedArchiveError='';renderFutureQuestions(false);
-        const c=new AbortController(),timer=setTimeout(()=>c.abort(),600000);
-        try{const rows=await scopedPracticeBatch('UPSC CSE syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal);
+        const c=new AbortController(),timer=setTimeout(()=>c.abort(),35000);
+        try{const rows=await scopedPracticeBatch('UPSC CSE syllabus-linked high-yield themes; policy and supplied current affairs, no claimed probability or live verification',30,getAllFutureQuestions().map(q=>L(q.question)),objective,c.signal,false,p=>{
+            const active=futureList.querySelector('[data-expected-progress]');
+            if(active)active.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";
+          });
           if(rows.length!==30)throw Error('A complete 30-question batch is required.');
           const stamp=Date.now()+'-'+Math.random().toString(36).slice(2);const batch=rows.map((q,i)=>({...q,year:getUserExamYear(),id:'expected-'+stamp+'-'+i,type:objective?'prelims':'mains',theme:q.topic||'',subject:q.subject||q.topic||'UPSC',modelPoints:q.modelPoints||[q.explanation||''],probability:'CSE '+getUserExamYear()+' · Practice'}));
           if(key!==questionArchive.key('expected'))throw Error('Profile changed');await questionArchive.add(key,batch,'Expected practice');if(key===questionArchive.key('expected'))expectedSavedRows.push(...batch);
@@ -11722,7 +11776,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
 
         try {
-          const paper = await generateAIPracticePaper(exam, difficulty, focus);
+          const label=document.getElementById("ai-paper-progress-label");if(label)label.textContent="Preparing question batches…";
+          const paper = await generateAIPracticePaper(exam, difficulty, focus, p=>{if(label)label.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";});
           if (aiPaperProgressBar) aiPaperProgressBar.style.width = "100%";
           await new Promise(r => setTimeout(r, 200));
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
@@ -13754,7 +13809,7 @@ STRICT RULES:
       const c=new AbortController(),stop=()=>c.abort();
       if(signal?.aborted)throw Error('Cancelled');
       signal?.addEventListener('abort',stop,{once:true});
-      const timer=setTimeout(stop,120000);
+      const timer=setTimeout(stop,Math.min(120000,Number(meta.speedBudgetMs)>0?Number(meta.speedBudgetMs)+1000:120000));
       try{
         const path=feature==='news'?'/study/news':'/study/practice';
         async function send(route){
@@ -18262,7 +18317,7 @@ ${history}`;
       }
       openChapterPracticeStudio(c.id,cpActiveMode==='prelims'?'prelims':'mains',Number(cpTopic.value));
     });
-    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId,localOnly=false){
+    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId,localOnly=false,onProgress=null){
       const signal=cpAbort.signal,objective=mode==='prelims',scope=chapterGuide.selected(chapter);
       if(signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
       const local=()=>chapterGuide.local(chapter,cpSeenQuestions).slice(0,30);
@@ -18276,7 +18331,7 @@ ${history}`;
       if(!researchEngine.ready())return offline('Study service offline');
       const query=['UPSC CSE',L(chapter.paper),L(chapter.subject),L(chapter.title),'Only test',...scope.map(t=>t.label)].join(' · ');
       try{
-        const rows=await researchEngine.batch(query,30,cpSeenQuestions,objective,signal,'chapter',chapter,chapterIsCsat(chapter));
+        const rows=await researchEngine.batch(query,30,cpSeenQuestions,objective,signal,'chapter',chapter,chapterIsCsat(chapter),chapterIsCsat(chapter)?'prelims-csat':objective?'prelims':'mains','auto',onProgress);
         return {items:rows.map(q=>chapterGuide.pack(q,chapter)),model:'CSE '+getUserExamYear()+' · AI practice'};
       }catch(e){
         if(signal.aborted||requestId!==cpRequestId||/session|cancel|settings changed/i.test(e.message))throw e;
@@ -18318,6 +18373,7 @@ ${history}`;
 
     async function loadNextChapterPracticeBatch(localOnly=false) {
       if (!cpActiveChapter || cpViewMoreBtn.disabled) return;
+      const generationStartedAt=Date.now();
       cpBatchNum += 1;
       cpViewMoreBtn.disabled = true;updateTopicControls();
       const origTxt = cpViewMoreBtn.textContent;
@@ -18332,23 +18388,24 @@ ${history}`;
           <p class="text-xs sm:text-sm font-bold text-indigo-950">Generating advanced UPSC questions…</p>
           <p class="text-[11px] text-indigo-700">Preparing UPSC CSE Batch #${cpBatchNum} Questions &amp; Complete Model Answers for "${escHtml(L(cpActiveChapter.title))}"</p>
         </div>`;
+      const generationProgress=document.createElement("p");generationProgress.className="text-[11px] text-indigo-700";generationProgress.setAttribute("role","status");generationProgress.textContent="Preparing question batches…";loader.appendChild(generationProgress);
       cpQuestionsContainer.appendChild(loader);
       const previousScroll = cpQuestionsContainer.scrollTop;
 
       cpAbort?.abort(); cpAbort=new AbortController();
       const requestId = ++cpRequestId;
-      const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),360000);
+      const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),35000);
       const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
       const archiveKey=chapterGuide.key(chapter,mode);
       try {
-        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId,localOnly===true);
+        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId,localOnly===true,p=>{if(requestId===cpRequestId)generationProgress.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";});
         if (requestId !== cpRequestId) return;
         if(archiveKey!==chapterGuide.key(chapter,mode))throw Error("Profile changed. Reopen the chapter.");
         if (!aiRes?.items?.length || (aiRes.items.length !== 30 && !(localOnly===true&&aiRes.offline))) throw Error("A complete 30-question batch is required; no partial batch published.");
         let saved=true; try { await questionArchive.add(archiveKey,aiRes.items,aiRes.model); } catch(e){saved=false;}
         if(requestId!==cpRequestId||archiveKey!==chapterGuide.key(chapter,mode))return;
         cpSeenQuestions.push(...aiRes.items.map(it => it.q));
-        cpEngineStatus.textContent = `UPSC practice · ${aiRes.model} · ${aiRes.items.length} questions`;
+        cpEngineStatus.textContent = `UPSC practice · ${aiRes.model} · ${aiRes.items.length} questions · ${((Date.now()-generationStartedAt)/1000).toFixed(1)}s`;
         appendPracticeQuestionsToModal(aiRes.items, mode, batch, aiRes.model);
         if(!saved)cpEngineStatus.textContent += " · Storage unavailable; batch not saved";
         cpQuestionsContainer.scrollTop = previousScroll;
@@ -24070,8 +24127,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 172;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v172";
+    const APP_RUNNING_VERSION_NUM = 173;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v173";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -31139,7 +31196,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:172, build=recovery?'':"upscmon-20261222-v172";
+const version=recovery?0:173, build=recovery?'':"upscmon-20261222-v173";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
