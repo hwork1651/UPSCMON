@@ -2157,7 +2157,7 @@ function doPost(e) {
       </div>
 
       <!-- Section G: Developer Exclusive Security Shield (Water-Spray Quarantine + Heat-Up Auto-Ban) & AI Bug Hunter -->
-      <div id="dev-sec-shield" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-5">
+      <div id="dev-sec-shield" data-no-translate="true" translate="no" lang="en" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-white">🛡️ Advanced Security Shield &amp; 🤖 AI Bug Hunter (Developer Exclusive)</h2>
@@ -2203,19 +2203,23 @@ function doPost(e) {
           <form id="dev-ai-bug-form" class="flex flex-wrap items-center gap-2 text-xs">
             <input id="dev-ai-bug-input" type="text" placeholder="Optional: Describe a bug to investigate &amp; fix globally (or leave blank for full AI scan)..."
               class="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <button translate="no" lang="en" id="dev-ai-scan-now-btn" type="button"
+              class="px-3.5 py-2 text-xs font-extrabold rounded-xl bg-sky-600 hover:bg-sky-700 text-white shadow shrink-0">
+              🔍 Scan Now
+            </button>
             <button translate="no" lang="en" id="dev-ai-fix-btn" type="submit"
               class="px-4 py-2 text-xs font-extrabold rounded-xl bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-emerald-500 hover:brightness-110 text-white shadow-lg shrink-0">
               🤖 AI Scan &amp; Global Fix Now
             </button>
           </form>
-          <div id="dev-ai-bug-output" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 font-mono text-[11px] text-slate-300 space-y-1.5 min-h-[70px] max-h-[240px] overflow-y-auto">
-            <p class="text-slate-500">AI Bug Hunter ready. Click <strong>🤖 AI Scan &amp; Global Fix Now</strong> to inspect the entire app and push verified fixes globally.</p>
+          <div id="dev-ai-bug-output" data-no-translate="true" translate="no" lang="en" class="rounded-xl bg-slate-950 border border-slate-800 p-3.5 font-mono text-[11px] text-slate-300 space-y-2 min-h-[90px] max-h-[380px] overflow-y-auto">
+            <p class="text-slate-400">AI Bug Hunter ready. Click <strong>🔍 Scan Now</strong> for a Deep Diff, Static/Runtime &amp; Invariant Audit, or <strong>🤖 AI Scan &amp; Global Fix Now</strong> to scan and repair.</p>
           </div>
         </div>
       </div>
 
       <!-- Section H: Developer-Only Private User Feedback & Problem Reports Inbox -->
-      <div id="dev-feedback-section" class="rounded-2xl bg-slate-900/90 border border-sky-500/30 p-4 sm:p-5 space-y-4">
+      <div id="dev-feedback-section" data-no-translate="true" translate="no" lang="en" class="rounded-2xl bg-slate-900/90 border border-sky-500/30 p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm sm:text-base font-extrabold text-white">💬 Private User Feedback &amp; Problem Inbox (Developer Only)</h2>
@@ -7524,7 +7528,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v185";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v186";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -7538,6 +7542,8 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v185";
     const DAILY_PAPERS_KEY = "upscmon_daily_papers_v1";
     const NOTIFS_KEY = "upscmon_notifications_v1";
     const FEEDBACKS_KEY = "upscmon_user_feedbacks_v1";
+    const FEEDBACK_OUTBOX_KEY = "upscmon_feedback_outbox_v1";
+    const BUG_HUNTER_BASELINE_KEY = "upscmon_bughunter_baseline_v1";
     const NOTIF_READ_KEY = "upscmon_notif_read_v1";
     const NOTIF_CLEARED_AT_KEY = "upscmon_notif_cleared_at_v1";
     const NOTIF_DELETED_IDS_KEY = "upscmon_notif_deleted_ids_v1";
@@ -20733,14 +20739,16 @@ ${qText}`, []);
         // readable for migration, but new private snapshots never travel over ntfy.
         const privateRead=cloudIsAdmin()?cloudBackendRequest("snapshot-read","cloud_snapshot_get_v1",{adminToken:localStorage.getItem("upscmon_admin_token")}):Promise.resolve({ok:false});
         const privateEvents=cloudIsAdmin()?cloudBackendRequest("private-event-read","cloud_event_get_v1",{adminToken:localStorage.getItem("upscmon_admin_token")}):Promise.resolve({ok:false});
+        const privateFeedbacks=cloudIsAdmin()?cloudBackendRequest("feedback-read","cloud_feedback_get_v1",{adminToken:localStorage.getItem("upscmon_admin_token")}):Promise.resolve({ok:false});
         const migrateSnapshot=cloudHasAdminSession()&&Date.now()-lastLegacySnapshotRead>=120000&&cloudRouteReady("ntfy");
         if(migrateSnapshot)lastLegacySnapshotRead=Date.now();
         const mainRes=await fetchChannelLines(migrateSnapshot?REALTIME_SNAPSHOT_CHANNEL:REALTIME_CLOUD_CHANNEL);
         const snapRes=await privateRead.then(r=>({ok:r.ok,lines:(Array.isArray(r.value?.events)?r.value.events:r.value?.event?[r.value.event]:[]).map(e=>JSON.stringify({event:"message",message:JSON.stringify(e)}))}));
         const durableRes=await durable;
         const privateEventRes=await privateEvents;
+        const privateFeedbackRes=await privateFeedbacks;
         const privateLines=(privateEventRes.value?.events||[]).map(e=>JSON.stringify({event:"message",message:JSON.stringify(e)}));
-        if (snapRes.ok || mainRes.ok || durableRes.ok || privateEventRes.ok) {
+        if (snapRes.ok || mainRes.ok || durableRes.ok || privateEventRes.ok || privateFeedbackRes.ok) {
           // Replay snapshots first (oldest to newest), then live events chronologically
           const lines = [...snapRes.lines, ...mainRes.lines, ...durableRes.lines,...privateLines];
           const sessionMap = new Map();
@@ -21190,6 +21198,26 @@ ${qText}`, []);
             const freshNotifs = mergedNotifs.filter((n) => n && n.id && !prevNotifIds.has(n.id) && (Date.now() - (Number(n.ts) || 0)) < 15 * 60 * 1000);
             if (freshNotifs.length > 0) deliverIncomingNotificationAlert(freshNotifs[0]);
           }
+          if (privateFeedbackRes.ok && privateFeedbackRes.value) {
+            const srvClear = Number(privateFeedbackRes.value.clearedAt) || 0;
+            if (srvClear > feedbacksClearedAt) {
+              feedbacksClearedAt = srvClear;
+              writeJsonLS(FEEDBACKS_CLEARED_AT_KEY, feedbacksClearedAt);
+              idbSetVal(FEEDBACKS_CLEARED_AT_KEY, feedbacksClearedAt);
+            }
+            const srvFbs = Array.isArray(privateFeedbackRes.value.feedbacks) ? privateFeedbackRes.value.feedbacks : [];
+            srvFbs.forEach((sfb) => {
+              if (!sfb || !sfb.id) return;
+              const prev = feedbackMap.get(sfb.id) || {};
+              feedbackMap.set(sfb.id, {
+                ...prev,
+                ...sfb,
+                backendStatus: "Sent",
+                emailStatus: sfb.emailStatus || prev.emailStatus || "Queued",
+                emailError: sfb.emailError !== undefined ? sfb.emailError : (prev.emailError || "")
+              });
+            });
+          }
           const mergedFeedbacks = Array.from(feedbackMap.values())
             .filter((fb) => fb && fb.id && (Number(fb.ts) || 0) > feedbacksClearedAt)
             .sort((a, b) => (b.ts || 0) - (a.ts || 0))
@@ -21233,7 +21261,7 @@ ${qText}`, []);
 
     async function hydrateLifelongStorageFromIdbAndCloud() {
       // 1. Restore from Device IndexedDB if localStorage was cleared
-      for (const k of [DEV_PROFILE_KEY, SESSIONS_KEY, BANNED_KEY, INTRUDERS_KEY, PATCHES_KEY, ASPIRANT_PROFILES_KEY, DAILY_PAPERS_KEY, NOTIFS_KEY, NOTIF_CLEARED_AT_KEY, FEEDBACKS_KEY, SIGNOUT_CLEARED_AT_KEY, FEEDBACKS_CLEARED_AT_KEY, DELETED_SESSION_IDS_KEY, DELETED_INTRUDER_KEYS_KEY, LAST_LOGOUT_TS_KEY, GLOBAL_ASP_SIGNOUT_TS_KEY]) {
+      for (const k of [DEV_PROFILE_KEY, SESSIONS_KEY, BANNED_KEY, INTRUDERS_KEY, PATCHES_KEY, ASPIRANT_PROFILES_KEY, DAILY_PAPERS_KEY, NOTIFS_KEY, NOTIF_CLEARED_AT_KEY, FEEDBACKS_KEY, FEEDBACK_OUTBOX_KEY, SIGNOUT_CLEARED_AT_KEY, FEEDBACKS_CLEARED_AT_KEY, DELETED_SESSION_IDS_KEY, DELETED_INTRUDER_KEYS_KEY, LAST_LOGOUT_TS_KEY, GLOBAL_ASP_SIGNOUT_TS_KEY]) {
         let existingVal = null;
         try { existingVal = safeLSGet(k); } catch (e) {}
         if (!existingVal) {
@@ -23582,6 +23610,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (typeof refreshDevPermissionsUI === "function") refreshDevPermissionsUI();
 
       if (typeof renderDevAlertsPanel === "function") renderDevAlertsPanel();
+      if (typeof maybeRunPostUpdateBugAudit === "function") setTimeout(() => maybeRunPostUpdateBugAudit().catch(() => {}), 350);
       if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
       if (typeof updateCloudStatusPillFromQueue === "function") updateCloudStatusPillFromQueue();
       pullFromCloudVault().then(() => {
@@ -25270,8 +25299,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 185;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v185";
+    const APP_RUNNING_VERSION_NUM = 186;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v186";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -27667,6 +27696,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     window.addEventListener("online", () => {
       hydrateLifelongStorageFromIdbAndCloud();
       startRealtimeSecurityStream();
+      if (typeof flushFeedbackOutbox === "function") flushFeedbackOutbox().catch(() => {});
     });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && navigator.onLine) {
@@ -30355,56 +30385,385 @@ ${usrP}` }]),
       });
     }
 
-    async function runDevAiBugHunter(customPrompt = "", publishGlobally = true) {
-      const fmtIssues = (arr) => (Array.isArray(arr) ? arr : []).map((x) => (typeof x === "string" ? x : `[${x.sev || "INFO"}] ${x.msg || ""}`)).filter(Boolean);
-      if (devAiFixBtn) { devAiFixBtn.disabled = true; devAiFixBtn.textContent = "⏳ AI Scanning & Fixing..."; }
+    const devAiScanNowBtn = document.getElementById("dev-ai-scan-now-btn");
+
+    function bugHunterHashStr(s) {
+      const str = String(s || "");
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36) + ":" + str.length;
+    }
+
+    function captureBugHunterSnapshot() {
+      const trackedIds = [
+        "dev-control-page", "dev-sec-telemetry", "dev-sec-shield", "dev-feedback-section",
+        "dev-action-toast", "dev-pres-present-login", "dev-pres-past-login",
+        "dev-pres-present-active", "dev-pres-past-active", "dev-sessions-list",
+        "dev-verified-presence-rows", "dev-clear-loggedout-btn", "dev-banned-list",
+        "dev-alert-bell-btn", "dev-alert-list", "dev-feedbacks-list", "dev-ai-bug-output",
+        "dev-ai-scan-now-btn", "dev-ai-fix-btn", "profile-feedback-form",
+        "faculty-voice-lang", "ai-paper-generate-btn", "ai-paper-results", "cp-view-more-btn"
+      ];
+      const presentIds = {};
+      trackedIds.forEach((id) => { presentIds[id] = !!document.getElementById(id); });
+
+      const trackedFns = {
+        renderDevControlTelemetry: typeof renderDevControlTelemetry === "function" ? renderDevControlTelemetry : null,
+        renderDevFeedbacksInbox: typeof renderDevFeedbacksInbox === "function" ? renderDevFeedbacksInbox : null,
+        renderDevAlertsPanel: typeof renderDevAlertsPanel === "function" ? renderDevAlertsPanel : null,
+        deliverFeedbackEmailToDeveloper: typeof deliverFeedbackEmailToDeveloper === "function" ? deliverFeedbackEmailToDeveloper : null,
+        isBannedUserOrDevice: typeof isBannedUserOrDevice === "function" ? isBannedUserOrDevice : null,
+        isFacultyQuestionGenerationRequest: typeof isFacultyQuestionGenerationRequest === "function" ? isFacultyQuestionGenerationRequest : null,
+        buildFacultyQuestionGenRedirect: typeof buildFacultyQuestionGenRedirect === "function" ? buildFacultyQuestionGenRedirect : null,
+        rerenderFacultyCardInLanguage: typeof rerenderFacultyCardInLanguage === "function" ? rerenderFacultyCardInLanguage : null,
+        normalizeFacultyAsterisksInHtml: typeof normalizeFacultyAsterisksInHtml === "function" ? normalizeFacultyAsterisksInHtml : null,
+        chapterDefaultBatch: typeof chapterGuide !== "undefined" && typeof chapterGuide.defaultBatch === "function" ? chapterGuide.defaultBatch : null,
+        buildDefaultLocalPaper: typeof buildDefaultLocalPaper === "function" ? buildDefaultLocalPaper : null,
+        warmChapterPractice: typeof warmChapterPractice === "function" ? warmChapterPractice : null,
+        warmNextPracticePaper: typeof window.__upscmonWarmNextPaper === "function" ? window.__upscmonWarmNextPaper : null,
+        renderPresence: typeof window.__upscmonRenderPresence === "function" ? window.__upscmonRenderPresence : null
+      };
+      const fnSigs = {};
+      Object.keys(trackedFns).forEach((name) => {
+        fnSigs[name] = trackedFns[name] ? bugHunterHashStr(Function.prototype.toString.call(trackedFns[name])) : "MISSING";
+      });
+
+      const stateKeys = [];
       try {
-        if (devAiBugOutput) {
-          devAiBugOutput.innerHTML = `<p class="text-amber-300 font-bold">🤖 AI Bug Hunter scanning entire UPSCMON runtime (${new Date().toLocaleTimeString()})...</p>`;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith("upscmon_")) stateKeys.push(k);
         }
-        const tStart = performance.now();
-        const preIssues = typeof runDevExposeScan === "function" ? await runDevExposeScan({ skipCloudPing: true, silent: true }) : [];
-        const preTextList = fmtIssues(preIssues);
+      } catch (e) {}
+      stateKeys.sort();
 
-        // 1. Run instant deterministic auto-fix & targeted module repair
-        if (customPrompt && typeof runSelfRepair === "function") {
-          try { runSelfRepair(customPrompt); } catch (e) {}
+      return {
+        buildSig: typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "unknown",
+        versionNum: typeof APP_RUNNING_VERSION_NUM !== "undefined" ? APP_RUNNING_VERSION_NUM : 0,
+        capturedAt: Date.now(),
+        presentIds,
+        fnSigs,
+        stateKeys
+      };
+    }
+
+    function renderDeepBugAuditReport(report) {
+      if (!devAiBugOutput || !report) return;
+      const sevStyle = {
+        CRITICAL: "bg-rose-600/30 text-rose-200 border-rose-500/70",
+        HIGH: "bg-amber-600/30 text-amber-200 border-amber-500/70",
+        MEDIUM: "bg-sky-600/25 text-sky-200 border-sky-500/60",
+        INFO: "bg-slate-800 text-slate-300 border-slate-600"
+      };
+      const critCount = report.findings.filter((f) => f.severity === "CRITICAL").length;
+      const highCount = report.findings.filter((f) => f.severity === "HIGH").length;
+      const medCount = report.findings.filter((f) => f.severity === "MEDIUM").length;
+      const headCls = critCount > 0 ? "text-rose-300" : highCount > 0 ? "text-amber-300" : "text-emerald-300";
+
+      const headerHtml = `
+        <div class="rounded-lg bg-slate-900 border border-slate-700 p-2.5 space-y-1">
+          <p class="${headCls} font-extrabold">
+            🔍 DEEP DIFF &amp; INVARIANT AUDIT (${escHtml(report.trigger.toUpperCase())}) · ${escHtml(report.buildSig)} · ${report.elapsedMs}ms
+          </p>
+          <p class="text-[10px] text-slate-300">
+            Baseline: <strong class="text-sky-300">${escHtml(report.prevBuildSig || "First baseline captured")}</strong> → Current: <strong class="text-emerald-300">${escHtml(report.buildSig)}</strong> ·
+            Critical: <strong class="${critCount ? "text-rose-300" : "text-slate-200"}">${critCount}</strong> ·
+            High: <strong class="${highCount ? "text-amber-300" : "text-slate-200"}">${highCount}</strong> ·
+            Medium: <strong class="${medCount ? "text-sky-300" : "text-slate-200"}">${medCount}</strong> ·
+            Invariants Passed: <strong class="text-emerald-300">${report.invariantsPassed}/${report.invariantsTotal}</strong>
+          </p>
+          <p class="text-[10px] text-slate-400">
+            Diff Summary: ${report.diffSummary.changedFns} changed fn(s) · ${report.diffSummary.removedIds} removed ID(s) · ${report.diffSummary.alteredKeys} altered state key(s) · Runtime Errors: ${report.runtimeErrorCount} · Corrupt JSON Keys: ${report.corruptJsonCount} · Feedback Outbox Pending/Failed: ${report.feedbackPendingCount}
+          </p>
+        </div>`;
+
+      const findingsHtml = report.findings.length
+        ? report.findings.map((f) => `
+            <div class="rounded-lg bg-slate-900/90 border border-slate-800 p-2.5 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-1.5 py-0.5 text-[9px] font-extrabold rounded border ${sevStyle[f.severity] || sevStyle.INFO}">${escHtml(f.severity)}</span>
+                <span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-slate-800 text-indigo-300 border border-slate-700">${escHtml(f.category)}</span>
+                <span class="text-[10px] font-bold text-amber-200">${escHtml(f.location)}</span>
+              </div>
+              <p class="text-[11px] text-slate-100">${escHtml(f.summary)}</p>
+              <p class="text-[10px] text-emerald-300/90"><strong>Fix:</strong> ${escHtml(f.exactFix)}</p>
+            </div>`).join("")
+        : `<p class="text-emerald-300 font-bold">Audit completed: 0 actionable defects detected across Diff, Static/Runtime, Feedback Pipeline, and all ${report.invariantsTotal} Contract Invariants.</p>`;
+
+      const appliedHtml = report.appliedRepairs && report.appliedRepairs.length
+        ? `<div class="rounded-lg bg-emerald-950/50 border border-emerald-500/40 p-2 text-[10px] text-emerald-200"><strong>Applied Repairs:</strong> ${escHtml(report.appliedRepairs.join(" | "))}</div>`
+        : "";
+
+      devAiBugOutput.innerHTML = headerHtml + appliedHtml + findingsHtml + `<div id="dev-ai-summary-slot" class="mt-1 text-[10px] text-indigo-300/80"></div>`;
+    }
+
+    async function runDeepUpdateBugAudit(opts = {}) {
+      const trigger = String(opts.trigger || "manual");
+      const customPrompt = String(opts.customPrompt || "").trim();
+      const applyAutoFix = Boolean(opts.applyAutoFix);
+      const tStart = performance.now();
+
+      if (devAiScanNowBtn) { devAiScanNowBtn.disabled = true; devAiScanNowBtn.textContent = "⏳ Scanning..."; }
+      if (devAiFixBtn && applyAutoFix) { devAiFixBtn.disabled = true; devAiFixBtn.textContent = "⏳ Scanning & Fixing..."; }
+
+      const findings = [];
+      const addFinding = (severity, category, location, summary, exactFix) => {
+        findings.push({ severity, category, location, summary, exactFix });
+      };
+
+      try {
+        const currentSnap = captureBugHunterSnapshot();
+        const prevSnap = readJsonLS(BUG_HUNTER_BASELINE_KEY, null);
+        const diffSummary = { changedFns: 0, removedIds: 0, alteredKeys: 0 };
+
+        // 1. PREVIOUS-VS-CURRENT DIFF AUDIT
+        if (prevSnap && typeof prevSnap === "object") {
+          Object.keys(prevSnap.presentIds || {}).forEach((id) => {
+            if (prevSnap.presentIds[id] === true && currentSnap.presentIds[id] === false) {
+              diffSummary.removedIds++;
+              addFinding(
+                "CRITICAL", "DIFF", `index.html -> #${id}`,
+                `Tracked DOM element #${id} existed in ${prevSnap.buildSig || "previous build"} but is missing now.`,
+                `Restore element id="${id}" in index.html or update its referencing event listener before publishing.`
+              );
+            }
+          });
+          Object.keys(prevSnap.fnSigs || {}).forEach((fnName) => {
+            const oldSig = prevSnap.fnSigs[fnName];
+            const newSig = currentSnap.fnSigs[fnName];
+            if (oldSig && oldSig !== "MISSING" && newSig === "MISSING") {
+              diffSummary.changedFns++;
+              addFinding(
+                "CRITICAL", "DIFF", `index.html -> ${fnName}()`,
+                `Previously active function ${fnName}() is now missing or undefined.`,
+                `Restore ${fnName}() definition and verify script parse integrity.`
+              );
+            } else if (oldSig && newSig && oldSig !== newSig) {
+              diffSummary.changedFns++;
+              addFinding(
+                "INFO", "DIFF", `index.html -> ${fnName}()`,
+                `Function signature/body changed since ${prevSnap.buildSig || "previous baseline"} (${oldSig} -> ${newSig}).`,
+                `Verify expected behavior for ${fnName}() after this update.`
+              );
+            }
+          });
+          const prevKeys = new Set(Array.isArray(prevSnap.stateKeys) ? prevSnap.stateKeys : []);
+          const curKeys = new Set(currentSnap.stateKeys);
+          const coreStateKeys = [SESSIONS_KEY, BANNED_KEY, FEEDBACKS_KEY, DEV_ALERTS_KEY, NOTIFS_KEY];
+          coreStateKeys.forEach((k) => {
+            if (prevKeys.has(k) && !curKeys.has(k)) {
+              diffSummary.alteredKeys++;
+              addFinding(
+                "HIGH", "DIFF", `localStorage -> ${k}`,
+                `Core state key "${k}" existed previously but was cleared or renamed.`,
+                `Inspect storage hydration (hydrateLifelongStorageFromIdbAndCloud) and restore from IndexedDB/Cloud.`
+              );
+            }
+          });
+        } else {
+          addFinding(
+            "INFO", "DIFF", `localStorage -> ${BUG_HUNTER_BASELINE_KEY}`,
+            `Initial structural baseline captured for ${currentSnap.buildSig}. Future updates will diff automatically against this snapshot.`,
+            `No action required; baseline saved automatically.`
+          );
         }
-        const fixRes = typeof runDevAutoFixAll === "function" ? await runDevAutoFixAll() : { fixed: [], remaining: [] };
-        const postIssues = Array.isArray(fixRes?.remaining) ? fixRes.remaining : [];
-        const postTextList = fmtIssues(postIssues);
-        const appliedList = Array.isArray(fixRes?.fixed) ? fixRes.fixed : [];
 
-        // 2. Keep AI Bug Hunter / Auto-Fix 100% private inside Developer Console (NEVER send update banners or alerts to Aspirants — use 'Publish App Update' when you want to notify users!)
-        if (publishGlobally) {
+        // 2. STATIC SYNTAX / JSON / HTML / PARSER & RUNTIME EXCEPTIONS AUDIT
+        const corruptKeys = typeof scanCorruptedStorageKeys === "function" ? scanCorruptedStorageKeys() : [];
+        corruptKeys.forEach((k) => {
+          addFinding(
+            "CRITICAL", "STATIC/JSON", `localStorage -> ${k}`,
+            `Invalid/corrupted JSON detected in "${k}".`,
+            `Run Auto-Fix or re-serialize "${k}" from IndexedDB backup.`
+          );
+        });
+
+        const brokenPatches = typeof validateOtaPatchesSyntax === "function" ? validateOtaPatchesSyntax() : [];
+        brokenPatches.forEach((bp) => {
+          addFinding(
+            "CRITICAL", "STATIC/SYNTAX", `OTA Patch -> ${bp.title || bp.id}`,
+            `Syntax error in live OTA patch: ${bp.reason || "Parse failure"}.`,
+            `Disable or delete broken patch "${bp.id}" in Developer OTA Patcher.`
+          );
+        });
+
+        // Duplicate DOM ID check inside Developer Console & key views
+        const idCounts = new Map();
+        document.querySelectorAll("[id]").forEach((el) => {
+          const id = el.id;
+          if (!id) return;
+          idCounts.set(id, (idCounts.get(id) || 0) + 1);
+        });
+        const dupIds = Array.from(idCounts.entries()).filter(([, c]) => c > 1).slice(0, 8);
+        if (dupIds.length) {
+          addFinding(
+            "MEDIUM", "STATIC/HTML", `index.html DOM -> duplicate IDs`,
+            `Duplicate DOM id(s) detected: ${dupIds.map(([id, c]) => `#${id} (x${c})`).join(", ")}.`,
+            `Ensure every DOM id is unique so getElementById() binds reliably.`
+          );
+        }
+
+        // Runtime exceptions
+        const runtimeErrs = typeof getCapturedRuntimeErrors === "function" ? getCapturedRuntimeErrors() : [];
+        runtimeErrs.slice(0, 5).forEach((err) => {
+          addFinding(
+            "HIGH", "RUNTIME", `${err.source || "index.html"}:${err.line || "?"} [${err.view || "app"}]`,
+            `${err.kind || "JS Error"}: ${err.message || "Unhandled runtime exception"}`,
+            `Inspect stack/line near ${err.source || "app"}:${err.line || "?"} and clear resolved errors via Auto-Fix.`
+          );
+        });
+
+        // Feedback Outbox health
+        const fbOutbox = typeof getFeedbackOutbox === "function" ? getFeedbackOutbox() : [];
+        const fbProblems = fbOutbox.filter((x) => x && (x.backendStatus === "Failed" || x.emailStatus === "Failed" || x.backendStatus === "Queued" || x.emailStatus === "Queued"));
+        if (fbProblems.length) {
+          addFinding(
+            "HIGH", "FEEDBACK", `index.html -> ${FEEDBACK_OUTBOX_KEY}`,
+            `${fbProblems.length} feedback item(s) have pending/failed delivery (latest reason: ${fbProblems[0].lastError || fbProblems[0].emailError || "Pending retry"}).`,
+            `Click Retry in Feedback Inbox or check shared backend deployment (handleUpscmonFeedback_).`
+          );
+        }
+
+        // 3. CONTRACT & HARD INVARIANTS AUDIT (7 PILLARS)
+        let invariantsPassed = 0;
+        const invariantsTotal = 7;
+
+        // Invariant 1: Developer English-only lock
+        const devRoot = document.getElementById("dev-control-page");
+        const devHasNonEn = devRoot ? /[\u0900-\u097F\u0980-\u09FF]/.test(devRoot.textContent || "") : false;
+        const devAttrsOk = !!(devRoot && devRoot.getAttribute("data-no-translate") === "true" && devRoot.getAttribute("translate") === "no" && document.getElementById("dev-sec-telemetry")?.getAttribute("translate") === "no");
+        if (!devAttrsOk || devHasNonEn) {
+          addFinding(
+            "CRITICAL", "INVARIANT", `index.html -> #dev-control-page`,
+            !devAttrsOk ? "Developer Console is missing data-no-translate='true' / translate='no' English-only lock." : "Non-English (Hindi/Bengali) characters detected inside Developer Console DOM.",
+            `Enforce data-no-translate="true" translate="no" lang="en" on #dev-control-page and skip Developer nodes in translation passes.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 2: 4 Presence counters & renderer
+        const presIds = ["dev-pres-present-login", "dev-pres-past-login", "dev-pres-present-active", "dev-pres-past-active"];
+        const missingPres = presIds.filter((id) => !document.getElementById(id));
+        if (missingPres.length || typeof window.__upscmonRenderPresence !== "function") {
+          addFinding(
+            "CRITICAL", "INVARIANT", `index.html -> Presence Telemetry`,
+            `Presence counter(s) or renderer missing: ${missingPres.join(", ") || "__upscmonRenderPresence"}.`,
+            `Restore all 4 presence counter cards and window.__upscmonRenderPresence.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 3: Red Ban / Force Sign-Out controls
+        const renderSrc = typeof renderDevControlTelemetry === "function" ? Function.prototype.toString.call(renderDevControlTelemetry) : "";
+        const hasRedControl = renderSrc.includes("Security Control") && renderSrc.includes("data-dev-ban-device") && renderSrc.includes("data-dev-signout");
+        if (!hasRedControl || !document.getElementById("dev-sessions-list")) {
+          addFinding(
+            "CRITICAL", "INVARIANT", `index.html -> renderDevControlTelemetry()`,
+            `Red Ban / Force Sign-Out control section or #dev-sessions-list binding is missing.`,
+            `Keep the red Security Control container with Ban Device / Unban and Force Sign-Out buttons on every non-owner card.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 4: Protected Banned Devices during Clear Logged-Out
+        const clearBtn = document.getElementById("dev-clear-loggedout-btn");
+        const hasBanGuard = typeof isBannedUserOrDevice === "function" && typeof window.__upscmonPruneClearedSharedRows === "function" && Function.prototype.toString.call(window.__upscmonPruneClearedSharedRows).includes("isBannedUserOrDevice");
+        if (!clearBtn || !hasBanGuard) {
+          addFinding(
+            "CRITICAL", "INVARIANT", `index.html -> #dev-clear-loggedout-btn`,
+            `Clear Logged-Out banned-device protection guard is missing or altered.`,
+            `Verify #dev-clear-loggedout-btn and __upscmonPruneClearedSharedRows always preserve banned devices/emails.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 5: 30-Q Batch #1 + Default Paper #1 + Background Prefetch
+        const hasBatchPrefetch = typeof chapterGuide !== "undefined" && typeof chapterGuide.defaultBatch === "function" && typeof buildDefaultLocalPaper === "function" && typeof window.__upscmonWarmNextPaper === "function";
+        if (!hasBatchPrefetch) {
+          addFinding(
+            "HIGH", "INVARIANT", `index.html -> Syllabus & AI Paper Prefetch`,
+            `Default 30-Q Batch #1 or Paper #1 prefetch engine symbol is missing.`,
+            `Restore chapterGuide.defaultBatch, buildDefaultLocalPaper, and window.__upscmonWarmNextPaper.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 6: AI Faculty Language Switch & Question-Generation Redirect
+        const hasFacultyGuards = typeof isFacultyQuestionGenerationRequest === "function" && typeof buildFacultyQuestionGenRedirect === "function" && typeof rerenderFacultyCardInLanguage === "function" && typeof normalizeFacultyAsterisksInHtml === "function" && !!document.getElementById("faculty-voice-lang");
+        if (!hasFacultyGuards) {
+          addFinding(
+            "HIGH", "INVARIANT", `index.html -> AI Faculty Guardrail & Language`,
+            `AI Faculty question-generation redirect or full-response EN/HI/BN re-render function is missing.`,
+            `Restore isFacultyQuestionGenerationRequest, buildFacultyQuestionGenRedirect, rerenderFacultyCardInLanguage, and normalizeFacultyAsterisksInHtml.`
+          );
+        } else { invariantsPassed++; }
+
+        // Invariant 7: End-to-End Feedback Pipeline
+        const hasFeedbackPipe = typeof dispatchFeedbackItem === "function" && typeof renderDevFeedbacksInbox === "function" && typeof pushDeveloperAlert === "function" && !!document.getElementById("profile-feedback-form") && !!document.getElementById("dev-feedbacks-list");
+        if (!hasFeedbackPipe) {
+          addFinding(
+            "HIGH", "INVARIANT", `index.html -> Feedback Pipeline`,
+            `End-to-end feedback outbox/relay or Developer Feedback Inbox/Alerts binding is missing.`,
+            `Verify dispatchFeedbackItem, renderDevFeedbacksInbox, and pushDeveloperAlert are wired.`
+          );
+        } else { invariantsPassed++; }
+
+        // Optional deterministic repairs ONLY when explicitly requested (AI Scan & Global Fix Now)
+        let appliedRepairs = [];
+        if (applyAutoFix) {
+          if (customPrompt && typeof runSelfRepair === "function") {
+            try { runSelfRepair(customPrompt); } catch (e) {}
+          }
+          if (typeof runDevAutoFixAll === "function") {
+            const fixRes = await runDevAutoFixAll();
+            if (Array.isArray(fixRes?.fixed)) appliedRepairs = fixRes.fixed;
+          }
+          if (typeof flushFeedbackOutbox === "function" && navigator.onLine) {
+            const fbRes = await flushFeedbackOutbox().catch(() => null);
+            if (fbRes && fbRes.delivered > 0) appliedRepairs.push(`Delivered ${fbRes.delivered} queued feedback item(s)`);
+          }
           refreshDevVersionPill();
         }
 
-        const elapsedMs = Math.round(performance.now() - tStart);
-        if (devAiBugOutput) {
-          devAiBugOutput.innerHTML =
-            `<p class="text-emerald-400 font-bold">⚡ PRO AI BUG HUNTER COMPLETE in ${elapsedMs}ms — ${postTextList.length === 0 ? "0 ISSUES REMAINING (100% HEALTHY ✓)" : postTextList.length + " EXTERNAL ITEM(S)"}</p>` +
-            `<p class="text-sky-300">• Pre-Scan Findings: ${preTextList.length ? escHtml(preTextList.join(" | ")) : "0 anomalies detected"}</p>` +
-            `<p class="text-emerald-300">• Applied Repairs: ${appliedList.length ? escHtml(appliedList.join(" | ")) : "All core systems verified & refreshed cleanly"} (synced silently — Aspirant notifications untouched).</p>` +
-            `<div id="dev-ai-summary-slot" class="mt-1.5 text-[10px] text-indigo-300/80">${navigator.onLine ? "🤖 Generating optional AI root-cause note..." : ""}</div>`;
+        // Persist updated baseline after recording diff
+        writeJsonLS(BUG_HUNTER_BASELINE_KEY, currentSnap);
+
+        const report = {
+          trigger,
+          buildSig: currentSnap.buildSig,
+          prevBuildSig: prevSnap?.buildSig || "",
+          elapsedMs: Math.round(performance.now() - tStart),
+          invariantsPassed,
+          invariantsTotal,
+          diffSummary,
+          runtimeErrorCount: runtimeErrs.length,
+          corruptJsonCount: corruptKeys.length,
+          feedbackPendingCount: fbProblems.length,
+          appliedRepairs,
+          findings
+        };
+        renderDeepBugAuditReport(report);
+
+        // Alert Developer Bell if automatic post-update scan found any CRITICAL or HIGH defect
+        const urgent = findings.filter((f) => f.severity === "CRITICAL" || f.severity === "HIGH");
+        if (trigger === "post_update" && urgent.length && typeof pushDeveloperAlert === "function") {
+          pushDeveloperAlert({
+            id: `devalert-audit-${currentSnap.buildSig}`,
+            kind: "security",
+            title: `🔍 Post-Update Audit (${currentSnap.buildSig}): ${urgent.length} Issue(s) Found`,
+            body: urgent.slice(0, 2).map((u) => `[${u.severity}] ${u.location}: ${u.summary}`).join(" | "),
+            ts: Date.now()
+          });
         }
 
-        // 3. Non-blocking AI root-cause summary in background (does NOT delay the instant fix!)
-        if (navigator.onLine) {
-          const diagPrompt = `You are UPSCMON's Autonomous AI Code & App Health Engineer.
-Developer Query: "${customPrompt || "Full automated app health scan & bug fix"}"
-Pre-Fix Scan Issues: ${preTextList.length ? preTextList.join("; ") : "None"}
-Applied Fixes: ${appliedList.length ? appliedList.join("; ") : "Standard integrity check"}
-Post-Fix Remaining Issues: ${postTextList.length ? postTextList.join("; ") : "0 issues (100% healthy)"}
-Give a crisp 3-line technical report: (1) Root Cause Check, (2) Applied Global Repair, (3) Preventive Verification.`;
+        // Optional non-blocking AI root-cause note when online and triggered manually
+        if (trigger === "manual" && navigator.onLine && (customPrompt || urgent.length)) {
+          const diagPrompt = `You are UPSCMON's Senior Release & Bug Audit Engineer. Reply in English in 3 concise bullet points (Root Cause, Exact Fix, Verification).
+Developer Query: "${customPrompt || "Deep diff & invariant audit"}"
+Build: ${report.prevBuildSig || "initial"} -> ${report.buildSig}
+Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.location}: ${f.summary}`).join("; ") || "0 defects"}`;
           Promise.race([
             (async () => {
               const gem = await callFeatureGemini("developer", [{ text: diagPrompt }]);
               if (gem && gem.ok && gem.text) return gem.text;
-              if (typeof callAutonomousLiveAI === "function") {
-                const auto = await callFeatureAutonomous("developer", "You are an expert web app diagnostics AI. Reply concisely in 3 bullet lines.", diagPrompt, []);
-                if (auto && auto.ok && auto.text) return auto.text;
-              }
               return "";
             })(),
             new Promise((r) => setTimeout(() => r(""), 6000))
@@ -30413,19 +30772,44 @@ Give a crisp 3-line technical report: (1) Root Cause Check, (2) Applied Global R
             if (!slot) return;
             if (aiRes) {
               slot.className = "mt-1.5 p-2 rounded-lg bg-slate-900 border border-indigo-500/30 text-indigo-200 whitespace-pre-line";
-              slot.textContent = String(aiRes).slice(0, 650);
-            } else {
-              slot.remove();
+              slot.textContent = String(aiRes).slice(0, 700);
             }
           }).catch(() => {});
         }
+        return report;
       } catch (err) {
         if (devAiBugOutput) {
-          devAiBugOutput.innerHTML = `<p class="text-rose-300 font-bold">⚠️ AI Bug Hunter encountered an error: ${escHtml(err?.message || "Unknown error")}</p>`;
+          devAiBugOutput.innerHTML = `<p class="text-rose-300 font-bold">⚠️ Deep Bug Audit failed: ${escHtml(err?.message || "Unknown error")}</p>`;
         }
+        return null;
       } finally {
+        if (devAiScanNowBtn) { devAiScanNowBtn.disabled = false; devAiScanNowBtn.textContent = "🔍 Scan Now"; }
         if (devAiFixBtn) { devAiFixBtn.disabled = false; devAiFixBtn.textContent = "🤖 AI Scan & Global Fix Now"; }
       }
+    }
+
+    let _postUpdateAuditRanSig = "";
+    async function maybeRunPostUpdateBugAudit() {
+      const cur = typeof getActiveSession === "function" ? getActiveSession() : null;
+      if (!cur || cur.role !== "developer") return;
+      const curSig = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "";
+      if (!curSig || _postUpdateAuditRanSig === curSig) return;
+      const prevSnap = readJsonLS(BUG_HUNTER_BASELINE_KEY, null);
+      if (!prevSnap || prevSnap.buildSig !== curSig) {
+        _postUpdateAuditRanSig = curSig;
+        await runDeepUpdateBugAudit({ trigger: "post_update", applyAutoFix: false });
+      }
+    }
+
+    async function runDevAiBugHunter(customPrompt = "", publishGlobally = true) {
+      return runDeepUpdateBugAudit({ trigger: "manual", customPrompt, applyAutoFix: true });
+    }
+
+    if (devAiScanNowBtn) {
+      devAiScanNowBtn.addEventListener("click", () => {
+        const q = (devAiBugInput?.value || "").trim();
+        runDeepUpdateBugAudit({ trigger: "manual", customPrompt: q, applyAutoFix: false });
+      });
     }
 
     if (devAiBugForm) {
@@ -30647,87 +31031,179 @@ Give a crisp 3-line technical report: (1) Root Cause Check, (2) Applied Global R
     const devClearFeedbacksBtn = document.getElementById("dev-clear-feedbacks-btn");
 
     function getFeedbacksRegistry() {
-      return readJsonLS(FEEDBACKS_KEY, []);
+      const list = readJsonLS(FEEDBACKS_KEY, []);
+      return Array.isArray(list) ? list : [];
+    }
+    function getFeedbackOutbox() {
+      const list = readJsonLS(FEEDBACK_OUTBOX_KEY, []);
+      return Array.isArray(list) ? list : [];
+    }
+    function saveFeedbackOutbox(list) {
+      const trimmed = (Array.isArray(list) ? list : []).slice(0, 60);
+      writeJsonLS(FEEDBACK_OUTBOX_KEY, trimmed);
+      idbSetVal(FEEDBACK_OUTBOX_KEY, trimmed);
+    }
+    function upsertFeedbackRecord(fbObj) {
+      if (!fbObj || !fbObj.id) return;
+      const list = getFeedbacksRegistry();
+      const idx = list.findIndex((x) => x && x.id === fbObj.id);
+      if (idx >= 0) list[idx] = { ...list[idx], ...fbObj };
+      else list.unshift(fbObj);
+      const trimmed = list.sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100);
+      writeJsonLS(FEEDBACKS_KEY, trimmed);
+      idbSetVal(FEEDBACKS_KEY, trimmed);
+    }
+    function resolveDeveloperFeedbackEmail() {
+      const devProf = typeof getDevProfile === "function" ? getDevProfile() : null;
+      return (devProf && devProf.email ? String(devProf.email).trim() : "") || "moshiur03r@gmail.com";
     }
 
     function renderDevFeedbacksInbox() {
       if (!devFeedbacksList) return;
-      const list = getFeedbacksRegistry();
+      const byId = new Map();
+      getFeedbacksRegistry().forEach((fb) => { if (fb && fb.id) byId.set(fb.id, fb); });
+      getFeedbackOutbox().forEach((fb) => { if (fb && fb.id) byId.set(fb.id, { ...(byId.get(fb.id) || {}), ...fb }); });
+      const list = Array.from(byId.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0));
       if (devFeedbackCountBadge) {
-        devFeedbackCountBadge.textContent = `${list.length} ${list.length === 1 ? "Report" : "Reports"}`;
+        const pendingCnt = list.filter((x) => x.backendStatus !== "Sent" || x.emailStatus !== "Sent").length;
+        devFeedbackCountBadge.textContent = `${list.length} ${list.length === 1 ? "Report" : "Reports"}${pendingCnt ? ` · ${pendingCnt} Pending/Failed` : ""}`;
       }
       if (!list.length) {
         devFeedbacksList.innerHTML = `<p class="text-slate-500 italic">No user feedback or problem reports received yet.</p>`;
         return;
       }
+      const badgeCls = (st) => st === "Sent"
+        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+        : st === "Failed"
+          ? "bg-rose-500/20 text-rose-200 border-rose-500/50"
+          : "bg-amber-500/20 text-amber-200 border-amber-500/40";
       devFeedbacksList.innerHTML = list.map((fb) => {
-        const when = fb.ts ? new Date(fb.ts).toLocaleString() : "";
+        const when = fb.ts ? new Date(fb.ts).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" }) + " IST" : "";
+        const bkSt = fb.backendStatus || "Sent";
+        const emSt = fb.emailStatus || "Queued";
+        const errNote = fb.emailError || fb.lastError || "";
+        const needsRetry = bkSt !== "Sent" || emSt !== "Sent";
         return `
-          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3 space-y-1.5">
+          <div data-no-translate="true" translate="no" lang="en" class="rounded-xl bg-slate-950/90 border ${needsRetry ? "border-amber-500/40" : "border-slate-800"} p-3 space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                 <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">${escHtml(fb.category || "Feedback")}</span>
                 <span class="font-bold text-slate-100 truncate">${escHtml(fb.name || "UPSC Aspirant")}</span>
                 <span class="text-[11px] text-slate-400 truncate">(${escHtml(fb.email || "unknown")})</span>
               </div>
-              <span class="text-[10px] text-slate-500 font-mono">${escHtml(when)}</span>
+              <span class="text-[10px] text-slate-500 font-mono">${escHtml(fb.id)} · ${escHtml(when)}</span>
             </div>
             <p class="text-slate-200 whitespace-pre-wrap leading-relaxed">${escHtml(fb.message || "")}</p>
-            <div class="text-[10px] text-slate-500 flex flex-wrap gap-3 pt-0.5">
-              <span>🎯 Target: UPSC ${escHtml(fb.examYear || "2027")}</span>
-              <span>📚 Optional: ${escHtml(fb.optionalSubject || "General")}</span>
-              <span>💻 Device: ${escHtml(fb.deviceId || "N/A")}</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span class="px-2 py-0.5 rounded-full border font-bold ${badgeCls(bkSt)}">Backend: ${escHtml(bkSt)}</span>
+                <span class="px-2 py-0.5 rounded-full border font-bold ${badgeCls(emSt)}">Email: ${escHtml(emSt)}</span>
+                <span class="text-slate-400">UPSC ${escHtml(fb.examYear || "2027")} · Device: ${escHtml(fb.deviceId || "N/A")}</span>
+              </div>
+              ${needsRetry ? `<button translate="no" lang="en" type="button" data-fb-retry-id="${escHtml(fb.id)}" class="px-2.5 py-1 text-[10px] font-extrabold rounded-lg bg-amber-600 hover:bg-amber-700 text-white">↻ Retry Delivery</button>` : ""}
             </div>
+            ${errNote ? `<p class="text-[10px] text-rose-300 font-mono">Delivery note: ${escHtml(errNote)}</p>` : ""}
           </div>`;
       }).join("");
     }
     window.renderDevFeedbacksInbox = renderDevFeedbacksInbox;
 
-    async function deliverFeedbackEmailToDeveloper(fbObj) {
-      let devProf = typeof getDevProfile === "function" ? getDevProfile() : null;
-      if ((!devProf || !devProf.email) && navigator.onLine && typeof pullFromCloudVault === "function") {
-        try { await Promise.race([pullFromCloudVault(), new Promise((r) => setTimeout(r, 3500))]); } catch (e) {}
-        devProf = typeof getDevProfile === "function" ? getDevProfile() : null;
+    async function dispatchFeedbackItem(fbObj) {
+      const devEmail = resolveDeveloperFeedbackEmail();
+      const record = {
+        ...fbObj,
+        id: fbObj.id || `fb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ts: Number(fbObj.ts) || Date.now(),
+        backendStatus: fbObj.backendStatus || "Queued",
+        emailStatus: fbObj.emailStatus || "Queued",
+        lastError: "",
+        emailError: fbObj.emailError || "",
+        attempts: (Number(fbObj.attempts) || 0) + 1
+      };
+
+      // Persist immediately in durable outbox + local inbox before network attempt
+      const outbox = getFeedbackOutbox().filter((x) => x && x.id !== record.id);
+      outbox.unshift(record);
+      saveFeedbackOutbox(outbox);
+      upsertFeedbackRecord(record);
+
+      // Push into Developer Notifications / Alerts immediately (so local/admin console always sees it)
+      if (typeof pushDeveloperAlert === "function") {
+        pushDeveloperAlert({
+          id: `devalert-${record.id}`,
+          kind: "feedback",
+          title: `💬 New Feedback [${record.category || "User"}] from ${record.name || "Aspirant"}`,
+          body: String(record.message || "").slice(0, 180),
+          ts: record.ts
+        });
       }
-      const devEmail = (devProf && devProf.email ? String(devProf.email).trim() : "") || "moshiur03r@gmail.com";
-      const subject = `💬 UPSCMON Feedback [${fbObj.category}] from ${fbObj.name}`;
-      const bodyText = `New Private User Feedback / Problem Report on UPSCMON
+      renderDevFeedbacksInbox();
 
-• User Name: ${fbObj.name}
-• User Email: ${fbObj.email}
-• Target Exam: UPSC CSE ${fbObj.examYear}
-• Optional Subject: ${fbObj.optionalSubject || "Not set"}
-• Category: ${fbObj.category}
-• Device ID: ${fbObj.deviceId}
-• Time: ${new Date(fbObj.ts).toLocaleString()}
+      if (!navigator.onLine) {
+        record.backendStatus = "Queued";
+        record.emailStatus = "Queued";
+        record.lastError = "Device offline — saved in durable outbox and will retry automatically when online.";
+        saveFeedbackOutbox([record, ...getFeedbackOutbox().filter((x) => x && x.id !== record.id)]);
+        upsertFeedbackRecord(record);
+        renderDevFeedbacksInbox();
+        return record;
+      }
 
-Message:
-${fbObj.message}`;
+      // 1. Primary Durable Shared Backend Relay (Apps Script cloud_feedback_put_v1 + MailApp email relay)
+      const syncApi = window.__upscmonContentSync;
+      const cur = typeof getActiveSession === "function" ? getActiveSession() : null;
+      const sessTok = typeof cloudProfileToken === "function" ? cloudProfileToken(cur) : "";
+      const admTok = cloudIsAdmin() ? localStorage.getItem("upscmon_admin_token") : "";
+      if (syncApi && typeof syncApi.request === "function") {
+        try {
+          const srv = await Promise.race([
+            syncApi.request("cloud_feedback_put_v1", {
+              sessionToken: sessTok || undefined,
+              adminToken: admTok || undefined,
+              feedback: {
+                id: record.id,
+                name: record.name,
+                email: record.email,
+                examYear: record.examYear,
+                optionalSubject: record.optionalSubject,
+                deviceId: record.deviceId,
+                category: record.category,
+                message: record.message,
+                ts: record.ts
+              },
+              devEmail
+            }),
+            new Promise((_, rej) => setTimeout(() => rej(new Error("Shared backend request timed out (9s)")), 9000))
+          ]);
+          if (srv && srv.ok === true && srv.stored === true) {
+            record.backendStatus = "Sent";
+            if (srv.emailStatus === "Sent") {
+              record.emailStatus = "Sent";
+              record.emailError = "";
+            } else if (srv.emailStatus === "Failed") {
+              record.emailStatus = "Failed";
+              record.emailError = String(srv.emailError || "Backend MailApp delivery failed");
+            }
+          } else {
+            record.backendStatus = "Failed";
+            record.lastError = String(srv?.error || "Shared backend did not acknowledge feedback storage");
+          }
+        } catch (err) {
+          record.backendStatus = "Failed";
+          record.lastError = String(err?.message || err || "Shared backend unreachable");
+        }
+      } else {
+        record.backendStatus = "Queued";
+        record.lastError = "Shared backend client not initialized yet";
+      }
 
-      // 1. Push to Cloud + Apps Script Webhook (with 7s timeout guard so mobile never hangs)
-      let emailSent = false;
-      try {
-        const pushed = await Promise.race([
-          pushToCloudVault({
-            action: "submit_feedback",
-            feedback: fbObj,
-            to_email: devEmail,
-            email: devEmail,
-            to: devEmail,
-            subject,
-            message: bodyText
-          }),
-          new Promise((r) => setTimeout(() => r(false), 7000))
-        ]);
-        if (pushed) emailSent = true;
-      } catch (e) {}
-
-      // 2. Direct Email delivery to Developer Inbox via FormSubmit AJAX (6s timeout guard)
-      if (devEmail && navigator.onLine) {
+      // 2. Email Fallback Relay via FormSubmit AJAX ONLY if backend email was not already confirmed Sent
+      if (record.emailStatus !== "Sent" && devEmail) {
         let tid = null;
         try {
           const c = new AbortController();
-          tid = setTimeout(() => c.abort(), 6000);
+          tid = setTimeout(() => c.abort(), 7000);
+          const subject = `UPSCMON Feedback [${record.category}] from ${record.name} (${record.id})`;
           const resp = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(devEmail)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -30736,22 +31212,111 @@ ${fbObj.message}`;
               _subject: subject,
               _template: "table",
               _captcha: "false",
-              User_Name: fbObj.name,
-              User_Email: fbObj.email,
-              Target_Exam: `UPSC CSE ${fbObj.examYear}`,
-              Optional_Subject: fbObj.optionalSubject || "Not set",
-              Category: fbObj.category,
-              Device_ID: fbObj.deviceId,
-              Message: fbObj.message,
-              Submitted_At: new Date(fbObj.ts).toLocaleString()
+              Feedback_ID: record.id,
+              User_Name: record.name,
+              User_Email: record.email,
+              Target_Exam: `UPSC CSE ${record.examYear}`,
+              Optional_Subject: record.optionalSubject || "Not set",
+              Category: record.category,
+              Device_ID: record.deviceId,
+              Message: record.message,
+              Submitted_At: new Date(record.ts).toISOString()
             })
           });
-          if (resp && resp.ok) emailSent = true;
-        } catch (e) {} finally {
+          if (resp && resp.ok) {
+            record.emailStatus = "Sent";
+            record.emailError = "";
+          } else {
+            record.emailStatus = "Failed";
+            const reason = resp ? `Email relay HTTP ${resp.status}` : "Email relay returned no response";
+            record.emailError = record.emailError ? `${record.emailError}; ${reason}` : reason;
+          }
+        } catch (err) {
+          record.emailStatus = "Failed";
+          const reason = err?.name === "AbortError" ? "Email relay timed out (7s)" : String(err?.message || "Email relay network error");
+          record.emailError = record.emailError ? `${record.emailError}; ${reason}` : reason;
+        } finally {
           if (tid) clearTimeout(tid);
         }
       }
-      return emailSent;
+
+      // 3. Optional real-time nudge (never sole persistence)
+      try {
+        pushToCloudVault({ action: "submit_feedback", feedback: record }).catch(() => {});
+      } catch (e) {}
+
+      // Persist final delivery status; remove from pending outbox ONLY when both backend & email are Sent
+      upsertFeedbackRecord(record);
+      if (record.backendStatus === "Sent" && record.emailStatus === "Sent") {
+        saveFeedbackOutbox(getFeedbackOutbox().filter((x) => x && x.id !== record.id));
+      } else {
+        saveFeedbackOutbox([record, ...getFeedbackOutbox().filter((x) => x && x.id !== record.id)]);
+      }
+      renderDevFeedbacksInbox();
+      return record;
+    }
+
+    async function deliverFeedbackEmailToDeveloper(fbObj) {
+      const res = await dispatchFeedbackItem(fbObj);
+      return res.backendStatus === "Sent" && res.emailStatus === "Sent";
+    }
+
+    async function flushFeedbackOutbox() {
+      if (!navigator.onLine) return { delivered: 0, remaining: getFeedbackOutbox().length };
+      const pending = getFeedbackOutbox();
+      let delivered = 0;
+      for (const item of pending.slice(0, 5)) {
+        if (!item || !item.id) continue;
+        const res = await dispatchFeedbackItem(item);
+        if (res.backendStatus === "Sent" && res.emailStatus === "Sent") delivered++;
+      }
+      return { delivered, remaining: getFeedbackOutbox().length };
+    }
+    window.flushFeedbackOutbox = flushFeedbackOutbox;
+
+    if (devFeedbacksList) {
+      devFeedbacksList.addEventListener("click", async (e) => {
+        const retryBtn = e.target.closest("[data-fb-retry-id]");
+        if (!retryBtn || retryBtn.disabled) return;
+        const fid = retryBtn.getAttribute("data-fb-retry-id") || "";
+        const target = getFeedbackOutbox().find((x) => x && x.id === fid) || getFeedbacksRegistry().find((x) => x && x.id === fid);
+        if (!target) return;
+        retryBtn.disabled = true;
+        retryBtn.textContent = "⏳ Retrying...";
+        try {
+          let updated = target;
+          if (target.backendStatus === "Sent" && cloudIsAdmin() && window.__upscmonContentSync) {
+            const srv = await window.__upscmonContentSync.request("cloud_feedback_retry_email_v1", {
+              adminToken: localStorage.getItem("upscmon_admin_token"),
+              feedbackId: fid,
+              devEmail: resolveDeveloperFeedbackEmail()
+            }).catch(() => null);
+            if (srv && srv.ok) {
+              updated = { ...target, emailStatus: srv.emailStatus, emailError: srv.emailError || "" };
+              upsertFeedbackRecord(updated);
+              if (updated.emailStatus === "Sent") {
+                saveFeedbackOutbox(getFeedbackOutbox().filter((x) => x && x.id !== fid));
+              }
+            } else {
+              updated = await dispatchFeedbackItem(target);
+            }
+          } else {
+            updated = await dispatchFeedbackItem(target);
+          }
+          renderDevFeedbacksInbox();
+          if (typeof showDevActionToast === "function") {
+            const ok = updated.backendStatus === "Sent" && updated.emailStatus === "Sent";
+            showDevActionToast(
+              ok
+                ? `Feedback ${fid} delivered (Backend: Sent · Email: Sent).`
+                : `Retry result for ${fid}: Backend ${updated.backendStatus}, Email ${updated.emailStatus}${updated.emailError || updated.lastError ? " — " + (updated.emailError || updated.lastError) : ""}.`,
+              ok ? "success" : "danger"
+            );
+          }
+        } finally {
+          renderDevFeedbacksInbox();
+        }
+      });
     }
 
     if (profileFeedbackToggleBtn && profileFeedbackPanel) {
@@ -30760,7 +31325,39 @@ ${fbObj.message}`;
         profileFeedbackPanel.classList.toggle("hidden");
         if (profileFeedbackArrow) profileFeedbackArrow.textContent = isHidden ? "▴" : "▾";
         if (profileFeedbackMsg) profileFeedbackMsg.classList.add("hidden");
+        if (isHidden && navigator.onLine && getFeedbackOutbox().length) {
+          flushFeedbackOutbox().catch(() => {});
+        }
       });
+    }
+
+    let _lastSubmittedFeedbackId = "";
+    function renderUserFeedbackStatus(res) {
+      if (!profileFeedbackMsg || !res) return;
+      _lastSubmittedFeedbackId = res.id;
+      const allOk = res.backendStatus === "Sent" && res.emailStatus === "Sent";
+      const partial = res.backendStatus === "Sent" || res.emailStatus === "Sent";
+      const reason = res.emailError || res.lastError || "";
+      profileFeedbackMsg.className = allOk
+        ? "text-[11px] font-semibold rounded-lg px-3 py-2 border bg-emerald-50 text-emerald-800 border-emerald-200 space-y-1"
+        : partial
+          ? "text-[11px] font-semibold rounded-lg px-3 py-2 border bg-amber-50 text-amber-900 border-amber-300 space-y-1"
+          : "text-[11px] font-semibold rounded-lg px-3 py-2 border bg-rose-50 text-rose-800 border-rose-200 space-y-1";
+      profileFeedbackMsg.innerHTML =
+        `<p>${allOk ? "✓ Feedback delivered to Developer Inbox, Notifications & Email!" : partial ? "⏳ Feedback saved in durable outbox (partial delivery)." : "⚠️ Feedback saved locally in durable outbox (delivery failed)."}</p>` +
+        `<p class="text-[10px] font-mono">ID: ${escHtml(res.id)} · Backend: ${escHtml(res.backendStatus)} · Email: ${escHtml(res.emailStatus)}${reason ? " · Reason: " + escHtml(reason) : ""}</p>` +
+        (!allOk ? `<button type="button" id="profile-feedback-retry-btn" class="mt-1 px-2.5 py-1 text-[10px] font-bold rounded bg-slate-900 text-white hover:bg-slate-800">↻ Retry Now</button>` : "");
+      profileFeedbackMsg.classList.remove("hidden");
+      const retryBtn = document.getElementById("profile-feedback-retry-btn");
+      if (retryBtn) {
+        retryBtn.onclick = async () => {
+          const pending = getFeedbackOutbox().find((x) => x && x.id === _lastSubmittedFeedbackId) || res;
+          retryBtn.disabled = true;
+          retryBtn.textContent = "⏳ Retrying...";
+          const next = await dispatchFeedbackItem(pending);
+          renderUserFeedbackStatus(next);
+        };
+      }
     }
 
     if (profileFeedbackForm) {
@@ -30788,24 +31385,12 @@ ${fbObj.message}`;
         }
 
         try {
-          const list = getFeedbacksRegistry();
-          list.unshift(fbObj);
-          const trimmed = list.slice(0, 100);
-          writeJsonLS(FEEDBACKS_KEY, trimmed);
-          idbSetVal(FEEDBACKS_KEY, trimmed);
-          if (typeof renderDevFeedbacksInbox === "function") renderDevFeedbacksInbox();
-
-          await deliverFeedbackEmailToDeveloper(fbObj);
-
+          const result = await dispatchFeedbackItem(fbObj);
           if (profileFeedbackText) profileFeedbackText.value = "";
-          if (profileFeedbackMsg) {
-            profileFeedbackMsg.textContent = "✓ Feedback privately sent to Developer & Developer Email!";
-            profileFeedbackMsg.className = "text-[11px] font-semibold rounded-lg px-3 py-2 border bg-emerald-50 text-emerald-800 border-emerald-200";
-            profileFeedbackMsg.classList.remove("hidden");
-          }
+          renderUserFeedbackStatus(result);
         } catch (err) {
           if (profileFeedbackMsg) {
-            profileFeedbackMsg.textContent = "⚠️ Could not send right now. Please try again.";
+            profileFeedbackMsg.textContent = `⚠️ Delivery failed (${err?.message || "Unknown error"}). Saved in durable outbox for retry.`;
             profileFeedbackMsg.className = "text-[11px] font-semibold rounded-lg px-3 py-2 border bg-rose-50 text-rose-800 border-rose-200";
             profileFeedbackMsg.classList.remove("hidden");
           }
@@ -30825,7 +31410,7 @@ ${fbObj.message}`;
         idbSetVal(FEEDBACKS_CLEARED_AT_KEY, clearTs);
         writeJsonLS(FEEDBACKS_KEY, []);
         idbSetVal(FEEDBACKS_KEY, []);
-        // Also remove old feedback alerts from Developer Alert Bell so they never pop up again!
+        saveFeedbackOutbox([]);
         if (typeof getDevAlertsRegistry === "function") {
           const remainingAlerts = getDevAlertsRegistry().filter((a) => a && a.kind !== "feedback");
           writeJsonLS(DEV_ALERTS_KEY, remainingAlerts);
@@ -30833,9 +31418,15 @@ ${fbObj.message}`;
           if (typeof renderDevAlertsPanel === "function") renderDevAlertsPanel();
         }
         renderDevFeedbacksInbox();
+        if (cloudIsAdmin() && window.__upscmonContentSync) {
+          window.__upscmonContentSync.request("cloud_feedback_clear_v1", {
+            adminToken: localStorage.getItem("upscmon_admin_token"),
+            clearedAt: clearTs
+          }).catch(() => {});
+        }
         await pushToCloudVault({ action: "clear_feedbacks", clearedAt: clearTs });
         await pushDevStateSnapshot(true).catch(() => {});
-        if (typeof showDevActionToast === "function") showDevActionToast("🧹 All feedbacks cleared permanently (local + cloud)!", "success");
+        if (typeof showDevActionToast === "function") showDevActionToast("All feedbacks cleared permanently (local + shared backend).", "success");
       });
     }
     renderDevFeedbacksInbox();
@@ -32564,7 +33155,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:185, build=recovery?'':"upscmon-20261223-v185";
+const version=recovery?0:186, build=recovery?'':"upscmon-20261223-v186";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
