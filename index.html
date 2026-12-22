@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v175";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -8277,6 +8277,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
     let localLangChoice=false;
     function rememberUiLanguage(lang) {
       if(!isUiLanguage(lang))return;
+      if(state.lang!==lang)try{preparedPractice.cancelAll()}catch(e){}
       localLangChoice=true;
       state.lang=lang;
       document.documentElement.lang=lang;
@@ -9004,7 +9005,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
       let dbPromise;
       const account=()=>{const a=getActiveSession();return a?.email?.toLowerCase() || "guest";};
       const key=(...parts)=>JSON.stringify([account(),state.lang,...parts,getUserExamYear()]);
-      function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{const r=indexedDB.open("upscmon-question-archive",1);r.onupgradeneeded=()=>r.result.createObjectStore("batches",{autoIncrement:true});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);}).catch(e=>{dbPromise=null;throw e;});return dbPromise;}
+      function db(){if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{let done=false,timer=setTimeout(()=>fail(Error("Saved question storage timed out")),8000);function fail(err){if(done)return;done=true;clearTimeout(timer);reject(err||Error("Storage unavailable"));}try{const r=indexedDB.open("upscmon-question-archive",1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains("batches"))r.result.createObjectStore("batches",{autoIncrement:true});};r.onsuccess=()=>{if(done){r.result.close();return;}done=true;clearTimeout(timer);r.result.onversionchange=()=>{r.result.close();dbPromise=null;};resolve(r.result);};r.onerror=()=>fail(r.error);r.onblocked=()=>fail(Error("Saved question storage blocked"));}catch(e){fail(e)}}).catch(e=>{dbPromise=null;throw e;});return dbPromise;}
       async function read(k){const d=await db();return new Promise((resolve,reject)=>{const r=d.transaction("batches").objectStore("batches").openCursor();const rows=[],legacyKey=JSON.stringify(JSON.parse(k).slice(0,-1));r.onsuccess=()=>{const c=r.result;if(!c)return resolve(rows.sort((x,y)=>Number(!!y.legacy)-Number(!!x.legacy)||x.at-y.at));if(c.value.key===k)rows.push(c.value);else if(c.value.key===legacyKey)rows.push({...c.value,legacy:true});c.continue();};r.onerror=()=>reject(r.error);});}
       async function add(k,items,model){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction("batches","readwrite");t.objectStore("batches").add({key:k,items,model,at:Date.now()});t.oncomplete=()=>resolve();t.onabort=t.onerror=()=>reject(t.error);});}
       return {key,read,add};
@@ -9179,10 +9180,10 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
       function report(exam){
         const t=trends(exam);return `<details class="my-2 text-xs leading-relaxed"><summary style="cursor:pointer;font-weight:700">Why this mix? · ${escHtml(t.summary)}</summary><p>Practice weights combine annual shares, recent years and broad coverage. The bundled labels may be incomplete. Counts describe the bank and cannot predict an exam.</p><p>${escHtml(t.ranked.slice(0,9).map(x=>x.name+' ('+x.n+')').join(' · '))}</p></details>`;
       }
-      function plan(exam,count,chapter){
-        const t=trends(exam),total=t.ranked.reduce((x,v)=>x+v.weight,0)||1;
+      function plan(exam,count,chapter,neutral=false,targetYear=getUserExamYear()){
+        const t=trends(exam,targetYear),total=t.ranked.reduce((x,v)=>x+v.weight,0)||1;
         const bins=t.ranked.map(x=>({x,n:0,w:.8*x.weight/total+.2/t.ranked.length}));
-        const weak=memory().filter(x=>!x.streak).slice(0,5);
+        const weak=neutral?[]:memory().filter(x=>!x.streak).slice(0,5);
         const topics=chapter?chapterGuide.selected(chapter).map(t=>t.label):[];
         const retryTopic=chapter&&weak.find(t=>t.chapterId===chapter.id&&topics.includes(t.topic));
         if(retryTopic){const k=topics.indexOf(retryTopic.topic);topics.push(...topics.splice(0,k));}
@@ -9190,7 +9191,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v174";
           bins.sort((a,b)=>(i+1)*(b.w-a.w)+a.n-b.n);
           const b=bins[0],x=b?.x;
           let topic=topics.length?topics[i%topics.length]:x?.name||exam;
-          const variant=Math.floor(day(new Date())/7)+Number(getUserExamYear());
+          const variant=Math.floor(day(new Date())/7)+Number(targetYear);
           const example=!chapter&&x?.top.length?x.top[(b.n+variant)%x.top.length]:'';
           if(chapter&&topics.length)topic=topics[(i+(retryTopic?0:variant))%topics.length];
           const retry=weak.find(t=>t.chapterId===chapter?.id&&topics.includes(t.topic));
@@ -9376,9 +9377,9 @@ const researchEngine = (()=>{
  const norm=studyCoach.norm;
  // A 30-question session launches all five/six independent slot groups together.
  // A larger full paper gets an extended budget, still with bounded concurrency.
- const budgetMs=count=>count<=30?28000:55000;
+ const budgetMs=count=>count<=30?90000:150000;
  const pendingRequests=new Map(); // short-lived, RAM-only; never an archive or a published batch
- async function batch(query,count,seen,objective,signal,feature='chapter',chapter=null,csat=false,exam=csat?'prelims-csat':objective?'prelims':'mains',focus='auto',onProgress=null){
+ async function batch(query,count,seen,objective,signal,feature='chapter',chapter=null,csat=false,exam=csat?'prelims-csat':objective?'prelims':'mains',focus='auto',onProgress=null,options={}){
    if(signal?.aborted)throw Error('Generation cancelled');
    const started=Date.now(),budget=budgetMs(count),end=started+budget;
    const controller=new AbortController(),workSignal=controller.signal;
@@ -9388,8 +9389,8 @@ const researchEngine = (()=>{
      if(code>=0)exam='mains-gs'+(code+1);
      else if(/essay/i.test(chapter.paper.en))exam='mains-essay';
    }
-   const user=getActiveSession()?.email,year=getUserExamYear(),lang=state.lang,ctx=studyCoach.brief(),t=studyCoach.trends(exam,year);
-   const plan=studyCoach.plan(exam,count,chapter);
+   const user=getActiveSession()?.email,profileYear=getUserExamYear(),year=String(options.targetYear||profileYear),lang=state.lang,ctx=options.shared?'Target UPSC CSE '+year+'. As of '+dailyTargetDate()+'. Use public syllabus and PYQ trends only.':studyCoach.brief(),t=studyCoach.trends(exam,year);
+   const plan=studyCoach.plan(exam,count,chapter,options.shared===true,year);
    if(chapter)for(const slot of plan){
      const t=chapterGuide.selected(chapter).find(t=>t.label===slot.topic);
      if(!t)throw Error("Invalid chapter topic");
@@ -9408,7 +9409,7 @@ const researchEngine = (()=>{
    const corpus=t.stems||new Set(t.rows.map(q=>studyCoach.norm(q.question)));
    // Resume a failed batch only for the same account, settings, exact plan and
    // previously published history. This avoids paying for already eligible slots.
-   const resumeKey=JSON.stringify([user||'guest',year,lang,feature,query,count,objective,exam,focus,chapter?.id||'',csat,dailyTargetDate(),plan.map(s=>[s.slot,s.topic,s.task,s.label]),prior]);
+   const resumeKey=JSON.stringify([user||'guest',year,lang,feature,query,count,objective,exam,focus,chapter?.id||'',csat,options.shared===true,dailyTargetDate(),plan.map(s=>[s.slot,s.topic,s.task,s.label]),prior]);
    const now=Date.now();for(const [key,record] of pendingRequests)if(now-record.at>5*60*1000)pendingRequests.delete(key);
    const saved=pendingRequests.get(resumeKey);pendingRequests.delete(resumeKey);
    if(saved)for(const [slot,row] of saved.rows){
@@ -9417,8 +9418,8 @@ const researchEngine = (()=>{
    }
    const batchLimit=count<=30?(objective?6:5):(objective?10:5);
    const concurrency=6;
-   function profileMatches(){return user===getActiveSession()?.email&&year===getUserExamYear()&&lang===state.lang;}
-   function progress(){if(workSignal.aborted)return;try{if(feature==='paper'&&aiPaperProgressBar)aiPaperProgressBar.style.width=Math.floor(out.size/count*100)+'%';if(typeof onProgress==='function')onProgress({accepted:out.size,total:count,seconds:Math.floor((Date.now()-started)/1000),target:Math.round(budget/1000)});}catch(e){}}
+   function profileMatches(){return user===getActiveSession()?.email&&profileYear===getUserExamYear()&&lang===state.lang;}
+   function progress(){if(workSignal.aborted)return;try{if(typeof onProgress==='function')onProgress({accepted:out.size,total:count,seconds:Math.floor((Date.now()-started)/1000),target:Math.round(budget/1000)});}catch(e){}}
 
    const rubric=objective?'Four distinct options, zero-based integer correctIndex. Explain the concept and work through statements or calculation in at least 120 characters in explanation. Include optionReasons, four distinct sentences of at least 35 characters per item in the order of options, explaining why each succeeds or fails. Include a specific trap in at least 30 characters. No answer hints in the stem.':'No options or key. Supply a structured answer outline addressing the directive, evidence, competing considerations and conclusion. Respect each slot label.';
    const modes={auto:'Integrate static fundamentals with recent applications where relevant.',current:'Prioritise supported current developments linked to underlying syllabus concepts. Avoid ephemeral trivia.',static:'Use durable static concepts only.',traps:'Distinguish close distractors, exceptions and swapped pairs.',analytical:'Require comparison, application and analysis of trade-offs.'};
@@ -9472,22 +9473,18 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
        }
      progress();
    }
-   // All initial groups are queued at once. A completed group frees its own
-   // worker immediately; only missing/rejected slots are retried, never the full batch.
-   const queue=[],initial=plan.filter(s=>!out.has(s.slot));for(let i=0;i<initial.length;i+=batchLimit)queue.push({slots:initial.slice(i,i+batchLimit),retry:false});
+   // All initial groups are queued once. No timed or automatic resubmission. Explicit retry may reuse validated RAM-only slots.
+   const queue=[],initial=plan.filter(s=>!out.has(s.slot));for(let i=0;i<initial.length;i+=batchLimit)queue.push({slots:initial.slice(i,i+batchLimit)});
    const errors=[];let timedOut=false,stopTimer=0,progressTimer=0,abortReject=null;
    const abortWait=new Promise((_,reject)=>{abortReject=()=>reject(Error(timedOut?'Generation time limit reached':'Generation cancelled'));workSignal.addEventListener('abort',abortReject,{once:true});});
    async function worker(){
      while(!workSignal.aborted&&queue.length&&out.size<count&&Date.now()<end){
        if(!profileMatches()){cancel();return;}
        const job=queue.shift(),slots=job.slots.filter(s=>!out.has(s.slot));if(!slots.length)continue;
-       if(job.retry&&end-Date.now()<9000)continue;
        let failed='';
        try{const r=await request(slots);if(workSignal.aborted)return;if(!profileMatches()){cancel();return;}acceptResponse(r);}
        catch(e){if(workSignal.aborted)return;failed=String(e.message||e);errors.push(failed);}
-       const missing=slots.filter(s=>!out.has(s.slot));
-       // Do not waste more requests on quota/auth failures or a nearly expired deadline.
-       if(missing.length&&!job.retry&&end-Date.now()>=9000&&!/(?:401|403|429)|daily gateway|quota/i.test(failed))queue.push({slots:missing,retry:true});
+       // Missing slots retained for explicit user retry; no automatic resubmission.
      }
    }
    try{
@@ -9542,6 +9539,97 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
 })();
 
     function chapterIsCsat(chapter){return /\bcsat\b|civil services aptitude test|prelims paper ii/i.test(String(chapter?.subject?.en||'')+' '+String(chapter?.paper?.en||''));}
+    // Stable prepared-set contract. Shared defaults are public, account-neutral and
+    // exact to exam year / language / syllabus / paper settings. Subsequent work stays private.
+    const BUNDLED_DEFAULT_CHAPTERS={"pre-pol-1":[{"q":"Which office was created by the Regulating Act of 1773?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Secretary of State for India","Governor-General of Bengal","Governor-General of India","Viceroy of India"],"correctIdx":1,"exp":"The Act elevated the Bengal governor to Governor-General of Bengal. The designation expanded Bengal's supervisory role while the later all-India title belonged to the 1833 arrangement.","fullAnswer":"The Act elevated the Bengal governor to Governor-General of Bengal. The designation expanded Bengal's supervisory role while the later all-India title belonged to the 1833 arrangement.","autopsy":"The territorial scope was Bengal, not all India.","optionReasons":["The office followed the transfer to the Crown in 1858.","The Act elevated the Bengal governor to Governor-General of Bengal. The designation expanded Bengal's supervisory role while the later all-India title belonged to the 1833 arrangement.","The all-India designation dates to 1833.","The viceregal role followed Crown rule."],"localLesson":true},{"q":"Which proposal accepted the principle of a constitution-making body after the war in 1940?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Mountbatten Plan","August Offer","Morley-Minto reforms","Simon Commission report"],"correctIdx":1,"exp":"The August Offer recognised Indian participation in framing a new constitution after the war.","fullAnswer":"The August Offer recognised Indian participation in framing a new constitution after the war.","autopsy":"It did not grant immediate independence.","optionReasons":["Announced in June 1947 during the transfer of power.","The August Offer recognised Indian participation in framing a new constitution after the war.","These were legislative reforms in 1909.","This report appeared in 1930."],"localLesson":true},{"q":"Which date marks the adoption of the Constitution by the Constituent Assembly?","chapterId":"pre-pol-1","topic":"Drafting Committee & Enactment (26 Nov 1949 / 26 Jan 1950)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["26 November 1949","26 January 1950","15 August 1947","9 December 1946"],"correctIdx":0,"exp":"The Assembly adopted the Constitution on 26 November 1949. Article 394 brought some provisions into effect immediately.","fullAnswer":"The Assembly adopted the Constitution on 26 November 1949. Article 394 brought some provisions into effect immediately.","autopsy":"26 January 1950 — General commencement on Republic Day.","optionReasons":["The Assembly adopted the Constitution on 26 November 1949. Article 394 brought some provisions into effect immediately.","General commencement on Republic Day.","Transfer of power and independence.","First meeting of the Constituent Assembly."],"localLesson":true},{"q":"Under the Regulating Act, how many members assisted the Governor-General in his council?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Eight","Four","Six","Two"],"correctIdx":1,"exp":"The original executive council comprised four members. Count only the councillors assisting the Governor-General. Counting the presiding officer as a councillor would change the total.","fullAnswer":"The original executive council comprised four members. Count only the councillors assisting the Governor-General. Counting the presiding officer as a councillor would change the total.","autopsy":"Do not confuse the original council with later reorganisations.","optionReasons":["This doubles the original four councillors.","The original executive council comprised four members. Count only the councillors assisting the Governor-General. Counting the presiding officer as a councillor would change the total.","This adds two extra seats to the original council.","This halves the number of councillors."],"localLesson":true},{"q":"Which proposal in 1942 allowed provinces to decline accession to a future Indian union?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Cripps proposals","Nehru Report","Wavell Plan","Indian Councils Act 1909"],"correctIdx":0,"exp":"The Cripps proposals included a provincial non-accession option. A province could remain outside the proposed constitutional union, a major point of controversy.","fullAnswer":"The Cripps proposals included a provincial non-accession option. A province could remain outside the proposed constitutional union, a major point of controversy.","autopsy":"This was not the same as the Cabinet Mission grouping plan.","optionReasons":["The Cripps proposals included a provincial non-accession option. A province could remain outside the proposed constitutional union, a major point of controversy.","An Indian constitutional proposal of 1928.","Focused on reconstituting the Executive Council in 1945.","Concerned representation in legislative councils."],"localLesson":true},{"q":"Who served as Constitutional Adviser to the Constituent Assembly?","chapterId":"pre-pol-1","topic":"Drafting Committee & Enactment (26 Nov 1949 / 26 Jan 1950)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["K. M. Munshi","B. N. Rau","H. C. Mookherjee","Alladi Krishnaswami Ayyar"],"correctIdx":1,"exp":"B. N. Rau prepared preliminary constitutional material as adviser. He prepared an initial draft for consideration by the Drafting Committee, which Ambedkar chaired.","fullAnswer":"B. N. Rau prepared preliminary constitutional material as adviser. He prepared an initial draft for consideration by the Drafting Committee, which Ambedkar chaired.","autopsy":"The adviser was not the Drafting Committee chairman.","optionReasons":["Served on the Drafting Committee as a member.","B. N. Rau prepared preliminary constitutional material as adviser. He prepared an initial draft for consideration by the Drafting Committee, which Ambedkar chaired.","Served as Assembly Vice-President.","Served on the Drafting Committee."],"localLesson":true},{"q":"Which judicial institution was established at Calcutta in 1774 under the 1773 framework?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Federal Court","Privy Council","High Court","Supreme Court"],"correctIdx":3,"exp":"The Supreme Court at Fort William began in 1774. Its authority came through the charter issued under the 1773 framework. The enabling Act and the actual establishment fall in different years.","fullAnswer":"The Supreme Court at Fort William began in 1774. Its authority came through the charter issued under the 1773 framework. The enabling Act and the actual establishment fall in different years.","autopsy":"The Federal Court began in 1937; High Courts came later.","optionReasons":["Began work in 1937 under the 1935 framework.","Served as an appellate authority in Britain.","The Calcutta High Court followed in 1862.","The Supreme Court at Fort William began in 1774. Its authority came through the charter issued under the 1773 framework. The enabling Act and the actual establishment fall in different years."],"localLesson":true},{"q":"How were British Indian provincial representatives to the Constituent Assembly chosen?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Direct universal adult franchise","Election by village panchayats","Nomination exclusively by the Viceroy","Indirect election by provincial legislative assemblies"],"correctIdx":3,"exp":"Provincial assembly members elected representatives through proportional representation by single transferable vote.","fullAnswer":"Provincial assembly members elected representatives through proportional representation by single transferable vote.","autopsy":"The Assembly was not directly elected by all adults.","optionReasons":["The electorate was composed of provincial legislators.","Local village bodies did not choose provincial delegates.","The provincial seats were filled by election.","Provincial assembly members elected representatives through proportional representation by single transferable vote."],"localLesson":true},{"q":"Which Act made the Constituent Assembly a sovereign constitution-making body after independence?","chapterId":"pre-pol-1","topic":"Drafting Committee & Enactment (26 Nov 1949 / 26 Jan 1950)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Government of India Act 1935","Charter Act 1833","Indian Councils Act 1861","Indian Independence Act 1947"],"correctIdx":3,"exp":"The 1947 Act removed British parliamentary control over constitution-making for the new dominions.","fullAnswer":"The 1947 Act removed British parliamentary control over constitution-making for the new dominions.","autopsy":"The Cabinet Mission established the Assembly framework but not its later sovereign status.","optionReasons":["This Act supplied an earlier framework for provincial government.","It concerned Company rule and legislative centralisation.","It revived provincial legislative powers under Crown rule.","The 1947 Act removed British parliamentary control over constitution-making for the new dominions."],"localLesson":true},{"q":"The Act of Settlement of 1781 primarily addressed which problem?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Company trade monopoly","Jurisdictional conflict involving the Calcutta Supreme Court","Provincial dyarchy","Separate Muslim electorates"],"correctIdx":1,"exp":"It clarified the Supreme Court's jurisdiction and protected official acts of the executive.","fullAnswer":"It clarified the Supreme Court's jurisdiction and protected official acts of the executive.","autopsy":"A judicial jurisdiction reform is not an electoral reform.","optionReasons":["Trading rights were addressed through charter renewals.","It clarified the Supreme Court's jurisdiction and protected official acts of the executive.","Provincial dyarchy came with the 1919 reforms.","The electoral change dates to 1909."],"localLesson":true},{"q":"Who moved the Objectives Resolution in December 1946?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["B. N. Rau","B. R. Ambedkar","Rajendra Prasad","Jawaharlal Nehru"],"correctIdx":3,"exp":"Nehru moved the resolution, adopted in January 1947. He presented it in December 1946. Its ideals later influenced the Constitution's Preamble.","fullAnswer":"Nehru moved the resolution, adopted in January 1947. He presented it in December 1946. Its ideals later influenced the Constitution's Preamble.","autopsy":"The Drafting Committee chair did not move it.","optionReasons":["He advised the Assembly on constitutional design.","He chaired the Drafting Committee from 1947.","He presided over the Constituent Assembly.","Nehru moved the resolution, adopted in January 1947. He presented it in December 1946. Its ideals later influenced the Constitution's Preamble."],"localLesson":true},{"q":"Who chaired the Drafting Committee appointed by the Constituent Assembly in August 1947?","chapterId":"pre-pol-1","topic":"Drafting Committee & Enactment (26 Nov 1949 / 26 Jan 1950)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["B. R. Ambedkar","Rajendra Prasad","B. N. Rau","Jawaharlal Nehru"],"correctIdx":0,"exp":"The Assembly appointed a Drafting Committee on 29 August 1947. Under Ambedkar it scrutinised the text and presented the draft to the Assembly.","fullAnswer":"The Assembly appointed a Drafting Committee on 29 August 1947. Under Ambedkar it scrutinised the text and presented the draft to the Assembly.","autopsy":"Distinguish drafting, presiding and advisory responsibilities.","optionReasons":["The Assembly appointed a Drafting Committee on 29 August 1947. Under Ambedkar it scrutinised the text and presented the draft to the Assembly.","Presided over the Constituent Assembly.","Served as Constitutional Adviser and prepared a preliminary draft.","Moved the Objectives Resolution."],"localLesson":true},{"q":"Which institution did Pitt's India Act establish to supervise political affairs?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Council of India under the 1858 Act","Board of Control","Public Service Commission","Federal Court"],"correctIdx":1,"exp":"The Board of Control supervised political affairs while the Court of Directors retained commercial functions.","fullAnswer":"The Board of Control supervised political affairs while the Court of Directors retained commercial functions.","autopsy":"Distinguish political supervision from commercial management.","optionReasons":["It assisted the Secretary of State after 1858.","The Board of Control supervised political affairs while the Court of Directors retained commercial functions.","Its remit concerned public recruitment.","Its function was adjudication under the later federation scheme."],"localLesson":true},{"q":"Which committee chaired by Vallabhbhai Patel dealt with fundamental rights and minorities?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Union Powers Committee","Rules of Procedure Committee","Drafting Committee","Advisory Committee"],"correctIdx":3,"exp":"Patel chaired the Advisory Committee on Fundamental Rights, Minorities and Tribal and Excluded Areas.","fullAnswer":"Patel chaired the Advisory Committee on Fundamental Rights, Minorities and Tribal and Excluded Areas.","autopsy":"Do not confuse committee chairs with drafting roles.","optionReasons":["Nehru chaired the committee on Union powers.","Rajendra Prasad chaired the rules committee.","Ambedkar chaired the drafting body.","Patel chaired the Advisory Committee on Fundamental Rights, Minorities and Tribal and Excluded Areas."],"localLesson":true},{"q":"Which constitutional provision was among those that commenced immediately on adoption?","chapterId":"pre-pol-1","topic":"Drafting Committee & Enactment (26 Nov 1949 / 26 Jan 1950)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Article 21","Article 324","Article 368","Article 32"],"correctIdx":1,"exp":"Article 394 specified immediate commencement of Article 324 and certain other provisions.","fullAnswer":"Article 394 specified immediate commencement of Article 324 and certain other provisions.","autopsy":"Not all provisions waited until January 1950.","optionReasons":["The right to life took effect at general commencement.","Article 394 specified immediate commencement of Article 324 and certain other provisions.","Article 394 did not include the amendment provision.","The constitutional remedies provision commenced in January 1950."],"localLesson":true},{"q":"Under the Charter Act of 1793, the Company's trade privileges were renewed for how long?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["20 years","5 years","50 years","10 years"],"correctIdx":0,"exp":"The charter renewed the Company's privileges for twenty years. Adding twenty years to 1793 gives 1813, when the next charter renewal opened much of Indian trade.","fullAnswer":"The charter renewed the Company's privileges for twenty years. Adding twenty years to 1793 gives 1813, when the next charter renewal opened much of Indian trade.","autopsy":"Renewal did not mean permanent monopoly.","optionReasons":["The charter renewed the Company's privileges for twenty years. Adding twenty years to 1793 gives 1813, when the next charter renewal opened much of Indian trade.","This would imply renewal in 1798.","The next charter renewal followed in 1813, well before 1843.","The span from 1793 to 1813 covers two decades."],"localLesson":true},{"q":"How many of these pairs are correctly matched?\n1. Union Constitution Committee — Jawaharlal Nehru\n2. Provincial Constitution Committee — Vallabhbhai Patel\n3. Drafting Committee — Rajendra Prasad","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Only one","Only two","All three","None"],"correctIdx":1,"exp":"The first two pairs are correct; B. R. Ambedkar chaired the Drafting Committee. Nehru chaired the Union Constitution Committee and Patel the Provincial Constitution Committee. Rajendra Prasad presided over the Assembly.","fullAnswer":"The first two pairs are correct; B. R. Ambedkar chaired the Drafting Committee. Nehru chaired the Union Constitution Committee and Patel the Provincial Constitution Committee. Rajendra Prasad presided over the Assembly.","autopsy":"Swapped committee chair.","optionReasons":["Both Nehru and Patel are correctly paired.","The first two pairs are correct; B. R. Ambedkar chaired the Drafting Committee. Nehru chaired the Union Constitution Committee and Patel the Provincial Constitution Committee. Rajendra Prasad presided over the Assembly.","The third pair assigns drafting to the Assembly President.","The first and second matches are valid."],"localLesson":true},{"q":"Which trade remained a Company monopoly after the Charter Act of 1813?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["All European trade","All Indian trade","Cotton trade with India","Tea and trade with China"],"correctIdx":3,"exp":"The Act ended the Indian trade monopoly except tea and China trade. These retained exceptions explain why the Company's commercial role continued until the 1833 renewal.","fullAnswer":"The Act ended the Indian trade monopoly except tea and China trade. These retained exceptions explain why the Company's commercial role continued until the 1833 renewal.","autopsy":"The monopoly was not abolished in its entirety in 1813.","optionReasons":["The exception was confined to particular trades.","The Act opened most Indian trade to other British traders.","Cotton was outside the two retained exceptions.","The Act ended the Indian trade monopoly except tea and China trade. These retained exceptions explain why the Company's commercial role continued until the 1833 renewal."],"localLesson":true},{"q":"Which statement about the Constituent Assembly presidency is NOT correct?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Sachchidananda Sinha was temporary chairman","Rajendra Prasad became permanent president","The Assembly first met in December 1946","B. N. Rau was elected permanent president"],"correctIdx":3,"exp":"B. N. Rau was Constitutional Adviser, not president. Sachchidananda Sinha presided temporarily before Rajendra Prasad was elected. The negative wording asks for the false statement.","fullAnswer":"B. N. Rau was Constitutional Adviser, not president. Sachchidananda Sinha presided temporarily before Rajendra Prasad was elected. The negative wording asks for the false statement.","autopsy":"Adviser versus elected office.","optionReasons":["This is true of the inaugural sitting.","This correctly identifies the elected President.","December 1946 is the correct month and year.","B. N. Rau was Constitutional Adviser, not president. Sachchidananda Sinha presided temporarily before Rajendra Prasad was elected. The negative wording asks for the false statement."],"localLesson":true},{"q":"What minimum annual amount did the Charter Act of 1813 set aside for education?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Fifty thousand rupees","Ten lakh rupees","One lakh rupees","One crore rupees"],"correctIdx":2,"exp":"The Act provided at least one lakh rupees annually for educational purposes. The question asks for the minimum annual provision, so larger amounts cannot be treated as the statutory floor.","fullAnswer":"The Act provided at least one lakh rupees annually for educational purposes. The question asks for the minimum annual provision, so larger amounts cannot be treated as the statutory floor.","autopsy":"Do not confuse the statutory allocation with later education policies.","optionReasons":["This is half the minimum allocation.","This multiplies the minimum tenfold.","The Act provided at least one lakh rupees annually for educational purposes. The question asks for the minimum annual provision, so larger amounts cannot be treated as the statutory floor.","A crore is a hundred times the one-lakh floor."],"localLesson":true},{"q":"Consider the following statements on the Cabinet Mission Plan:\n1. It proposed a union dealing with defence, foreign affairs and communications.\n2. It proposed immediate creation of a sovereign Pakistan.\n3. It envisaged provincial groupings.","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Only one","Only two","All three","None"],"correctIdx":1,"exp":"Statements 1 and 3 are correct; the Mission rejected a sovereign Pakistan. The plan combined a limited Union with provincial groupings, leaving substantial authority outside the Centre.","fullAnswer":"Statements 1 and 3 are correct; the Mission rejected a sovereign Pakistan. The plan combined a limited Union with provincial groupings, leaving substantial authority outside the Centre.","autopsy":"Distinguish the grouping scheme from partition.","optionReasons":["Both the limited Union and provincial groupings were proposed.","Statements 1 and 3 are correct; the Mission rejected a sovereign Pakistan. The plan combined a limited Union with provincial groupings, leaving substantial authority outside the Centre.","The separate sovereign Pakistan statement is false.","Statements 1 and 3 accurately describe the proposal."],"localLesson":true},{"q":"Which Act ended the Company's commercial activities altogether?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Charter Act 1833","Pitt's India Act 1784","Indian Councils Act 1861","Charter Act 1813"],"correctIdx":0,"exp":"The 1833 Act ended the remaining commercial monopoly and made the Company administrative.","fullAnswer":"The 1833 Act ended the remaining commercial monopoly and made the Company administrative.","autopsy":"1813 left important trade exceptions.","optionReasons":["The 1833 Act ended the remaining commercial monopoly and made the Company administrative.","It created a system of political oversight.","It dealt with legislative councils after Crown rule.","It retained the tea and China exceptions."],"localLesson":true},{"q":"Suppose a princely state representative joined the original Constituent Assembly scheme. How was that representative to be selected?","chapterId":"pre-pol-1","topic":"Constituent Assembly Composition & Committees","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["By nomination by the princely state","By direct adult franchise","By the British House of Commons","By the Federal Court"],"correctIdx":0,"exp":"Princely state representatives were to be nominated, unlike indirectly elected provincial representatives.","fullAnswer":"Princely state representatives were to be nominated, unlike indirectly elected provincial representatives.","autopsy":"Different selection mechanisms.","optionReasons":["Princely state representatives were to be nominated, unlike indirectly elected provincial representatives.","Direct election did not apply to the princely state seats.","The British legislature did not select these delegates.","Courts had no role in choosing the delegates."],"localLesson":true},{"q":"Who became the first Governor-General of India under the 1833 framework?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["William Bentinck","Warren Hastings","Lord Canning","Lord Cornwallis"],"correctIdx":0,"exp":"Bentinck held the newly designated all-India office. The change from Bengal to India accompanied centralisation of legislative authority under the Charter Act.","fullAnswer":"Bentinck held the newly designated all-India office. The change from Bengal to India accompanied centralisation of legislative authority under the Charter Act.","autopsy":"Hastings was Governor-General of Bengal.","optionReasons":["Bentinck held the newly designated all-India office. The change from Bengal to India accompanied centralisation of legislative authority under the Charter Act.","He held the earlier Bengal office under the 1773 arrangement.","He was the first Viceroy following the 1858 transfer.","His first term is associated with the 1793 reforms."],"localLesson":true},{"q":"Which Act separated the legislative and executive functions of the Governor-General's council?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Government of India Act 1919","Indian Councils Act 1892","Charter Act 1793","Charter Act 1853"],"correctIdx":3,"exp":"The 1853 Act added legislative members and distinguished legislative work from executive work.","fullAnswer":"The 1853 Act added legislative members and distinguished legislative work from executive work.","autopsy":"This was not yet a fully independent legislature.","optionReasons":["It introduced provincial dyarchy decades later.","It widened discussion of the budget.","It renewed privileges for a further twenty years.","The 1853 Act added legislative members and distinguished legislative work from executive work."],"localLesson":true},{"q":"Which reform is associated with the Charter Act of 1853?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Open competition for civil service recruitment","Universal adult franchise","Separate electorates","Provincial autonomy"],"correctIdx":0,"exp":"The Act opened the way for competitive recruitment, followed by the Macaulay Committee.","fullAnswer":"The Act opened the way for competitive recruitment, followed by the Macaulay Committee.","autopsy":"Competitive recruitment did not mean representative government.","optionReasons":["The Act opened the way for competitive recruitment, followed by the Macaulay Committee.","Electoral rights remained restricted under colonial rule.","The Muslim separate electorate dates to 1909.","Provincial autonomy followed the 1935 framework."],"localLesson":true},{"q":"After the 1857 revolt, which Act transferred government from the Company to the Crown?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Government of India Act 1858","Charter Act 1853","Indian Councils Act 1861","Indian Independence Act 1947"],"correctIdx":0,"exp":"The 1858 Act ended Company rule and transferred authority to the Crown. A Secretary of State responsible to the British Parliament replaced the previous arrangement of dual supervision.","fullAnswer":"The 1858 Act ended Company rule and transferred authority to the Crown. A Secretary of State responsible to the British Parliament replaced the previous arrangement of dual supervision.","autopsy":"The 1861 Act dealt with councils after the transfer.","optionReasons":["The 1858 Act ended Company rule and transferred authority to the Crown. A Secretary of State responsible to the British Parliament replaced the previous arrangement of dual supervision.","It changed council and recruitment arrangements under the Company.","It allowed expansion of legislative councils under the Crown.","It provided for the creation of independent dominions."],"localLesson":true},{"q":"Who assisted the Secretary of State for India under the 1858 Act?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["The Constituent Assembly","A fifteen-member Council of India","A directly elected Indian parliament","The Board of Control"],"correctIdx":1,"exp":"The Secretary of State was assisted by a council of fifteen members. The Council of India assisted in London. It was distinct from the executive council operating in India.","fullAnswer":"The Secretary of State was assisted by a council of fifteen members. The Council of India assisted in London. It was distinct from the executive council operating in India.","autopsy":"The Board of Control belonged to the earlier Company system.","optionReasons":["It was formed in 1946 for constitution-making.","The Secretary of State was assisted by a council of fifteen members. The Council of India assisted in London. It was distinct from the executive council operating in India.","The 1858 institution was an advisory council based in Britain.","The transfer ended the old system of dual control."],"localLesson":true},{"q":"Which Act restored legislative powers to Bombay and Madras presidencies?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Charter Act 1833","Government of India Act 1858","Indian Councils Act 1909","Indian Councils Act 1861"],"correctIdx":3,"exp":"The 1861 Act began legislative decentralisation after earlier centralisation. The presidencies regained powers over local legislation within the colonial framework.","fullAnswer":"The 1861 Act began legislative decentralisation after earlier centralisation. The presidencies regained powers over local legislation within the colonial framework.","autopsy":"The 1833 Act had centralised legislative authority.","optionReasons":["It centralised legislative authority in the Governor-General in Council.","It transferred power from Company to Crown.","It later expanded representation and separate electorates.","The 1861 Act began legislative decentralisation after earlier centralisation. The presidencies regained powers over local legislation within the colonial framework."],"localLesson":true},{"q":"Under the 1861 Act, an emergency ordinance by the Governor-General could remain effective for what period?","chapterId":"pre-pol-1","topic":"Company Rule & Crown Rule Acts","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Indefinitely","One year","Six months","One month"],"correctIdx":2,"exp":"The ordinance power was limited to six months. Its emergency character explains why an ordinance could have immediate effect without remaining permanent.","fullAnswer":"The ordinance power was limited to six months. Its emergency character explains why an ordinance could have immediate effect without remaining permanent.","autopsy":"Do not apply present constitutional ordinance rules retrospectively.","optionReasons":["The provision expressly imposed an expiry period.","This doubles the six-month maximum.","The ordinance power was limited to six months. Its emergency character explains why an ordinance could have immediate effect without remaining permanent.","This understates the statutory period by five months."],"localLesson":true}],"pre-pol-2":[{"q":"Which Schedule provides for emoluments of the President and specified constitutional offices?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Second","First","Eighth","Eleventh"],"correctIdx":0,"exp":"The Second Schedule includes provisions concerning the President, state Governors, presiding officers, judges and the Comptroller and Auditor General.","fullAnswer":"The Second Schedule includes provisions concerning the President, state Governors, presiding officers, judges and the Comptroller and Auditor General.","autopsy":"A list of offices and their emoluments serves a different purpose from a list of territorial units.","optionReasons":["The Second Schedule includes provisions concerning the President, state Governors, presiding officers, judges and the Comptroller and Auditor General.","Lists states and Union territories.","Enumerates scheduled languages.","Lists subjects for possible devolution to Panchayats."],"localLesson":true},{"q":"The expression “We, the People of India” identifies which source of constitutional authority?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Parliament alone","The people","The President","The British Crown"],"correctIdx":1,"exp":"The Preamble attributes constitutional authority to the people. The institutions of government derive their powers from the Constitution that the people gave themselves.","fullAnswer":"The Preamble attributes constitutional authority to the people. The institutions of government derive their powers from the Constitution that the people gave themselves.","autopsy":"Distinguish constituent authority from constituted institutions.","optionReasons":["An institution established under the Constitution exercises delegated authority.","The Preamble attributes constitutional authority to the people. The institutions of government derive their powers from the Constitution that the people gave themselves.","The head of state exercises powers under the Constitution.","The Preamble locates authority in the people of independent India."],"localLesson":true},{"q":"Which amendment inserted Socialist, Secular and Integrity into the Preamble?","chapterId":"pre-pol-2","topic":"42nd Amendment & Amendability of Preamble","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["24th","44th","42nd","52nd"],"correctIdx":2,"exp":"The 42nd Amendment of 1976 inserted these words. Socialist and Secular were inserted into the description of the state, while integrity was added alongside unity.","fullAnswer":"The 42nd Amendment of 1976 inserted these words. Socialist and Secular were inserted into the description of the state, while integrity was added alongside unity.","autopsy":"Do not confuse the 44th Amendment with the 42nd.","optionReasons":["Concerned Parliament's power of constitutional amendment.","Revised emergency safeguards after the Emergency.","The 42nd Amendment of 1976 inserted these words. Socialist and Secular were inserted into the description of the state, while integrity was added alongside unity.","Inserted provisions concerning defection."],"localLesson":true},{"q":"A student wants the constitutional list of states and Union territories, with their territories. Which Schedule should she open?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["First","Fourth","Seventh","Twelfth"],"correctIdx":0,"exp":"Article 1 links the territory of the Union to the First Schedule. It describes the constituent units and their territories.","fullAnswer":"Article 1 links the territory of the Union to the First Schedule. It describes the constituent units and their territories.","autopsy":"Names and territories differ from representation in Parliament.","optionReasons":["Article 1 links the territory of the Union to the First Schedule. It describes the constituent units and their territories.","Allocates seats in the Council of States.","Distributes legislative subjects.","Lists municipal functions."],"localLesson":true},{"q":"Which feature distinguishes a republic from a hereditary monarchy?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["A bicameral legislature","Universal adult franchise alone","A written constitution alone","A non-hereditary head of state"],"correctIdx":3,"exp":"A republic has a non-hereditary head of state. In India the President is elected indirectly. The method of choosing the head of state is decisive here.","fullAnswer":"A republic has a non-hereditary head of state. In India the President is elected indirectly. The method of choosing the head of state is decisive here.","autopsy":"Democracy and republicanism are distinct concepts.","optionReasons":["A monarchy can also have two legislative chambers.","Voting rights can coexist with a hereditary head of state.","A constitutional monarchy may have a written charter.","A republic has a non-hereditary head of state. In India the President is elected indirectly. The method of choosing the head of state is decisive here."],"localLesson":true},{"q":"Which case held that the Preamble is part of the Constitution?","chapterId":"pre-pol-2","topic":"42nd Amendment & Amendability of Preamble","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Champakam Dorairajan","A.K. Gopalan","Shankari Prasad","Kesavananda Bharati"],"correctIdx":3,"exp":"Kesavananda Bharati (1973) recognised the Preamble as part of the Constitution. Its interpretive role helps identify constitutional values without creating a separate grant of power.","fullAnswer":"Kesavananda Bharati (1973) recognised the Preamble as part of the Constitution. Its interpretive role helps identify constitutional values without creating a separate grant of power.","autopsy":"Distinguish this ruling from the earlier Berubari opinion.","optionReasons":["Concerned equality and the relationship between rights and directives.","Concerned preventive detention and liberty.","Concerned amendment power and Fundamental Rights.","Kesavananda Bharati (1973) recognised the Preamble as part of the Constitution. Its interpretive role helps identify constitutional values without creating a separate grant of power."],"localLesson":true},{"q":"Which Schedule sets out the forms of oath used by members of Parliament?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Third","Second","Fourth","Tenth"],"correctIdx":0,"exp":"The Third Schedule contains prescribed forms of oaths and affirmations for several constitutional offices. Article 99 links members of Parliament to these forms.","fullAnswer":"The Third Schedule contains prescribed forms of oaths and affirmations for several constitutional offices. Article 99 links members of Parliament to these forms.","autopsy":"The President's oath is separately given in Article 60.","optionReasons":["The Third Schedule contains prescribed forms of oaths and affirmations for several constitutional offices. Article 99 links members of Parliament to these forms.","Deals with specified emoluments and allowances.","Deals with seats in the Council of States.","Contains anti-defection rules."],"localLesson":true},{"q":"Which proposition best expresses external sovereignty?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["India is not legally subordinate to another state","India cannot enter treaties","India must avoid international organisations","India cannot accept international obligations"],"correctIdx":0,"exp":"Sovereignty permits voluntary international commitments. A treaty is an exercise of a state's capacity to undertake obligations on its own authority.","fullAnswer":"Sovereignty permits voluntary international commitments. A treaty is an exercise of a state's capacity to undertake obligations on its own authority.","autopsy":"Absolute restrictions on international cooperation are misleading.","optionReasons":["Sovereignty permits voluntary international commitments. A treaty is an exercise of a state's capacity to undertake obligations on its own authority.","A sovereign state has capacity to make treaties.","Voluntary participation is compatible with sovereignty.","Consent can create obligations without surrendering statehood."],"localLesson":true},{"q":"Which claim about amendment of the Preamble is most defensible after Kesavananda Bharati?","chapterId":"pre-pol-2","topic":"42nd Amendment & Amendability of Preamble","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Amendment is possible within basic structure limits","No word can be changed","An ordinary executive order can amend it","Parliament can destroy every basic feature"],"correctIdx":0,"exp":"The Preamble forms part of the Constitution. Parliament can use its constituent power under Article 368 subject to basic structure limits.","fullAnswer":"The Preamble forms part of the Constitution. Parliament can use its constituent power under Article 368 subject to basic structure limits.","autopsy":"Being part of the Constitution does not place the Preamble beyond all amendment.","optionReasons":["The Preamble forms part of the Constitution. Parliament can use its constituent power under Article 368 subject to basic structure limits.","The 42nd Amendment itself changed the text.","An executive order cannot exercise constituent power.","The basic structure doctrine limits that power."],"localLesson":true},{"q":"A proposed change concerns the allocation of Rajya Sabha seats among states. Which Schedule directly records this allocation?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Fourth","First","Sixth","Eighth"],"correctIdx":0,"exp":"The Fourth Schedule allocates seats in the Council of States to states and Union territories. Article 80 refers to that distribution.","fullAnswer":"The Fourth Schedule allocates seats in the Council of States to states and Union territories. Article 80 refers to that distribution.","autopsy":"Article 80 provides the framework while the allocation table appears in a Schedule.","optionReasons":["The Fourth Schedule allocates seats in the Council of States to states and Union territories. Article 80 refers to that distribution.","Identifies the territories themselves.","Provides for administration of designated tribal areas.","Enumerates languages."],"localLesson":true},{"q":"A government denies a public benefit solely because of religion. Which Preamble ideal is most directly implicated?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Republic","Secularism","Sovereignty","Integrity"],"correctIdx":1,"exp":"Secularism rejects religious discrimination by the state. A benefit denied solely on religious grounds directly raises the state's equal treatment of faiths.","fullAnswer":"Secularism rejects religious discrimination by the state. A benefit denied solely on religious grounds directly raises the state's equal treatment of faiths.","autopsy":"Distinguish religious neutrality from hostility to religion.","optionReasons":["This concerns the selection of the head of state.","Secularism rejects religious discrimination by the state. A benefit denied solely on religious grounds directly raises the state's equal treatment of faiths.","This concerns independent political authority.","This concerns the cohesion of the nation."],"localLesson":true},{"q":"Which word already appeared in the original Preamble before the 42nd Amendment?","chapterId":"pre-pol-2","topic":"42nd Amendment & Amendability of Preamble","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Democratic","Secular","Socialist","Integrity"],"correctIdx":0,"exp":"The original text described a sovereign democratic republic. The 1976 changes inserted two descriptors and revised the fraternity clause.","fullAnswer":"The original text described a sovereign democratic republic. The 1976 changes inserted two descriptors and revised the fraternity clause.","autopsy":"The date when a word appeared can differ from the history of the idea.","optionReasons":["The original text described a sovereign democratic republic. The 1976 changes inserted two descriptors and revised the fraternity clause.","Added expressly in 1976.","Also added expressly in 1976 as a descriptor of the republic.","Added alongside unity in the fraternity clause in 1976."],"localLesson":true},{"q":"Which Schedule contains provisions on Scheduled Areas and Scheduled Tribes outside Assam, Meghalaya, Tripura and Mizoram?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Fifth","Sixth","Ninth","Eleventh"],"correctIdx":0,"exp":"The Fifth Schedule concerns administration and control of these areas and tribes under Article 244(1). The geographic exception is part of the question.","fullAnswer":"The Fifth Schedule concerns administration and control of these areas and tribes under Article 244(1). The geographic exception is part of the question.","autopsy":"Check the four states before choosing between the Fifth and Sixth Schedules.","optionReasons":["The Fifth Schedule concerns administration and control of these areas and tribes under Article 244(1). The geographic exception is part of the question.","Applies to designated tribal areas in the four excluded states.","Lists enactments associated with Article 31B.","Lists possible subjects for Panchayats."],"localLesson":true},{"q":"Which of the following is NOT expressly listed as a form of justice in the Preamble?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Economic","Social","Environmental","Political"],"correctIdx":2,"exp":"The Preamble expressly lists social, economic and political justice. Environmental justice may be a policy objective, but the question asks for the wording of the Preamble.","fullAnswer":"The Preamble expressly lists social, economic and political justice. Environmental justice may be a policy objective, but the question asks for the wording of the Preamble.","autopsy":"A desirable policy goal need not be an express textual term.","optionReasons":["Economic justice is expressly included.","Social justice is expressly included.","The Preamble expressly lists social, economic and political justice. Environmental justice may be a policy objective, but the question asks for the wording of the Preamble.","Political justice is expressly included."],"localLesson":true},{"q":"Which Schedule contains the Union, State and Concurrent Lists?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Seventh","Third","Eighth","Tenth"],"correctIdx":0,"exp":"The Seventh Schedule organises legislative fields into three lists. Article 246 deals with competence to legislate in relation to those fields.","fullAnswer":"The Seventh Schedule organises legislative fields into three lists. Article 246 deals with competence to legislate in relation to those fields.","autopsy":"A legislative list allocates subject matter, while a seat table allocates representation.","optionReasons":["The Seventh Schedule organises legislative fields into three lists. Article 246 deals with competence to legislate in relation to those fields.","Contains forms of oaths.","Enumerates languages.","Deals with disqualification for defection."],"localLesson":true},{"q":"Which is expressly included among the Preamble liberties?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Residence","Trade","Movement","Belief"],"correctIdx":3,"exp":"Thought, expression, belief, faith and worship are expressly listed. Residence, movement and trade belong to a different enumeration in Article 19.","fullAnswer":"Thought, expression, belief, faith and worship are expressly listed. Residence, movement and trade belong to a different enumeration in Article 19.","autopsy":"Do not import the wording of Article 19 into the Preamble.","optionReasons":["Residence is protected under Article 19 for citizens.","Trade is addressed in Article 19.","Movement is protected under Article 19 for citizens.","Thought, expression, belief, faith and worship are expressly listed. Residence, movement and trade belong to a different enumeration in Article 19."],"localLesson":true},{"q":"A language is proposed for inclusion in the constitutional list of scheduled languages. Which Schedule would change?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Eighth","First","Second","Twelfth"],"correctIdx":0,"exp":"The Eighth Schedule enumerates languages for constitutional purposes. Inclusion alone does not designate a language as the Union's official language.","fullAnswer":"The Eighth Schedule enumerates languages for constitutional purposes. Inclusion alone does not designate a language as the Union's official language.","autopsy":"Scheduled language status and official-language rules answer different questions.","optionReasons":["The Eighth Schedule enumerates languages for constitutional purposes. Inclusion alone does not designate a language as the Union's official language.","Identifies states and territories.","Deals with emoluments for specified offices.","Contains matters related to municipalities."],"localLesson":true},{"q":"The Preamble promises equality of which two things?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Status and opportunity","Income and property","Religion and language","Office and rank"],"correctIdx":0,"exp":"The exact expression is equality of status and opportunity. The promise concerns equal standing and access to opportunities rather than identical economic outcomes.","fullAnswer":"The exact expression is equality of status and opportunity. The promise concerns equal standing and access to opportunities rather than identical economic outcomes.","autopsy":"Equality does not mean identical economic outcomes.","optionReasons":["The exact expression is equality of status and opportunity. The promise concerns equal standing and access to opportunities rather than identical economic outcomes.","The text does not promise identical wealth.","These are grounds relevant to other protections.","The text concerns equal status and opportunity."],"localLesson":true},{"q":"Article 31B refers to Acts and Regulations specified in which Schedule?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Ninth","Fifth","Seventh","Tenth"],"correctIdx":0,"exp":"The Ninth Schedule enumerates laws covered by Article 31B. Judicial decisions limit the protection, so inclusion alone cannot establish blanket immunity.","fullAnswer":"The Ninth Schedule enumerates laws covered by Article 31B. Judicial decisions limit the protection, so inclusion alone cannot establish blanket immunity.","autopsy":"Watch for absolute claims that all listed laws are immune from judicial review.","optionReasons":["The Ninth Schedule enumerates laws covered by Article 31B. Judicial decisions limit the protection, so inclusion alone cannot establish blanket immunity.","Deals with Scheduled Areas and Scheduled Tribes.","Sets out fields of legislation.","Deals with disqualification for defection."],"localLesson":true},{"q":"Fraternity in the Preamble assures which individual value?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Property","Dignity","Immunity","Employment"],"correctIdx":1,"exp":"Fraternity assures the dignity of the individual and unity and integrity of the Nation.","fullAnswer":"Fraternity assures the dignity of the individual and unity and integrity of the Nation.","autopsy":"Distinguish dignity from specific legal entitlements.","optionReasons":["Ownership is distinct from the worth of the individual.","Fraternity assures the dignity of the individual and unity and integrity of the Nation.","Fraternity does not grant legal immunity.","A job guarantee is outside the stated phrase."],"localLesson":true},{"q":"Which change correctly pairs a constitutional amendment with its Schedule?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["52nd and Tenth","42nd and Tenth","73rd and Twelfth","74th and Eleventh"],"correctIdx":0,"exp":"The 52nd Amendment introduced the Tenth Schedule to address disqualification on grounds of defection in legislatures.","fullAnswer":"The 52nd Amendment introduced the Tenth Schedule to address disqualification on grounds of defection in legislatures.","autopsy":"The last two alternatives swap rural and urban local government.","optionReasons":["The 52nd Amendment introduced the Tenth Schedule to address disqualification on grounds of defection in legislatures.","The 42nd made changes including the introduction of duties.","The 73rd is associated with the Eleventh Schedule.","The 74th concerns the Twelfth Schedule."],"localLesson":true},{"q":"Can a litigant enforce the Preamble alone as an independent source of a legal right?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Yes, but only in Parliament","Yes, every phrase creates a writ remedy","No, it is not independently enforceable","Yes, only during emergencies"],"correctIdx":2,"exp":"The Preamble guides interpretation but is not independently enforceable. An enforceable claim must be grounded in an operative legal provision. The Preamble helps clarify its purpose.","fullAnswer":"The Preamble guides interpretation but is not independently enforceable. An enforceable claim must be grounded in an operative legal provision. The Preamble helps clarify its purpose.","autopsy":"Interpretive significance is not the same as enforceability.","optionReasons":["Parliament does not supply an independent Preamble remedy.","A writ requires a suitable enforceable legal basis.","The Preamble guides interpretation but is not independently enforceable. An enforceable claim must be grounded in an operative legal provision. The Preamble helps clarify its purpose.","An emergency creates no new remedy under the Preamble."],"localLesson":true},{"q":"A state considers transferring minor irrigation functions to Panchayats. Which Schedule lists relevant matters?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Eleventh","Twelfth","Ninth","Fourth"],"correctIdx":0,"exp":"Article 243G permits state legislation on Panchayat powers. The Eleventh Schedule lists matters including minor irrigation and water management.","fullAnswer":"Article 243G permits state legislation on Panchayat powers. The Eleventh Schedule lists matters including minor irrigation and water management.","autopsy":"An entry in the Schedule alone does not transfer the function automatically.","optionReasons":["Article 243G permits state legislation on Panchayat powers. The Eleventh Schedule lists matters including minor irrigation and water management.","Relates to urban municipalities.","Contains specific enactments linked to Article 31B.","Allocates seats in the Council of States."],"localLesson":true},{"q":"Which pair occurs together in the Preamble's statement about fraternity?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Unity and integrity of the Nation","Liberty and property","Economic and cultural equality","Federalism and neutrality"],"correctIdx":0,"exp":"The fraternity clause joins individual dignity with the unity and integrity of the Nation. It links respect for persons to national cohesion.","fullAnswer":"The fraternity clause joins individual dignity with the unity and integrity of the Nation. It links respect for persons to national cohesion.","autopsy":"Look for the exact phrase, even when other values sound plausible.","optionReasons":["The fraternity clause joins individual dignity with the unity and integrity of the Nation. It links respect for persons to national cohesion.","Property is absent from this clause.","The equality formula uses status and opportunity.","These are outside the express wording of this clause."],"localLesson":true},{"q":"Which Schedule is most relevant to urban planning and regulation of land use by municipalities?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Twelfth","Eleventh","Seventh only","Third"],"correctIdx":0,"exp":"Urban planning and regulation of land use appear among the municipal matters in the Twelfth Schedule, read with Article 243W.","fullAnswer":"Urban planning and regulation of land use appear among the municipal matters in the Twelfth Schedule, read with Article 243W.","autopsy":"Match municipalities with Article 243W and Panchayats with Article 243G.","optionReasons":["Urban planning and regulation of land use appear among the municipal matters in the Twelfth Schedule, read with Article 243W.","Covers Panchayat matters.","Distributes legislative subjects rather than listing municipal tasks.","Deals with oaths and affirmations."],"localLesson":true},{"q":"Which description fits the Preamble's democratic ideal alongside India's republican character?","chapterId":"pre-pol-2","topic":"Preamble Text & Keywords (Sovereign, Secular, Republic)","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Public authority rests on popular consent and the head of state is non-hereditary","A hereditary monarch must preside","Every statute requires a referendum","Only the head of state elects the legislature"],"correctIdx":0,"exp":"Democracy concerns the source and exercise of political authority. Republican status concerns the non-hereditary character of the head of state.","fullAnswer":"Democracy concerns the source and exercise of political authority. Republican status concerns the non-hereditary character of the head of state.","autopsy":"A republic need not elect its head of state by direct popular vote.","optionReasons":["Democracy concerns the source and exercise of political authority. Republican status concerns the non-hereditary character of the head of state.","Hereditary succession conflicts with republican office.","Representative institutions can make laws without a referendum.","Voters elect their representatives to the Lok Sabha."],"localLesson":true},{"q":"Which country's constitutional experience is conventionally associated with India's Directive Principles?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Ireland","United Kingdom","United States","Australia"],"correctIdx":0,"exp":"The Irish model influenced India's decision to set out non-justiciable social policy goals. Part IV gives them a specific Indian constitutional form.","fullAnswer":"The Irish model influenced India's decision to set out non-justiciable social policy goals. Part IV gives them a specific Indian constitutional form.","autopsy":"A comparative influence does not mean the Indian provision is an exact copy.","optionReasons":["The Irish model influenced India's decision to set out non-justiciable social policy goals. Part IV gives them a specific Indian constitutional form.","Often associated with parliamentary government.","Often associated with the rights framework and judicial review.","Often associated with the Concurrent List."],"localLesson":true},{"q":"Which borrowed feature is most closely linked to the British parliamentary tradition?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Cabinet responsibility to the elected House","An elected President as head of state","A single codified supreme Constitution","A rigid presidential separation of powers"],"correctIdx":0,"exp":"India's executive remains accountable to the legislature. Article 75(3) makes the Union Council collectively responsible to the Lok Sabha.","fullAnswer":"India's executive remains accountable to the legislature. Article 75(3) makes the Union Council collectively responsible to the Lok Sabha.","autopsy":"Parliamentary government can operate under either monarchy or republic.","optionReasons":["India's executive remains accountable to the legislature. Article 75(3) makes the Union Council collectively responsible to the Lok Sabha.","The United Kingdom has a hereditary monarch.","British constitutional arrangements span multiple sources.","The Westminster system links executive and legislative personnel."],"localLesson":true},{"q":"Which feature is conventionally linked to Australian constitutional influence on India?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["The Concurrent List","Directive Principles","Fundamental Duties","Procedure established by law"],"correctIdx":0,"exp":"Concurrent legislative powers were a source of comparative influence. In India the Concurrent List appears in the Seventh Schedule.","fullAnswer":"Concurrent legislative powers were a source of comparative influence. In India the Concurrent List appears in the Seventh Schedule.","autopsy":"Distinguish a shared field of legislation from the location of residuary powers.","optionReasons":["Concurrent legislative powers were a source of comparative influence. In India the Concurrent List appears in the Seventh Schedule.","Commonly associated with Ireland.","Commonly associated with the former Soviet Union.","The expression is commonly linked to Japan."],"localLesson":true},{"q":"Which constitutional model is associated with the wording procedure established by law in Article 21?","chapterId":"pre-pol-2","topic":"Borrowed Features & 12 Schedules","refs":[],"source":"UPSCMON · Offline practice","year":"2029","options":["Japan","Ireland","Canada","France"],"correctIdx":0,"exp":"The phrasing is associated with the Japanese Constitution. Judicial interpretation in India has also required legal procedure to be fair.","fullAnswer":"The phrasing is associated with the Japanese Constitution. Judicial interpretation in India has also required legal procedure to be fair.","autopsy":"The origin of a phrase differs from its later judicial interpretation.","optionReasons":["The phrasing is associated with the Japanese Constitution. Judicial interpretation in India has also required legal procedure to be fair.","Commonly linked to the Directive Principles.","Commonly linked to a federation with a strong Centre.","Associated with the ideals of liberty, equality and fraternity."],"localLesson":true}]};
+    const preparedPractice=(()=>{
+      const jobs=new Map(),ram=new Map(),maxRAM=12;let backgroundKey='';
+      const lang=()=>state.lang, year=()=>getUserExamYear(), owner=()=>getActiveSession()?.id||'guest';
+      function hash(value){const s=JSON.stringify(value);let h=2166136261,h2=0x9e3779b9;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),16777619);h2=Math.imul(h2^s.charCodeAt(i),1597334677);}return (h>>>0).toString(36)+'-'+(h2>>>0).toString(36);}
+      function chapterDescriptor(c,mode,target=year()){return {year:String(target),lang:lang(),kind:'chapter',chapter:c.id,mode,fingerprint:hash([c.title,c.subtopics,c.paper]),count:30};}
+      function paperDescriptor(exam,difficulty,focus,target=year()){
+        const d={year:String(target),lang:lang(),kind:'paper',exam,difficulty,focus,count:examPracticeSpecs[exam][2]};
+        if(focus==='current'){const date=new Date();date.setDate(date.getDate()-((date.getDay()+6)%7));d.period=dailyTargetDate(date);}
+        d.fingerprint=hash(questionScopeRows(exam).map(c=>[c.id,c.title,c.subtopics]));return d;
+      }
+      function sameDescriptor(a,b){return !!a&&Object.keys(b).every(k=>String(a[k])===String(b[k]))&&Object.keys(a).length===Object.keys(b).length;}
+      function distinct(items,field,seen=[]){const n=studyCoach.norm,set=new Set(seen.map(n));return items.every(x=>{const k=n(x?.[field]);if(!k||set.has(k))return false;set.add(k);return true;});}
+      function chapterItems(items,c,mode,seen=[]){
+        if(!Array.isArray(items)||items.length!==30||!distinct(items,'q',seen))return null;
+        const bank=new Map(chapterGuide.local(c,[],false).map(x=>[studyCoach.norm(x.q),x]));
+        const checked=items.map(q=>chapterGuide.restore(q,c,mode==='prelims',bank));return checked.every(Boolean)?checked:null;
+      }
+      function paperItems(items,d,seen=[],allowLocal=false){
+        if(!Array.isArray(items)||items.length!==d.count||!distinct(items,'question',seen))return null;
+        const obj=examPracticeSpecs[d.exam][1]==='Prelims';
+        if(!items.every(q=>q&&String(q.year)===d.year&&q.type===(obj?'prelims':'mains')&&typeof q.question==='string'&&q.question.trim().length>=14&&typeof q.topic==='string'&&q.topic.trim()&&typeof q.explanation==='string'&&q.explanation.trim().length>=25&&typeof q.trap==='string'&&q.trap.trim()&&(!obj||chapterGuide.strong(q,true)||allowLocal&&q.difficulty==='Unrated offline practice'&&Array.isArray(q.options)&&q.options.length===4&&new Set(q.options.map(studyCoach.norm)).size===4&&Number.isInteger(q.correctIndex)&&q.correctIndex>=0&&q.correctIndex<4)&&(d.focus!=='current'||d.exam==='prelims-csat'||q.refs?.some(r=>r&&/^https:\/\//i.test(r.url)))))return null;
+        return items;
+      }
+      const privateKey=(archive,seen)=>'upscmon_prepared_private_v1:'+hash([archive,seen.map(studyCoach.norm)]);
+      const sharedKey=d=>'upscmon_prepared_public_v1:'+hash(d);
+      function remember(k,v){ram.delete(k);ram.set(k,v);while(ram.size>maxRAM)ram.delete(ram.keys().next().value);}
+      async function cached(k,identity){const r=ram.get(k)||await idbGetVal(k).catch(()=>null);if(r&&r.identity===identity){remember(k,r);return r.value;}return null;}
+      async function put(k,identity,value){const r={identity,value};remember(k,r);await idbSetVal(k,r).catch(()=>false);}
+      async function shared(d,validator,signal){
+        const k=sharedKey(d),identity=JSON.stringify(d);
+        const c=await cached(k,identity);if(c){const items=validator(c.items);if(items)return {...c,items};}
+        if(!navigator.onLine||signal?.aborted||!window.__upscmonContentSync)return null;
+        // A slow or disabled server library must not prevent foreground generation.
+        let timer;const get=window.__upscmonContentSync.request('default_get_v1',{descriptor:d}).catch(()=>null);
+        const r=await Promise.race([get,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),3500)})]);clearTimeout(timer);
+        if(signal?.aborted||!r?.ready||!sameDescriptor(r.record?.descriptor,d))return null;
+        const items=validator(r.record.items);if(!items)return null;
+        const value={items,model:'Prepared shared default · '+new Date(r.record.preparedAt).toLocaleDateString(),source:'shared'};await put(k,identity,value);return value;
+      }
+      async function job(k,identity,task,{signal,onProgress,background=false,validate}={}){
+        if(signal?.aborted)throw Error('Generation cancelled');
+        let existing=jobs.get(k);
+        if(existing&&existing.identity!==identity)throw Error('Preparation key collision');
+        if(background&&!existing&&backgroundKey&&backgroundKey!==k)return null;
+        if(!background&&backgroundKey&&backgroundKey!==k)jobs.get(backgroundKey)?.controller.abort();
+        if(!existing){
+          const controller=new AbortController(),listeners=new Set();const context={owner:owner(),year:year(),lang:lang()};
+          existing={identity,controller,listeners,promise:null,background};jobs.set(k,existing);if(background)backgroundKey=k;
+          const work=async()=>{const old=await cached(k,identity);if(controller.signal.aborted)throw Error('Generation cancelled');
+            if(old&&(!validate||validate(old)))return old;
+            const value=await task(controller.signal,p=>{for(const fn of listeners)try{fn(p)}catch(e){}});
+            if(controller.signal.aborted||context.owner!==owner()||context.year!==year()||context.lang!==lang())throw Error('Study settings changed or request cancelled');
+            if(!value||validate&&!validate(value))throw Error('No complete validated prepared batch');
+            await put(k,identity,value);return value;};
+          existing.promise=Promise.resolve().then(()=>navigator.locks?.request?navigator.locks.request("upscmon-prepared:"+k,{mode:"exclusive",signal:controller.signal},work):work()).finally(()=>{if(jobs.get(k)===existing)jobs.delete(k);if(backgroundKey===k)backgroundKey='';});
+        }
+        if(onProgress)existing.listeners.add(onProgress);
+        const abort=()=>existing.controller.abort();signal?.addEventListener('abort',abort,{once:true});
+        try{return await existing.promise;}finally{signal?.removeEventListener('abort',abort);if(onProgress)existing.listeners.delete(onProgress);}
+      }
+      function chapter(c,mode,seen,{signal,onProgress,background=false,localOnly=false}={}){
+        const archive=chapterGuide.key(c,mode),prior=seen.slice(),key=privateKey(archive,prior),identity=JSON.stringify([archive,prior.map(studyCoach.norm)]),validator=items=>chapterItems(items,c,mode,prior);
+        if(localOnly){cancelBackground();return fetchAiChapterPracticeBatch(c,mode,0,cpRequestId,true,onProgress,signal,prior,true);}
+        // A genuine bundled batch is available before any IndexedDB or network operation.
+        if(!prior.length&&mode==='prelims'&&!(c.practiceIndex>=0)&&state.lang==='en'){
+          const seed=typeof BUNDLED_DEFAULT_CHAPTERS!=="undefined"?BUNDLED_DEFAULT_CHAPTERS[c.id]:null;
+          if(seed){const items=seed.map(x=>({...x,year:year()})),valid=validator(items);if(valid)return Promise.resolve({items:valid,model:'Bundled static practice · offline ready',offline:true});}
+        }
+        return job(key,identity,async(sig,progress)=>{
+          if(!prior.length&&!(c.practiceIndex>=0)){const d=chapterDescriptor(c,mode),ready=await shared(d,validator,sig);if(ready)return ready;}
+          if(!prior.length&&mode==='prelims'){const items=chapterGuide.local(c,prior,false).slice(0,30);if(items.length===30&&validator(items))return {items,model:'Prepared offline bank',offline:true};}
+          return fetchAiChapterPracticeBatch(c,mode,0,0,false,progress,sig,prior,true);
+        },{signal,onProgress,background,validate:v=>!!validator(v.items)});
+      }
+      function paper(d,archive,seen,{signal,onProgress,background=false}={}){
+        const prior=seen.slice(),key=privateKey(archive,prior),identity=JSON.stringify([archive,prior.map(studyCoach.norm)]),validator=items=>paperItems(items,d,prior);
+        return job(key,identity,async(sig,progress)=>{
+          if(!prior.length){const ready=await shared(d,validator,sig);if(ready)return ready;}
+          if(background&&!navigator.onLine)throw Error("No saved default for this selection while offline");
+          const items=await buildPracticePaper(d.exam,d.difficulty,d.focus,prior,sig,progress);
+          return {items,model:'Practice paper',offline:items.every(q=>q.difficulty==='Unrated offline practice')};
+        },{signal,onProgress,background,validate:v=>!!paperItems(v.items,d,prior,v.offline===true)});
+      }
+      function cancelBackground(){if(backgroundKey)jobs.get(backgroundKey)?.controller.abort();}
+      function cancelAll(){for(const r of jobs.values())r.controller.abort();}
+      return {chapter,paper,chapterDescriptor,paperDescriptor,chapterItems,paperItems,shared,sameDescriptor,cancelBackground,cancelAll,hash};
+    })();
+
     function chapterQuestionAllowed(q,chapter){
       if(chapterIsCsat(chapter))return true;
       const stem=String(q.question||q.q||'');
@@ -9561,7 +9649,21 @@ Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid th
       return offlinePracticeEngine.build(chapters,objective,count,seen,'balanced',allowPartial);
     }
     function localPaper(examType,difficulty,focus){const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const objective=spec[1]==='Prelims';let rows=examType==='prelims-csat'?localCsat(spec[2]):localPracticeBank(questionScopeRows(examType),objective?'prelims':'mains');return rows.sort(()=>Math.random()-.5).slice(0,spec[2]).map(q=>({...q,difficulty:'Unrated local practice'}));}
-    async function generateAIPracticePaper(examType,difficulty,focus,onProgress=null){if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;try{const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');const key=questionArchive.key('paper',examType,difficulty,focus);const prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question));let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',undefined,'paper',null,examType==='prelims-csat',examType,focus,onProgress);else {if(focus==='current')throw Error('Current focus needs online evidence.');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}if(key!==questionArchive.key('paper',examType,difficulty,focus))throw Error('Profile changed. Retry with current settings.');const labels=studyCoach.plan(examType,spec[2]);paper.forEach((q,i)=>{q.year=getUserExamYear();if(!q.slotLabel&&examType==='mains-essay')q.slotLabel=labels[i].label;});try{await questionArchive.add(key,paper,'Practice paper');}catch(e){paper.archiveFailed=true;}return paper;}finally{practicePaperBusy=false;}}
+    async function buildPracticePaper(examType,difficulty,focus,prior,signal,onProgress,options={}){
+      const spec=examPracticeSpecs[examType];if(!spec)throw Error('Select an individual UPSC paper.');
+      let paper;if(researchEngine.ready())paper=await researchEngine.batch('UPSC CSE '+spec[0]+' '+spec[1]+' difficulty '+difficulty+' focus '+focus,spec[2],prior,spec[1]==='Prelims',signal,'paper',null,examType==='prelims-csat',examType,focus,onProgress,options);
+      else {if(focus==='current')throw Error('Current focus needs online evidence.');if(examType==='prelims-csat')throw Error('A full diverse CSAT paper requires comprehension, reasoning and numeracy questions.');paper=offlinePracticeEngine.build(questionScopeRows(examType),spec[1]==='Prelims',spec[2],prior,difficulty);}
+      const target=String(options.targetYear||getUserExamYear()),labels=studyCoach.plan(examType,spec[2],null,options.shared===true,target);
+      paper.forEach((q,i)=>{q.year=target;if(!q.slotLabel&&examType==='mains-essay')q.slotLabel=labels[i].label;});return paper;
+    }
+    let practicePaperAbort=null;
+    async function generateAIPracticePaper(examType,difficulty,focus,onProgress=null){
+      if(practicePaperBusy)throw Error('Generation already running');practicePaperBusy=true;practicePaperAbort=new AbortController();const signal=practicePaperAbort.signal;
+      try{const key=questionArchive.key('paper',examType,difficulty,focus),prior=(await questionArchive.read(key)).flatMap(r=>r.items.map(q=>q.question)),descriptor=preparedPractice.paperDescriptor(examType,difficulty,focus);
+        const result=await preparedPractice.paper(descriptor,key,prior,{signal,onProgress});if(signal.aborted||key!==questionArchive.key('paper',examType,difficulty,focus))throw Error('Profile changed or generation cancelled');
+        const paper=result.items;try{await questionArchive.add(key,paper,result.model);}catch(e){paper.archiveFailed=true;}return paper;
+      }finally{practicePaperBusy=false;practicePaperAbort=null;}
+    }
 
 
     // Store last generation params for retry
@@ -11738,9 +11840,17 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     const aiPaperProgressBar = document.getElementById("ai-paper-progress-bar");
 
     if (aiPaperGenerateBtn) {
+      const paperCancel=document.createElement("button");paperCancel.type="button";paperCancel.textContent="Cancel generation";paperCancel.className="hidden px-2 py-1 rounded border";aiPaperGenerateBtn.after(paperCancel);paperCancel.onclick=()=>practicePaperAbort?.abort();
       const history=document.createElement('select');history.className='p-2 rounded border text-slate-900 bg-white text-xs';history.setAttribute('aria-label','Saved papers');aiPaperGenerateBtn.after(history);
       let historyRun=0;
-      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.textContent='';history.appendChild(new Option('Saved papers',''));const key=questionArchive.key('paper',params.exam,params.difficulty,params.focus);if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Loading saved papers…';try{const rows=await questionArchive.read(key);if(run!==historyRun||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;rows.forEach((r,i)=>history.add(new Option((r.legacy?'Earlier paper ':'CSE '+getUserExamYear()+' · Paper ')+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy&&key===questionArchive.key('paper',params.exam,params.difficulty,params.focus)){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(rows.length){history.value=String(rows.length-1);if(showLatest&&!practicePaperBusy)history.onchange();}else if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='No saved papers for these settings. Generate a paper to begin.';}catch(e){if(run!==historyRun)return;history.add(new Option('Storage unavailable',''));if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Saved paper storage unavailable.';}}
+      async function loadPaperHistory(showLatest=true){const run=++historyRun;const params={exam:aiPaperExam.value,difficulty:aiPaperDifficulty.value,focus:aiPaperFocus.value};history.textContent='';history.appendChild(new Option('Saved papers',''));const key=questionArchive.key('paper',params.exam,params.difficulty,params.focus);if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Loading saved papers…';try{const rows=await questionArchive.read(key);if(run!==historyRun||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;rows.forEach((r,i)=>history.add(new Option((r.legacy?'Earlier paper ':'CSE '+getUserExamYear()+' · Paper ')+(i+1)+' · '+new Date(r.at).toLocaleString(),String(i))));history.onchange=()=>{if(history.value!==''&&!practicePaperBusy&&key===questionArchive.key('paper',params.exam,params.difficulty,params.focus)){lastAIPaperParams=params;renderAIPaperResults(rows[Number(history.value)].items);}};if(rows.length){history.value=String(rows.length-1);if(showLatest&&!practicePaperBusy)history.onchange();}else if(showLatest&&!practicePaperBusy){
+        const results=document.getElementById('ai-paper-results');results.textContent='Checking prepared Paper #1…';const d=preparedPractice.paperDescriptor(params.exam,params.difficulty,params.focus);
+        preparedPractice.paper(d,key,[],{background:true}).then(async ready=>{if(run!==historyRun||practicePaperBusy||key!==questionArchive.key('paper',params.exam,params.difficulty,params.focus))return;
+          if(!ready){results.textContent="Another preparation is running. Generate manually." ;return;}
+          if((await questionArchive.read(key)).length||run!==historyRun||practicePaperBusy)return;
+          await questionArchive.add(key,ready.items,ready.model);if(run!==historyRun||practicePaperBusy)return;lastAIPaperParams=params;renderAIPaperResults(ready.items);loadPaperHistory(false);
+        }).catch(e=>{if(run===historyRun&&!practicePaperBusy)results.textContent='Prepared paper unavailable. Generate manually. '+String(e.message).slice(0,120);});
+      }}catch(e){if(run!==historyRun)return;history.add(new Option('Storage unavailable',''));if(showLatest&&!practicePaperBusy)document.getElementById('ai-paper-results').textContent='Saved paper storage unavailable.';}}
       [aiPaperExam,aiPaperDifficulty,aiPaperFocus].forEach(el=>el?.addEventListener('change',()=>loadPaperHistory()));
       document.addEventListener('upsc-paper-open',()=>loadPaperHistory());
       aiPaperGenerateBtn.addEventListener("click", async () => {
@@ -11753,7 +11863,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
         ++historyRun;
         [aiPaperExam,aiPaperDifficulty,aiPaperFocus,history].forEach(el=>{if(el)el.disabled=true;});
-        aiPaperGenerateBtn.disabled = true;
+        aiPaperGenerateBtn.disabled = true;paperCancel.classList.remove("hidden");
         aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generating...`;
         if (aiPaperProgress) aiPaperProgress.classList.remove("hidden");
 
@@ -11767,7 +11877,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
         try {
           const label=document.getElementById("ai-paper-progress-label");if(label)label.textContent="Preparing question batches…";
-          const paper = await generateAIPracticePaper(exam, difficulty, focus, p=>{if(label)label.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";});
+          const paper = await generateAIPracticePaper(exam, difficulty, focus, p=>{if(label)label.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";if(aiPaperProgressBar)aiPaperProgressBar.style.width=Math.floor(p.accepted/p.total*100)+"%";});
           if (aiPaperProgressBar) aiPaperProgressBar.style.width = "100%";
           await new Promise(r => setTimeout(r, 200));
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
@@ -11775,10 +11885,10 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           loadPaperHistory(false);
         } catch (e) {
           if (aiPaperProgress) aiPaperProgress.classList.add("hidden");
-          renderAIPaperResults({ error: true, reason: `Unexpected error: ${e.message}`, rawReason: "exception", engine: "unknown" });
+          const existing=document.getElementById("ai-paper-results");const notice=document.createElement("p");notice.id="ai-paper-generation-error";notice.className="text-sm text-rose-700";notice.textContent="Generation stopped: "+e.message+" · Previous paper retained. Generate again when ready.";document.getElementById(notice.id)?.remove();existing.prepend(notice);
         } finally {
           [aiPaperExam,aiPaperDifficulty,aiPaperFocus,history].forEach(el=>{if(el)el.disabled=false;});
-          aiPaperGenerateBtn.disabled = false;
+          aiPaperGenerateBtn.disabled = false;paperCancel.classList.add("hidden");
           aiPaperGenerateBtn.innerHTML = `<span class="upsc-spinner" aria-hidden="true"></span> Generate Paper`;
         }
       });
@@ -18123,6 +18233,7 @@ ${history}`;
     let cpBatchNum = 0;
     let cpSeenQuestions = [];
     let cpRequestId = 0;
+    let cpWarmSignature="",cpNextWarmTimer=0;
     let cpScore = { correct: 0, wrong: 0, totalMarks: 0 };
 
     // Chapter score and notification share the same unrounded calculation.
@@ -18307,10 +18418,10 @@ ${history}`;
       }
       openChapterPracticeStudio(c.id,cpActiveMode==='prelims'?'prelims':'mains',Number(cpTopic.value));
     });
-    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId,localOnly=false,onProgress=null){
-      const signal=cpAbort.signal,objective=mode==='prelims',scope=chapterGuide.selected(chapter);
-      if(signal.aborted||requestId!==cpRequestId)throw Error('Generation cancelled');
-      const local=()=>chapterGuide.local(chapter,cpSeenQuestions).slice(0,30);
+    async function fetchAiChapterPracticeBatch(chapter,mode,batchIndex,requestId,localOnly=false,onProgress=null,externalSignal=null,prior=cpSeenQuestions,detached=false){
+      const signal=externalSignal||cpAbort?.signal||new AbortController().signal,objective=mode==='prelims',scope=chapterGuide.selected(chapter);
+      if(signal.aborted||!detached&&requestId!==cpRequestId)throw Error('Generation cancelled');
+      const local=()=>chapterGuide.local(chapter,prior).slice(0,30);
       function offline(reason){
         const items=objective?local():[];
         if(!items.length)throw Error(reason+' No unused offline set for this selection. Retry with the Study service online.');
@@ -18321,10 +18432,10 @@ ${history}`;
       if(!researchEngine.ready())return offline('Study service offline');
       const query=['UPSC CSE',L(chapter.paper),L(chapter.subject),L(chapter.title),'Only test',...scope.map(t=>t.label)].join(' · ');
       try{
-        const rows=await researchEngine.batch(query,30,cpSeenQuestions,objective,signal,'chapter',chapter,chapterIsCsat(chapter),chapterIsCsat(chapter)?'prelims-csat':objective?'prelims':'mains','auto',onProgress);
+        const rows=await researchEngine.batch(query,30,prior,objective,signal,'chapter',chapter,chapterIsCsat(chapter),chapterIsCsat(chapter)?'prelims-csat':objective?'prelims':'mains','auto',onProgress);
         return {items:rows.map(q=>chapterGuide.pack(q,chapter)),model:'CSE '+getUserExamYear()+' · AI practice'};
       }catch(e){
-        if(signal.aborted||requestId!==cpRequestId||/session|cancel|settings changed/i.test(e.message))throw e;
+        if(signal.aborted||!detached&&requestId!==cpRequestId||/session|cancel|settings changed/i.test(e.message))throw e;
         return offline('AI batch incomplete. '+String(e.message).slice(0,130));
       }
     }
@@ -18379,16 +18490,17 @@ ${history}`;
           <p class="text-[11px] text-indigo-700">Preparing UPSC CSE Batch #${cpBatchNum} Questions &amp; Complete Model Answers for "${escHtml(L(cpActiveChapter.title))}"</p>
         </div>`;
       const generationProgress=document.createElement("p");generationProgress.className="text-[11px] text-indigo-700";generationProgress.setAttribute("role","status");generationProgress.textContent="Preparing question batches…";loader.appendChild(generationProgress);
+      const cancelButton=document.createElement("button");cancelButton.type="button";cancelButton.textContent="Cancel generation";cancelButton.className="text-xs border rounded px-2 py-1";cancelButton.onclick=()=>cpAbort?.abort();loader.appendChild(cancelButton);
       cpQuestionsContainer.appendChild(loader);
       const previousScroll = cpQuestionsContainer.scrollTop;
 
       cpAbort?.abort(); cpAbort=new AbortController();
       const requestId = ++cpRequestId;
-      const activeController=cpAbort; const deadline=setTimeout(()=>activeController.abort(),35000);
+      const activeController=cpAbort;
       const chapter = cpActiveChapter, mode = cpActiveMode, batch = cpBatchNum;
       const archiveKey=chapterGuide.key(chapter,mode);
       try {
-        const aiRes = await fetchAiChapterPracticeBatch(chapter, mode, batch, requestId,localOnly===true,p=>{if(requestId===cpRequestId)generationProgress.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";});
+        const aiRes = await preparedPractice.chapter(chapter,mode,cpSeenQuestions,{signal:activeController.signal,localOnly:localOnly===true,onProgress:p=>{if(requestId===cpRequestId)generationProgress.textContent=p.accepted+"/"+p.total+" eligible questions · "+p.seconds+"s elapsed";}});
         if (requestId !== cpRequestId) return;
         if(archiveKey!==chapterGuide.key(chapter,mode))throw Error("Profile changed. Reopen the chapter.");
         if (!aiRes?.items?.length || (aiRes.items.length !== 30 && !(localOnly===true&&aiRes.offline))) throw Error("A complete 30-question batch is required; no partial batch published.");
@@ -18405,7 +18517,7 @@ ${history}`;
         cpAbort?.abort(); cpBatchNum -= 1;
         cpEngineStatus.textContent = `No further complete batch available: ${err.message}`;
       } finally {
-        clearTimeout(deadline); loader.remove();
+        loader.remove();
         if (requestId === cpRequestId) {
           cpViewMoreBtn.disabled = false;updateTopicControls();
           cpViewMoreBtn.textContent = "Generate More Questions";
@@ -18427,6 +18539,7 @@ ${history}`;
       cpTopic.value=String(practiceIndex);
       ++cpRequestId; cpAbort?.abort(); cpViewMoreBtn.disabled=false;
       cpActiveChapter = chapter;
+      cpWarmSignature="";
       cpSeenQuestions = [];
       cpBatchNum = 0;
       cpScore = { correct: 0, wrong: 0, totalMarks: 0 };
@@ -18476,6 +18589,28 @@ ${history}`;
       if(id!==cpRequestId)return;
       cpViewMoreBtn.disabled=false;updateTopicControls();
       cpViewMoreBtn.textContent=cpBatchNum?"Generate More Questions":"Generate 30 Questions";
+      if(!cpBatchNum)warmChapterPractice(true);
+    }
+    function warmChapterPractice(first=false){
+      const c=cpActiveChapter,mode=cpActiveMode,id=cpRequestId,seen=cpSeenQuestions.slice();
+      if(!c||cpViewMoreBtn.disabled||!navigator.onLine&&mode!=="prelims")return;
+      if(!first&&!seen.length)return;
+      const k=chapterGuide.key(c,mode),signature=k+"|"+preparedPractice.hash(seen);
+      if(cpWarmSignature===signature)return;cpWarmSignature=signature;
+      // Default sets may be retrieved without invoking AI; prefetch never mutates the active attempt.
+      if(first)cpEngineStatus.textContent="Checking prepared Batch #1…";
+      preparedPractice.chapter(c,mode,seen,{background:true}).then(async result=>{
+        if(id!==cpRequestId||k!==chapterGuide.key(c,mode)||cpViewMoreBtn.disabled)return;
+        if(!result){if(first&&!cpBatchNum)cpEngineStatus.textContent="Another preparation is running · Generate manually.";return;}
+        if(first&&!cpBatchNum){
+          cpViewMoreBtn.disabled=true;updateTopicControls();try{
+            let saved=true;try{await questionArchive.add(k,result.items,result.model)}catch(e){saved=false}
+            if(id!==cpRequestId||k!==chapterGuide.key(c,mode))return;
+            cpBatchNum=1;cpSeenQuestions.push(...result.items.map(x=>x.q));appendPracticeQuestionsToModal(result.items,mode,1,result.model);
+            cpEngineStatus.textContent="Batch #1 ready · "+result.model+(saved?"":" · Storage unavailable");
+          }finally{if(id===cpRequestId){cpViewMoreBtn.disabled=false;updateTopicControls();cpViewMoreBtn.textContent="Generate More Questions";}}
+        }else if(!first&&preparedPractice.hash(cpSeenQuestions)===preparedPractice.hash(seen))cpEngineStatus.textContent="Next batch ready · Generate More Questions";
+      }).catch(e=>{if(id===cpRequestId&&first&&!cpBatchNum&&!cpViewMoreBtn.disabled)cpEngineStatus.textContent="Prepared batch unavailable: "+String(e.message).slice(0,160)+" · Generate manually.";});
     }
 
     // Score each attempted question once using the chapter marking scheme.
@@ -18539,6 +18674,7 @@ ${qText}`, []);
 
       cpReports.record(card,chosen);cpTopic.disabled=true;cpTopic.title="Close or reset to change topic";
       studyCoach.record(card.dataset.reviewTopic||cpActiveChapter?.title?.en,chosen===correct,cpActiveChapter?.id);
+      if(!cpNextWarmTimer){const current=cpRequestId;cpNextWarmTimer=setTimeout(()=>{cpNextWarmTimer=0;if(current===cpRequestId)warmChapterPractice(false)},500);}
       if (chosen === correct) cpScore.correct += 1;
       else cpScore.wrong += 1;
       updateCpScorePill();
@@ -18560,7 +18696,7 @@ ${qText}`, []);
     });
     function closeChapterPractice(fromBack=false,discard=false){
       if(cpModal.classList.contains("hidden"))return;
-      ++cpRequestId;cpAbort?.abort();cpAbort=null;cpModal.classList.add("hidden");cpModal.style.display="none";
+      ++cpRequestId;cpAbort?.abort();cpAbort=null;if(cpNextWarmTimer){clearTimeout(cpNextWarmTimer);cpNextWarmTimer=0;}cpModal.classList.add("hidden");cpModal.style.display="none";
       cpViewMoreBtn.disabled=false;cpViewMoreBtn.textContent="Generate More Questions";
       cpQuestionsContainer.textContent='';cpActiveChapter=null;
       cpReports.finish(fromBack===true,discard);
@@ -20476,6 +20612,7 @@ ${qText}`, []);
       const clearFormInputs = opts.clearFormInputs !== false;
       const clearPendingOtp = opts.clearPendingOtp !== false;
       safeLSRemove(ACTIVE_SESSION_KEY);
+      safeLSRemove("upscmon_live_session_token_v2");try{preparedPractice.cancelAll()}catch(e){}
       if (clearPendingOtp) {
         safeLSRemove(PENDING_ASP_OTP_KEY);
         safeLSRemove(PENDING_DEV_OTP_KEY);
@@ -21864,7 +22001,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     async function sendInstalledPresence(){
       const entry=refreshLocalPresence();if(!entry||presenceBusy||!navigator.onLine)return;
-      presenceBusy=true;try{await postEventToCloudWithBackoff({action:"upsert_session",ts:entry.presenceAt,session:entry},1);}finally{presenceBusy=false;}
+      // Keep local presence for this device; private cross-device monitoring is
+      // authenticated by the canonical server. Never publish raw session presence on public ntfy.
+      presenceBusy=true;try{window.__upscmonControlWake?.();}finally{presenceBusy=false;}
     }
     setInterval(()=>{sendInstalledPresence().catch(()=>{})},20000);
     // Developer Section: re-render quickly when the session/ban registry changes, and every 15s so expired presence drops off.
@@ -23119,7 +23258,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           title: aspirantTitle || `✨ App Update: ${actionName}`,
           body: aspirantBody || summary || `Verified update is now live in ${sectionName || "the app"}.`,
           targetNav: targetNav || ""
-        });
+        }).catch(e=>pushDeveloperAlert({kind:"sync",title:"Notification publication pending",body:String(e.message),ts:Date.now()}));
       }
       return { status, title, body };
     }
@@ -24116,8 +24255,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 174;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v174";
+    const APP_RUNNING_VERSION_NUM = 175;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v175";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26233,7 +26372,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             title: `✨ App Update: ${cleanNotifTitle}`,
             body: `New update "${cleanNotifTitle}" is now live in ${meta.name}.`,
             targetNav: meta.nav || ""
-          });
+          }).catch(e=>pushDeveloperAlert({kind:"sync",title:"Notification publication pending",body:String(e.message),ts:Date.now()}));
         }
         pushDevStateSnapshot(true).catch(() => {});
 
@@ -26985,26 +27124,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (typeof renderNotificationsDrawer === "function") renderNotificationsDrawer();
     }, 60000);
 
-    function broadcastDeveloperNotification({ kind = "announcement", title, body, targetNav = "" }) {
-      if(getActiveSession()?.role!=="developer") return null;
-      const notifObj = {
-        id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        kind,
-        title: String(title || "Developer Update").trim(),
-        body: String(body || "").trim(),
-        targetNav,
-        ts: Date.now()
-      };
-      saveLocalNotification(notifObj, true);
-      try {
-        if (upscmonUpdateChannel) upscmonUpdateChannel.postMessage({ type: "NOTIFICATION", payload: notifObj });
-      } catch (e) {}
-      pushToCloudVault({ action: "push_notification", notification: notifObj })
-        .then(() => pushDevStateSnapshot(true))
-        .catch(() => {});
-      // INSTANT SYNC: Push notification to all User apps immediately
-      // Authenticated feed publication above is the sole cross-device notification path.
-      return notifObj;
+    async function broadcastDeveloperNotification({ kind="announcement",title,body,targetNav="" }) {
+      const sync=window.__upscmonContentSync;if(!sync?.admin())throw Error("Developer authentication and Admin token required");
+      const notifObj={id:`notif-${Date.now()}-${Math.random().toString(36).slice(2,10)}`,kind,title:String(title||"Developer Update").trim(),body:String(body||"").trim(),targetNav,ts:Date.now()};
+      await sync.publish({kind:"notification",id:notifObj.id,value:notifObj});return notifObj;
     }
 
     function renderNotificationsDrawer() {
@@ -29012,19 +29135,21 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     window.renderDevSentNotifications = renderDevSentNotifications;
 
     if (devSentNotifsList) {
-      devSentNotifsList.addEventListener("click", (e) => {
+      devSentNotifsList.addEventListener("click", async (e) => {
         const btn = e.target.closest("[data-del-notif-id]");
         if (!btn) return;
         const id = btn.getAttribute("data-del-notif-id");
-        deleteNotificationById(id, true);
-        showAuthBanner(devPaperMsg, "Deleted locally; remote deletion queued for authenticated sync.", false);
+        if(btn.disabled)return;btn.disabled=true;
+        try{await window.__upscmonContentSync.publish({kind:"notification",id,value:null});deleteNotificationById(id,false);showAuthBanner(devPaperMsg,"Notification deleted in shared backend.",false);}
+        catch(err){showAuthBanner(devPaperMsg,"Deletion not confirmed: "+err.message,true);}finally{btn.disabled=false;}
       });
     }
     const devClearAllNotifsBtn = document.getElementById("dev-clear-all-notifs-btn");
     if (devClearAllNotifsBtn) {
-      devClearAllNotifsBtn.addEventListener("click", () => {
-        clearAllAspirantNotifications(true);
-        showAuthBanner(devPaperMsg, "Cleared locally; remote deletion queued for authenticated sync.", false);
+      devClearAllNotifsBtn.addEventListener("click", async () => {
+        if(devClearAllNotifsBtn.disabled)return;devClearAllNotifsBtn.disabled=true;const ts=Date.now();
+        try{await window.__upscmonContentSync.publish({kind:"notification-clear",id:"current",value:{ts}});clearAllAspirantNotifications(false,ts);showAuthBanner(devPaperMsg,"Shared notifications cleared.",false);}
+        catch(err){showAuthBanner(devPaperMsg,"Clear not confirmed: "+err.message,true);}finally{devClearAllNotifsBtn.disabled=false;}
       });
     }
 
@@ -29115,12 +29240,13 @@ ${usrP}` }]),
             t = fixed.title || t;
             b = fixed.body || b;
           }
-          broadcastDeveloperNotification({ kind: "announcement", title: `📢 ${t}`, body: b });
+          await broadcastDeveloperNotification({ kind: "announcement", title: `📢 ${t}`, body: b });
           renderDevSentNotifications();
           devNotifTitle.value = "";
           devNotifBody.value = "";
-          showAuthBanner(devPaperMsg, `Notification "${t}" saved locally; remote delivery pending authenticated sync.`, false);
-        } finally {
+          showAuthBanner(devPaperMsg, `Notification "${t}" confirmed by shared backend.`, false);
+        } catch(err){showAuthBanner(devPaperMsg,"Notification not confirmed: "+err.message,true);}
+        finally {
           if (devNotifSendBtn) {
             devNotifSendBtn.disabled = false;
             devNotifSendBtn.textContent = "📢 Broadcast Live Notification";
@@ -30573,7 +30699,7 @@ window.isOtpCodeMatchX=async function(rec,entered,role){
  var e=m[key]||m[legacyKey];
  if(e&&e.email===email&&e.role===role){
    if(Date.now()-e.ts>=TTL)return false;
-   try{var r=await call({action:"otp_verify",role,email,code});if(r&&r.otpServer&&r.valid){var latest=load();delete latest[key];delete latest[legacyKey];save(latest);return true;}}catch(x){}
+   try{var deviceId=typeof getOrCreateDeviceId==="function"?getOrCreateDeviceId():"";var r=await call({action:"otp_verify",role,email,code,deviceId});if(r&&r.otpServer&&r.valid){if(role==="Aspirant"&&typeof r.controlSessionToken==="string"&&r.controlSessionToken.length<4000)try{localStorage.setItem("upscmon_live_session_token_v2",JSON.stringify({sessionId:"aspirant::"+deviceId+"::"+email,token:r.controlSessionToken}));}catch(e){}var latest=load();delete latest[key];delete latest[legacyKey];save(latest);return true;}}catch(x){}
    return false;
  }
  // Never fall back to a client placeholder for a server challenge or a mismatched stored challenge.
@@ -30717,38 +30843,69 @@ setTimeout(auto,5000);setInterval(auto,300000);
 
 <script>
 (function(){
-const scope=()=>window.__UPSCMON_REPO_SCOPE||"root";
-const key="upscmon_live_command_receipts_v1_"+scope();
-let busy=false, last="Waiting for authenticated command backend", delay=5000, next=0;
-const session=()=>{try{return isCurrentSessionStrictlyValid()?getActiveSession():null}catch(e){return null}};
-const post=(action,body={})=>window.__upscmonPost({action,scope:scope(),...body},10000);
-const receipts=()=>{try{return JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(e){return {}}};
-function save(r){localStorage.setItem(key,JSON.stringify(r))}
-function status(t){last=t;const el=document.getElementById("live-command-status");if(el)el.textContent=t}
-async function poll(){const cur=session();if(busy||!cur||!navigator.onLine||document.hidden||Date.now()<next)return;busy=true;
-try{
-// Backend must validate a server-issued session credential; local role/device claims are not authorization.
-const credential=localStorage.getItem("upscmon_live_session_token")||"";
-if(!credential){status("Live commands unavailable: authenticated backend session token required");return}
-const r=await post("live_checkin",{sessionToken:credential,deviceId:getOrCreateDeviceId(),sessionId:cur.id});
-if(!r?.ok||!Array.isArray(r.commands))throw Error("Check-in rejected");
-status("Connected · "+new Date().toLocaleTimeString());delay=5000;
-for(const c of r.commands){if(!c||typeof c.id!=="string"||!c.id||c.id.length>128||!Number.isFinite(c.expiresAt)||c.expiresAt<=Date.now()||!(c.target==="all"||c.target===cur.id)||cur.role==="developer")continue;
-let seen=receipts(), result=seen[c.id];
-if(!result){if(!["refresh","sync_content","check_update"].includes(c.kind))continue;
-result={state:"started",at:Date.now()};seen[c.id]=result;save(seen);
-try{if(c.kind==="refresh"){result.state="reload_requested"}else if(c.kind==="sync_content"){await pullFromCloudVault();result.state="sync_requested"}else{await checkForGlobalAppUpdates(false);result.state="check_requested"}}catch(e){result.state="failed"}seen[c.id]=result;save(seen);
-if(c.kind==="refresh"&&result.state==="reload_requested"){try{await post("live_ack",{sessionToken:credential,id:c.id,state:result.state})}catch(e){}location.reload();return}}
-await post("live_ack",{sessionToken:credential,id:c.id,state:result.state});
-}
-if(cur.role==="developer"){const el=document.getElementById("live-command-results");if(el)el.textContent=JSON.stringify(r.status||[],null,2)}
-}catch(e){status("Live commands unavailable · retrying");delay=Math.min(60000,delay*2);next=Date.now()+delay}finally{busy=false}}
-function resume(){next=0;poll();if(session()&&navigator.onLine){pullFromCloudVault().catch(()=>{});checkForGlobalAppUpdates(false).catch(()=>{})}}
-function mount(){const anchor=document.getElementById("dev-admin-token-input");if(!anchor)return;const panel=document.createElement("section");panel.className="mt-3 p-3 rounded-xl border border-indigo-200";panel.innerHTML='<strong>Live developer commands</strong><p id="live-command-status" class="text-xs"></p><select id="live-command-kind"><option value="refresh">Force refresh</option><option value="sync_content">Repair content sync</option><option value="check_update">Check hosted update</option></select><select id="live-command-target"><option value="all">All online aspirants</option></select><button type="button" id="live-command-send" class="px-3 py-2 rounded bg-indigo-600 text-white">Send</button><pre id="live-command-results" style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre>';anchor.parentElement.after(panel);
-const target=panel.querySelector("#live-command-target");target.addEventListener("focus",()=>{const old=target.value;target.textContent="";target.appendChild(new Option("All online aspirants","all"));getSessionsRegistry().filter(x=>x.role!=="developer"&&isLiveInstalledSession(x)).forEach(x=>target.add(new Option(x.name||x.id,x.id)));if([...target.options].some(o=>o.value===old))target.value=old});
-panel.querySelector("#live-command-send").onclick=async()=>{if(session()?.role!=="developer")return;const btn=panel.querySelector("#live-command-send");btn.disabled=true;try{const r=await post("live_publish",{kind:panel.querySelector("#live-command-kind").value,target:target.value});if(!r?.ok)throw Error("Rejected");status("Accepted by backend · awaiting device receipt");}catch(e){status("Command not published: backend unavailable or unauthorized")}finally{btn.disabled=false}};status(last)}
-setInterval(poll,5000);window.addEventListener("focus",resume);window.addEventListener("online",resume);window.addEventListener("pageshow",resume);document.addEventListener("visibilitychange",()=>{if(!document.hidden)resume()});mount();setTimeout(resume,500);
+ "use strict";
+ const session=()=>{try{return isCurrentSessionStrictlyValid()?getActiveSession():null}catch(e){return null}};
+ let busy=false,last="Waiting for shared control plane",next=0,statusRows=[],commandsRows=[],wakePending=false;
+ const status=t=>{last=t;const el=document.getElementById("live-command-status");if(el)el.textContent=t;};
+ const sync=()=>window.__upscmonContentSync;
+ function credentials(cur){try{const r=JSON.parse(localStorage.getItem("upscmon_live_session_token_v2")||"null");return r?.sessionId===cur.id?r.token:""}catch(e){return ""}}
+ const receiptKey=cur=>"upscmon_control_receipts_v2:"+encodeURIComponent(cur.id);
+ function receipts(cur){try{return JSON.parse(localStorage.getItem(receiptKey(cur))||"{}")||{}}catch(e){return {}}}
+ function storeReceipt(cur,id,result){const rows=receipts(cur);rows[id]={state:result,at:Date.now()};for(const k of Object.keys(rows))if(Date.now()-rows[k].at>3*86400000)delete rows[k];localStorage.setItem(receiptKey(cur),JSON.stringify(rows));}
+ function requestRefresh(){
+  if(document.getElementById("upscmon-admin-refresh-request"))return;
+  const b=document.createElement("button");b.id="upscmon-admin-refresh-request";b.type="button";b.textContent="Admin requested refresh · Reload when ready";b.style.cssText="position:fixed;bottom:16px;left:16px;max-width:calc(100vw - 32px);z-index:10010;padding:10px 14px;border-radius:10px;background:#4338ca;color:white;border:0";
+  b.onclick=()=>{if(!confirm("Reload now? Finish your current answer first."))return;try{saveState()}catch(e){}location.reload()};document.body.appendChild(b);
+ }
+ async function execute(cur,c,token,privateCommand){
+  if(!c||!c.id||c.expiresAt<=Date.now()||!(c.target==="all"||c.target===cur.id)||!["refresh","sync_content","check_update"].includes(c.kind))return;
+  let old=receipts(cur)[c.id],result=old?.state;
+  if(!result){result="failed";try{
+   if(c.kind==="refresh"){requestRefresh();result="refresh_requested"}
+   else if(c.kind==="sync_content"){await sync().poll(true);result="sync_requested"}
+   else {await window.__upscmonCheckHostedNow?.();result="check_requested"}
+  }catch(e){}try{storeReceipt(cur,c.id,result)}catch(e){return;}}
+  if(token&&!receipts(cur)[c.id]?.acked)try{await sync().request("control_ack_v1",{sessionToken:token,id:c.id,state:result});const r=receipts(cur);if(r[c.id]){r[c.id].acked=true;localStorage.setItem(receiptKey(cur),JSON.stringify(r));}}catch(e){}
+ }
+ async function poll(force=false){
+  const cur=session(),api=sync();if(busy||!cur||!api||!navigator.onLine||document.hidden||(!force&&Date.now()<next))return;
+  busy=true;next=Date.now()+5000;
+  try{
+   if(cur.role==="developer"){
+    if(!api.admin()){status("Admin token required");return;}
+    const result=await api.request("control_status_v1",{adminToken:localStorage.getItem("upscmon_admin_token")});
+    statusRows=Array.isArray(result.sessions)?result.sessions:[];commandsRows=Array.isArray(result.commands)?result.commands:[];
+    const el=document.getElementById("live-command-results");if(el)el.textContent=JSON.stringify({installedOnline:statusRows.length,sessions:statusRows,commands:commandsRows,publicReceipts:result.publicReceipts||[]},null,2);
+    status("Shared control connected · "+statusRows.length+" authenticated installed sessions");const kpi=document.getElementById("dev-kpi-active");if(kpi)kpi.title="Verified server sessions are listed in Live developer commands; legacy local registry remains separate.";
+   }else{
+    const token=credentials(cur);
+    for(const c of api.commands())await execute(cur,c,token,false);
+    if(!token){status("Public commands connected; server-authenticated monitoring requires a verified OTP session");return;}
+    const result=await api.request("control_checkin_v1",{sessionToken:token,installedContext:installedAppContext()});
+    for(const c of result.commands||[])await execute(cur,c,token,true);
+    status("Shared control connected");
+   }
+  }catch(e){status("Control check pending: "+String(e.message||e).slice(0,150));next=Date.now()+15000}
+  finally{busy=false;if(wakePending){wakePending=false;setTimeout(()=>poll(true),100)}}
+ }
+ function wake(){if(busy){wakePending=true;return}setTimeout(()=>poll(true),100)}
+ window.__upscmonControlWake=wake;
+ function mount(){
+  const anchor=document.getElementById("dev-admin-token-input");if(!anchor)return;
+  const panel=document.createElement("section");panel.className="mt-3 p-3 rounded-xl border border-indigo-200";panel.innerHTML='<strong>Live developer commands</strong><p id="live-command-status" class="text-xs"></p><select id="live-command-kind"><option value="refresh">Force refresh</option><option value="sync_content">Repair content sync</option><option value="check_update">Check hosted update</option></select><select id="live-command-target"><option value="all">All online aspirants</option></select><button type="button" id="live-command-send" class="px-3 py-2 rounded bg-indigo-600 text-white">Send</button><pre id="live-command-results" style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre>';anchor.parentElement.after(panel);
+  const target=panel.querySelector("#live-command-target");
+  target.addEventListener("focus",()=>{const old=target.value;target.textContent="";target.appendChild(new Option("All online aspirants","all"));statusRows.forEach(x=>target.add(new Option(x.email||x.id,x.id)));if([...target.options].some(o=>o.value===old))target.value=old;});
+  panel.querySelector("#live-command-send").onclick=async()=>{
+   const api=sync();if(!api?.admin())return status("Developer sign-in and Admin token required");
+   const btn=panel.querySelector("#live-command-send"),kind=panel.querySelector("#live-command-kind").value,id="cmd-"+Date.now()+"-"+Math.random().toString(36).slice(2,10),ts=Date.now();btn.disabled=true;
+   try{if(target.value==="all")await api.publish({kind:"command",id,value:{kind,target:"all",ts,expiresAt:ts+86400000}});else await api.request("control_target_v1",{kind,id,target:target.value,adminToken:localStorage.getItem("upscmon_admin_token")});status("Command confirmed by backend · device receipt pending");}
+   catch(e){status("Command not confirmed: "+e.message)}finally{btn.disabled=false}
+  };status(last);
+ }
+ setInterval(()=>poll(),5000);for(const event of ["online","focus","pageshow"])window.addEventListener(event,wake);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});mount();setTimeout(wake,700);
 })();
+
 </script>
 <script>
 /* UPSCMON Smooth PDF Viewer v1 — continuous scroll, lazy page rendering, pinch / ctrl+wheel zoom, keyboard + mouse pan.
@@ -31198,7 +31355,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:174, build=recovery?'':"upscmon-20261222-v174";
+const version=recovery?0:175, build=recovery?'':"upscmon-20261222-v175";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -31435,10 +31592,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Shared public-content sync (no user progress, private chats, auth, or raw code in the catalog). */
 (function(){
 'use strict';
-const KEY='upscmon_shared_content_snapshot_v1', QUEUE='upscmon_shared_content_outbox_v1', SCOPE='upscmon', schema=1;
+const KEY='upscmon_shared_content_snapshot_v2', LEGACY_KEY='upscmon_shared_content_snapshot_v1', QUEUE='upscmon_shared_content_outbox_v1', SCOPE='upscmon', schema=1;
+const CONTROL_ENDPOINT=String(window.UPSCMON_CONTENT_ENDPOINT||DEFAULT_APPS_SCRIPT_OTP_URL).trim();
 const empty=()=>({ok:true,schema,scope:SCOPE,revision:0,records:[]});
-const valid=s=>s?.ok===true&&s.schema===schema&&s.scope===SCOPE&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.records)&&s.records.length<=250&&s.records.every(r=>r&&['paper','release','chapter'].includes(r.kind)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(r.id)&&Number.isSafeInteger(r.rev)&&r.rev<=s.revision&&(r.value===null||(typeof r.value==='object'&&r.value!==null)));
-let snapshot=readJsonLS(KEY,null); if(!valid(snapshot))snapshot=empty();
+const valid=s=>s?.ok===true&&s.schema===schema&&s.scope===SCOPE&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.records)&&s.records.length<=250&&s.records.every(r=>r&&['paper','release','chapter','notification','notification-clear','command'].includes(r.kind)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(r.id)&&Number.isSafeInteger(r.rev)&&r.rev<=s.revision&&(r.value===null||(typeof r.value==='object'&&r.value!==null)));
+let snapshot=readJsonLS(KEY,null),legacyProjection=false;if(!valid(snapshot)){snapshot=readJsonLS(LEGACY_KEY,null);legacyProjection=valid(snapshot);if(!legacyProjection)snapshot=empty();}
 let ready=false,busy=null,next=0,delay=5000,flushing=false,channel=null;
 const legacy=getDailyPapersRegistry;
 function admin(){try{return getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid()&&!!localStorage.getItem('upscmon_admin_token')}catch(e){return false}}
@@ -31446,11 +31604,11 @@ function rows(kind,s=snapshot){return s.records.filter(r=>r.kind===kind)}
 function getPapers(){const old=legacy();const m=new Map((Array.isArray(old)?old:[]).filter(p=>p?.id).map(p=>[p.id,p]));for(const r of rows('paper')){if(r.value===null)m.delete(r.id);else m.set(r.id,{...r.value,sharedPublication:true,hasLocalFile:false,localOnlyVerified:false})}return [...m.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.ts)||0)-(Number(a.ts)||0));}
 getDailyPapersRegistry=getPapers;
 function status(message){const count=outbox().length;if(count)message+=' · '+count+' publication(s) pending';for(const id of ['shared-content-status','shared-admin-status']){const e=document.getElementById(id);if(e&&e.textContent!==message)e.textContent=message;}}
-function endpoint(){return window.UPSCMON_CONTENT_ENDPOINT||DEFAULT_APPS_SCRIPT_OTP_URL}
+function endpoint(){return CONTROL_ENDPOINT}
 async function request(action,fields={}){
  const u=endpoint();if(!/^https:\/\//i.test(u))throw Error('Shared content endpoint is not configured');
  const c=new AbortController(),t=setTimeout(()=>c.abort(),18000);
- try{const x=await fetch(u,{method:'POST',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,scope:SCOPE,schema,...fields}),signal:c.signal});if(!x.ok)throw Error('Content backend HTTP '+x.status);const r=await x.json();if(!r?.ok||r.schema!==schema||r.scope!==SCOPE){const e=Error(r?.error||'Content sync add-on is not deployed');e.permanent=/^(?:Invalid (?:publication ID|publication|edition date|shared chapter|hosted release manifest)|HTTPS URL required|Missing accessible paper or text|Uploaded file needs|Title, subject and topics required|ID already exists|Deleted ID cannot be reused|Use a newer hosted version|Publication metadata too large|Unsupported publication)/i.test(String(r?.error||''));throw e;}return r;}
+ try{const x=await fetch(u,{method:'POST',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,scope:SCOPE,schema,catalogProtocol:2,...fields}),signal:c.signal});if(!x.ok)throw Error('Content backend HTTP '+x.status);const r=await x.json();if(!r?.ok||r.schema!==schema||r.scope!==SCOPE){const e=Error(r?.error||'Content sync add-on is not deployed');e.permanent=/^(?:Invalid (?:publication ID|publication|edition date|shared chapter|hosted release manifest|notification|safe live command)|HTTPS URL required|Missing accessible paper or text|Uploaded file needs|Title, subject and topics required|ID already exists|Deleted ID cannot be reused|Use a newer hosted version|Publication metadata too large|Unsupported publication)/i.test(String(r?.error||''));throw e;}return r;}
  finally{clearTimeout(t)}
 }
 function applyChapters(){
@@ -31470,9 +31628,35 @@ function applyChapters(){
  // Only redraw syllabus if it is displayed; never reset an active question attempt.
  if(state.activeNav==='syllabus')renderSyllabus();
 }
-let chapterSig='',paperSig='',releaseSig='';
+// Server notices are canonical; local records remain only for legacy/device notices.
+const localNotices=typeof getNotificationsRegistry==='function'?getNotificationsRegistry:null;
+if(localNotices)getNotificationsRegistry=function(){
+ const clear=Math.max(Number(rows('notification-clear').find(r=>r.id==='current')?.value?.ts)||0,typeof getNotifClearedAt==='function'?getNotifClearedAt():0);
+ const removed=new Set(typeof NOTIF_DELETED_IDS_KEY!=='undefined'?readJsonLS(NOTIF_DELETED_IDS_KEY,[]):[]);
+ const canonical=rows('notification'),ids=new Set(canonical.map(r=>r.id));
+ const legacy=localNotices().filter(n=>!ids.has(n.id)&&Number(n.ts)>clear);
+ return [...canonical.filter(r=>r.value&&!removed.has(r.id)&&Number(r.value.ts)>clear&&isAllowedAspirantNotification(r.value)).map(r=>r.value),...legacy].sort((a,b)=>Number(b.ts)-Number(a.ts)).slice(0,50);
+};
+let hint=null,hintTopic='',hintLast=0;
+function connectHint(topic){
+ if(!/^https:\/\/ntfy\.sh\/[A-Za-z0-9_-]{24,100}$/.test(topic||'')||topic===hintTopic||typeof EventSource!=='function')return;
+ try{hint?.close();hintTopic=topic;hint=new EventSource(topic+'/sse?since=0');
+  hint.onmessage=e=>{try{const raw=JSON.parse(e.data),m=JSON.parse(raw.message||'{}');if((m.type==='control_changed'||m.type==='catalog_revision'&&Number.isSafeInteger(m.revision)&&m.revision>snapshot.revision)&&Date.now()-hintLast>=1500){hintLast=Date.now();poll(true);window.__upscmonControlWake?.();}}catch(x){}};
+ }catch(e){hintTopic='';}
+}
+let chapterSig='',paperSig='',releaseSig='',noticeSig='',commandSig='';
+function repaintNotices(force){
+ const sig=JSON.stringify([rows('notification'),rows('notification-clear')]);if(!force&&sig===noticeSig)return;noticeSig=sig;
+ if(typeof renderNotificationsDrawer==='function')renderNotificationsDrawer();
+ if(typeof renderDevSentNotifications==='function')renderDevSentNotifications();
+}
+function repaintCommands(){
+ const sig=JSON.stringify(rows('command'));if(sig===commandSig)return;commandSig=sig;
+ try{window.__upscmonControlWake?.();}catch(e){}
+}
 function repaint(force=false){
  const p=JSON.stringify(rows('paper')), ch=JSON.stringify(rows('chapter')), rel=JSON.stringify(rows('release'));
+ repaintNotices(force);repaintCommands();
  if(force||p!==paperSig){paperSig=p;
    if(activeDpPaper&&!getPapers().some(x=>x.id===activeDpPaper.id)){closeInlineDpReader();++_dpOpenSeq;dpReaderModal?.classList.add('hidden');if(activeDpPdfDoc)Promise.resolve(activeDpPdfDoc.destroy()).catch(()=>{});activeDpPdfDoc=null;activeDpPaper=null;dpUserSelectedPaperId='';}
    renderDailyPapers(false);renderDevPapersList();
@@ -31486,19 +31670,20 @@ function repaint(force=false){
  }}
 }
 function accept(r,notify=true){
- if(r.unchanged===true){if(r.revision!==snapshot.revision)throw Error('Unexpected catalog revision');return;}
+ if(r.unchanged===true){if(r.revision!==snapshot.revision)throw Error('Unexpected catalog revision');connectHint(r.invalidationTopic);return;}
  if(!valid(r))throw Error('Invalid catalog response');
  if(r.revision<snapshot.revision)throw Error('Backend revision moved backwards; retaining last verified catalog');
  if(r.revision===snapshot.revision&&JSON.stringify(r.records)!==JSON.stringify(snapshot.records)){
    // Order is not semantically significant; same revision must describe the same records.
    const stable=x=>JSON.stringify([...x].sort((a,b)=>a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id)));
-   if(stable(r.records)!==stable(snapshot.records))throw Error('Conflicting catalog revision');
+   if(legacyProjection){if(stable(r.records.filter(x=>['paper','release','chapter'].includes(x.kind)))!==stable(snapshot.records))throw Error('Conflicting legacy catalog revision');}else if(stable(r.records)!==stable(snapshot.records))throw Error('Conflicting catalog revision');
  }
- const old=new Set(rows('paper').filter(x=>x.value).map(x=>x.id)),previouslyReady=ready;
- snapshot={ok:true,schema,scope:SCOPE,revision:r.revision,records:r.records};
+ const old=new Set(rows('paper').filter(x=>x.value).map(x=>x.id)),oldNotices=new Set(rows('notification').filter(x=>x.value).map(x=>x.id)),previouslyReady=ready;
+ snapshot={ok:true,schema,scope:SCOPE,revision:r.revision,records:r.records};legacyProjection=false;
  // Verify persistence rather than pretending a quota failure was saved.
  try{localStorage.setItem(KEY,JSON.stringify(snapshot));}catch(e){}
- ready=true;repaint();
+ ready=true;connectHint(r.invalidationTopic);repaint();
+ if(notify&&previouslyReady&&!admin()&&typeof deliverIncomingNotificationAlert==='function'){const cleared=Number(rows('notification-clear').find(x=>x.id==='current')?.value?.ts)||0;for(const n of rows('notification'))if(n.value&&!oldNotices.has(n.id)&&Number(n.value.ts)>cleared&&Date.now()-Number(n.value.ts)<15*60*1000&&isAllowedAspirantNotification(n.value))deliverIncomingNotificationAlert(n.value);}
  if(notify){for(const row of rows('paper'))if(row.value&&!old.has(row.id)&&Date.now()-row.value.ts<15*60*1000){const p=row.value;saveLocalNotification({id:'shared-paper-'+p.id,kind:'dailypaper',title:'New Daily Paper: '+p.source+' ('+p.date+')',body:p.title,targetNav:'dailypaper',ts:p.ts},!previouslyReady||admin());}}
  if(notify)try{channel?.postMessage({type:'refresh',revision:r.revision})}catch(e){}
 }
@@ -31570,10 +31755,80 @@ window.addEventListener('storage',e=>{if(e.key===window.__UPSCMON_LS_PREFIX+KEY|
 for(const event of ['online','focus','pageshow'])window.addEventListener(event,()=>{poll(true);flush();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll(true);flush();}});
 setInterval(()=>poll(),5000);setInterval(flush,15000);
-window.__upscmonContentSync={poll,publish,paperFields,admin, getPapers,revision:()=>snapshot.revision,hasRelease:()=>rows("release").some(r=>r.value)};
+Object.defineProperty(window,'__upscmonContentSync',{value:Object.freeze({poll,publish,paperFields,admin,getPapers,endpoint,request,revision:()=>snapshot.revision,hasRelease:()=>rows('release').some(r=>r.value),commands:()=>rows('command').map(r=>r.value).filter(c=>c&&c.expiresAt>Date.now()),notices:()=>rows('notification')}),writable:false,configurable:false});
 mount();repaint(true);setTimeout(()=>{poll(true);flush();},700);
 })();
 
 </script>
+<script>
+(function(){
+"use strict";
+let controller=null,running=false;
+const api=()=>window.__upscmonContentSync;
+function makeJobs(year){
+ const jobs=[];
+ for(const mode of ["prelims","mains"])for(const c of SYLLABUS_DATA[mode])if(!c.isCustom){
+  const kind=mode==="prelims"?"prelims":/essay/i.test(c.paper.en+" "+c.subject.en)?"essay":/ethics|gs-4|paper v/i.test(c.paper.en+" "+c.subject.en)?"ethics":"mains";
+  const chapter={...c,practiceIndex:-1};jobs.push({chapter,mode:kind,descriptor:preparedPractice.chapterDescriptor(chapter,kind,year),label:L(c.title)});
+ }
+ for(const exam of Object.keys(examPracticeSpecs))for(const difficulty of ["balanced","easy","moderate","hard"])for(const focus of ["auto","current","static","traps","analytical"]){
+  jobs.push({descriptor:preparedPractice.paperDescriptor(exam,difficulty,focus,year),label:exam+" · "+difficulty+" · "+focus});
+ }
+ return jobs;
+}
+async function build(job,signal,progress){
+ const d=job.descriptor;let items;
+ if(job.chapter){
+  const c=job.chapter,objective=job.mode==="prelims",query=["UPSC CSE",L(c.paper),L(c.subject),L(c.title),"Only test",...chapterGuide.selected(c).map(t=>t.label)].join(" · ");
+  const rows=await researchEngine.batch(query,30,[],objective,signal,"chapter",c,chapterIsCsat(c),chapterIsCsat(c)?"prelims-csat":objective?"prelims":"mains","auto",progress,{shared:true,targetYear:d.year});
+  items=rows.map(q=>({...chapterGuide.pack(q,c),year:d.year}));
+  if(!preparedPractice.chapterItems(items.map(q=>({...q,year:getUserExamYear()})),c,job.mode))throw Error("Chapter scope validation failed");
+ }else{
+  items=await buildPracticePaper(d.exam,d.difficulty,d.focus,[],signal,progress,{shared:true,targetYear:d.year});
+  if(!preparedPractice.paperItems(items,d))throw Error("Paper validation failed");
+ }
+ return items;
+}
+async function prepare(year,{signal,progress=()=>{},checkOnly=false}={}){
+ if(!api()?.admin())throw Error("Developer sign-in and Admin token required");
+ if(!/^20\d{2}$/.test(String(year)))throw Error("Enter a valid target examination year");
+ if(!navigator.onLine)throw Error("Connect to the shared backend");
+ let done=0,generated=0,missing=0;const language=state.lang,jobs=makeJobs(year);
+ for(const job of jobs){
+  if(signal?.aborted||state.lang!==language||!api().admin())throw Error("Preparation stopped; confirmed sets remain saved");
+  progress({done,generated,missing,total:jobs.length,label:"Checking "+job.label});
+  const r=await api().request("default_get_v1",{descriptor:job.descriptor});
+  if(signal?.aborted||state.lang!==language||!api().admin())throw Error("Preparation stopped; confirmed sets remain saved");
+  if(r.ready&&preparedPractice.sameDescriptor(r.record?.descriptor,job.descriptor)){done++;continue}
+  if(r.ready)throw Error("Backend returned mismatched set");
+  missing++;
+  if(checkOnly)continue;
+  if(!researchEngine.ready())throw Error("Study AI endpoint not available; previous sets preserved");
+  const items=await build(job,signal,p=>progress({done,generated,missing,total:jobs.length,label:job.label+" · "+p.accepted+"/"+p.total+" validated"}));
+  if(signal?.aborted||state.lang!==language||!api().admin())throw Error("Preparation stopped before publication");
+  const saved=await api().request("default_put_v1",{descriptor:job.descriptor,items,adminToken:localStorage.getItem("upscmon_admin_token")});
+  if(!saved.ready||!preparedPractice.sameDescriptor(saved.record?.descriptor,job.descriptor))throw Error("Default publication not confirmed");
+  done++;generated++;
+ }
+ progress({done,generated,missing,total:jobs.length,label:"Preparation finished"});return {done,generated,missing,total:jobs.length};
+}
+function mount(){
+ const anchor=document.getElementById("shared-admin-status")||document.getElementById("dev-paper-upload-form");if(!anchor)return;
+ const section=document.createElement("section");section.className="mt-3 p-3 border border-slate-600 rounded-xl space-y-2 text-xs";section.setAttribute("data-no-translate","true");section.innerHTML='<h3 class="font-bold">Default question preparation</h3><p>All complete chapter batches and paper configurations for one target year and current app language. Confirmed server sets are skipped on resume. Generation stops on a quota or network error.</p><label>Target CSE year <input id="prep-year" type="number" min="2000" max="2099" class="text-slate-900 rounded p-1" style="width:84px"></label><p id="prep-coverage" role="status" aria-live="polite">Check server coverage before preparing.</p><button type="button" id="prep-check" class="border rounded p-2">Check coverage</button> <button type="button" id="prep-run" class="bg-indigo-600 text-white rounded p-2">Prepare all first sets / Resume</button> <button type="button" id="prep-stop" class="border rounded p-2" disabled>Stop</button>';
+ anchor.after(section);const year=section.querySelector("#prep-year"),out=section.querySelector("#prep-coverage"),start=section.querySelector("#prep-run"),check=section.querySelector("#prep-check"),stop=section.querySelector("#prep-stop");year.value=getUserExamYear();
+ async function run(checkOnly){if(running)return;if(!api()?.admin()){out.textContent="Developer authentication and Admin token required.";return;}if(!checkOnly&&!confirm("Prepare every missing set for "+year.value+" ("+state.lang+"). This uses the shared AI quota; pause/resume safely. Continue?"))return;
+  running=true;controller=new AbortController();start.disabled=check.disabled=year.disabled=true;stop.disabled=false;preparedPractice.cancelBackground();
+  try{const result=await prepare(year.value,{signal:controller.signal,checkOnly,progress:p=>{out.textContent=p.done+"/"+p.total+" confirmed · "+p.generated+" newly published · "+p.label;}});
+   out.textContent=result.done+"/"+result.total+" confirmed on server · "+(result.total-result.done)+" missing"+(checkOnly?" · Start preparation for missing sets.":" · Preparation finished.");
+  }catch(e){out.textContent+=" · Stopped: "+String(e.message).slice(0,220)+" · Resume after the issue is resolved.";}
+  finally{running=false;controller=null;start.disabled=check.disabled=year.disabled=false;stop.disabled=true}
+ }
+ start.onclick=()=>run(false);check.onclick=()=>run(true);stop.onclick=()=>controller?.abort();
+}
+window.__upscmonPreparation=Object.freeze({jobs:makeJobs,prepare});
+mount();
+})();
+</script>
+
 </body>
 </html>
