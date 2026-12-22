@@ -219,3 +219,9 @@ Publish all files in one commit. Regenerate version.json shellHashes whenever sh
 
 ## v8.5 live updates
 Foreground clients poll every 3 seconds after deployment. Background timers may be throttled; reopening triggers a check. Publish all release files together. No site data clearing required.
+
+## v16.7 Faculty attachments and smart query recovery
+- The + menu accepts images or up to four documents (30 MB total; PDF, DOCX, common Word 97–2003 DOC, TXT/RTF/Markdown/CSV/TSV). Image recognition retains the existing flow. Microphone and search are icon buttons with accessible names.
+- Documents are locally extracted and then readable text is sent through the existing configured Faculty AI gateway in bounded requests, with file/page references, progress, coverage, and an explicit scanned/unsupported/partial-result message. Limits per request: 160 PDF pages, 360,000 characters. Searchable PDF is required for direct extraction; scanned-only PDFs require OCR first. Document bytes are not persisted by the app. The resulting chat/attachment names use existing local history.
+- Known spelling variants and conservative technical-term edits are corrected before AI retrieval, with visible interpretation. Unknown/ambiguous terms are handled by the model with clarification when needed.
+- Update the complete package on the same origin; no new server URL, key or backend deployment is required if the existing Faculty gateway is working. PDF extraction uses the existing PDF.js dependency. Validate actual service responses, live microphone, Android install/update and device-specific rendering before production publication.
