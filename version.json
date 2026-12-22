@@ -1,11 +1,11 @@
 {
-  "versionNum": 170,
-  "versionLabel": "v17.0",
-  "buildSig": "upscmon-20261222-v170",
-  "note": "Shared Admin/User publication catalog, newspaper sync and verified hosted updates",
-  "publishedAt": "2026-12-22T09:35:19+05:30",
+  "versionNum": 171,
+  "versionLabel": "v17.1",
+  "buildSig": "upscmon-20261222-v171",
+  "note": "AI Faculty scoped creator/origin attribution in English, Hindi, Hinglish and Bengali; existing features retained",
+  "publishedAt": "2026-12-22T09:53:13+05:30",
   "shellHashes": {
-    "./index.html": "f9dc4fb42f9c3686277c517a9c0b3ab190535604e163974ecc419b7ce64d684d",
+    "./index.html": "50c1362af176b89c477bf518120207e65f7c613f630ca6c7f71a0a3fc0b28eff",
     "./ai-config.js": "1356ee22f300f5e6bc45d8015a68dda84037f149dd773febc565ad56b04422ed",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

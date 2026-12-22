@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v170";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v171";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -14812,7 +14812,149 @@ ${history}`;
       const normalize = q => String(q||'').toLowerCase().normalize('NFKC').replace(/\b(?:angal|bangal|bengal)\b/g,'bengal').replace(/\b(?:govener|governer|governar|gavarnar|governor)\b/g,'governor').replace(/\b(?:genral|jeneral)\b/g,'general').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
       return q => {const n=normalize(q); const hits=rows.map(r=>({r,score:Math.max(0,...r[0].split('|').map(a=>(' '+n+' ').includes(' '+a+' ')?a.length:0))})).filter(x=>x.score).sort((a,b)=>b.score-a.score); return hits[0]?.r||null;};
     })();
-    async function buildFacultyOrConceptAnswer(query, isMentorMode) {
+    // App-origin attribution is an authored local response, not model-generated or retrieved from the web.
+    const facultyOrigin171=(()=>{
+      const lines={
+        en:[
+          "Creator/Admin: Moshiur, who is himself a UPSC CSE aspirant.",
+          "Built through his vision, foresight, mindset, and planning using roughly 1,000 to 1,500 prompts across Google Gemini, Claude AI, and ChatGPT to code and shape the app."
+        ],
+        hi:[
+          "निर्माता/एडमिन: Moshiur, जो स्वयं UPSC CSE के अभ्यर्थी हैं।",
+          "उनकी दृष्टि, दूरदर्शिता, मानसिकता और योजना के आधार पर Google Gemini, Claude AI और ChatGPT में लगभग 1,000 से 1,500 प्रॉम्प्ट का उपयोग करके ऐप की कोडिंग की गई और उसे आकार दिया गया।"
+        ],
+        hinglish:[
+          "Creator/Admin: Moshiur, jo khud UPSC CSE ke aspirant hain.",
+          "Unki vision, doordarshita, soch, mindset aur planning ke zariye Google Gemini, Claude AI aur ChatGPT par lagbhag 1,000 se 1,500 prompts ka istemal karke app ko code kiya gaya aur aakar diya gaya."
+        ],
+        bn:[
+          "নির্মাতা/অ্যাডমিন: Moshiur, যিনি নিজেও UPSC CSE-এর একজন পরীক্ষার্থী।",
+          "তাঁর দৃষ্টিভঙ্গি, দূরদর্শিতা, মানসিকতা ও পরিকল্পনার ভিত্তিতে Google Gemini, Claude AI এবং ChatGPT-এ প্রায় 1,000 থেকে 1,500 প্রম্পট ব্যবহার করে অ্যাপটির কোড লেখা হয়েছে এবং এটিকে রূপ দেওয়া হয়েছে।"
+        ],
+        banglish:[
+          "Creator/Admin: Moshiur, jini nijeo UPSC CSE-er ekjon aspirant.",
+          "Tar vision, doordorshita, mindset o porikolponar madhyome Google Gemini, Claude AI ebong ChatGPT-e pray 1,000 theke 1,500 prompts byabohar kore app-ti code kora o gathan kora hoyeche."
+        ]
+      };
+      const langWords="english|hindi|hinglish|bengali|bangla|banglish";
+      function normalized(raw){
+        let s=String(raw||"").normalize("NFKC").toLowerCase().trim().replace(/([a-z])’([a-z])/g,"$1'$2");
+        // Never parse quoted source material, a pasted multi-part question, a URL, or a document as a self-origin question.
+        if(!s||s.length>280||/[\r\n"“”‘’\x60]|https?:\/\/|(?:\.(?:pdf|docx?|txt|png|jpe?g)\b)/i.test(s))return "";
+        s=s.replace(/\b(?:who's|whos)\b/g,"who is").replace(/\bwhat's\b/g,"what is").replace(/\b([a-z]+)'s\b/g,"$1 s").replace(/\b(?:devloper|devoloper|devlopper)\b/g,"developer").replace(/\b(?:devloped|devoloped)\b/g,"developed")
+          .replace(new RegExp("\\b(?:in|into)\\s+(?:"+langWords+")\\b","ig")," ")
+          .replace(new RegExp("\\b(?:"+langWords+")\\s+(?:mein|me|main|te)\\b","ig")," ")
+          .replace(/(?:हिन्दी|हिंदी|अंग्रेज़ी|अंग्रेजी|बंगाली)\s*(?:में|मे)\s*(?:बताइए|बताओ|बोलो|लिखो)?/g," ")
+          .replace(/[?!.,।॥:;()[\]{}]+/g," ").replace(/[‐‑–—-]/g," ").replace(/\s+/g," ").trim()
+          .replace(/^(?:please\s+|could you\s+|can you\s+|would you\s+|kindly\s+|tell me\s+|i want to know\s+|i would like to know\s+|do you know\s+|mujhe batao\s+|batao\s+|kripya\s+|कृपया\s+|मुझे बताओ\s+|मुझे बताइए\s+)+/,"")
+          .replace(/(?:\s+(?:please|kindly|sir|batao|bataiye|bataye|batau|bolo|बताओ|बताइए|बताएं|बताएँ))+$/,"");
+        return s.trim();
+      }
+      function match(raw, single=false){
+        const s=normalized(raw);if(!s)return false;
+        if(!single){const pieces=s.split(/\s+(?:and|aur|और|এবং)\s+/);if(pieces.length>1&&pieces.every(x=>match(x,true)))return true;}
+        // Keep the complete interrogative pattern anchored. Merely mentioning this app or a creator is not sufficient.
+        const target="(?:upsc\\s*mon(?:\\s+(?:app|application|ai\\s+facu(?:lity|lty|lityy|lti)|ai\\s+assistant))?|(?:this|the|your|our)\\s+(?:(?:upsc\\s*mon|upsc)\\s+)?(?:app|application|ai\\s+facu(?:lity|lty|lti)|ai\\s+assistant|study\\s+(?:app|assistant)|platform|software|ai tutor)|ai\\s+facu(?:lity|lty|lti)|app|application|you|u)";
+        const verb="(?:built|created|creat(?:e|ed)|developed|designed|made|coded|programmed|founded|owns?|invented|develop|build|make|create|design|code|found)";
+        const noun="(?:creator|developer|develop(?:er|per)|founder|admin(?:istrator)?|owner|maker|builder|designer|originator)";
+        const tests=[
+          "who\\s+(?:(?:has|had|did)\\s+)?"+verb+"(?:\\s+and\\s+"+verb+")?\\s+"+target,
+          "who\\s+(?:is\\s+)?behind\\s+"+target,
+          "who\\s+(?:(?:is|was)\\s+)?(?:(?:the|real|original)\\s+)?"+noun+"(?:\\s+and\\s+"+noun+")?(?:\\s+(?:of|behind|for)\\s+"+target+")?",
+          "who\\s+(?:is|was)\\s+(?:your|"+target+"\\s+s)\\s+"+noun,
+          "who\\s+(?:was|is|were)\\s+"+target+"\\s+"+verb+"\\s+by",
+          target+"\\s+(?:was|is|were)\\s+"+verb+"\\s+by\\s+who(?:m)?",
+          "(?:by whom|how)\\s+(?:was|is|were|has been)\\s+"+target+"\\s+"+verb,
+          "how\\s+(?:did|does)\\s+(?:moshiur|the developer|the creator)\\s+"+verb+"\\s+"+target,
+          "how\\s+"+target+"\\s+(?:was|is|were)\\s+"+verb,
+          "how many prompts\\s+(?:were|are)\\s+used\\s+to\\s+"+verb+"\\s+"+target,
+          "(?:which|what)\\s+(?:ai|ai tools?|llm|language models?)\\s+"+verb+"\\s+"+target,
+          "what\\s+(?:is|was)\\s+(?:the\\s+)?(?:origin|background|creation story|development story)\\s+of\\s+"+target,
+          "(?:what is|what was|name of|about|tell me about)\\s+(?:the\\s+)?(?:name\\s+of\\s+)?(?:your\\s+)?"+noun+"(?:\\s+name)?(?:\\s+(?:of|behind)\\s+"+target+")?",
+          "(?:the\\s+)?"+noun+"\\s+(?:of|behind)\\s+"+target,
+          target+"\\s+(?:creator|developer|founder|admin|owner|origin)(?:\\s+(?:name|details))?",
+          "(?:your\\s+)?"+noun+"\\s+name",
+          "what\\s+is\\s+(?:your|"+target+"\\s+s)\\s+"+noun+"(?:\\s+s)?\\s+name",
+          "(?:what\\s+is\\s+)?your\\s+(?:origin|creation story|development story)",
+          "(?:who\\s+is|what\\s+is\\s+the\\s+role\\s+of)\\s+moshiur\\s+(?:in|behind|for)\\s+"+target,
+          "(?:about|tell me about)\\s+"+target+"\\s+"+noun,
+          "(?:was|is)\\s+"+target+"\\s+"+verb+"\\s+by\\s+(?:moshiur|google(?: gemini)?|gemini|chatgpt|claude(?: ai)?|openai)",
+          "did\\s+(?:moshiur|google(?: gemini)?|gemini|chatgpt|claude(?: ai)?|openai)\\s+"+verb+"\\s+"+target
+        ];
+        if(tests.some(p=>new RegExp("^(?:"+p+")$","i").test(s)))return true;
+        // Roman Hindi. Different spelling variants share one grammar, not a keyword-only match.
+        const romTarget="(?:(?:(?:is|iss|es|ye|yeh|yah|iska|iski|iske|aapka|aapki|aapke|apka|tumhara|tumhari|tumhare|tera|tere)\\s+)?(?:upsc\\s*mon(?:\\s+app)?|(?:ai\\s+)?facu(?:lity|lty|lti)|app|application|assistant|ai assistant)|tumhe|tumhen|tumko|aapko|apko|tujhe|tujko|isko|esko|ise|isse|isey|tum|aap|ye|yeh)";
+        const romPron="(?:tumhara|tumhari|tumhare|aapka|aapki|aapke|apka|iska|iski|iske|eska|eski|eske|tera|teri|tere)";
+        const rverb="(?:banaya|banayi|banaye|banai|banayein|banane wala|banane wale|banaya gaya|develop\\s+ki(?:ya|yaa)|create\\s+ki(?:ya|yaa)|design\\s+kiya|code\\s+kiya|build\\s+kiya|banaaya|banaia|bnaya|banaya tha)";
+        const rwho="(?:kisne|kis\\s+ne|kisney|ksine|kaun|kon|kaunse|koun|kaun\\s+ne|kon\\s+ne|kisne|kis ke dwara|kiske dwara|kaise)";
+        const end="(?:\\s+(?:hai|hain|tha|thi|gaya|gayi|hoga|h|he|hey|ji)){0,3}";
+        const rom=[
+          romTarget+"(?:\\s+(?:ko|ka|ki|ke|ne))?\\s+"+rwho+"\\s+"+rverb+end,
+          rwho+"\\s+"+romTarget+"(?:\\s+ko)?\\s+"+rverb+end,
+          rwho+"\\s+"+rverb+"\\s+"+romTarget+end,
+          romTarget+"(?:\\s+(?:ko|ka|ki|ke))?\\s+"+rverb+"\\s+"+rwho+end,
+          "(?:"+romTarget+"\\s+(?:ka|ki|ke)|"+romPron+")\\s+"+noun+"(?:\\s+ka\\s+naam)?\\s+(?:kaun|kon|koun|kya)"+end,
+          "(?:"+romTarget+"\\s+(?:ka|ki|ke)|"+romPron+")\\s+(?:banane wala|banane wale)\\s+(?:kaun|kon|koun)"+end,
+          noun+"\\s+(?:kaun|kon|koun)"+end,
+          "(?:"+romTarget+"\\s+(?:ka|ki|ke)|"+romPron+")\\s+"+noun+"(?:\\s+ka\\s+naam)?",
+          "(?:kaun|kon|koun)\\s+"+romTarget+"(?:\\s+ka)?\\s+"+noun+end
+        ];
+        if(rom.some(p=>new RegExp("^(?:"+p+")$","i").test(s)))return true;
+        const htarget="(?:(?:(?:इस|ये|यह|आपका|आपकी|आपके|तुम्हारा|तुम्हारी|तुम्हारे)\\s+)?(?:upsc\\s*mon(?:\\s+app)?|यूपीएससी\\s*मॉन|यूपीएससी\\s*मोन|ऐप|एप|एप्प|एप्लिकेशन|app|application|ai\\s+faculty|एआई\\s*फैकल्टी|एआई\\s*सहायक)|आपको|तुम्हें|तुम्हे|तुमको|इसे|इसको|आप|तुम)";
+        const hverb="(?:बनाया|बनायी|बनाई|बनाए|विकसित(?:\\s+किया)?|निर्मित(?:\\s+किया)?|तैयार(?:\\s+किया)?|डिज़ाइन(?:\\s+किया)?|डिजाइन(?:\\s+किया)?|कोड(?:\\s+किया)?|develop\\s+किया|create\\s+किया)";
+        const hwho="(?:किसने|किस\\s+ने|किसके\\s+द्वारा|किस\\s+के\\s+द्वारा|कौन|कैसे)";
+        const hnoun="(?:निर्माता|रचनाकार|संस्थापक|डेवलपर|डेवलॉपर|विकासकर्ता|एडमिन|प्रशासक|मालिक|creator|developer|admin|founder|owner|बनाने वाला|बनाने वाले)";
+        const hend="(?:\\s+(?:है|हैं|था|थी|गया|गई|गये|गए)){0,3}";
+        const hp=[
+          htarget+"(?:\\s+(?:को|का|की|के|ने))?\\s+"+hwho+"\\s+"+hverb+hend,
+          hwho+"\\s+"+htarget+"(?:\\s+को)?\\s+"+hverb+hend,
+          htarget+"(?:\\s+को)?\\s+"+hverb+"\\s+"+hwho+hend,
+          "(?:"+htarget+"\\s+(?:का|की|के)|आपका|आपकी|आपके|तुम्हारा|तुम्हारी|तुम्हारे|इसका|इसकी|इसके)\\s+"+hnoun+"(?:\\s+का\\s+नाम)?\\s+(?:कौन|क्या)"+hend,
+          hnoun+"\\s+कौन"+hend,
+          "(?:"+htarget+"\\s+(?:का|की|के)|आपका|आपकी|आपके|तुम्हारा|तुम्हारी|तुम्हारे|इसका|इसकी|इसके)\\s+"+hnoun+"(?:\\s+का\\s+नाम)?",
+          "कौन\\s+"+htarget+"\\s+का\\s+"+hnoun+hend
+        ];
+        if(hp.some(p=>new RegExp("^(?:"+p+")$","i").test(s)))return true;
+        // Bengali follows the same narrow app/self-origin scope.
+        const btarget="(?:(?:এই\\s+)?(?:অ্যাপটি|অ্যাপটা|অ্যাপ|এআই\\s*ফ্যাকাল্টি|ai\\s+faculty|upsc\\s*mon|ইউপিএসসি\\s*মন)|তোমাকে|আপনাকে|এটা|এটি|তোমার|আপনার)";
+        return [
+          btarget+"(?:কে|টি|টা)?\\s+(?:কে|কীভাবে|কিভাবে)\\s+(?:বানিয়েছে|বানিয়েছেন|বানিয়েছে|বানিয়েছেন|বানালো|তৈরি করেছে|তৈরি করেছেন|তৈরি হয়েছে|ডেভেলপ করেছে|ডেভেলপ করেছেন)",
+          "(?:কে|কীভাবে|কিভাবে)\\s+"+btarget+"\\s+(?:বানিয়েছে|বানিয়েছেন|বানিয়েছে|বানিয়েছেন|তৈরি করেছে|তৈরি করেছেন)",
+          "(?:এই অ্যাপের|অ্যাপের|তোমার|আপনার|upscmon এর|ai faculty এর)\\s+(?:নির্মাতা|স্রষ্টা|ডেভেলপার|অ্যাডমিন|প্রতিষ্ঠাতা)\\s+কে",
+          "(?:ke|kibhabe|kivabe)\\s+(?:tomake|apnake|ei app|upscmon|ai faculty)\\s+(?:baniyeche|banieche|baniyechen|toiri koreche|toiri korechen)"
+        ].some(p=>new RegExp("^(?:"+p+")$","i").test(s))||
+          /^(?:tomake|apnake|ei app|upscmon|ai faculty)\s+(?:ke|kibhabe|kivabe)\s+(?:baniyeche|banieche|baniyechen|toiri koreche|toiri korechen)$/.test(s);
+      }
+      function language(q){
+        const detected=getSelectedFacultyAnswerLang(q,true);
+        // Respect an explicit language request or an existing explicit Faculty language setting.
+        const explicit=/\b(?:in|into)\s+(?:english|hindi|hinglish|bengali|bangla|banglish)\b|\b(?:english|hindi|hinglish|bengali|bangla|banglish)\s+(?:mein|me|main|te)\b/i.test(q);
+        const selected=document.getElementById("faculty-voice-lang")?.value;
+        if(explicit||(selected&&selected!=="auto"))return detected.code;
+        if(/(?:हिन्दी|हिंदी)\s*(?:में|मे)/.test(q))return "hi";
+        if(/(?:अंग्रेज़ी|अंग्रेजी)\s*(?:में|मे)/.test(q))return "en";
+        if(/[\u0900-\u097f]/.test(q))return "hi";
+        if(/[\u0980-\u09ff]/.test(q))return "bn";
+        if(/\b(?:kisne|kis\s+ne|kisney|ksine|kaun|kon|koun|banaya|banaaya|bnaya|banayi|banai|kiya|tumhe|tumhen|tumko|aapko|apko|aapka|tumhara|iska|eska|kaise|kiske|naam)\b/i.test(q))return "hinglish";
+        if(/\b(?:baniyeche|banieche|baniyechen|toiri koreche|toiri korechen|tomake|apnake|kibhabe|kivabe)\b/i.test(q))return "banglish";
+        return detected.code;
+      }
+      function answer(query){
+        if(!match(query))return null;
+        const code=language(String(query||""));
+        const pair=lines[code]||lines.en;
+        const reply=pair.join("\n");
+        recordFacultyBoundary(query,reply);
+        return {badge:"UPSCMON AI Faculty · App Origin",html:pair.map(t=>'<p data-no-translate="true" translate="no">'+escHtml(t)+'</p>').join("")};
+      }
+      return {match,answer};
+    })();
+
+    async function buildFacultyOrConceptAnswer(query, isMentorMode, sourceContext = "text") {
+      if(isMentorMode && sourceContext==="text"){
+        const origin=facultyOrigin171.answer(query);
+        if(origin)return origin;
+      }
       const interpretation=facultyIntent108.interpret(query);
       const answer=await buildFacultyAnswerCore(interpretation.text,isMentorMode);
       return {...answer,html:facultyIntent108.note(interpretation)+answer.html};
@@ -17717,7 +17859,7 @@ ${history}`;
             const flagged=enforceNoMedicineOutputGuard(sol.text,imgLang.code);
             result={badge:isMainsEval?"Mains Answer Evaluation · Text-first":"Image text analysis",html:'<div class="faculty-doc-coverage"><strong>Extracted text (OCR)</strong><div class="whitespace-pre-line">'+escHtml(source.slice(0,4000))+'</div></div>'+formatFacultyNotes(flagged),text:flagged};
           }else{
-            const fallback=await buildFacultyOrConceptAnswer(source,true);if(!valid())return;
+            const fallback=await buildFacultyOrConceptAnswer(source,true,"attachment");if(!valid())return;
             result={badge:"Image text analysis · local fallback",html:'<div class="faculty-doc-coverage"><strong>Extracted text (OCR)</strong><div class="whitespace-pre-line">'+escHtml(source.slice(0,4000))+'</div></div>'+fallback.html,text:source};
           }
         }else{
@@ -23927,8 +24069,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 170;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v170";
+    const APP_RUNNING_VERSION_NUM = 171;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v171";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -31002,7 +31144,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=170, build="upscmon-20261222-v170";
+const version=171, build="upscmon-20261222-v171";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
