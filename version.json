@@ -1,11 +1,11 @@
 {
-  "versionNum": 168,
-  "versionLabel": "v16.8",
-  "buildSig": "upscmon-20261222-v168",
-  "note": "Exam-calibrated Smart Routine with Red Team and Devil\u2019s Advocate audit and on-demand camera/microphone permissions",
-  "publishedAt": "2026-12-22T08:53:51+05:30",
+  "versionNum": 169,
+  "versionLabel": "v16.9",
+  "buildSig": "upscmon-20261222-v169",
+  "note": "Text-first Faculty analysis, selective OCR and image relevance gate; automatic language retry and non-overlapping status",
+  "publishedAt": "2026-12-22T09:16:57+05:30",
   "shellHashes": {
-    "./index.html": "98688122273535c3c3733a6508c4eca191c154bab6282f08bf246232dfa1066f",
+    "./index.html": "295101cb47c1f452c6c8c0507485952813157b6b6f18d280b28e629042d5317d",
     "./ai-config.js": "afb6507a1f55add057e99d6bc7098375904acaadb82b82a139ee864482f46d75",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
