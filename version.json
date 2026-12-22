@@ -1,11 +1,11 @@
 {
-  "versionNum": 175,
-  "versionLabel": "v17.5",
-  "buildSig": "upscmon-20261222-v175",
-  "note": "Persistent control-plane catalog and validated default-set preparation, single-flight generation and prefetch",
-  "publishedAt": "2026-12-22T19:44:38+05:30",
+  "versionNum": 176,
+  "versionLabel": "v17.6",
+  "buildSig": "upscmon-20261222-v176",
+  "note": "Cloud sync circuit breaker, durable queue and authenticated backend snapshot relay",
+  "publishedAt": "2026-12-22T21:07:18+05:30",
   "shellHashes": {
-    "./index.html": "dbbec3606333d776889a5e2560283b41246ef2888081c7bfa6e405f50b518fde",
+    "./index.html": "66d8b13eb27e64f603f419b85c66e3496646a617878097e8e5890d8243ef5b4f",
     "./ai-config.js": "1356ee22f300f5e6bc45d8015a68dda84037f149dd773febc565ad56b04422ed",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

@@ -4144,14 +4144,32 @@ function post(o,ms){var u=gas();if(!/^https?:\/\//i.test(u))return Promise.rejec
 window.__upscmonPost=post;
 function mark(m){if(seen[m])return false;seen[m]=1;order.push(m);if(order.length>600)delete seen[order.shift()];return true}
 function tick(){if(started!==true||tick.b||document.hidden||!navigator.onLine||!cur)return;tick.b=1;var since=tick.cursor||0;
- post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"}).then(function(r){if(r&&r.ok){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now && !r.hasMore)tick.cursor=Math.max(since,Number(r.now)-2000);}}).catch(function(){}).then(function(){tick.b=0})}
+ var work=typeof cloudRunRoute==="function"?cloudRunRoute("feed-poll",async function(){var r=await post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"});return r&&r.ok?{ok:true,value:r}:{ok:false,reason:r&&r.error||"Feed unavailable"}}):post({action:"feed_get",since:since,scope:window.__UPSCMON_REPO_SCOPE||"root"}).then(r=>({ok:!!r?.ok,value:r}));
+ work.then(function(result){var r=result.value;if(result.ok&&r){var sc=window.__UPSCMON_REPO_SCOPE||"root";(r.events||[]).forEach(function(ev){try{var po=JSON.parse(ev.msg);if(!po||po._scope!==sc)return}catch(x){return}if(cur&&cur.__deliver)cur.__deliver(ev.msg)});if(r.now&&!r.hasMore)tick.cursor=Math.max(since,Number(r.now)-2000);}}).catch(function(){}).finally(function(){tick.b=0})}
 function startPoll(){if(started)return;started=true;setInterval(tick,3000);setTimeout(tick,100);window.addEventListener("focus",tick);window.addEventListener("pageshow",tick);document.addEventListener("visibilitychange",function(){if(!document.hidden)tick()});window.addEventListener("online",tick)}
-if(RealES){var W=function(url,opt){var es=new RealES(url,opt);if(!/\/sse$/.test(String(url)))return es;var user=null;
- Object.defineProperty(es,"onmessage",{configurable:true,get:function(){return user},set:function(f){user=f}});
- es.addEventListener("message",function(e){var key=null;try{var env=JSON.parse(e.data);if(env&&env.message)key=env.message}catch(x){}if(key&&!mark(key))return;if(user)user.call(es,e)});
- es.__deliver=function(msg){if(!mark(msg))return;if(user)user.call(es,new MessageEvent("message",{data:JSON.stringify({event:"message",message:msg})}))};
- cur=es;var oc=es.close.bind(es);es.close=function(){if(cur===es)cur=null;oc()};startPoll();return es};
- W.prototype=RealES.prototype;W.CONNECTING=0;W.OPEN=1;W.CLOSED=2;window.EventSource=W}
+if(RealES){
+ var W=function(url,opt){
+  if(!/\/sse$/.test(String(url)))return new RealES(url,opt);
+  // Logical connection survives native SSE failure so the independent backend poll keeps delivering.
+  var native=null,timer=null,closed=false;
+  var logical={url:String(url),readyState:0,onmessage:null,onerror:null,onopen:null,
+   close:function(){closed=true;this.readyState=2;clearTimeout(timer);if(native){native.close();native=null;}if(cur===this)cur=null;},
+   __deliver:function(msg){if(!closed&&mark(msg)&&logical.onmessage)logical.onmessage(new MessageEvent("message",{data:JSON.stringify({event:"message",message:msg})}));}};
+  function schedule(){if(closed)return;clearTimeout(timer);var state=typeof cloudRouteInfo==="function"?cloudRouteInfo("ntfy"):{};timer=setTimeout(connect,Math.max(5000,(state.until||0)-Date.now()+1000));}
+  function failed(){if(closed)return;if(native){native.close();native=null;}logical.readyState=0;
+    if(typeof cloudRouteFailure==="function")cloudRouteFailure("ntfy","SSE unavailable");schedule();}
+  function connect(){if(closed||native)return;if(!navigator.onLine||typeof cloudRouteReady==="function"&&!cloudRouteReady("ntfy")){schedule();return;}
+    try{var es=new RealES(url,opt);native=es;
+      es.onopen=function(e){if(native!==es||closed)return;logical.readyState=1;if(typeof cloudRouteSuccess==="function"&&(!cloudRouteInfo("ntfy").failures||Date.now()>=cloudRouteInfo("ntfy").until))cloudRouteSuccess("ntfy");if(logical.onopen)logical.onopen(e);};
+      es.onerror=function(){if(native===es)failed();};
+      es.onmessage=function(e){if(native!==es||closed)return;var key=null;try{var env=JSON.parse(e.data);if(env&&env.message)key=env.message}catch(x){}if(key&&!mark(key))return;if(logical.onmessage)logical.onmessage(e);};
+    }catch(e){failed();}
+  }
+  cur=logical;startPoll();connect();return logical;
+ };
+ W.prototype=RealES.prototype;W.CONNECTING=0;W.OPEN=1;W.CLOSED=2;window.EventSource=W;
+}
+
 })();
 </script>
 <script id="upsc-doc-inflater">
@@ -7491,7 +7509,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v175";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v176";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -19610,7 +19628,7 @@ ${qText}`, []);
         bans: {
           devices: Array.isArray(bans?.devices) ? bans.devices : [],
           emails: Array.isArray(bans?.emails) ? bans.emails : [],
-          updatedAt: Number(bans?.updatedAt) || Date.now()
+          updatedAt: Number(bans?.updatedAt) || 0
         },
         intruders: compactIntruders,
         signoutClearedAt,
@@ -19625,232 +19643,273 @@ ${qText}`, []);
       };
     }
 
-    async function pushDevStateSnapshot(force = false) {
-      if (!navigator.onLine) return false;
-      const snap = buildDevStateSnapshot();
-      if (!snap) return false;
-      const lastPush = Number(readJsonLS(LAST_SNAP_PUSH_KEY, 0)) || 0;
-      if (!force && (Date.now() - lastPush) < 2 * 60 * 60 * 1000) return false;
-      writeJsonLS(LAST_SNAP_PUSH_KEY, Date.now());
-      const snapObj = Object.assign({}, snap);
-      let payload = JSON.stringify({
-        ts: Date.now(),
-        action: "dev_state_snapshot",
-        senderDeviceId: typeof getOrCreateDeviceId === "function" ? getOrCreateDeviceId() : "",
-        snapshot: snapObj
-      });
-      // Ensure ntfy.sh NEVER rejects or turns snapshot into an unparsed attachment (>4096 bytes)
-      if (payload.length > 3800) {
-        snapObj.feedbacks = (snapObj.feedbacks || []).slice(0, 3);
-        snapObj.notifications = (snapObj.notifications || []).slice(0, 4);
-        snapObj.sessions = (snapObj.sessions || []).slice(0, 8);
-        snapObj.intruders = (snapObj.intruders || []).slice(0, 6);
-        payload = JSON.stringify({
-          ts: Date.now(),
-          action: "dev_state_snapshot",
-          senderDeviceId: typeof getOrCreateDeviceId === "function" ? getOrCreateDeviceId() : "",
-          snapshot: snapObj
-        });
-      }
-      let ok = false;
-      try {
-        const rSnap = await fetch(REALTIME_SNAPSHOT_CHANNEL, { method: "POST", body: payload });
-        if (rSnap.ok) ok = true;
-      } catch (e) {}
-      if (force) {
-        try {
-          const rMain = await fetch(REALTIME_CLOUD_CHANNEL, { method: "POST", body: payload });
-          if (rMain.ok) ok = true;
-        } catch (e) {}
-      }
-
-      // INSTANT SYNC: Broadcast to all User apps via live command channel
-      if (ok && force) {
-        try {
-          await fetch(REALTIME_CLOUD_CHANNEL, {
-            method: "POST",
-            body: JSON.stringify({
-              ts: Date.now(),
-              action: "live_publish",
-              msg: JSON.stringify({
-                action: "sync_content",
-                scope: window.__UPSCMON_REPO_SCOPE || "root",
-                source: "developer",
-                ts: Date.now()
-              })
-            })
-          });
-        } catch (e) {}
-      }
-      return ok;
-    }
-
-    // NEW: Instant Developer-to-User sync for specific content types
-    async function pushInstantSync(contentType, data) {
-      if (!navigator.onLine) return false;
-      const session = typeof getActiveSession === "function" ? getActiveSession() : null;
-      if (!session || session.role !== "developer") return false;
-
-      const payload = JSON.stringify({
-        ts: Date.now(),
-        action: "live_publish",
-        msg: JSON.stringify({
-          action: "sync_content",
-          scope: window.__UPSCMON_REPO_SCOPE || "root",
-          source: "developer",
-          contentType,
-          data,
-          ts: Date.now()
-        })
-      });
-
-      try {
-        const resp = await fetch(REALTIME_CLOUD_CHANNEL, { method: "POST", body: payload });
-        return resp.ok;
-      } catch (e) {
-        return false;
-      }
-    }
-
+    // Single bounded transport coordinator. A failed or throttled request is not
+    // success; all callers share per-route cooldowns, including diagnostics and SSE.
     const CLOUD_SYNC_QUEUE_KEY = "upscmon_cloud_retry_queue_v1";
     const CLOUD_LAST_ERROR_KEY = "upscmon_cloud_last_error_v1";
-    let _lastCloudPostTs = 0;
-    let _cloudQueueFlushing = false;
-
-    function compactCloudEventPayload(rawEvent, maxBytes = 3600) {
-      const ev = Object.assign({}, rawEvent);
-      // Route ONLY lightweight reference metadata through ntfy.sh (large binaries stay in cloud object storage & chunked IndexedDB!)
-      if (ev.patch && typeof ev.patch === "object") {
-        const pSlim = Object.assign({}, ev.patch);
-        delete pSlim.parsedHtml;
-        delete pSlim.parsedCss;
-        delete pSlim.parsedJs;
-        if (typeof pSlim.prompt === "string" && pSlim.prompt.length > 220) pSlim.prompt = pSlim.prompt.slice(0, 220);
-        ev.patch = pSlim;
-      }
-      if (ev.paper && typeof ev.paper === "object") {
-        const dpSlim = Object.assign({}, ev.paper);
-        delete dpSlim.fileData;
-        delete dpSlim.bytes;
-        delete dpSlim.inlinePdfBase64;
-        if (typeof dpSlim.notes === "string" && dpSlim.notes.length > 400) dpSlim.notes = dpSlim.notes.slice(0, 400);
-        if (typeof dpSlim.extractedText === "string" && dpSlim.extractedText.length > 400) dpSlim.extractedText = dpSlim.extractedText.slice(0, 400);
-        ev.paper = dpSlim;
-      }
-      let json = JSON.stringify(ev);
-      if (json.length > maxBytes && ev.paper) {
-        ev.paper = Object.assign({}, ev.paper, { extractedText: "", notes: String(ev.paper.notes || "").slice(0, 160) });
-        json = JSON.stringify(ev);
-      }
-      if (json.length > maxBytes && ev.patch && typeof ev.patch.code === "string" && ev.patch.code.length > 2600) {
-        ev.patch = Object.assign({}, ev.patch, { prompt: "", summary: String(ev.patch.summary || "").slice(0, 120) });
-        json = JSON.stringify(ev);
-      }
-      return { ev, json };
+    const CLOUD_BREAKER_KEY = "upscmon_cloud_transport_breakers_v2";
+    const CLOUD_QUEUE_STAMP = "upscmon_cloud_queue_stamp_v2";
+    const cloudRouteState = new Map(), cloudRouteBusy = new Set();
+    const CLOUD_PROTECTED = new Set(["push_notification","delete_notification","clear_all_notifications","publish_daily_paper","delete_daily_paper","app_update","apply_code_patch","apply_code_patch_chunk","remove_code_patch","clear_all_patches","signout_all_aspirants","signout_one","sync_bans","logout_session"]);
+    let _cloudQueueFlushing = false, cloudQueueJob = null, cloudQueueRestore = null, cloudQueueMirror=Promise.resolve(), cloudQueueStorageWarning=false;
+    let snapshotJob=null, snapshotLastFingerprint="", snapshotLastAt=0;
+    function cloudBytes(s){return typeof TextEncoder==="function"?new TextEncoder().encode(s).length:new Blob([s]).size;}
+    function cloudHasAdminSession(){try{return getActiveSession()?.role==="developer"&&isCurrentSessionStrictlyValid();}catch(e){return false;}}
+    function cloudIsAdmin(){try{return cloudHasAdminSession()&&!!localStorage.getItem("upscmon_admin_token");}catch(e){return false;}}
+    function cloudDelay(n){return Math.min(300000,5000*Math.pow(2,Math.min(6,Math.max(0,n-1))))*(0.8+Math.random()*0.4);}
+    function cloudRouteInfo(route){
+      const persisted=readJsonLS(CLOUD_BREAKER_KEY,{})[route]||{},local=cloudRouteState.get(route)||{};
+      return Number(persisted.changedAt||0)>Number(local.changedAt||0)?persisted:local;
     }
-
-    function enqueueCloudRetry(cloudEvent, reason = "") {
-      try {
-        const q = readJsonLS(CLOUD_SYNC_QUEUE_KEY, []);
-        const list = Array.isArray(q) ? q : [];
-        list.push({ id: `cq-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, event: cloudEvent, queuedAt: Date.now(), reason: String(reason || "retry_needed").slice(0, 120) });
-        const trimmed = list.slice(-40);
-        writeJsonLS(CLOUD_SYNC_QUEUE_KEY, trimmed);
-        idbSetVal(CLOUD_SYNC_QUEUE_KEY, trimmed).catch(() => {});
-        writeJsonLS(CLOUD_LAST_ERROR_KEY, { action: cloudEvent.action || "event", reason: String(reason || "Cloud write failed"), ts: Date.now(), queueLen: trimmed.length });
-        updateCloudStatusPillFromQueue();
-      } catch (e) {}
+    function cloudSetRoute(route,state){
+      state={...state,changedAt:Date.now()};
+      cloudRouteState.set(route,state); const all=readJsonLS(CLOUD_BREAKER_KEY,{});
+      all[route]=state;writeJsonLS(CLOUD_BREAKER_KEY,all);
     }
-
-    function updateCloudStatusPillFromQueue() {
-      const pill = document.getElementById("dev-cloud-status-pill");
-      if (!pill) return;
-      const q = readJsonLS(CLOUD_SYNC_QUEUE_KEY, []);
-      const qLen = Array.isArray(q) ? q.length : 0;
-      const lastErr = readJsonLS(CLOUD_LAST_ERROR_KEY, null);
-      if (!navigator.onLine) {
-        pill.textContent = `☁️ Offline (${qLen} Queued)`;
-        pill.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
-      } else if (qLen > 0 || (lastErr && Date.now() - (Number(lastErr.ts) || 0) < 120000)) {
-        pill.textContent = `⚠️ Cloud Queue: ${qLen} Pending`;
-        pill.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
-      } else {
-        pill.textContent = "☁️ Cloud Storage Healthy";
-        pill.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    function cloudRouteReady(route){return navigator.onLine&&!cloudRouteBusy.has(route)&&Date.now()>=(cloudRouteInfo(route).until||0);}
+    function cloudRouteSuccess(route){cloudSetRoute(route,{failures:0,until:Date.now()+(route==="ntfy"?600:0),reason:"",okAt:Date.now()});}
+    function cloudRetryAfter(resp){
+      const raw=resp?.headers?.get?.("Retry-After");if(!raw)return 0;
+      const sec=Number(raw),ms=Number.isFinite(sec)?sec*1000:Date.parse(raw)-Date.now();
+      return Math.min(86400000,Math.max(0,ms||0));
+    }
+    function cloudRouteFailure(route,reason,retryAfter=0){
+      const prev=cloudRouteInfo(route),failures=Math.min(15,(Number(prev.failures)||0)+1);
+      const wait=Math.max(cloudDelay(failures),failures>=3?120000:0,retryAfter);
+      const until=Date.now()+wait;cloudSetRoute(route,{failures,until,reason:String(reason).slice(0,160),okAt:prev.okAt||0});
+      if(route==="ntfy"){
+        // One diagnostic per outage window, not one per request/snapshot/tab.
+        try{recordCapturedRuntimeError("Cloud transport","ntfy.sh unavailable; queued sync and backend fallback active.","ntfy.sh",0);}catch(e){}
       }
+      return until;
     }
-
-    async function postEventToCloudWithBackoff(cloudEvent, maxAttempts = 3) {
-      const json = ["push_notification","delete_notification","clear_all_notifications","publish_daily_paper","delete_daily_paper","app_update","apply_code_patch","remove_code_patch","clear_all_patches"].includes(cloudEvent.action) ? JSON.stringify(cloudEvent) : compactCloudEventPayload(cloudEvent, 3600).json;
-      const delays = [0, 450, 1100];
-      let lastReason = "Network error";
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        if (delays[attempt] > 0) await new Promise((r) => setTimeout(r, delays[attempt]));
-        // Gentle burst pacing (140ms) prevents HTTP 429 when newspaper + notification fire back-to-back
-        const waitMs = Math.max(0, 140 - (Date.now() - _lastCloudPostTs));
-        if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
-        _lastCloudPostTs = Date.now();
-        let tid = null;
-        try {
-          const c = new AbortController();
-          tid = setTimeout(() => c.abort(), 8000);
-          const resp = await fetch(REALTIME_CLOUD_CHANNEL, { method: "POST", body: json, signal: c.signal });
-          clearTimeout(tid);
-          if (resp.ok) return { ok: true, status: resp.status };
-          lastReason = `HTTP ${resp.status}`;
-          // Do not retry 400 bad request
-          if (resp.status >= 400 && resp.status < 429) break;
-        } catch (err) {
-          if (tid) clearTimeout(tid);
-          lastReason = err && err.name === "AbortError" ? "Timeout (8s)" : (err?.message || "Network error");
-        }
-      }
-      return { ok: false, reason: lastReason };
+    async function cloudRunRoute(route,operation){
+      if(!navigator.onLine)return {ok:false,reason:"Device offline",deferred:true,nextAt:Date.now()+15000};
+      const s=cloudRouteInfo(route);
+      if(!cloudRouteReady(route))return {ok:false,reason:s.reason||"Sync transport busy/cooling down",deferred:true,nextAt:Math.max(Date.now()+1000,s.until||0)};
+      cloudRouteBusy.add(route);
+      try{
+        const result=await operation();
+        if(result?.ok){cloudRouteSuccess(route);return result;}
+        if(result?.permanent)return result; // Bad event/auth is not a network outage.
+        const reason=result?.reason||"Transport not confirmed";
+        return {...result,ok:false,reason,nextAt:cloudRouteFailure(route,reason,result?.retryAfter)};
+      }catch(e){
+        const reason=e?.name==="AbortError"?"Transport timed out":String(e?.message||"Network error");
+        if(e?.permanent)return {ok:false,reason,permanent:true};
+        return {ok:false,reason,nextAt:cloudRouteFailure(route,reason)};
+      }finally{cloudRouteBusy.delete(route);}
     }
-
-    async function flushCloudRetryQueue() {
-      if (_cloudQueueFlushing || !navigator.onLine) return { flushed: 0, remaining: (readJsonLS(CLOUD_SYNC_QUEUE_KEY, []) || []).length };
-      _cloudQueueFlushing = true;
-      try {
-        const q = readJsonLS(CLOUD_SYNC_QUEUE_KEY, []);
-        if (!Array.isArray(q) || !q.length) {
-          try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
-          updateCloudStatusPillFromQueue();
-          return { flushed: 0, remaining: 0 };
-        }
-        const stillPending = [];
-        let flushed = 0;
-        for (let idx = 0; idx < q.length; idx++) {
-          const item = q[idx];
-          if (!item || !item.event) continue;
-          // Compact oversized legacy queue items into lightweight signals instead of ever deleting/discarding them!
-          const { ev: lightEv } = compactCloudEventPayload(item.event, 3600);
-          const res = await postEventToCloudWithBackoff(lightEv, 2);
-          if (res.ok) {
-            flushed++;
-          } else {
-            stillPending.push(Object.assign({}, item, { event: lightEv, reason: res.reason }));
-            // On rate limit or network failure, preserve remaining items safely without hammering
-            if (/429|timeout|network/i.test(res.reason || "")) {
-              for (let r = idx + 1; r < q.length; r++) {
-                if (q[r] && q[r].event) stillPending.push(q[r]);
-              }
-              break;
-            }
+    async function cloudFetchNtfy(url,options={},parse=null){
+      return cloudRunRoute("ntfy",async()=>{
+        const c=new AbortController(),timer=setTimeout(()=>c.abort(),8000);
+        try{
+          // A string body and no non-safelisted headers avoid unnecessary CORS preflights.
+          const r=await fetch(url,{...options,signal:c.signal});
+          if(!r.ok||r.type==="opaque"){
+            return {ok:false,reason:r.type==="opaque"?"Unverified opaque response":"HTTP "+r.status,retryAfter:cloudRetryAfter(r),permanent:options.method==="POST"&&[400,413,422].includes(r.status)};
           }
-        }
-        writeJsonLS(CLOUD_SYNC_QUEUE_KEY, stillPending);
-        idbSetVal(CLOUD_SYNC_QUEUE_KEY, stillPending).catch(() => {});
-        if (stillPending.length === 0) {
-          try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
-        } else {
-          writeJsonLS(CLOUD_LAST_ERROR_KEY, { action: stillPending[0].event.action || "queue", reason: stillPending[0].reason || "Retry failed", ts: Date.now(), queueLen: stillPending.length });
-        }
-        updateCloudStatusPillFromQueue();
-        return { flushed, remaining: stillPending.length };
-      } finally {
-        _cloudQueueFlushing = false;
+          return {ok:true,status:r.status,value:parse?await parse(r):null};
+        }finally{clearTimeout(timer);}
+      });
+    }
+    function compactCloudEventPayload(rawEvent,maxBytes=3600){
+      const ev={...rawEvent};
+      if(ev.patch&&typeof ev.patch==="object"){ev.patch={...ev.patch};delete ev.patch.parsedHtml;delete ev.patch.parsedCss;delete ev.patch.parsedJs;delete ev.patch.localOwnerVerified;}
+      if(ev.paper&&typeof ev.paper==="object"){ev.paper={...ev.paper};delete ev.paper.fileData;delete ev.paper.bytes;delete ev.paper.inlinePdfBase64;}
+      return {ev,json:JSON.stringify(ev)};
+    }
+    function cloudStripSecrets(o,d=0){
+      if(d>12)return null;if(!o||typeof o!=="object")return o;
+      if(Array.isArray(o))return o.map(x=>cloudStripSecrets(x,d+1));
+      const r={};for(const k of Object.keys(o)){if(/pass|hash|secret|answer|dob|birth|phone|token|otp|^pin$/i.test(k))continue;r[k]=cloudStripSecrets(o[k],d+1);}return r;
+    }
+    function cloudQueueRead(){return readJsonLS(CLOUD_SYNC_QUEUE_KEY,[]).filter(x=>x?.event&&typeof x.event.action==="string");}
+    function cloudQueueStamp(){return Number(readJsonLS(CLOUD_QUEUE_STAMP,0))||0;}
+    function cloudQueueSave(items){
+      const stamp=Math.max(Date.now(),cloudQueueStamp()+1);
+      let local=false;try{local=safeLSSet(CLOUD_SYNC_QUEUE_KEY,JSON.stringify(items));if(local)safeLSSet(CLOUD_QUEUE_STAMP,JSON.stringify(stamp));}catch(e){}
+      // Serialize mirror writes so a delayed old commit cannot overwrite a later one.
+      const mirror=cloudQueueMirror.catch(()=>{}).then(()=>idbSetVal(CLOUD_SYNC_QUEUE_KEY,{stamp,items})).catch(()=>false);
+      cloudQueueMirror=mirror;
+      const checked=mirror.then(ok=>{if(cloudQueueStamp()<=stamp){cloudQueueStorageWarning=!local&&!ok;updateCloudStatusPillFromQueue();}return local||!!ok;});
+      return local?Promise.resolve(true):checked;
+    }
+    async function cloudMutateQueue(fn){
+      if(!navigator.locks?.request)return fn();
+      let ran=false;
+      try{return await navigator.locks.request("upscmon-cloud-queue-mutate-"+(window.__UPSCMON_REPO_SCOPE||"root"),()=>{ran=true;return fn();});}
+      catch(e){if(ran)throw e;return fn();}
+    }
+    function restoreCloudQueue(){
+      if(cloudQueueRestore)return cloudQueueRestore;
+      cloudQueueRestore=(async()=>{
+        try{
+          const old=await idbGetVal(CLOUD_SYNC_QUEUE_KEY);
+          await cloudMutateQueue(async()=>{
+            const ls=cloudQueueRead(),stamp=cloudQueueStamp();
+            if(old&&Array.isArray(old.items)&&Number(old.stamp)>stamp){
+              await cloudQueueSave(old.items.filter(x=>x?.id&&x.event));
+            }else if(!stamp&&!ls.length&&Array.isArray(old)&&old.length)await cloudQueueSave(old.filter(x=>x?.id&&x.event));
+          });
+        }catch(e){}
+      })();
+      return cloudQueueRestore;
+    }
+    function cloudEventKey(ev){
+      if(ev.action==="dev_state_snapshot")return "snapshot:"+String(ev.senderDeviceId||"local");
+      if(ev.action==="request_dev_snapshot")return "snapshot-request:"+String(ev.requesterDeviceId||"local");
+      if(ev.action==="upsert_session"&&ev.session?.id)return "session:"+ev.session.id;
+      if(ev.action==="upsert_aspirant_profile"&&ev.aspirantProfile?.email)return "profile:"+ev.aspirantProfile.email;
+      return JSON.stringify(ev);
+    }
+    function cloudCoalesces(ev){return ["dev_state_snapshot","request_dev_snapshot","upsert_session","upsert_aspirant_profile"].includes(ev.action);}
+    function cloudEventGroup(ev){
+      if(/notification/.test(ev.action))return "notification";
+      if(/daily_paper/.test(ev.action))return "paper";
+      if(/patch/.test(ev.action))return "patch";
+      if(/signout|sync_bans|logout_session/.test(ev.action))return "security";
+      return ev.action;
+    }
+    async function enqueueCloudRetry(cloudEvent,reason="Pending sync"){
+      await restoreCloudQueue();
+      return cloudMutateQueue(async()=>{
+      const list=cloudQueueRead(),key=cloudEventKey(cloudEvent),same=list.find(x=>cloudEventKey(x.event)===key);
+      if(same&&!cloudCoalesces(cloudEvent))return same;
+      // A newer complete snapshot supersedes an older snapshot only, not individual actions.
+      if(same&&Number(same.event.ts)>=Number(cloudEvent.ts))return same;
+      const item={id:"cq-"+Date.now()+"-"+Math.random().toString(36).slice(2,10),event:cloudEvent,queuedAt:Date.now(),reason:String(reason).slice(0,140),attempts:same?.attempts||0,nextAt:same?.nextAt||0};
+      const next=same?list.map(x=>x===same?item:x):[...list,item];
+      const saved=cloudQueueSave(next);updateCloudStatusPillFromQueue();
+      if(!await saved){writeJsonLS(CLOUD_LAST_ERROR_KEY,{action:cloudEvent.action,reason:"Storage full/unavailable — keep this app open and retry",ts:Date.now(),queueLen:next.length});}
+      return item;
+      });
+    }
+
+    function updateCloudStatusPillFromQueue(){
+      const pill=document.getElementById("dev-cloud-status-pill");if(!pill)return;
+      const q=cloudQueueRead(),n=q.length,err=readJsonLS(CLOUD_LAST_ERROR_KEY,null),nt=cloudRouteInfo("ntfy"),cool=(nt.failures>0&&nt.until>Date.now());
+      let msg="☁️ Cloud sync idle",warning=false;
+      if(cloudQueueStorageWarning){msg="⚠️ Sync storage unavailable — keep app open";warning=true;}
+      else if(!navigator.onLine){msg="☁️ Offline ("+n+" Queued)";warning=true;}
+      else if(n){msg="⚠️ Cloud Queue: "+n+" Pending"+(cool?" · ntfy paused":"");warning=true;}
+      else if(cool){msg="☁️ ntfy paused · using backend when available";warning=true;}
+      else if(err&&Date.now()-Number(err.ts)<120000){msg="⚠️ Cloud sync pending";warning=true;}
+      pill.textContent=msg;
+      pill.title=err?.reason||nt.reason||"Saved publications use the shared backend.";
+      pill.className="px-2 py-0.5 text-[10px] font-bold rounded-full "+(warning?"bg-amber-500/20 text-amber-300 border border-amber-500/40":"bg-emerald-500/20 text-emerald-300 border border-emerald-500/40");
+    }
+    function cloudCatalogChange(ev){
+      const sync=window.__upscmonContentSync;
+      switch(ev.action){
+        case "push_notification":return ev.notification?.id?{kind:"notification",id:ev.notification.id,value:ev.notification}:null;
+        case "delete_notification":return ev.removeNotifId?{kind:"notification",id:ev.removeNotifId,value:null}:null;
+        case "clear_all_notifications":return {kind:"notification-clear",id:"current",value:{ts:ev.clearedAt||ev.ts}};
+        case "publish_daily_paper":return ev.paper?.id&&sync?{kind:"paper",id:ev.paper.id,value:sync.paperFields(ev.paper)}:null;
+        case "delete_daily_paper":return ev.removePaperId?{kind:"paper",id:ev.removePaperId,value:null}:null;
+        case "app_update":return ev.meta?{kind:"release",id:"current",value:ev.meta}:null;
+        default:return null;
       }
+    }
+    async function cloudBackendRequest(route,action,fields){
+      return cloudRunRoute(route,async()=>{
+        const sync=window.__upscmonContentSync;if(!sync)throw Error("Shared backend not initialized");
+        const r=await sync.request(action,fields);return r?.ok===true?{ok:true,value:r,transport:route}:{ok:false,reason:"Backend did not acknowledge sync"};
+      });
+    }
+    async function postEventToCloudWithBackoff(cloudEvent,maxAttempts=1){
+      // The durable outbox owns retries. Never nest another retry loop in a send.
+      if(!navigator.onLine)return {ok:false,reason:"Device offline",deferred:true,nextAt:Date.now()+15000};
+      const {ev,json}=compactCloudEventPayload(cloudEvent);
+      if(ev.action==="dev_state_snapshot"){
+        if(!cloudIsAdmin())return {ok:false,reason:"Developer authentication and Admin token required for private snapshot",deferred:true,nextAt:Date.now()+60000};
+        return cloudBackendRequest("snapshot-write","cloud_snapshot_put_v1",{adminToken:localStorage.getItem("upscmon_admin_token"),event:cloudStripSecrets(ev)});
+      }
+      if(CLOUD_PROTECTED.has(ev.action)){
+        if(!cloudIsAdmin())return {ok:false,reason:"Developer authentication and Admin token required",deferred:true,nextAt:Date.now()+60000};
+        const change=cloudCatalogChange(ev);let primary=null;
+        // Durable catalog is independent of ntfy; use authenticated legacy feed if catalog unavailable.
+        if(change){
+          primary=await cloudBackendRequest("catalog-write","content_publish_v1",{adminToken:localStorage.getItem("upscmon_admin_token"),change});
+          if(primary.ok){window.__upscmonContentSync?.poll(true).catch(()=>{});return primary;}
+          if(primary.permanent)return primary;
+        }
+        const safe=cloudStripSecrets(ev);safe._scope=window.__UPSCMON_REPO_SCOPE||"root";
+        const feed=await cloudRunRoute("feed-write",async()=>{
+          const r=await window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(safe)},10000);
+          return r?.ok===true?{ok:true,transport:"feed"}:{ok:false,reason:String(r?.error||"Backend publish not acknowledged").slice(0,140)};
+        });
+        if(feed.ok)return feed;
+        return {...feed,reason:primary?.reason||feed.reason,nextAt:Math.max(Date.now()+1000,Math.min(primary?.nextAt||Infinity,feed.nextAt||Infinity))};
+      }
+      // Legacy non-public events retain their previous route; no oversized ntfy attachment.
+      if(cloudBytes(json)>3800)return {ok:false,reason:"Event exceeds ntfy byte limit; retained locally",permanent:true,nextAt:Date.now()+300000};
+      return cloudFetchNtfy(REALTIME_CLOUD_CHANNEL,{method:"POST",body:json});
+    }
+    async function flushCloudRetryQueue(targetId=""){
+      await restoreCloudQueue();
+      if(cloudQueueJob)return cloudQueueJob;
+      if(!navigator.onLine)return {flushed:0,remaining:cloudQueueRead().length,delivered:[]};
+      async function drain(){
+        _cloudQueueFlushing=true;const delivered=[];let touched=0;
+        try{
+          for(const initial of cloudQueueRead()){
+            if(touched>=6||!navigator.onLine)break;
+            const item=cloudQueueRead().find(x=>x.id===initial.id);if(!item||Number(item.nextAt)>Date.now())continue;
+            // Explicit protected events are sent in queue order; never publish a newer mutation past an older failed one on the same route.
+            const ordered=cloudQueueRead();if(CLOUD_PROTECTED.has(item.event.action)&&ordered.slice(0,ordered.findIndex(x=>x.id===item.id)).some(x=>CLOUD_PROTECTED.has(x.event.action)&&cloudEventGroup(x.event)===cloudEventGroup(item.event)))continue;
+            touched++;
+            const res=await postEventToCloudWithBackoff(item.event,1);
+            await cloudMutateQueue(async()=>{
+            const fresh=cloudQueueRead();if(!fresh.some(x=>x.id===item.id))return;
+            if(res.ok){
+              await cloudQueueSave(fresh.filter(x=>x.id!==item.id));delivered.push(item.id);
+              if(item.event.action==="dev_state_snapshot")writeJsonLS(LAST_SNAP_PUSH_KEY,Date.now());
+            }else{
+              const attempts=(Number(item.attempts)||0)+(res.deferred?0:1);
+              const nextAt=Math.max(Date.now()+cloudDelay(attempts||1),Number.isFinite(res.nextAt)?res.nextAt:0,res.permanent?Date.now()+300000:0,attempts>=6?Date.now()+900000:0);
+              await cloudQueueSave(fresh.map(x=>x.id===item.id?{...x,attempts,nextAt,reason:res.reason}:x));
+              writeJsonLS(CLOUD_LAST_ERROR_KEY,{action:item.event.action,reason:res.reason,ts:Date.now(),queueLen:fresh.length});
+            }
+            });
+          }
+          const remaining=cloudQueueRead().length;
+          if(!remaining)safeLSRemove(CLOUD_LAST_ERROR_KEY);
+          updateCloudStatusPillFromQueue();return {flushed:delivered.length,remaining,delivered};
+        }finally{_cloudQueueFlushing=false;}
+      }
+      cloudQueueJob=(async()=>{
+        if(navigator.locks?.request){
+          return navigator.locks.request("upscmon-cloud-outbox-"+(window.__UPSCMON_REPO_SCOPE||"root"),{ifAvailable:true},lock=>lock?drain():{flushed:0,remaining:cloudQueueRead().length,delivered:[]});
+        }
+        return drain();
+      })().catch(()=>({flushed:0,remaining:cloudQueueRead().length,delivered:[]})).finally(()=>{cloudQueueJob=null;});
+      return cloudQueueJob;
+    }
+    async function queueAndTryCloud(ev){
+      const item=await enqueueCloudRetry(ev,navigator.onLine?"Pending sync":"Device offline");
+      if(!item||!navigator.onLine)return false;
+      const res=await flushCloudRetryQueue(item.id);
+      return !!res.delivered?.includes(item.id);
+    }
+    async function pushDevStateSnapshot(force=false){
+      // Never broadcast an Admin vault/password hash or private registry on a public topic.
+      if(!cloudHasAdminSession())return false;
+      if(snapshotJob)return snapshotJob;
+      const snap=buildDevStateSnapshot();if(!snap)return false;
+      delete snap.vault;
+      const {updatedAt,...stable}=snap;const fp=JSON.stringify(stable);
+      const last=Number(readJsonLS(LAST_SNAP_PUSH_KEY,0))||0;
+      if(!force&&Date.now()-last<7200000)return true; // intentionally skipped, not a failure
+      if(fp===snapshotLastFingerprint&&Date.now()-snapshotLastAt<30000)return last>=snapshotLastAt; // queued is not confirmed
+      snapshotLastFingerprint=fp;snapshotLastAt=Date.now();
+      snapshotJob=queueAndTryCloud({ts:Date.now(),action:"dev_state_snapshot",senderDeviceId:getOrCreateDeviceId(),snapshot:snap}).finally(()=>{snapshotJob=null;});
+      return snapshotJob;
+    }
+    async function pushInstantSync(contentType,data){
+      // Publication itself is authoritative. Do not POST duplicate or binary content to ntfy.
+      if(!cloudIsAdmin())return false;
+      try{return !!await window.__upscmonContentSync?.poll(true);}catch(e){return false;}
     }
 
     async function repairAndFlushCloudStorage(silent = false) {
@@ -19859,8 +19918,7 @@ ${qText}`, []);
       if (btn) { btn.disabled = true; btn.textContent = "⏳ Repairing..."; }
       try {
         // 1. Reset stale write locks & rate-limit cooldown
-        _cloudQueueFlushing = false;
-        _lastCloudPostTs = 0;
+        // Existing queue owner and cooldown remain in force.
         // 2. Flush pending cloud outbox queue with 8s safety timeout so button never hangs
         const flushRes = await Promise.race([
           flushCloudRetryQueue(),
@@ -19870,7 +19928,7 @@ ${qText}`, []);
         const ping = navigator.onLine && typeof pingCloudChannelHealth === "function"
           ? await pingCloudChannelHealth(REALTIME_CLOUD_CHANNEL)
           : { ok: false, status: navigator.onLine ? "UNKNOWN" : "OFFLINE", ms: 0 };
-        const verifiedOk = Boolean(ping.ok && flushRes.remaining === 0);
+        const verifiedOk = Boolean(ping.ok && cloudQueueRead().length === 0);
         if (verifiedOk) {
           try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
         }
@@ -19881,7 +19939,7 @@ ${qText}`, []);
             status: verifiedOk ? "VERIFIED_SUCCESS" : (flushRes.flushed > 0 ? "PARTIAL" : "FAILED"),
             sectionName: ping.ok ? `${ping.ms}ms` : String(ping.status),
             summary: verifiedOk
-              ? `Cloud storage verified healthy (${ping.ms}ms), stale locks cleared & ${flushRes.flushed} queued item(s) synced.`
+              ? `Cloud storage verified healthy (${ping.ms}ms), cooldown respected & ${flushRes.flushed} queued item(s) synced.`
               : `Cloud check ${ping.status}; ${flushRes.remaining} item(s) still queued safely in local storage.`,
             notifyAspirants: false
           });
@@ -19892,7 +19950,10 @@ ${qText}`, []);
       }
     }
 
-    window.addEventListener("online", () => { flushCloudRetryQueue().catch(() => {}); });
+    window.addEventListener("online", () => {restoreCloudQueue().then(async()=>{
+      await cloudMutateQueue(async()=>{const q=cloudQueueRead();if(q.length)await cloudQueueSave(q.map(x=>({...x,nextAt:Math.min(Number(x.nextAt)||0,Date.now())})));});
+      return flushCloudRetryQueue();
+    }).catch(()=>{});});
 
     async function pushToCloudVault(payloadObj) {
       const cloudEvent = {
@@ -19924,62 +19985,24 @@ ${qText}`, []);
         requesterDeviceId: payloadObj.requesterDeviceId || undefined,
         snapshot: payloadObj.snapshot || undefined
       };
-      if (!navigator.onLine) {
-        enqueueCloudRetry(cloudEvent, "Device offline");
-        return false;
-      }
-
-      let ok = false;
-      // Strip local-only flag before sending across devices
       if (cloudEvent.patch && typeof cloudEvent.patch === "object") {
-        cloudEvent.patch = Object.assign({}, cloudEvent.patch);
-        delete cloudEvent.patch.localOwnerVerified;
+        cloudEvent.patch = {...cloudEvent.patch}; delete cloudEvent.patch.localOwnerVerified;
       }
-      // 1. Primary Cloud Event Stream — auto-chunk large code patches (>3.2KB) so ntfy.sh 4KB cap NEVER drops Laptop -> Android updates!
-      const preCompacted = compactCloudEventPayload(cloudEvent, 3400);
-      if (cloudEvent.action === "apply_code_patch" && cloudEvent.patch && preCompacted.json.length > 3400 && typeof cloudEvent.patch.code === "string") {
-        const fullCode = cloudEvent.patch.code;
-        const CHUNK_LEN = 2200;
-        const totalChunks = Math.ceil(fullCode.length / CHUNK_LEN);
-        const patchMeta = Object.assign({}, preCompacted.ev.patch);
-        delete patchMeta.code;
-        let allChunksOk = true;
-        for (let ci = 0; ci < totalChunks; ci++) {
-          const chunkEv = {
-            ts: cloudEvent.ts,
-            action: "apply_code_patch_chunk",
-            patchId: patchMeta.id,
-            chunkIdx: ci,
-            totalChunks,
-            chunkData: fullCode.slice(ci * CHUNK_LEN, (ci + 1) * CHUNK_LEN),
-            patchMeta: ci === 0 ? patchMeta : undefined
-          };
-          const cRes = await postEventToCloudWithBackoff(chunkEv, 3);
-          if (!cRes.ok) { allChunksOk = false; enqueueCloudRetry(chunkEv, cRes.reason || "Chunk write failed"); }
-        }
-        if (allChunksOk) {
-          ok = true;
-          try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
-          updateCloudStatusPillFromQueue();
-        }
-      }
-      const res1 = ok ? { ok: true } : await postEventToCloudWithBackoff(cloudEvent, 3);
-      if (res1.ok) {
-        ok = true;
-        try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
-        updateCloudStatusPillFromQueue();
-        // Opportunistically flush any older queued events in background
-        if ((readJsonLS(CLOUD_SYNC_QUEUE_KEY, []) || []).length > 0) {
-          flushCloudRetryQueue().catch(() => {});
-        }
-      } else {
-        enqueueCloudRetry(cloudEvent, res1.reason || "Cloud write failed");
-      }
+      // Keep large-patch chunk compatibility with old readers, but queue all chunks
+      // before attempting transport. Do not send a failed chunk and then the full patch.
+      let ok=false;
+      if(cloudEvent.action==="apply_code_patch"&&cloudEvent.patch&&cloudBytes(JSON.stringify(cloudEvent))>3400&&typeof cloudEvent.patch.code==="string"){
+        const full=Array.from(cloudEvent.patch.code),meta={...cloudEvent.patch};delete meta.code;
+        const chunks=[];for(let i=0;i<full.length;i+=1000)chunks.push(full.slice(i,i+1000).join(""));
+        const queued=[];
+        for(let i=0;i<chunks.length;i++)queued.push(await enqueueCloudRetry({ts:cloudEvent.ts,action:"apply_code_patch_chunk",patchId:meta.id,chunkIdx:i,totalChunks:chunks.length,chunkData:chunks[i],patchMeta:i===0?meta:undefined}));
+        const result=await flushCloudRetryQueue();ok=queued.every(x=>result.delivered?.includes(x.id));
+      }else ok=await queueAndTryCloud(cloudEvent);
 
       // 2. Parallel Google Apps Script Webhook ONLY for explicit vault/security/feedback email alerts
       const isEmailAlertAction = ["log_intruder", "save_dev_vault", "update_dev_vault", "submit_feedback"].includes(payloadObj && payloadObj.action);
       const cfg = getEmailGatewayConfig();
-      if (isEmailAlertAction && cfg.webhookUrl && /^https?:\/\//i.test(cfg.webhookUrl.trim())) {
+      if (navigator.onLine && isEmailAlertAction && cfg.webhookUrl && /^https?:\/\//i.test(cfg.webhookUrl.trim())) {
         try {
           await fetch(cfg.webhookUrl.trim(), {
             method: "POST",
@@ -19988,13 +20011,13 @@ ${qText}`, []);
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payloadObj)
           });
-          ok = true;
+          // Email alert transport is independent of verified sync.
         } catch (e) {}
       }
       return ok;
     }
 
-    let liveVaultPull = null;
+    let liveVaultPull = null, lastLegacySnapshotRead=0;
     function pullFromCloudVault() { if(liveVaultPull) return liveVaultPull; liveVaultPull = pullFromCloudVaultImpl().finally(()=>{liveVaultPull=null}); return liveVaultPull; }
     async function pullFromCloudVaultImpl() {
       if (!navigator.onLine) return null;
@@ -20002,25 +20025,22 @@ ${qText}`, []);
 
       // 1. Primary: Pull BOTH Persistent State Snapshot Channel + Live Cross-Device Event Stream (NDJSON)
       try {
-        const fetchChannelLines = async (baseUrl) => {
-          const c = new AbortController();
-          const t = setTimeout(() => c.abort(), 8000);
-          try {
-            const resp = await fetch(`${baseUrl}/json?poll=1&since=all&_=${Date.now()}`, { signal: c.signal });
-            clearTimeout(t);
-            if (!resp.ok) return { ok: false, lines: [] };
-            const txt = await resp.text();
-            return { ok: true, lines: txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) };
-          } catch (e) {
-            clearTimeout(t);
-            return { ok: false, lines: [] };
-          }
+        const fetchChannelLines=async (baseUrl)=>{
+          const res=await cloudFetchNtfy(baseUrl+"/json?poll=1&since=all&_="+Date.now(),{},r=>r.text());
+          return {ok:res.ok,lines:res.ok?String(res.value||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean):[]};
         };
-        const [snapRes, mainRes, durableRes] = await Promise.all([
-          fetchChannelLines(REALTIME_SNAPSHOT_CHANNEL),
-          fetchChannelLines(REALTIME_CLOUD_CHANNEL),
-          window.__upscmonPost({action:"feed_get",since:0,scope:window.__UPSCMON_REPO_SCOPE||"root"},15000).then(r=>({ok:!!r?.ok,lines:(r?.events||[]).filter(e=>{try{return JSON.parse(e.msg)._scope===(window.__UPSCMON_REPO_SCOPE||"root")}catch(_){return false}}).map(e=>JSON.stringify({event:"message",message:e.msg}))})).catch(()=>({ok:false,lines:[]}))
-        ]);
+        const durable=cloudRunRoute("feed-read",async()=>{
+          const r=await window.__upscmonPost({action:"feed_get",since:0,scope:window.__UPSCMON_REPO_SCOPE||"root"},15000);
+          return r?.ok===true?{ok:true,value:r}:{ok:false,reason:r?.error||"Feed unavailable"};
+        }).then(r=>({ok:r.ok,lines:(r.value?.events||[]).filter(e=>{try{return JSON.parse(e.msg)._scope===(window.__UPSCMON_REPO_SCOPE||"root")}catch(_){return false}}).map(e=>JSON.stringify({event:"message",message:e.msg}))}));
+        // The private relay is queried only by a verified Admin. Legacy snapshots remain
+        // readable for migration, but new private snapshots never travel over ntfy.
+        const privateRead=cloudIsAdmin()?cloudBackendRequest("snapshot-read","cloud_snapshot_get_v1",{adminToken:localStorage.getItem("upscmon_admin_token")}):Promise.resolve({ok:false});
+        const migrateSnapshot=cloudHasAdminSession()&&Date.now()-lastLegacySnapshotRead>=120000&&cloudRouteReady("ntfy");
+        if(migrateSnapshot)lastLegacySnapshotRead=Date.now();
+        const mainRes=await fetchChannelLines(migrateSnapshot?REALTIME_SNAPSHOT_CHANNEL:REALTIME_CLOUD_CHANNEL);
+        const snapRes=await privateRead.then(r=>({ok:r.ok,lines:(Array.isArray(r.value?.events)?r.value.events:r.value?.event?[r.value.event]:[]).map(e=>JSON.stringify({event:"message",message:JSON.stringify(e)}))}));
+        const durableRes=await durable;
         if (snapRes.ok || mainRes.ok || durableRes.ok) {
           // Replay snapshots first (oldest to newest), then live events chronologically
           const lines = [...snapRes.lines, ...mainRes.lines, ...durableRes.lines];
@@ -22791,11 +22811,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           view: (typeof state !== "undefined" && state?.activeNav) ? state.activeNav : "unknown",
           ts: Date.now()
         };
-        // Deduplicate identical consecutive error within 15s
-        if (list[0] && list[0].message === entry.message && (entry.ts - (list[0].ts || 0)) < 15000) return;
+        // A network outage is a recoverable sync status, not an app crash.
+        const cloudError=kind==="Cloud transport"||/ntfy\.sh/i.test(entry.source+" "+entry.message);
+        const duplicate=list.find(x=>x.message===entry.message&&(cloudError||x.kind===entry.kind&&x.source===entry.source)&&entry.ts-Number(x.ts||0)<(cloudError?300000:15000));
+        if(duplicate)return;
         list.unshift(entry);
         writeJsonLS(DEV_RUNTIME_ERRORS_KEY, list.slice(0, 30));
-        if (typeof pushDeveloperAlert === "function") {
+        if (!cloudError && typeof pushDeveloperAlert === "function") {
           try {
             pushDeveloperAlert({
               id: `devalert-${entry.id}`,
@@ -22822,38 +22844,21 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       });
     }
 
-    const _cloudPingCache = new Map();
-    let _cloudRateLimitUntil = 0;
-
-    async function pingCloudChannelHealth(url, forceFresh = false) {
-      if (!navigator.onLine) return { ok: false, status: "OFFLINE", ms: 0 };
-      const now = Date.now();
-      if (now < _cloudRateLimitUntil) {
-        return { ok: true, rateLimited: true, status: "HTTP 429 (Cooldown Active)", ms: 0 };
-      }
-      const cached = _cloudPingCache.get(url);
-      if (!forceFresh && cached && (now - cached.ts) < 45000) {
-        return cached.res;
-      }
-      const t0 = performance.now();
-      const c = new AbortController();
-      const tid = setTimeout(() => c.abort(), 2600);
-      try {
-        const r = await fetch(`${url}/json?poll=1&since=1m&_=${now}`, { signal: c.signal });
-        clearTimeout(tid);
-        if (r.status === 429) {
-          _cloudRateLimitUntil = Date.now() + 60000;
-          const rlRes = { ok: true, rateLimited: true, status: "HTTP 429 (Rate-Limit Cooldown)", ms: Math.round(performance.now() - t0) };
-          _cloudPingCache.set(url, { ts: now, res: rlRes });
-          return rlRes;
-        }
-        const out = { ok: r.ok, status: r.ok ? `HTTP ${r.status}` : `ERR ${r.status}`, ms: Math.round(performance.now() - t0) };
-        if (r.ok) _cloudPingCache.set(url, { ts: now, res: out });
-        return out;
-      } catch (e) {
-        clearTimeout(tid);
-        return { ok: false, status: "TIMEOUT/BLOCKED", ms: Math.round(performance.now() - t0) };
-      }
+    const _cloudPingCache=new Map();
+    let cloudPingJob=null;
+    async function pingCloudChannelHealth(url,forceFresh=false){
+      if(!navigator.onLine)return {ok:false,status:"OFFLINE",ms:0};
+      if(cloudPingJob)return cloudPingJob;
+      const cached=_cloudPingCache.get(url);
+      if(!forceFresh&&cached&&Date.now()-cached.ts<45000)return cached.res;
+      cloudPingJob=(async()=>{
+        const t0=Date.now(),r=await cloudFetchNtfy(url+"/json?poll=1&since=1m",{},null);
+        if(r.ok)return {ok:true,status:"HTTP "+r.status,ms:Date.now()-t0};
+        const b=await cloudBackendRequest("catalog-health","content_get_v1",{since:-1});
+        if(b.ok)return {ok:true,status:"Shared backend reachable; ntfy unavailable",ms:Date.now()-t0,fallback:true};
+        return {ok:false,status:r.reason||"Cloud transport unavailable",ms:Date.now()-t0};
+      })().then(res=>{_cloudPingCache.set(url,{ts:Date.now(),res});return res;}).finally(()=>{cloudPingJob=null;});
+      return cloudPingJob;
     }
 
     function validateOtaPatchesSyntax() {
@@ -23840,7 +23845,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           const qBefore = (readJsonLS(CLOUD_SYNC_QUEUE_KEY, []) || []).length;
           if (qBefore > 0 || readJsonLS(CLOUD_LAST_ERROR_KEY, null)) {
             repairAndFlushCloudStorage(true).catch(() => {});
-            fixed.push(`Reset stale cloud write locks & queued flush for ${qBefore} pending cloud item(s).`);
+            fixed.push(`Scheduled bounded sync for ${qBefore} pending cloud item(s).`);
           }
           pullFromCloudVault().then(() => pushDevStateSnapshot(true)).catch(() => {});
         }
@@ -23937,7 +23942,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           try { startRealtimeSecurityStream(); } catch (e) {}
         }
         const ping = typeof pingCloudChannelHealth === "function" ? await pingCloudChannelHealth(REALTIME_CLOUD_CHANNEL) : { ok: true, ms: 0 };
-        const ok = Boolean(ping.ok && flushRes.remaining === 0);
+        const ok = Boolean(ping.ok && cloudQueueRead().length === 0);
         if (ok) {
           try { safeLSRemove(CLOUD_LAST_ERROR_KEY); } catch (e) {}
         }
@@ -24255,8 +24260,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 175;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v175";
+    const APP_RUNNING_VERSION_NUM = 176;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v176";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -26540,10 +26545,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     function startRealtimeSecurityStream() {
       if (!navigator.onLine || typeof EventSource === "undefined") return;
       try {
-        if (realtimeSseConn) {
-          try { realtimeSseConn.close(); } catch (e) {}
-          realtimeSseConn = null;
-        }
+        if (realtimeSseConn && realtimeSseConn.readyState!==2)return;
+        if(realtimeSseConn){try{realtimeSseConn.close()}catch(e){}realtimeSseConn=null;}
         const es = new EventSource(`${REALTIME_CLOUD_CHANNEL}/sse`);
         realtimeSseConn = es;
         es.onmessage = (msgEv) => {
@@ -26678,7 +26681,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") foregroundSyncNow(); });
     // Failed publishes (dev uploads / notifications / bans) retry automatically instead of waiting for a lucky later publish.
     setInterval(() => {
-      try { if (navigator.onLine && (readJsonLS(CLOUD_SYNC_QUEUE_KEY, []) || []).length) flushCloudRetryQueue().catch(() => {}); } catch (e) {}
+      try { if (navigator.onLine) restoreCloudQueue().then(()=>{if(cloudQueueRead().length) return flushCloudRetryQueue();}).catch(()=>{}); } catch (e) {}
     }, 15000);
 
     function bootAuthGate() {
@@ -30657,17 +30660,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>
 <script>
 (function(){
-var tries=0,timer=null,D=[5000,15000,45000,120000,300000];
-function wrapPush(){if(typeof pushDevStateSnapshot!=="function"||pushDevStateSnapshot.__w)return;var orig=pushDevStateSnapshot;
- var w=async function(force){var snap=null;try{snap=buildDevStateSnapshot()}catch(e){}var ok=false;try{ok=await orig.apply(this,arguments)}catch(e){ok=false}
-  try{if(snap){if(ok){tries=0;clearTimeout(timer);safeLSRemove(CLOUD_LAST_ERROR_KEY)}
-   else if(navigator.onLine){writeJsonLS(CLOUD_LAST_ERROR_KEY,{ts:Date.now(),reason:"snapshot push failed (rate-limit or network)"});if(tries<D.length){clearTimeout(timer);timer=setTimeout(function(){w(true)},D[tries++])}}
-   updateCloudStatusPillFromQueue()}}catch(e){}return ok};
- w.__w=1;pushDevStateSnapshot=w}
-function wrapPill(){if(typeof updateCloudStatusPillFromQueue!=="function"||updateCloudStatusPillFromQueue.__w)return;var o=updateCloudStatusPillFromQueue;
- var w=function(){o.apply(this,arguments);var p=document.getElementById("dev-cloud-status-pill");};w.__w=1;updateCloudStatusPillFromQueue=w}
 var f2=window.fetch;window.fetch=function(u){var p=f2.apply(this,arguments);try{if(/script\.google\.com\/macros/.test(String((u&&u.url)||u)))p.then(function(r){return r.clone().json()}).then(function(j){if(j&&j.error==="Unauthorized"&&!document.getElementById("cloud-auth-warn")){var d=document.createElement("div");d.id="cloud-auth-warn";d.textContent="\uD83D\uDD10 Backend rejected the request. Paste your ADMIN_TOKEN in Developer Console \u2192 Backend Admin Token.";d.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#fee2e2;color:#991b1b;padding:8px;text-align:center;font:13px sans-serif";document.body.appendChild(d);setTimeout(function(){d.remove()},9000)}}).catch(function(){})}catch(e){}return p};
-function init(){wrapPush();wrapPill()}init();setTimeout(init,1500);window.addEventListener("online",function(){tries=0;try{pushDevStateSnapshot(true)}catch(e){}});
+
 })();
 </script>
 <script>
@@ -30801,15 +30795,6 @@ window.__paperFetch=async function(u,signal){
 </script>
 <script>
 (function(){
-var SENS=/(pass|hash|secret|answer|dob|birth|phone|token|otp|^pin$|secretpin)/i,K="upsc_prep_v5_complete";
-var PUB={push_notification:1,delete_notification:1,clear_all_notifications:1,publish_daily_paper:1,delete_daily_paper:1,app_update:1,apply_code_patch:1,apply_code_patch_chunk:1,remove_code_patch:1,clear_all_patches:1,signout_all_aspirants:1,signout_one:1,sync_bans:1,logout_session:1};
-function strip(o,d){if(d>8||!o||typeof o!=="object")return o;if(Array.isArray(o))return o.map(function(x){return strip(x,d+1)});var r={};for(var k in o){if(SENS.test(k))continue;r[k]=strip(o[k],d+1)}return r}
-function tok(){try{return localStorage.getItem("upscmon_admin_token")||""}catch(e){return""}}
-var f0=window.fetch;window.fetch=function(u,o){try{var url=String((u&&u.url)||u);
- if(o&&o.method==="POST"&&typeof o.body==="string"&&typeof REALTIME_CLOUD_CHANNEL!=="undefined"&&url===REALTIME_CLOUD_CHANNEL){var ev=null;try{ev=JSON.parse(o.body)}catch(e){}
-  if(ev&&ev.action&&PUB[ev.action]&&tok()&&getActiveSession()?.role==="developer"&&isCurrentSessionStrictlyValid()){var self=this;var _pl=strip(ev,0);_pl._scope=window.__UPSCMON_REPO_SCOPE||"root";return window.__upscmonPost({action:"feed_publish",msg:JSON.stringify(_pl)},10000).then(function(r){if(r&&r.ok)return new Response('{"event":"message"}',{status:200,headers:{"Content-Type":"application/json"}});return new Response("Backend publish rejected",{status:503})}).catch(function(){return new Response("Backend unavailable",{status:503})})}
-  if(ev&&PUB[ev.action])return Promise.resolve(new Response("Verified developer and backend token required",{status:403}));}}catch(e){}
- return f0.apply(this,arguments)};
 function rawLen(k){var v=window.__upscmonRawGet?window.__upscmonRawGet(k):localStorage.getItem(k);return(k?k.length:0)+(v?v.length:0)}
 function usedKB(){var t=0;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.startsWith(window.__UPSCMON_LS_PREFIX||""))t+=rawLen(k)}}catch(e){return-1}return Math.round(t*2/1024)}
 getLocalStorageUsageKB=usedKB;
@@ -30826,7 +30811,7 @@ var si=Storage.prototype.setItem,repairing=false;Storage.prototype.setItem=funct
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 // built-in console buttons become effective
 if(typeof runDevAutoFixAll==="function"){var af=runDevAutoFixAll;runDevAutoFixAll=async function(){try{save(true)}catch(e){}return af.apply(this,arguments)}}
-if(typeof pingCloudChannelHealth==="function"){var pc=pingCloudChannelHealth;pingCloudChannelHealth=async function(){var r=await pc.apply(this,arguments);if(r&&r.ok)return r;try{var t0=Date.now(),p=await window.__upscmonPost({action:"ping"},6000);if(p&&p.ok)return{ok:true,status:"200 (own backend)",ms:Date.now()-t0}}catch(e){}return r}}
+
 // Storage Doctor panel
 function $(i){return document.getElementById(i)}
 function out(t){var o=$("dev-sdoc-out");if(o)o.textContent=t}
@@ -31355,7 +31340,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:175, build=recovery?'':"upscmon-20261222-v175";
+const version=recovery?0:176, build=recovery?'':"upscmon-20261222-v176";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -31639,11 +31624,14 @@ if(localNotices)getNotificationsRegistry=function(){
 };
 let hint=null,hintTopic='',hintLast=0;
 function connectHint(topic){
- if(!/^https:\/\/ntfy\.sh\/[A-Za-z0-9_-]{24,100}$/.test(topic||'')||topic===hintTopic||typeof EventSource!=='function')return;
- try{hint?.close();hintTopic=topic;hint=new EventSource(topic+'/sse?since=0');
-  hint.onmessage=e=>{try{const raw=JSON.parse(e.data),m=JSON.parse(raw.message||'{}');if((m.type==='control_changed'||m.type==='catalog_revision'&&Number.isSafeInteger(m.revision)&&m.revision>snapshot.revision)&&Date.now()-hintLast>=1500){hintLast=Date.now();poll(true);window.__upscmonControlWake?.();}}catch(x){}};
- }catch(e){hintTopic='';}
+ if(!/^https:\/\/ntfy\.sh\/[A-Za-z0-9_-]{24,100}$/.test(topic||'')||topic===hintTopic||typeof EventSource!=='function'||!cloudRouteReady('ntfy'))return;
+ try{hint?.close();hintTopic=topic;const es=new EventSource(topic+'/sse?since=0');hint=es;
+  es.onopen=()=>{if(hint===es&&(!cloudRouteInfo('ntfy').failures||Date.now()>=cloudRouteInfo('ntfy').until))cloudRouteSuccess('ntfy');};
+  es.onerror=()=>{if(hint!==es)return;es.close();hint=null;hintTopic='';cloudRouteFailure('ntfy','Invalidation stream unavailable');};
+  es.onmessage=e=>{try{const raw=JSON.parse(e.data),m=JSON.parse(raw.message||'{}');if((m.type==='control_changed'||m.type==='catalog_revision'&&Number.isSafeInteger(m.revision)&&m.revision>snapshot.revision)&&Date.now()-hintLast>=1500){hintLast=Date.now();poll(true);window.__upscmonControlWake?.();}}catch(x){}};
+ }catch(e){hintTopic='';cloudRouteFailure('ntfy','Invalidation stream unavailable');}
 }
+
 let chapterSig='',paperSig='',releaseSig='',noticeSig='',commandSig='';
 function repaintNotices(force){
  const sig=JSON.stringify([rows('notification'),rows('notification-clear')]);if(!force&&sig===noticeSig)return;noticeSig=sig;
