@@ -1515,8 +1515,8 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
         <div class="rounded-xl bg-gradient-to-r from-indigo-950/90 to-slate-950 border border-indigo-500/40 p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-extrabold text-amber-300">🚀 Pro In-App Update Publisher (OTA · SHA-256 Verified) <span id="dev-app-version-pill" class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 text-[10px] font-mono">v2.0</span></p>
-              <p class="text-[11px] text-slate-400">Seamless in-app OTA release with SHA-256 integrity checksum, post-update boot verification &amp; automatic rollback on failure — no external reinstalls needed.</p>
+              <p class="text-xs font-extrabold text-amber-300">🚀 Verified Hosted Update Publisher <span id="dev-app-version-pill" class="ml-1.5 px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 text-[10px] font-mono">v2.0</span></p>
+              <p class="text-[11px] text-slate-400">Deploy the complete User app build first, then publish the verified release announcement. Installed apps check hosted files and preserve login and saved study data.</p>
             </div>
             <button translate="no" lang="en" id="dev-push-update-btn" type="button"
               class="px-4 py-2 text-xs font-extrabold rounded-xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 text-slate-950 shadow-lg shrink-0">
@@ -2038,7 +2038,7 @@ function doPost(e) {
       <div id="dev-sec-papers" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-5">
         <div class="border-b border-slate-800 pb-3">
           <h2 class="text-sm sm:text-base font-extrabold text-white">📰 Daily Newspaper Upload &amp; Live Notification Center</h2>
-          <p class="text-xs text-slate-400">Upload today's newspaper (PDF / Image / Drive Link / Highlights) — it publishes instantly to every Aspirant's <strong>Daily Paper</strong> tab &amp; triggers a live 🔔 notification.</p>
+          <p class="text-xs text-slate-400">Upload a newspaper (PDF / Image / Public link / Highlights) — verified publications sync to the Aspirant's <strong>Daily Paper</strong> tab &amp; triggers a live 🔔 notification.</p>
         </div>
 
         <div id="dev-paper-msg" class="hidden text-xs font-semibold rounded-xl px-3.5 py-2 border"></div>
@@ -2071,8 +2071,8 @@ function doPost(e) {
               class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-amber-400 file:text-slate-950" />
           </div>
           <div>
-            <label for="dev-paper-url" class="block font-bold text-slate-300 mb-1">Direct PDF / Google Drive Link (Best for All Devices)</label>
-            <input id="dev-paper-url" type="url" placeholder="https://drive.google.com/file/d/.../view"
+            <label for="dev-paper-url" class="block font-bold text-slate-300 mb-1">Public HTTPS newspaper / PDF link</label>
+            <input id="dev-paper-url" type="url" placeholder="https://example.org/newspaper.pdf"
               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-400" />
           </div>
           <div class="sm:col-span-2">
@@ -7491,7 +7491,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v169";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261222-v170";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -20155,7 +20155,7 @@ ${qText}`, []);
           const mergedPapers = Array.from(paperMap.values()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 60);
           writeJsonLS(DAILY_PAPERS_KEY, mergedPapers);
           idbSetVal(DAILY_PAPERS_KEY, mergedPapers);
-          if (activeDpPaper && !mergedPapers.some(p=>p.id===activeDpPaper.id)) { closeInlineDpReader(); ++_dpOpenSeq; if(dpReaderModal) dpReaderModal.classList.add("hidden"); if(activeDpPdfDoc) Promise.resolve(activeDpPdfDoc.destroy()).catch(()=>{}); activeDpPdfDoc=null; activeDpPaper=null; }
+          if (activeDpPaper && !getDailyPapersRegistry().some(p=>p.id===activeDpPaper.id)) { closeInlineDpReader(); ++_dpOpenSeq; if(dpReaderModal) dpReaderModal.classList.add("hidden"); if(activeDpPdfDoc) Promise.resolve(activeDpPdfDoc.destroy()).catch(()=>{}); activeDpPdfDoc=null; activeDpPaper=null; }
           const prevNotifIds = new Set((readJsonLS(NOTIFS_KEY, []) || []).map((x) => x && x.id).filter(Boolean));
           const finalDelNotifIds = new Set(readJsonLS(NOTIF_DELETED_IDS_KEY, []));
           const mergedNotifs = Array.from(notifMap.values())
@@ -23927,8 +23927,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 169;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v169";
+    const APP_RUNNING_VERSION_NUM = 170;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261222-v170";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -24228,138 +24228,31 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
     });
 
-    if (devPushUpdateBtn) {
-      devPushUpdateBtn.addEventListener("click", async () => {
-        const progBox = document.getElementById("dev-update-progress-box");
-        const setProg = (lines) => {
-          if (!progBox) return;
-          progBox.innerHTML = lines.join("");
-          progBox.classList.remove("hidden");
-        };
-        const prevTxt = devPushUpdateBtn.textContent;
-        devPushUpdateBtn.disabled = true;
-        devPushUpdateBtn.textContent = "⏳ Verifying & Publishing...";
-        const steps = [];
-        const prevMeta = getPublishedUpdateMeta();
-        try {
-          steps.push(`<p class="text-sky-300">1/4 Running pre-update bug &amp; boot health check...</p>`);
-          setProg(steps);
-          const fixRes = await runDevAutoFixAll({ silentOutcomeAlert: true });
-          const critAfter = (fixRes && Array.isArray(fixRes.remaining)) ? fixRes.remaining.filter((r) => r.sev === "CRITICAL").length : 0;
-          if (critAfter > 0) {
-            steps.push(`<p class="text-rose-400 font-bold">✗ Blocked: ${critAfter} critical error(s) failed pre-update check. Release aborted.</p>`);
-            setProg(steps);
-            reportDevActionOutcome({
-              actionName: "In-App Update Publish",
-              status: "FAILED",
-              summary: `Aborted before release — ${critAfter} critical error(s) remain.`,
-              notifyAspirants: false
-            });
-            return;
-          }
-          steps[0] = `<p class="text-emerald-300">✓ 1/4 Pre-update health verified (0 critical errors).</p>`;
-
-          const nextNum = (Number(prevMeta.versionNum) || 20) + 1;
-          const nextLabel = `v${(nextNum / 10).toFixed(1)}`;
-          const rawUserNote = (devUpdateNoteInput?.value || "").trim();
-          const isBugFixNote = !rawUserNote || /\b(bug|fix|fixes|fixed|error|crash|repair|patch|autopsy|expose|glitch|issue|problem|debug|diagnostic|telemetry)\b/i.test(rawUserNote);
-          const customNote = rawUserNote || "Internal maintenance & stability improvements";
-          const activePatches = getLivePatchesRegistry();
-          const checksumPayload = JSON.stringify({ versionNum: nextNum, versionLabel: nextLabel, note: customNote, patchIds: activePatches.map((p) => p.id) });
-          const sha256 = await computeSha256Hex(checksumPayload);
-          const newMeta = {
-            versionNum: nextNum,
-            versionLabel: nextLabel,
-            note: customNote,
-            checksum: sha256.slice(0, 16),
-            patchCount: activePatches.length,
-            silent: false,
-            buildSig: typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "",
-            publishedBy: "Developer",
-            publishedAt: new Date().toISOString()
-          };
-          steps.push(`<p class="text-emerald-300">✓ 2/4 Integrity manifest signed: ${escHtml(nextLabel)} · SHA-256:${escHtml(newMeta.checksum)} (${activePatches.length} patch(es)).</p>`);
-          setProg(steps);
-
-          writeJsonLS(APP_UPDATE_KEY, newMeta);
-          await idbSetVal(APP_UPDATE_KEY, newMeta).catch(() => {});
-          const readBack = getPublishedUpdateMeta();
-          if (!readBack || readBack.checksum !== newMeta.checksum || readBack.versionNum !== newMeta.versionNum) {
-            writeJsonLS(APP_UPDATE_KEY, prevMeta);
-            steps.push(`<p class="text-rose-400 font-bold">✗ 3/4 Checksum verification failed — automatically rolled back to ${escHtml(prevMeta.versionLabel || "v2.0")}.</p>`);
-            setProg(steps);
-            reportDevActionOutcome({
-              actionName: `In-App Update ${nextLabel}`,
-              status: "FAILED",
-              summary: "Storage checksum mismatch — rolled back safely.",
-              notifyAspirants: false
-            });
-            return;
-          }
-          const adoptRes = await applyReceivedAppUpdate(newMeta, { silent: true });
-          if (!adoptRes || !adoptRes.ok) {
-            writeJsonLS(APP_UPDATE_KEY, prevMeta);
-            refreshDevVersionPill();
-            steps.push(`<p class="text-rose-400 font-bold">✗ 3/4 Immediate app adoption failed (${escHtml(adoptRes?.error || "verification error")}) — rolled back to ${escHtml(prevMeta.versionLabel || "v2.0")}.</p>`);
-            setProg(steps);
-            reportDevActionOutcome({
-              actionName: `In-App Update ${nextLabel}`,
-              status: "FAILED",
-              summary: `Update adoption failed: ${adoptRes?.error || "Unknown error"} — rolled back safely.`,
-              notifyAspirants: false
-            });
-            return;
-          }
-          steps.push(`<p class="text-emerald-300">✓ 3/4 Adopted immediately in app (${escHtml(newMeta.versionLabel)} active) &amp; boot verified.</p>`);
-          setProg(steps);
-
-          try { if (upscmonUpdateChannel) upscmonUpdateChannel.postMessage({ type: "APP_UPDATE", payload: newMeta }); } catch (e) {}
-          let cloudOk = false;
-          if (navigator.onLine) {
-            try {
-              const cloudRes = await pushToCloudVault({ action: "app_update", meta: newMeta });
-              cloudOk = cloudRes !== false;
-            } catch (e) { cloudOk = false; }
-          }
-          const finalStatus = (adoptRes.ok && cloudOk) ? "VERIFIED_SUCCESS" : "PARTIAL";
-          steps.push(cloudOk
-            ? `<p class="text-emerald-300 font-bold">✓ 4/4 Verified OTA sync complete — ${escHtml(nextLabel)} live across devices!</p>`
-            : `<p class="text-amber-300 font-bold">⚠️ 4/4 Applied locally (${escHtml(nextLabel)}), but Cloud OTA sync is pending (offline/network unavailable).</p>`
-          );
-          setProg(steps);
-          if (devUpdateNoteInput) devUpdateNoteInput.value = "";
-
-          reportDevActionOutcome({
-            actionName: `In-App Update ${nextLabel}`,
-            status: finalStatus,
-            sectionName: `SHA-256:${newMeta.checksum}`,
-            summary: cloudOk ? `Verified release ${nextLabel} (${customNote}) synced live.` : `Saved locally as ${nextLabel}, but Cloud OTA sync failed/offline.`,
-            notifyAspirants: cloudOk,
-            aspirantTitle: `🚀 UPSCMON ${nextLabel} Update Live!`,
-            aspirantBody: rawUserNote
-          });
-
-          if (cloudOk) {
-            const devProf = getDevProfile();
-            if (devProf && devProf.email) {
-              sendRealEmailOtp(devProf.email, nextLabel, `Verified App Update ${nextLabel} (${customNote.slice(0, 60)})`).catch(() => {});
-            }
-          }
-        } catch (err) {
-          writeJsonLS(APP_UPDATE_KEY, prevMeta);
-          refreshDevVersionPill();
-          steps.push(`<p class="text-rose-400 font-bold">✗ Update failed &amp; rolled back: ${escHtml(err?.message || "Unknown error")}</p>`);
-          setProg(steps);
-          reportDevActionOutcome({
-            actionName: "In-App Update Publish",
-            status: "FAILED",
-            summary: `Rolled back after error: ${err?.message || "Unknown error"}`,
-            notifyAspirants: false
-          });
-        } finally {
-          devPushUpdateBtn.disabled = false;
-          devPushUpdateBtn.textContent = prevTxt || "🚀 Publish App Update";
-        }
+    if(devPushUpdateBtn){
+      devPushUpdateBtn.addEventListener("click",async()=>{
+        const sync=window.__upscmonContentSync,box=document.getElementById("dev-update-progress-box");
+        const status=t=>{if(box){box.classList.remove("hidden");box.textContent=t;}};
+        if(!sync?.admin()){status("Developer authentication and Admin token required.");return;}
+        const old=devPushUpdateBtn.textContent;devPushUpdateBtn.disabled=true;
+        try{
+          status("Checking the actual hosted User app release…");
+          const base=window.UPSCMON_USER_APP_URL||new URL("./",location.href).href;
+          const c=new AbortController(),timeout=setTimeout(()=>c.abort(),45000);let meta;
+          try{
+            const u=new URL("version.json",base);u.searchParams.set("_u",Date.now());
+            const r=await fetch(u,{cache:"no-store",signal:c.signal});if(!r.ok)throw Error("Version manifest unavailable");meta=await r.json();
+            const htmlURL=new URL("index.html",base);htmlURL.searchParams.set("_u",Date.now());
+            const hr=await fetch(htmlURL,{cache:"no-store",signal:c.signal});if(!hr.ok)throw Error("Hosted app file unavailable");
+            const bytes=await hr.arrayBuffer(),html=new TextDecoder().decode(bytes);
+            const version=html.match(/const APP_RUNNING_VERSION_NUM\s*=\s*(\d+)/),sig=html.match(/const CURRENT_APP_BUILD_SIG\s*=\s*"([^"]+)"/);
+            const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
+            if(!version||Number(version[1])!==Number(meta.versionNum)||!sig||sig[1]!==meta.buildSig||hash!==meta.shellHashes?.["./index.html"])throw Error("Hosted files do not match. Deploy the complete release first.");
+          }finally{clearTimeout(timeout);}
+          await sync.publish({kind:"release",id:"current",value:{versionNum:meta.versionNum,versionLabel:meta.versionLabel,buildSig:meta.buildSig,note:devUpdateNoteInput?.value.trim()||meta.note||"",publishedAt:meta.publishedAt||new Date().toISOString()}});
+          status("Hosted release "+meta.versionLabel+" published to shared backend. Online devices check automatically; installation requires confirmation.");
+          if(devUpdateNoteInput)devUpdateNoteInput.value="";
+        }catch(e){status("Release not confirmed: "+e.message);}
+        finally{devPushUpdateBtn.disabled=false;devPushUpdateBtn.textContent=old;}
       });
     }
 
@@ -26397,6 +26290,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             }
             pullFromCloudVault();
           } else if (ev.action === "app_update" && ev.meta) {
+            if(window.__upscmonContentSync?.hasRelease()) {window.__upscmonContentSync.poll(true);return;}
             writeJsonLS(APP_UPDATE_KEY, ev.meta);
             refreshDevVersionPill();
             if (typeof evaluateRemoteUpdateManifest === "function") evaluateRemoteUpdateManifest(ev.meta, "sse");
@@ -27374,7 +27268,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
 
     async function loadPaperBinaryBlob(p) {
-      if (!p || readJsonLS("upscmon_deleted_papers_v1", []).includes(p.id)) return null;
+      if (!p || (!p.sharedPublication && readJsonLS("upscmon_deleted_papers_v1", []).includes(p.id)) || (p.sharedPublication && !getDailyPapersRegistry().some(x=>x.id===p.id))) return null;
       // 0. Check Chunked IndexedDB Large-File Storage first (supports 20MB-150MB+ PDFs smoothly)
       try {
         const chunkedBlob = await idbLoadLargeBlobChunked(p.id);
@@ -27419,7 +27313,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (Array.isArray(p.backupFileUrls)) {
         p.backupFileUrls.forEach((bu) => addCandidate(bu));
       }
-      if (p.url && (/\.pdf(\?|$)|ntfy\.sh\/file\/|tmpfiles\.org\/dl\/|litterbox\.catbox\.moe\/|catbox\.moe\/|drive\.google\.com\/file\/d\//i.test(p.url))) {
+      if (p.url && ((p.sharedPublication && p.availability!=="external_link" && p.availability!=="text_only") || /\.pdf(\?|$)|ntfy\.sh\/file\/|tmpfiles\.org\/dl\/|litterbox\.catbox\.moe\/|catbox\.moe\/|drive\.google\.com\/file\/d\//i.test(p.url))) {
         addCandidate(p.url);
       }
       if (candidateUrls.length && navigator.onLine) {
@@ -27769,7 +27663,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         dpInlineImg.src = activeDpBlobUrl;
         dpInlineImg.classList.remove("hidden");
         if (dpInlineDownloadBtn) dpInlineDownloadBtn.classList.remove("hidden");
-      } else if (extPdfUrl && dpInlineExtFrame && !/Android|wv\b/i.test(navigator.userAgent)) {
+      } else if (extPdfUrl && dpInlineExtFrame && !pMeta?.sharedPublication && !/Android|wv\b/i.test(navigator.userAgent)) {
         if (dpInlineDownloadBtn) dpInlineDownloadBtn.classList.remove("hidden");
         dpInlineExtFrame.src = extPdfUrl;
         dpInlineExtFrame.classList.remove("hidden");
@@ -27782,7 +27676,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         }
         if (dpInlineFallbackBody) {
           const cleanBody = cleanNewspaperTextForReading([pMeta?.notes, pMeta?.extractedText].filter(Boolean).join("\n\n"));
-          dpInlineFallbackBody.textContent = cleanBody
+          dpInlineFallbackBody.textContent = pMeta?.availability==="text_only" ? (cleanBody||"This edition contains highlights only.") : pMeta?.availability==="external_link" ? ((cleanBody?cleanBody+"\n\n":"")+"This edition is a source link. Open it using the link above.") : cleanBody
             ? `${cleanBody}\n\nℹ️ The full PDF pages for this edition could not be downloaded right now. Click "🔄 Sync Papers" or ask the Developer to re-upload this PDF.`
             : 'The full PDF pages for this edition could not be loaded from cloud storage right now. Please click "🔄 Sync Papers" or ask the Developer to re-upload this PDF.';
         }
@@ -28739,6 +28633,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const isViewingDailyPaper = typeof state !== "undefined" && state.activeNav === "dailypaper";
       if (!dpUserClosedReader && (autoOpenDefault || isViewingDailyPaper) && list.length) {
         const targetPaper = (dpUserSelectedPaperId && list.find((p) => p.id === dpUserSelectedPaperId))
+          || (activeDpPaper && list.find(p=>p.id===activeDpPaper.id))
           || pickBestDefaultPaper(list, filterSrc);
         if (targetPaper && (!activeDpPaper || activeDpPaper.id !== targetPaper.id || (dpInlinePdfPanel && dpInlinePdfPanel.classList.contains("hidden")))) {
           openDailyPaperReader(targetPaper.id, false);
@@ -28806,7 +28701,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         dpSyncBtn.disabled = true;
         dpSyncBtn.textContent = "⏳ Syncing...";
         try {
-          await pullFromCloudVault();
+          await Promise.allSettled([pullFromCloudVault(),window.__upscmonContentSync?.poll(true)]);
           renderDailyPapers();
         } catch (e) {} finally {
           dpSyncBtn.disabled = false;
@@ -28815,146 +28710,72 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       });
     }
 
-    if (devPaperForm) {
-      devPaperForm.addEventListener("submit", async (e) => {
+    let _paperDraft=null;
+    async function verifyRemotePaperUrl(u){
+      if(!/^https:\/\//i.test(u))return false;
+      const verify=async response=>{
+        if(!response?.ok)return false;
+        let b;
+        if(response.body?.getReader){const reader=response.body.getReader(),parts=[];let len=0;try{while(len<1024){const x=await reader.read();if(x.done)break;parts.push(x.value);len+=x.value.length;}}finally{reader.cancel().catch(()=>{});}b=new Uint8Array(await new Blob(parts).slice(0,1024).arrayBuffer());}
+        else b=new Uint8Array(await (await response.blob()).slice(0,1024).arrayBuffer());
+        return findPdfHeaderOffset(b)>=0||(b.length>=12&&((b[0]===0x89&&b[1]===0x50&&b[2]===0x4e&&b[3]===0x47)||(b[0]===0xff&&b[1]===0xd8)||(b[0]===0x47&&b[1]===0x49&&b[2]===0x46)||(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50)));
+      };
+      const attempt=async proxy=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{return await verify(proxy?await window.__paperFetch("GAS:"+u,c.signal):await fetch(u,{cache:"no-store",signal:c.signal}));}catch(e){return false;}finally{clearTimeout(t);}};
+      if(await attempt(false))return true;
+      // Only existing known newspaper object hosts, not arbitrary URLs via a server proxy.
+      try{const h=new URL(u).hostname;if(/^(ntfy\.sh|files\.catbox\.moe|litter\.catbox\.moe|litterbox\.catbox\.moe|tmpfiles\.org)$/.test(h)&&window.__paperFetch)return await attempt(true);}catch(e){}
+      return false;
+    }
+    if(devPaperForm){
+      devPaperForm.addEventListener("submit",async e=>{
         e.preventDefault();
-        const source = (devPaperSource?.value || "The Hindu").trim();
-        const date = (devPaperDate?.value || new Date().toISOString().slice(0, 10)).trim();
-        const title = (devPaperTitle?.value || "").trim();
-        const url = (devPaperUrl?.value || "").trim();
-        const notes = (devPaperNotes?.value || "").trim();
-        if (!title) {
-          showAuthBanner(devPaperMsg, "Please enter a headline/title for the Daily Paper.", true);
-          return;
-        }
-        let fileName = "";
-        const fileObj = devPaperFile && devPaperFile.files && devPaperFile.files[0];
-        let extractedText = "";
-        let fileSize = 0;
-        if (fileObj) {
-          fileName = fileObj.name;
-          fileSize = fileObj.size || 0;
-          const isPdfFile = /pdf/i.test(fileObj.type) || /\.pdf$/i.test(fileObj.name || "");
-          // Only extract quick preview text in-memory for PDFs <= 25 MB so huge files never freeze browser RAM
-          if (isPdfFile && fileSize <= 25 * 1024 * 1024 && typeof pdfjsLib !== "undefined") {
-            try {
-              const previewBuf = await fileObj.arrayBuffer();
-              const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(previewBuf) }).promise;
-              const maxP = Math.min(3, pdf.numPages);
-              const chunks = [];
-              for (let pi = 1; pi <= maxP; pi++) {
-                const pg = await pdf.getPage(pi);
-                const tc = await pg.getTextContent();
-                const pt = (tc.items || []).map((it) => it.str || "").join(" ").replace(/\s+/g, " ").trim();
-                if (pt) chunks.push(`[Page ${pi}] ${pt}`);
+        const sync=window.__upscmonContentSync,btn=devPaperForm.querySelector('button[type="submit"]');
+        if(!sync?.admin()){showAuthBanner(devPaperMsg,"Developer authentication and Admin token required.",true);return;}
+        if(btn.disabled)return;btn.disabled=true;
+        let p;
+        try{
+          const source=(devPaperSource?.value||"The Hindu").trim(),date=(devPaperDate?.value||getLocalTodayIso()).trim(),title=devPaperTitle.value.trim(),url=devPaperUrl.value.trim(),notes=devPaperNotes.value.trim(),file=devPaperFile.files?.[0];
+          if(!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error("Enter a valid edition date and title.");
+          if(url&&!/^https:\/\//i.test(url))throw Error("Use a public HTTPS link.");
+          if(!file&&!url&&!notes)throw Error("Attach a newspaper, add a public link or enter highlights.");
+          const stamp=JSON.stringify([source,date,title,url,notes,file?.name,file?.size,file?.lastModified]);
+          if(_paperDraft?.stamp===stamp&&_paperDraft.paper)p=_paperDraft.paper;
+          else{
+            p={id:"dp-"+Date.now()+"-"+Math.random().toString(36).slice(2,9),source,date,title,url,notes,extractedText:"",cloudFileUrl:"",backupFileUrls:[],fileName:file?.name||"",fileSize:file?.size||0,ts:Date.now(),availability:file?"unverified":url?"external_link":"text_only"};
+            if(file){
+              if(!await isValidPaperBinaryBlob(file))throw Error("Invalid PDF/image file.");
+              if(!navigator.onLine)throw Error("File upload needs internet. The selected file remains in this form.");
+              showAuthBanner(devPaperMsg,"Uploading newspaper and checking remote access…",false);
+              let links=[];
+              if(url&&await verifyRemotePaperUrl(url))links=[url];
+              else{const r=await uploadDailyPaperPdfToCloud(file,file.name,pct=>showAuthBanner(devPaperMsg,"Uploading newspaper: "+pct+"%",false));links=[r?.primaryUrl,...(r?.backupUrls||[])].filter(Boolean);}
+              const checked=(await Promise.all(links.map(async u=>await verifyRemotePaperUrl(u)?u:""))).filter(Boolean);
+              if(!checked.length)throw Error("Remote file could not be verified. Newspaper was NOT published. Retry or provide a publicly readable direct PDF link.");
+              checked.sort((a,b)=>Number(/ntfy\.sh|litterbox|tmpfiles/i.test(a))-Number(/ntfy\.sh|litterbox|tmpfiles/i.test(b)));
+              p.cloudFileUrl=checked[0];p.backupFileUrls=checked.slice(1,3);p.availability=/ntfy\.sh|litterbox|tmpfiles/i.test(p.cloudFileUrl)?"temporary":"verified";
+              await idbSaveLargeBlobChunked(p.id,file,file.name).catch(()=>idbSetVal("dp_blob_"+p.id,file).catch(()=>{}));
+              if(/pdf/i.test(file.type)||/\.pdf$/i.test(file.name)){
+                if(file.size<=25*1024*1024&&typeof pdfjsLib!=="undefined"){
+                  let pdf;try{pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const parts=[];for(let i=1;i<=Math.min(3,pdf.numPages);i++){const pg=await pdf.getPage(i);const data=await pg.getTextContent();parts.push(data.items.map(x=>x.str||"").join(" "));}p.extractedText=parts.join("\n").slice(0,1000);}catch(e){}finally{if(pdf)Promise.resolve(pdf.destroy()).catch(()=>{});}
+                }
               }
-              extractedText = chunks.join("\n\n").slice(0, 1200);
-            } catch (e) {}
+            }
+            _paperDraft={stamp,paper:p};
           }
-        }
-
-        const pid = `dp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        let cloudFileUrl = "";
-        if (fileObj) {
-          const totalMb = (fileSize / (1024 * 1024)).toFixed(1);
-          showAuthBanner(devPaperMsg, `💾 Saving "${fileName}" (${totalMb} MB) safely to chunked device storage...`, false);
-          const chunkSaved = await idbSaveLargeBlobChunked(pid, fileObj, fileName, (pct, doneB, totB) => {
-            showAuthBanner(devPaperMsg, `💾 Saving to Device Storage: ${pct}% (${(doneB / (1024 * 1024)).toFixed(1)} / ${(totB / (1024 * 1024)).toFixed(1)} MB)...`, false);
-          }).catch(() => false);
-          if (!chunkSaved) {
-            await idbSetVal(`dp_blob_${pid}`, fileObj).catch(() => {});
-          }
-        }
-        let backupFileUrls = [];
-        if (fileObj && !/^https?:\/\//i.test(url)) {
-          const totalMb = (fileSize / (1024 * 1024)).toFixed(1);
-          showAuthBanner(devPaperMsg, `☁️ Uploading "${fileName}" (${totalMb} MB) to Cloud Object Storage...`, false);
-          const upRes = await uploadDailyPaperPdfToCloud(fileObj, fileName, (pct, doneB, totB) => {
-            showAuthBanner(devPaperMsg, `☁️ Uploading "${fileName}": ${pct}% (${(doneB / (1024 * 1024)).toFixed(1)} / ${(totB / (1024 * 1024)).toFixed(1)} MB)...`, false);
-          });
-          cloudFileUrl = (upRes && typeof upRes === "object") ? (upRes.primaryUrl || "") : String(upRes || "");
-          backupFileUrls = (upRes && Array.isArray(upRes.backupUrls)) ? upRes.backupUrls : [];
-        }
-
-        const paperObj = {
-          id: pid,
-          source,
-          date,
-          title,
-          url: /^https?:\/\//i.test(url) ? url : "",
-          cloudFileUrl,
-          backupFileUrls,
-          notes,
-          extractedText,
-          fileName,
-          fileSize,
-          hasLocalFile: Boolean(fileObj || cloudFileUrl),
-          localOnlyVerified: Boolean(fileObj && !cloudFileUrl && !/^https?:\/\//i.test(url)),
-          ts: Date.now()
-        };
-        const list = getDailyPapersRegistry();
-        list.unshift(paperObj);
-        const trimmed = list.slice(0, 60);
-        writeJsonLS(DAILY_PAPERS_KEY, trimmed);
-        await idbSetVal(DAILY_PAPERS_KEY, trimmed).catch(() => {});
-
-        const cloudPaper = {
-          id: paperObj.id,
-          source: paperObj.source,
-          date: paperObj.date,
-          title: paperObj.title,
-          url: paperObj.url,
-          cloudFileUrl: paperObj.cloudFileUrl,
-          backupFileUrls: paperObj.backupFileUrls,
-          notes: paperObj.notes.slice(0, 600),
-          extractedText: paperObj.extractedText.slice(0, 600),
-          fileName: paperObj.fileName,
-          hasLocalFile: Boolean(paperObj.cloudFileUrl),
-          localOnlyVerified: Boolean(paperObj.localOnlyVerified),
-          ts: paperObj.ts
-        };
-        await pushToCloudVault({ action: "publish_daily_paper", paper: cloudPaper });
-        broadcastDeveloperNotification({
-          kind: "dailypaper",
-          title: `📰 New Daily Paper: ${source} (${date})`,
-          body: title,
-          targetNav: "dailypaper"
-        });
-
-        devPaperTitle.value = "";
-        if (devPaperUrl) devPaperUrl.value = "";
-        if (devPaperNotes) devPaperNotes.value = "";
-        if (devPaperFile) devPaperFile.value = "";
-        renderDailyPapers();
-        renderDevPapersList();
-        if (typeof renderDevSentNotifications === "function") renderDevSentNotifications();
-        if (typeof updateCloudStatusPillFromQueue === "function") updateCloudStatusPillFromQueue();
-        if (typeof collectProHealthSnapshot === "function") {
-          collectProHealthSnapshot().then((snap) => {
-            const hEl = document.getElementById("dev-kpi-health");
-            if (hEl && snap) hEl.textContent = `${snap.score}%`;
-          }).catch(() => {});
-        }
-        showAuthBanner(
-          devPaperMsg,
-          `✓ Daily Paper "${title}" uploaded & pushed to all Aspirants with a live 🔔 notification!${fileObj && !paperObj.url ? " (Tip: Paste a Google Drive / PDF link for multi-MB PDFs to open on remote phones too.)" : ""}`,
-          false
-        );
+          await sync.publish({kind:"paper",id:p.id,value:sync.paperFields(p)});
+          _paperDraft=null;devPaperTitle.value="";devPaperUrl.value="";devPaperNotes.value="";devPaperFile.value="";
+          showAuthBanner(devPaperMsg,"Newspaper published to shared backend. Online users refresh automatically."+(p.availability==="temporary"?" Warning: this file host expires; replace with a durable link when available.":""),false);
+        }catch(err){showAuthBanner(devPaperMsg,"Not confirmed: "+err.message+" (your form is retained)",true);}
+        finally{btn.disabled=false;}
       });
     }
-
-    if (devPapersList) {
-      devPapersList.addEventListener("click", async (e) => {
-        const delBtn = e.target.closest("[data-del-paper]");
-        if (!delBtn) return;
-        const pid = delBtn.dataset.delPaper;
-        const updated = getDailyPapersRegistry().filter((p) => p && p.id !== pid);
-        writeJsonLS(DAILY_PAPERS_KEY, updated);
-        idbSetVal(DAILY_PAPERS_KEY, updated);
-        await pushToCloudVault({ action: "delete_daily_paper", removePaperId: pid });
-        renderDailyPapers();
-        renderDevPapersList();
-        showDevActionToast("🗑️ Daily Paper removed from all devices.", "info");
+    if(devPapersList){
+      devPapersList.addEventListener("click",async e=>{
+        const btn=e.target.closest("[data-del-paper]");if(!btn||btn.disabled||!window.__upscmonContentSync?.admin())return;
+        const id=btn.dataset.delPaper;if(!confirm("Remove this newspaper from the shared catalog?"))return;btn.disabled=true;
+        try{await window.__upscmonContentSync.publish({kind:"paper",id,value:null});showDevActionToast("Newspaper removed from shared catalog.","info");}
+        catch(err){showAuthBanner(devPaperMsg,"Removal not confirmed: "+err.message,true);}
+        finally{btn.disabled=false;}
       });
     }
 
@@ -30651,7 +30472,7 @@ b.addEventListener("click",async function(){o.textContent="Checking...";try{var 
 </script>
 <script>
 window.__paperFetch=async function(u,signal){
- if(String(u).indexOf("GAS:")!==0)return fetch(u,{signal:signal});
+ if(String(u).indexOf("GAS:")!==0)return fetch(u,{signal:signal,cache:"no-store"});
  var g="";try{var c=getEmailGatewayConfig();g=(c&&c.webhookUrl)||DEFAULT_APPS_SCRIPT_OTP_URL}catch(e){}
  if(!/^https?:\/\//i.test(g))return new Response(null,{status:503});
  try{var r=await fetch(g,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"fetch_pdf",url:String(u).slice(4)}),signal:signal});
@@ -31181,7 +31002,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 
 <script>
 (function(){
-const version=169, build="upscmon-20261222-v169";
+const version=170, build="upscmon-20261222-v170";
 let busy=false, checking=false, target=null, announced=null;
 const base=new URL('./',location.href);
 async function fresh(file){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),30000);try{const u=new URL(file,base);u.searchParams.set('_u',Date.now());const r=await fetch(u,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const bytes=await r.arrayBuffer();return new Response(bytes,{headers:r.headers});}finally{clearTimeout(timer);}}
@@ -31190,7 +31011,7 @@ async function check(){if(busy||checking||navigator.onLine===false)return;checki
 async function install(){if(busy||!target||!confirm('Install '+target.versionLabel+'? Save unfinished work first.'))return;busy=true;const b=button();b.disabled=true;b.title='';b.textContent='Downloading…';try{const m=await (await fresh('version.json')).json();if(!('serviceWorker' in navigator)){const bytes=await (await fresh('index.html')).arrayBuffer();const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');if(digest!==m.shellHashes?.['./index.html'])throw Error('Release files not synchronized');const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+Number(m.versionNum)+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('Release still publishing');}b.textContent='Installing…';if('serviceWorker' in navigator){const reg=await Promise.race([navigator.serviceWorker.getRegistration(base.href),new Promise((_,reject)=>setTimeout(()=>reject(Error("Service worker lookup timed out")),10000))]);if(!reg)throw Error("Service worker not ready; reopen app and retry");if(reg){await Promise.race([reg.update(),new Promise((_,reject)=>setTimeout(()=>reject(Error("Service worker update timed out; retry shortly")),30000))]);const end=Date.now()+45000;while(!reg.waiting&&reg.installing&&Date.now()<end)await new Promise(r=>setTimeout(r,250));if(reg.waiting){const w=reg.waiting;await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Activation timed out')),20000);function state(){if(w.state==='activated'||w.state==='redundant'){clearTimeout(t);w.removeEventListener('statechange',state);w.state==='activated'?resolve():reject(Error('Activation failed'));}}w.addEventListener('statechange',state);w.postMessage('skip');state();});}else if(reg.installing)throw Error('Update still installing');else if(reg.active){const active=reg.active;const actual=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('New service worker not ready; retry shortly'));},3000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD', [ch.port2]);});if(actual!==m.buildSig)throw Error('Release still deploying; retry shortly');}const active=reg.active;if(!active)throw Error('No active service worker; retry shortly');const verified=await new Promise((resolve,reject)=>{const ch=new MessageChannel();const t=setTimeout(()=>{ch.port1.close();reject(Error('Build verification timed out'));},5000);ch.port1.onmessage=e=>{clearTimeout(t);ch.port1.close();resolve(e.data);};active.postMessage('UPSCMON_BUILD',[ch.port2]);});if(verified!==m.buildSig)throw Error('Activated build mismatch; retry shortly');}}
 b.textContent='Restarting…';setTimeout(()=>{busy=false;b.disabled=false;b.textContent='Retry Update';b.title='Restart did not complete';},10000);const u=new URL('index.html',base);u.search=location.search;u.hash=location.hash;u.searchParams.delete('_u');location.replace(u.href);
 }catch(e){b.textContent='Retry Update';b.title=e.message;b.setAttribute('aria-label','Retry update: '+e.message);console.warn('Update failed:',e);busy=false;b.disabled=false;}}
-function start(){window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(()=>{if(!document.hidden)check();},15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
+function start(){window.__upscmonCheckHostedNow=check;window.__upscmonInstallAvailable=async()=>{await check();if(target)return install();};check();setInterval(()=>{if(!document.hidden)check();},15000);window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 </script>
@@ -31201,6 +31022,126 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (()=>{function repair(){const sp=document.getElementById('splash-screen');if(!sp||!document.body)return;if(document.body.classList.contains('splash-open')&&(sp.classList.contains('hidden')||sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))){document.body.classList.remove('splash-open');if(sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))sp.classList.add('hidden');}}
 function start(){const sp=document.getElementById('splash-screen');if(!sp)return;const observer=new MutationObserver(repair);observer.observe(sp,{attributes:true,attributeFilter:['class']});observer.observe(document.body,{attributes:true,attributeFilter:['class']});repair();window.addEventListener('pageshow',repair);window.addEventListener('focus',repair);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();})();
+</script>
+<script>
+/* Shared public-content sync (no user progress, private chats, auth, or raw code in the catalog). */
+(function(){
+'use strict';
+const KEY='upscmon_shared_content_snapshot_v1', QUEUE='upscmon_shared_content_outbox_v1', SCOPE='upscmon', schema=1;
+const empty=()=>({ok:true,schema,scope:SCOPE,revision:0,records:[]});
+const valid=s=>s?.ok===true&&s.schema===schema&&s.scope===SCOPE&&Number.isSafeInteger(s.revision)&&s.revision>=0&&Array.isArray(s.records)&&s.records.length<=250&&s.records.every(r=>r&&['paper','release','chapter'].includes(r.kind)&&typeof r.id==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(r.id)&&Number.isSafeInteger(r.rev)&&r.rev<=s.revision&&(r.value===null||(typeof r.value==='object'&&r.value!==null)));
+let snapshot=readJsonLS(KEY,null); if(!valid(snapshot))snapshot=empty();
+let ready=false,busy=null,next=0,delay=5000,flushing=false,channel=null;
+const legacy=getDailyPapersRegistry;
+function admin(){try{return getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid()&&!!localStorage.getItem('upscmon_admin_token')}catch(e){return false}}
+function rows(kind,s=snapshot){return s.records.filter(r=>r.kind===kind)}
+function getPapers(){const old=legacy();const m=new Map((Array.isArray(old)?old:[]).filter(p=>p?.id).map(p=>[p.id,p]));for(const r of rows('paper')){if(r.value===null)m.delete(r.id);else m.set(r.id,{...r.value,sharedPublication:true,hasLocalFile:false,localOnlyVerified:false})}return [...m.values()].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(Number(b.ts)||0)-(Number(a.ts)||0));}
+getDailyPapersRegistry=getPapers;
+function status(message){const count=outbox().length;if(count)message+=' · '+count+' publication(s) pending';for(const id of ['shared-content-status','shared-admin-status']){const e=document.getElementById(id);if(e&&e.textContent!==message)e.textContent=message;}}
+function endpoint(){return window.UPSCMON_CONTENT_ENDPOINT||DEFAULT_APPS_SCRIPT_OTP_URL}
+async function request(action,fields={}){
+ const u=endpoint();if(!/^https:\/\//i.test(u))throw Error('Shared content endpoint is not configured');
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),18000);
+ try{const x=await fetch(u,{method:'POST',cache:'no-store',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,scope:SCOPE,schema,...fields}),signal:c.signal});if(!x.ok)throw Error('Content backend HTTP '+x.status);const r=await x.json();if(!r?.ok||r.schema!==schema||r.scope!==SCOPE)throw Error(r?.error||'Content sync add-on is not deployed');return r;}
+ finally{clearTimeout(t)}
+}
+function applyChapters(){
+ const kept=new Set();
+ for(const mode of ['prelims','mains']){
+   SYLLABUS_DATA[mode]=SYLLABUS_DATA[mode].filter(c=>!c.sharedPublication);
+   for(const g of SUBJECT_GROUPS[mode])g.chapterIds=g.chapterIds.filter(id=>!String(id).startsWith('admin-chap-'));
+ }
+ for(const row of rows('chapter')){
+   const c=row.value;if(!c||!/^admin-chap-/.test(c.id)||!['prelims','mains'].includes(c.mode)||!Array.isArray(c.subtopics)||!c.title||kept.has(c.id))continue;
+   const g=SUBJECT_GROUPS[c.mode].find(g=>g.key===c.groupKey);if(!g||SYLLABUS_DATA[c.mode].some(x=>x.id===c.id))continue;
+   const multi=x=>({en:x,hi:x,bn:x});
+   const existing=SYLLABUS_DATA[c.mode].find(x=>g.chapterIds.includes(x.id));
+   SYLLABUS_DATA[c.mode].push({id:c.id,sharedPublication:true,paper:existing?.paper||multi(c.mode==='prelims'?'Prelims':'Mains'),subject:existing?.subject||g.name,title:multi(c.title),subtopics:multi(c.subtopics)});
+   g.chapterIds.push(c.id);kept.add(c.id);
+ }
+ // Only redraw syllabus if it is displayed; never reset an active question attempt.
+ if(state.activeNav==='syllabus')renderSyllabus();
+}
+let chapterSig='',paperSig='',releaseSig='';
+function repaint(force=false){
+ const p=JSON.stringify(rows('paper')), ch=JSON.stringify(rows('chapter')), rel=JSON.stringify(rows('release'));
+ if(force||p!==paperSig){paperSig=p;
+   if(activeDpPaper&&!getPapers().some(x=>x.id===activeDpPaper.id)){closeInlineDpReader();++_dpOpenSeq;dpReaderModal?.classList.add('hidden');if(activeDpPdfDoc)Promise.resolve(activeDpPdfDoc.destroy()).catch(()=>{});activeDpPdfDoc=null;activeDpPaper=null;dpUserSelectedPaperId='';}
+   renderDailyPapers(false);renderDevPapersList();
+ }
+ if(force||ch!==chapterSig){chapterSig=ch;applyChapters();renderSharedChapters();}
+ if(rel!==releaseSig){releaseSig=rel;const m=rows('release').find(r=>r.id==='current')?.value;if(m){writeJsonLS(APP_UPDATE_KEY,m);idbSetVal(APP_UPDATE_KEY,m).catch(()=>{});refreshDevVersionPill();
+   // A publication is not a new executable build. Existing verified updater decides.
+   if(navigator.onLine){checkForGlobalAppUpdates(false).catch(()=>{});window.__upscmonCheckHostedNow?.();}
+   const e=document.getElementById('shared-release-note');if(e)e.textContent='Published release: '+m.versionLabel+(m.note?' — '+m.note:'');
+   const published=Date.parse(m.publishedAt);if(Number.isFinite(published)&&Date.now()-published<24*60*60*1000&&published<=Date.now()+60000)saveLocalNotification({id:'shared-release-'+m.versionNum+'-'+m.buildSig,kind:'update',title:'UPSCMON '+m.versionLabel+' release available',body:'Open the Update control to install the verified hosted release if needed.',ts:published},true);
+ }}
+}
+function accept(r,notify=true){
+ if(r.unchanged===true){if(r.revision!==snapshot.revision)throw Error('Unexpected catalog revision');return;}
+ if(!valid(r))throw Error('Invalid catalog response');
+ if(r.revision<snapshot.revision)throw Error('Backend revision moved backwards; retaining last verified catalog');
+ if(r.revision===snapshot.revision&&JSON.stringify(r.records)!==JSON.stringify(snapshot.records)){
+   // Order is not semantically significant; same revision must describe the same records.
+   const stable=x=>JSON.stringify([...x].sort((a,b)=>a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id)));
+   if(stable(r.records)!==stable(snapshot.records))throw Error('Conflicting catalog revision');
+ }
+ const old=new Set(rows('paper').filter(x=>x.value).map(x=>x.id)),previouslyReady=ready;
+ snapshot={ok:true,schema,scope:SCOPE,revision:r.revision,records:r.records};
+ // Verify persistence rather than pretending a quota failure was saved.
+ try{localStorage.setItem(KEY,JSON.stringify(snapshot));}catch(e){}
+ ready=true;repaint();
+ if(notify){for(const row of rows('paper'))if(row.value&&!old.has(row.id)&&Date.now()-row.value.ts<15*60*1000){const p=row.value;saveLocalNotification({id:'shared-paper-'+p.id,kind:'dailypaper',title:'New Daily Paper: '+p.source+' ('+p.date+')',body:p.title,targetNav:'dailypaper',ts:p.ts},!previouslyReady||admin());}}
+ if(notify)try{channel?.postMessage({type:'refresh',revision:r.revision})}catch(e){}
+}
+async function poll(force=false){
+ if(busy)return busy;
+ if(!navigator.onLine){status('Offline — showing saved editions');return false;}
+ if((document.hidden&&!force)||(!force&&Date.now()<next))return false;
+ busy=(async()=>{try{const r=await request('content_get_v1',{since:ready?snapshot.revision:-1});accept(r);ready=true;delay=5000;next=Date.now()+4000;status('Shared content synced · '+new Date().toLocaleTimeString());return true;}
+ catch(e){delay=Math.min(60000,delay*2);next=Date.now()+delay;status('Shared sync pending — '+String(e.message||e).slice(0,150)+'. Showing saved editions; retrying.');return false;}})();
+ try{return await busy}finally{busy=null}
+}
+function outbox(){const q=readJsonLS(QUEUE,[]);return Array.isArray(q)?q:[]}
+function saveQueue(q){localStorage.setItem(QUEUE,JSON.stringify(q));}
+const key=c=>c.kind+':'+c.id;
+async function publish(change){
+ if(!admin())throw Error('Sign in as Developer and configure the Admin token');
+ const q=outbox().filter(x=>key(x)!==key(change));q.push(change);saveQueue(q);
+ if(!navigator.onLine)throw Error('Saved to publication queue — will retry online');
+ // Serialize with background queue to prevent stale writes overtaking newer deletes.
+ if(flushing)throw Error('Publication queued — previous sync is completing');
+ flushing=true;
+ try{if(busy)await busy;const r=await request('content_publish_v1',{change,adminToken:localStorage.getItem('upscmon_admin_token')});accept(r);saveQueue(outbox().filter(x=>key(x)!==key(change)||JSON.stringify(x)!==JSON.stringify(change)));status('Published to shared backend · revision '+r.revision);return true;}
+ finally{flushing=false}
+}
+async function flush(){if(flushing||!admin()||!navigator.onLine||document.hidden)return;for(const c of outbox()){try{await publish(c)}catch(e){status('Publication queued — '+String(e.message||e).slice(0,130));break;}}}
+function renderSharedChapters(){const box=document.getElementById('shared-chapter-list');if(!box)return;box.textContent='';for(const r of rows('chapter'))if(r.value){const line=document.createElement('div'),btn=document.createElement('button');line.className='flex gap-2 items-center';line.append(document.createTextNode(r.value.title+' '));btn.type='button';btn.textContent='Delete';btn.className='border rounded px-2';btn.onclick=async()=>{if(!confirm('Remove this shared chapter? Saved study records will remain.'))return;try{await publish({kind:'chapter',id:r.id,value:null});}catch(e){status(e.message)}};line.append(btn);box.append(line);}}
+function mount(){
+ const papers=document.getElementById('dp-list')||dpListEl;if(papers&&!document.getElementById('shared-content-status')){const p=document.createElement('p');p.id='shared-content-status';p.className='text-xs text-slate-500 mb-2';p.setAttribute('role','status');papers.before(p);}
+ const anchor=document.getElementById('dev-paper-upload-form');if(anchor&&!document.getElementById('shared-admin-status')){
+ const section=document.createElement('section');section.className='sm:col-span-2 border border-slate-600 rounded-lg p-3 space-y-2 text-xs';section.setAttribute('data-no-translate','true');
+ section.innerHTML='<p id="shared-admin-status" role="status">Shared publication status</p><button id="shared-refresh" type="button" class="border rounded px-2 py-1">Refresh shared content</button> <button id="shared-import" type="button" class="border rounded px-2 py-1">Publish saved older editions</button> <button id="shared-cancel" type="button" class="border rounded px-2 py-1">Cancel pending publications</button><details><summary>Shared syllabus additions</summary><form id="shared-chapter-form" class="grid gap-2"><select id="shared-chapter-mode"><option value="prelims">Prelims</option><option value="mains">Mains</option></select><select id="shared-chapter-group"></select><input id="shared-chapter-title" placeholder="Chapter title" required maxlength="180"><textarea id="shared-chapter-topics" placeholder="Topics, one per line" required></textarea><button type="submit" class="border rounded p-1">Publish chapter</button></form><div id="shared-chapter-list"></div></details><p id="shared-release-note"></p>';
+ anchor.after(section);
+ const mode=section.querySelector('#shared-chapter-mode'),group=section.querySelector('#shared-chapter-group');
+ function groups(){group.textContent='';for(const g of SUBJECT_GROUPS[mode.value])group.appendChild(new Option(g.name.en,g.key));}mode.onchange=groups;groups();
+ section.querySelector('#shared-cancel').onclick=()=>{if(!admin()||flushing)return;if(confirm('Cancel unpublished queue entries? Already published content is unaffected.')){saveQueue([]);status('Pending queue cleared; refresh to check confirmed publications.');}};
+ section.querySelector('#shared-refresh').onclick=()=>{poll(true).then(()=>flush());};
+ section.querySelector('#shared-import').onclick=async()=>{if(!admin()||!confirm('Publish existing accessible older editions into the shared catalog?'))return;for(const p of legacy()){if(!p?.id||rows('paper').some(r=>r.id===p.id)||p.localOnlyVerified||(!p.cloudFileUrl&&!p.url&&!p.notes&&!p.extractedText))continue;try{const value=paperFields(p);if(value.fileName){const u=value.cloudFileUrl||value.url;if(!u||!await verifyRemotePaperUrl(u))continue;value.cloudFileUrl=u;value.availability=/ntfy\.sh|litterbox|tmpfiles/i.test(u)?'temporary':'verified';}await publish({kind:'paper',id:p.id,value});}catch(e){status('Import stopped: '+e.message);return;}}status('Older accessible editions published. Local-only files need re-upload.');};
+ section.querySelector('#shared-chapter-form').onsubmit=async e=>{e.preventDefault();const title=section.querySelector('#shared-chapter-title'),topics=section.querySelector('#shared-chapter-topics');try{const id='admin-chap-'+Date.now()+'-'+Math.random().toString(36).slice(2,8);await publish({kind:'chapter',id,value:{mode:mode.value,groupKey:group.value,title:title.value.trim(),subtopics:topics.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}});title.value='';topics.value='';}catch(e){status(e.message)}};
+ }
+}
+function paperFields(p){return {id:p.id,date:p.date,source:p.source,title:p.title,url:p.url||'',cloudFileUrl:p.cloudFileUrl||'',backupFileUrls:(p.backupFileUrls||[]).slice(0,2),notes:String(p.notes||'').slice(0,750),extractedText:String(p.extractedText||'').slice(0,1000),fileName:p.fileName||'',fileSize:p.fileSize||0,ts:p.ts||Date.now(),availability:p.availability||'legacy'};}
+function readCache(){const r=readJsonLS(KEY,null);if(valid(r)&&r.revision>snapshot.revision)try{accept(r,false)}catch(e){}}
+try{channel=new BroadcastChannel('upscmon-shared-public-content-v1');channel.onmessage=e=>{if(e.data?.type==='refresh'&&e.data.revision>snapshot.revision){readCache();poll(true);}};}catch(e){}
+window.addEventListener('storage',e=>{if(e.key===window.__UPSCMON_LS_PREFIX+KEY||e.key===KEY)readCache();});
+for(const event of ['online','focus','pageshow'])window.addEventListener(event,()=>{poll(true);flush();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){poll(true);flush();}});
+setInterval(()=>poll(),5000);setInterval(flush,15000);
+window.__upscmonContentSync={poll,publish,paperFields,admin, getPapers,revision:()=>snapshot.revision,hasRelease:()=>rows("release").some(r=>r.value)};
+mount();repaint(true);setTimeout(()=>{poll(true);flush();},700);
+})();
+
 </script>
 </body>
 </html>
