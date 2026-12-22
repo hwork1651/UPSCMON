@@ -1,11 +1,11 @@
 {
-  "versionNum": 188,
-  "versionLabel": "v18.8",
-  "buildSig": "upscmon-20261223-v188",
-  "note": "Update installation fix: align app, manifest, recovery updater and service worker build versions; reject inconsistent releases before caching; preserve v18.7 Developer Control and user data.",
-  "publishedAt": "2026-12-23T05:01:52+05:30",
+  "versionNum": 189,
+  "versionLabel": "v18.9",
+  "buildSig": "upscmon-20261223-v189",
+  "note": "Persistent per-account chapter and paper anti-repetition registry, canonical angle exclusions, sub-topic rotation and bounded missing-slot repair; no blind retries. Existing update and Developer Control retained.",
+  "publishedAt": "2026-12-23T05:15:18+05:30",
   "shellHashes": {
-    "./index.html": "e7ea26a96596844354aeadfc3a342704f42a0189d6cb7156055381e505f24f51",
+    "./index.html": "876ee51c2b2f63a28d41b855e6161adcd86fd0ca22d246dc41c4060d5562c261",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
