@@ -1,3 +1,27 @@
+# UPSCMON v19.2 | Quota-efficient Study Engine
+
+## Install in this order
+1. Back up the **Study Engine** Google Apps Script project. The companion TXT matches the bundled `backend/Code.gs` gateway from v19.1. Replace that matching code only; if your live code is a different customized gateway, merge instead of overwriting it. Keep the existing API key, endpoint, ADMIN_TOKEN and all Script Properties. Do not replace the OTP/Admin or separate AI Faculty project.
+2. Save. In the function dropdown, choose `inspectStudyBudget`, then Run. This read-only diagnostic reports local Study gateway policy/usage and its next reset, with no Gemini API call. It does NOT report the actual Google account/project usage. It may initially show zero even if Google's current quota is exhausted. Do not keep running the older grounded Gemini test, which consumes quota.
+3. Deploy > Manage deployments > edit the existing web app > New version > Deploy. Preserve its /exec URL and access settings.
+4. Extract this ZIP and update exactly `index.html`, `sw.js`, `update-recovery.html`, `version.json` together in the existing GitHub Pages root. Do not change ai-config.js, tokens, or installed user data. Wait for Pages and install v19.2. Never clear browser storage to update.
+
+## Policy and behavior
+- Based on the user's screenshot of 50 daily requests and 15 requests/minute for Gemini 3.5 Flash Lite: default protective Study gateway budgets are at most **40 attempted Gemini calls per Pacific day and 12 per rolling minute**, shared across clients of this script. Existing lower STUDY_DAILY_CALL_LIMIT or STUDY_RPM_LIMIT values are respected. These are local caps, not a reading of live provider quota. The existing shared UTC counter is still incremented and protected for compatibility with other gateway handlers.
+- At default limits, only 12 Study calls/day may be used for speculative background preparation; the last 8 daily calls and last 3 rolling-minute permits are protected from background work. Manual controls stay available when only the background allowance is exhausted.
+- 30 chapter MCQs are processed in three sequential groups of up to 10. A static group uses one generation and one independent answer/topic review call. In the ideal first pass this means 6 total Gemini calls instead of up to 15 cold calls in the previous flow. Invalid slots still need bounded repair calls; fewer calls do not guarantee lower elapsed time. Current-affairs/explicit current and news research continue to use grounding; eligible exact-scope research cache entries are reused for the same date. Static practice is explicitly not live-source verified. No answer or topic quality check was removed.
+- Before each actual provider call, the shared budget is checked atomically in Script Properties under a lock. Shared provider 429 cooldown stops further Study calls; Retry-After or RetryInfo is used when supplied. Otherwise a conservative five-minute manual-retry gate is used and the actual Google reset remains unknown. There is no quota bypass or repeated automatic retry storm. Already eligible chapter slots, archived questions and per-batch score history remain intact.
+- The gateway budget resets at midnight America/Los_Angeles (13:30 IST in winter, 12:30 IST in daylight-saving time). Other Google limits (including token and Search quotas), separate scripts/projects, and unchanged Faculty/raw gateway calls may consume quota independently. The default budget creates headroom but does not guarantee that 429 will never occur, and a new deployment does not reset Google's quota.
+- Bundled chapter and default paper banks from v19.1 are unchanged and reused without Gemini calls. Offline static content has not undergone independent factual review. Per-account fresh batches remain distinct; no uncontrolled cross-user sharing of private generation history.
+
+## Verify after deployment
+- Run inspectStudyBudget; check English diagnostic shows dailyLimit 40 and minuteLimit 12 unless lower settings are configured. If the existing Google quota is exhausted, wait for its actual reset; don't deliberately exhaust production quota.
+- Open a never-practiced chapter in the app offline: 30 default questions. Open a saved batch: earlier questions and score preserved.
+- At a time when the provider has quota, manually generate a new batch. In local mocks, a successful static 30-question batch uses three gateway groups and six provider calls. The generated batch is committed only after all 30 slots are accepted. Inspect the read-only diagnostic afterward to observe actual local usage.
+- Tests simulate 429 both at grounding and independent review, shared cooldown, rate limits, background reserve, partial resumption across reload, prior archives and verified updates. Provider account, live Apps Script deployment, and Android/Windows verification remain pending.
+
+---
+
 # UPSCMON v19.1 | Saved question batches and HTTP 429 recovery
 
 ## Publish the user app first
