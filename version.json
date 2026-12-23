@@ -1,11 +1,11 @@
 {
-  "versionNum": 211,
-  "versionLabel": "v21.1",
-  "buildSig": "upscmon-20261224-v211",
-  "note": "Fix fatal unescaped single-quote SyntaxError in backend/Code.gs and remove contradictory rewrite/weightage-table prompts across index.html and Code.gs so Mains Evaluator strictly follows question-first, marks-first, 4-section crisp audit with no script echo and no unsolicited model answers.",
-  "publishedAt": "2026-12-24T01:02:00+05:30",
+  "versionNum": 212,
+  "versionLabel": "v21.2",
+  "buildSig": "upscmon-20261224-v212",
+  "note": "Decouple AI Faculty response language dropdown from the top-right User App UI language switcher so both work independently; preserves all v21.1 fixes.",
+  "publishedAt": "2026-12-24T02:35:00+05:30",
   "shellHashes": {
-    "./index.html": "7fbd6a59f4b3d043638c805951060c7d45afcaf70d2ebed310a63b0eb3bf563d",
+    "./index.html": "8479b730e78e54e170ff9a56a86971f7345b53826505bb2a5d151e1cf3b4170c",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

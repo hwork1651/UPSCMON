@@ -7617,7 +7617,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v211";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v212";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18125,15 +18125,8 @@ ${facultyLanguageDirective(detected)}`;
     window.addEventListener("pagehide",stopCapture168);
     if (facultyStopSpeakBtn) facultyStopSpeakBtn.addEventListener("click", () => stopFacultySpeech());
     let facultyTranslationRun = 0, facultyWorkspaceLanguage=null, facultyLanguageSyncing=false;
-    window.__upscmonSyncFacultyLanguage=(force=false)=>{
-      if(!facultyVoiceLang||!workspaceLanguageActive())return;
-      const lang=state.lang;
-      if(!force&&facultyWorkspaceLanguage===lang)return;
-      const first=facultyWorkspaceLanguage===null;facultyWorkspaceLanguage=lang;
-      if(first&&lang==="en"&&facultyVoiceLang.value==="auto"&&!force)return;
-      const val={hi:"hi-IN",bn:"bn-IN",en:"en-IN"}[lang];
-      if(val&&facultyVoiceLang.value!==val){facultyLanguageSyncing=true;try{facultyVoiceLang.value=val;facultyVoiceLang.dispatchEvent(new Event("change"));}finally{facultyLanguageSyncing=false;}}
-    };
+    // Keep AI Faculty response language strictly independent from the App UI language switcher.
+    window.__upscmonSyncFacultyLanguage=()=>{};
     async function rerenderFacultyCardInLanguage(card, targetCode, runId = null) {
       if (!card || !["en", "hi", "bn"].includes(targetCode)) return;
       const body = card.querySelector(".faculty-reply-body");
@@ -18190,9 +18183,7 @@ ${facultyLanguageDirective(detected)}`;
         const targetCode = codeMap[val] || "";
         window.__upscmonActiveFacultyLang = ["en", "hi", "bn"].includes(targetCode) ? targetCode : "";
         if (val === "auto" || !facultyChatFeed) return;
-        if(!facultyLanguageSyncing&&["hi","bn","en"].includes(targetCode)&&workspaceLanguageActive()&&state.lang!==targetCode){
-          facultyWorkspaceLanguage=targetCode;rememberUiLanguage(targetCode);translationView();renderLanguageChange();setTimeout(()=>{if(state.lang===targetCode)saveState()},0);
-        }
+
         if (!["en", "hi", "bn"].includes(targetCode)) return;
         const cards = Array.from(facultyChatFeed.querySelectorAll(".faculty-reply-card")).reverse();
         for (const card of cards) {
@@ -26354,8 +26345,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 211;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v211";
+    const APP_RUNNING_VERSION_NUM = 212;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v212";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -34367,7 +34358,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:211, build=recovery?'':"upscmon-20261224-v211";
+const version=recovery?0:212, build=recovery?'':"upscmon-20261224-v212";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
