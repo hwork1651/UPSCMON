@@ -991,8 +991,13 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
 #faculty-attach-btn,#faculty-mic-btn,#faculty-submit-btn{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;padding:8px!important;}
 #faculty-attach-btn svg,#faculty-mic-btn svg,#faculty-submit-btn svg{width:21px;height:21px;flex:none;}
 #faculty-submit-btn:disabled{opacity:.55;cursor:wait}
-#faculty-doc-chips{display:flex;gap:6px;flex-wrap:wrap;max-height:78px;overflow-y:auto;padding:2px;}
-.faculty-doc-chip{display:inline-flex;align-items:center;max-width:100%;gap:6px;border:1px solid #c7d2fe;border-radius:10px;background:#eef2ff;color:#3730a3;padding:3px 4px 3px 9px;font-size:12px;font-weight:600}
+#faculty-doc-chips{display:flex;gap:6px;flex-wrap:wrap;max-height:136px;overflow-y:auto;padding:3px;}
+.faculty-doc-chip{display:inline-flex;align-items:center;max-width:100%;gap:6px;border:1px solid #c7d2fe;border-radius:10px;background:#eef2ff;color:#3730a3;padding:3px 4px 3px 8px;font-size:12px;font-weight:600}
+.faculty-doc-thumb{width:24px;height:24px;border-radius:6px;object-fit:cover;border:1px solid #a5b4fc;background:#fff;flex:none}
+.faculty-doc-status{font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#e0e7ff;color:#3730a3;flex:none}
+.faculty-doc-status[data-state="error"]{background:#ffe4e6;color:#be123c}
+.faculty-doc-status[data-state="done"]{background:#d1fae5;color:#065f46}
+#faculty-ask-form.faculty-drop-active{outline:2px dashed #4f46e5;outline-offset:3px;border-radius:18px;background:#eef2ff55}
 .faculty-doc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width: min(300px,65vw);}
 .faculty-doc-chip button{font-size:19px;line-height:1;min-width:30px;min-height:30px;border-radius:6px;color:#9f1239;background:white}
 #faculty-doc-notice{font-size:12px;color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:5px 8px;max-height:50px;overflow:auto}
@@ -3885,7 +3890,7 @@ function doPost(e) {
                   <button id="faculty-attach-image" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Image</span></button>
                   <button id="faculty-attach-doc" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg><span>Document / PDF</span></button>
                 </div>
-                <input id="faculty-img-input" type="file" accept="image/*" class="hidden" />
+                <input id="faculty-img-input" type="file" accept="image/*" class="hidden" multiple />
                 <input id="faculty-doc-input" type="file" accept=".pdf,.doc,.docx,.txt,.rtf,.md,.csv,.tsv,.log" class="hidden" multiple />
               </div>
 
@@ -7577,7 +7582,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v198";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v199";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18061,10 +18066,11 @@ ${facultyLanguageDirective(detected)}`;
     const facultyImgRemoveBtn = document.getElementById("faculty-img-remove-btn");
 
     let pendingFacultyImage = null; // { dataUrl, ocrCanvasUrl, base64, mimeType, name }
+    let pendingFacultyImages = []; // Multi-image queue for AI Faculty & Mains Evaluator
 
     // Read user-selected files locally. File content is never executed or inserted as HTML.
     const facultyScan169=(()=>{
-      const MAX_OCR=8;
+      const MAX_OCR=25;
       const check=signal=>{if(signal?.aborted)throw Error("Cancelled")};
       const letters=s=>(String(s||"").match(/[\p{L}\p{N}]/gu)||[]).length;
       async function parallel(items,limit,fn,signal){
@@ -18255,7 +18261,7 @@ ${facultyLanguageDirective(detected)}`;
     })();
 
     const facultyDocuments = (() => {
-      const MAX_BYTES=30*1024*1024,MAX_PAGES=160,MAX_TEXT=360000,CHUNK=18000,MAX_FILES=4;
+      const MAX_BYTES=120*1024*1024,MAX_PAGES=500,MAX_TEXT=1200000,CHUNK=18000,MAX_FILES=20;
       const ext=f=>String(f.name||"").split(".").pop().toLowerCase();
       const label=f=>String(f.name||"Document").replace(/[\u0000-\u001f]/g," ").slice(0,160);
       const humanSize=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.ceil(n/1024))+" KB";
@@ -18392,7 +18398,7 @@ ${facultyLanguageDirective(detected)}`;
           .replace(/\\(?:par|line)\b ?/g,"\n").replace(/\\tab\b ?/g,"\t").replace(/\\[a-z]+-?\d* ?/gi,"").replace(/[{}]/g,""));
       }
       async function extract(file,progress,signal,remaining=MAX_TEXT,pageBudget=MAX_PAGES,options={}){
-        check(signal);if(file.size>MAX_BYTES||file.size===0)throw Error("Choose a non-empty document of at most 30 MB.");
+        check(signal);if(file.size>MAX_BYTES||file.size===0)throw Error("Choose a non-empty document of at most 120 MB.");
         const buf=await file.arrayBuffer();check(signal);
         const kind=file.type==="application/pdf"?"pdf":ext(file),name=label(file),pages=[],missing=[];
         let total=0,limit=false,ocrAttempted=0,ocrRead=0,visionRead=0,visionAttempted=0,embeddedRead=0,selectedCount=null;
@@ -18521,26 +18527,66 @@ ${facultyLanguageDirective(detected)}`;
     })();
 
     let facultyDocFiles=[],facultyDocJob=null;
+    const facultyFileStatus=new WeakMap();
     const docEl=id=>document.getElementById(id);
     const docNotice=(s)=>{const el=docEl("faculty-doc-notice");if(el){el.textContent=s;el.classList.toggle("hidden",!s)}};
+    function facultyTotalAttachmentCount(){return facultyDocFiles.length+pendingFacultyImages.length;}
+    function facultyTotalAttachmentBytes(){return facultyDocFiles.reduce((n,x)=>n+(x.size||0),0)+pendingFacultyImages.reduce((n,x)=>n+(x.size||0),0);}
     function renderFacultyDocuments(){
       const list=docEl("faculty-doc-chips");if(!list)return;
       list.textContent="";
-      facultyDocFiles.forEach((file,i)=>{
-        const chip=document.createElement("span");chip.className="faculty-doc-chip";
+      const useSingleImageBar=pendingFacultyImages.length===1&&!facultyDocFiles.length;
+      if(useSingleImageBar){
+        const img=pendingFacultyImages[0];
+        pendingFacultyImage=img;
+        if(facultyImgThumb)facultyImgThumb.src=img.dataUrl;
+        if(facultyImgName)facultyImgName.textContent=img.name;
+        const meta=docEl("faculty-img-meta");if(meta)meta.textContent=(img.mimeType||"Image")+" · "+facultyDocuments.humanSize(img.size||0)+" · "+(img.status||"Ready");
+        if(facultyImgPreviewBar)facultyImgPreviewBar.classList.remove("hidden");
+        list.classList.add("hidden");
+        return;
+      }
+      pendingFacultyImage=pendingFacultyImages[0]||null;
+      if(facultyImgPreviewBar)facultyImgPreviewBar.classList.add("hidden");
+      pendingFacultyImages.forEach((img,idx)=>{
+        const chip=document.createElement("span");chip.className="faculty-doc-chip";chip.dataset.attachKind="image";
+        const thumb=document.createElement("img");thumb.className="faculty-doc-thumb";thumb.src=img.dataUrl;thumb.alt=img.name||"Image";
         const meta=document.createElement("span");meta.className="faculty-doc-name";
-        meta.textContent=facultyDocuments.label(file)+" · "+facultyDocuments.ext(file).toUpperCase()+" · "+facultyDocuments.humanSize(file.size);
+        const sizeLabel=img.size?facultyDocuments.humanSize(img.size):"Image";
+        meta.textContent=(img.name||("Image "+(idx+1)))+" · IMG · "+sizeLabel;
         meta.title=meta.textContent;
+        const st=document.createElement("span");st.className="faculty-doc-status";st.dataset.state=(img.status==="Error"?"error":img.status==="Done"?"done":"ready");st.textContent=img.status||"Ready";
+        const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remove "+(img.name||"image");remove.setAttribute("aria-label",remove.title);
+        remove.onclick=()=>{pendingFacultyImages.splice(idx,1);pendingFacultyImage=pendingFacultyImages[0]||null;renderFacultyDocuments();docNotice("")};
+        chip.append(thumb,meta,st,remove);list.appendChild(chip);
+      });
+      facultyDocFiles.forEach((file,i)=>{
+        const chip=document.createElement("span");chip.className="faculty-doc-chip";chip.dataset.attachKind="document";
+        const info=facultyFileStatus.get(file)||{status:"Ready",pages:null};
+        const meta=document.createElement("span");meta.className="faculty-doc-name";
+        const pageStr=info.pages?" · "+info.pages+"p":"";
+        meta.textContent="📄 "+facultyDocuments.label(file)+" · "+facultyDocuments.ext(file).toUpperCase()+pageStr+" · "+facultyDocuments.humanSize(file.size);
+        meta.title=meta.textContent;
+        const st=document.createElement("span");st.className="faculty-doc-status";st.dataset.state=(info.status==="Error"?"error":info.status==="Done"?"done":"ready");st.textContent=info.status||"Ready";
         const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remove "+facultyDocuments.label(file);remove.setAttribute("aria-label",remove.title);
         remove.onclick=()=>{facultyDocFiles.splice(i,1);renderFacultyDocuments();docNotice("")};
-        chip.append(meta,remove);list.appendChild(chip);
+        chip.append(meta,st,remove);list.appendChild(chip);
       });
-      list.classList.toggle("hidden",!facultyDocFiles.length);
+      if(facultyTotalAttachmentCount()>1){
+        const clr=document.createElement("button");clr.type="button";clr.className="px-2 py-1 text-[11px] font-bold rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200";
+        clr.textContent="Clear All ("+facultyTotalAttachmentCount()+")";
+        clr.onclick=()=>{facultyDocFiles=[];pendingFacultyImages=[];pendingFacultyImage=null;if(facultyImgInput)facultyImgInput.value="";renderFacultyDocuments();docNotice("")};
+        list.appendChild(clr);
+      }
+      list.classList.toggle("hidden",!facultyTotalAttachmentCount());
     }
     function resetFacultyDocumentState(){
       if(facultyDocJob){facultyDocJob.controller.abort();facultyDocJob=null}
-      facultyDocFiles=[];
+      facultyDocFiles=[];pendingFacultyImages=[];pendingFacultyImage=null;
       const input=docEl("faculty-doc-input");if(input)input.value="";
+      if(facultyImgInput)facultyImgInput.value="";
+      if(facultyImgThumb)facultyImgThumb.src="";
+      if(facultyImgPreviewBar)facultyImgPreviewBar.classList.add("hidden");
       const submit=docEl("faculty-submit-btn");if(submit)submit.disabled=false;
       renderFacultyDocuments();docNotice("");closeFacultyAttachMenu();
     }
@@ -18549,19 +18595,20 @@ ${facultyLanguageDirective(detected)}`;
       docEl("faculty-attach-btn")?.setAttribute("aria-expanded","false");
     }
     function addFacultyDocuments(files){
-      if(pendingFacultyImage){docNotice("Remove the image before attaching documents.");return}
       let warning="";
       for(const file of Array.from(files||[])){
+        if(file.type&&file.type.startsWith("image/")){loadFacultyImageFile(file);continue;}
         if(!/^(pdf|docx|doc|txt|rtf|md|csv|tsv|log)$/i.test(facultyDocuments.ext(file))){
-          warning="Choose PDF, DOC, DOCX, TXT, RTF or a text/CSV file.";continue
+          warning="Choose PDF, DOC, DOCX, TXT, RTF, CSV or image files.";continue
         }
-        if(!file.size||facultyDocFiles.length>=facultyDocuments.MAX_FILES||facultyDocFiles.reduce((n,x)=>n+x.size,0)+file.size>facultyDocuments.MAX_BYTES){
-          warning="Attach up to four documents, 30 MB total.";continue
+        if(!file.size||facultyTotalAttachmentCount()>=facultyDocuments.MAX_FILES||facultyTotalAttachmentBytes()+file.size>facultyDocuments.MAX_BYTES){
+          warning="Attach up to "+facultyDocuments.MAX_FILES+" files, 120 MB total.";continue
         }
         if(facultyDocFiles.some(x=>x.name===file.name&&x.size===file.size&&x.lastModified===file.lastModified))continue;
+        facultyFileStatus.set(file,{status:"Ready",pages:null});
         facultyDocFiles.push(file);
       }
-      renderFacultyDocuments();docNotice(warning);
+      renderFacultyDocuments();if(warning)docNotice(warning);
     }
     function wireFacultyAttachmentMenu(){
       const plus=docEl("faculty-attach-btn"),menu=docEl("faculty-attach-menu"),docs=docEl("faculty-doc-input");
@@ -18570,9 +18617,27 @@ ${facultyLanguageDirective(detected)}`;
         const open=menu.classList.contains("hidden");menu.classList.toggle("hidden",!open);plus.setAttribute("aria-expanded",String(open));
         if(open){docEl("faculty-mode-menu")?.classList.add("hidden");docEl("faculty-mode-trigger")?.setAttribute("aria-expanded","false");docEl("faculty-attach-image")?.focus()}
       });
-      docEl("faculty-attach-image")?.addEventListener("click",()=>{closeFacultyAttachMenu();if(facultyDocFiles.length){docNotice("Remove the documents before attaching an image.");return}docEl("faculty-img-input")?.click()});
-      docEl("faculty-attach-doc")?.addEventListener("click",()=>{closeFacultyAttachMenu();if(pendingFacultyImage){docNotice("Remove the image before attaching documents.");return}docs.click()});
+      docEl("faculty-attach-image")?.addEventListener("click",()=>{closeFacultyAttachMenu();docEl("faculty-img-input")?.click()});
+      docEl("faculty-attach-doc")?.addEventListener("click",()=>{closeFacultyAttachMenu();docs.click()});
       docs.addEventListener("change",e=>{addFacultyDocuments(e.target.files);docs.value=""});
+      // Batch drag-and-drop for multiple documents + images on the AI Faculty composer
+      const formEl=docEl("faculty-ask-form");
+      if(formEl){
+        let dragDepth=0;
+        formEl.addEventListener("dragenter",e=>{if(e.dataTransfer?.types?.includes("Files")){e.preventDefault();dragDepth++;formEl.classList.add("faculty-drop-active");}});
+        formEl.addEventListener("dragover",e=>{if(e.dataTransfer?.types?.includes("Files")){e.preventDefault();e.dataTransfer.dropEffect="copy";}});
+        formEl.addEventListener("dragleave",()=>{dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)formEl.classList.remove("faculty-drop-active");});
+        formEl.addEventListener("drop",e=>{
+          dragDepth=0;formEl.classList.remove("faculty-drop-active");
+          const dropped=Array.from(e.dataTransfer?.files||[]);
+          if(!dropped.length)return;
+          e.preventDefault();
+          const imgs=dropped.filter(f=>f.type&&f.type.startsWith("image/"));
+          const nonImgs=dropped.filter(f=>!(f.type&&f.type.startsWith("image/")));
+          imgs.forEach(f=>loadFacultyImageFile(f));
+          if(nonImgs.length)addFacultyDocuments(nonImgs);
+        });
+      }
       document.addEventListener("click",e=>{if(!docEl("faculty-attach-wrap")?.contains(e.target))closeFacultyAttachMenu()});
       document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.classList.contains("hidden")){closeFacultyAttachMenu();plus.focus()}});
     }
@@ -18611,18 +18676,64 @@ ${facultyLanguageDirective(detected)}`;
       decorateFacultyNotes(bodyEl);
       try{window.__upscmonMath?.render?.(bodyEl);}catch(e){}
     }
-    async function analyzeFacultyDocuments(files,query,lang,progress,signal){
+    async function analyzeFacultyDocuments(files,query,lang,progress,signal,imageItems=[]){
       const results=[],errors=[],allPages=[];
+      const evaluation=Boolean(facultyMode==="evaluator"||/(evaluate|evaluation|check|grade|review|marks?|score|mistake|mistakes|galti|galat|mains\s*answer|copy|likha|kaisa|improve|feedback|assess)/i.test(query||""));
+      const maxVisionBudget=evaluation?16:4;
       let total=0,examined=0,ocrUsed=0,visionUsed=0;
-      for(const file of files){
+      for(let fi=0;fi<files.length;fi++){
+        const file=files[fi];
         facultyScan169.check(signal);
+        progress("Reading document "+(fi+1)+" / "+files.length+" · "+facultyDocuments.label(file));
         try{
-          const r=await facultyDocuments.extract(file,progress,signal,facultyDocuments.MAX_TEXT-total,facultyDocuments.MAX_PAGES-examined,{query,lang:lang.code,ocrBudget:facultyScan169.MAX_OCR-ocrUsed,visionBudget:2-visionUsed,evaluation:facultyMode==="evaluator"});
+          const r=await facultyDocuments.extract(file,progress,signal,facultyDocuments.MAX_TEXT-total,facultyDocuments.MAX_PAGES-examined,{query,lang:lang.code,ocrBudget:facultyScan169.MAX_OCR-ocrUsed,visionBudget:Math.max(0,maxVisionBudget-visionUsed),evaluation});
           results.push(r);allPages.push(...r.pages);total+=r.chars;examined+=r.examined;ocrUsed+=r.ocrAttempted;visionUsed+=r.visionAttempted;
         }catch(e){facultyScan169.check(signal);errors.push(facultyDocuments.label(file)+": "+String(e.message||e))}
       }
+      // Process attached images (handwritten answer sheets, diagrams, notes) in order with bounded concurrency
+      if(Array.isArray(imageItems)&&imageItems.length){
+        let imgDone=0;
+        const imgReads=await facultyScan169.parallel(imageItems,2,async (img,idx)=>{
+          facultyScan169.check(signal);
+          const label=(img.name||("Image "+(idx+1))).slice(0,120);
+          progress((evaluation?"Transcribing handwritten sheet ":"Reading image ")+(idx+1)+" / "+imageItems.length+" · "+label);
+          try{
+            if(evaluation){
+              const tr=await facultyHandwritingPass(img.visionBase64||img.base64,img.mimeType||"image/jpeg",signal);
+              return {ok:true,name:label,idx,text:tr.text,readable:tr.readable,method:"vision"};
+            }
+            let text="",method="ocr";
+            try{
+              const ocr=await facultyScan169.ocrImage(img.dataUrl,lang.code,signal);
+              if(ocr?.usable&&ocr.confidence>=58)text=ocr.text;
+            }catch(_){}
+            if(!text){
+              const tr=await facultyHandwritingPass(img.visionBase64||img.base64,img.mimeType||"image/jpeg",signal);
+              text=tr.text;method="vision";
+            }
+            return {ok:true,name:label,idx,text,readable:true,method};
+          }catch(e){
+            facultyScan169.check(signal);
+            return {ok:false,name:label,idx,error:String(e.message||e)};
+          }finally{
+            imgDone++;
+            progress("Processed images · "+imgDone+" / "+imageItems.length);
+          }
+        },signal);
+        for(const ir of imgReads){
+          if(!ir)continue;
+          if(ir.ok&&String(ir.text||"").trim()){
+            const cleanText=facultyDocuments.clean(ir.text);
+            const pageLabel="sheet "+(ir.idx+1);
+            allPages.push({name:ir.name,page:pageLabel,text:cleanText,kind:"image",method:ir.method});
+            results.push({name:ir.name,pages:[{name:ir.name,page:pageLabel,text:cleanText}],missing:ir.readable===false?[pageLabel+" (partially illegible)"]:[],count:1,examined:1,chars:cleanText.length,limit:false,kind:"image",ocrAttempted:ir.method==="ocr"?1:0,ocrRead:ir.method==="ocr"?1:0,visionRead:ir.method==="vision"?1:0,visionAttempted:ir.method==="vision"?1:0,embeddedRead:0,selectedCount:1});
+            total+=cleanText.length;examined++;
+          }else{
+            errors.push(ir.name+": "+(ir.error||"No readable text extracted from image"));
+          }
+        }
+      }
       progress("Filtering page clutter and selecting relevant text…");
-      const evaluation=facultyMode==="evaluator";
       const filtered=evaluation?{pages:allPages,removed:0,skipped:[]}:facultyScan169.sanitize(allPages),focused=evaluation?{pages:allPages,omitted:0}:facultyScan169.focus(filtered.pages,query);
       const batches=facultyDocuments.batches(focused.pages),analyzedChars=focused.pages.reduce((n,p)=>n+p.text.length,0);
       const coverage=results.map(r=>r.name+" — "+r.examined+"/"+(r.selectedCount??r.count)+" "+(r.kind==="pdf"?"pages":"sections")+" inspected, "+r.pages.length+" with readable text"+
@@ -18664,18 +18775,19 @@ ${facultyLanguageDirective(detected)}`;
         if(notes.length){
           try{
             let parts=notes.map(x=>"["+x.refs.join("; ")+"]\n"+x.text),round=0;
-            while(parts.join("\n\n").length>43000&&round++<4){
+            while(parts.join("\n\n").length>43000&&round++<6){
               const grouped=[];let group="";
               for(const p of parts){
-                if(group&&group.length+p.length>30000){grouped.push(group);group=""}
-                if(p.length>39000)throw Error("An intermediate analysis is too large.");
-                group+=p+"\n\n";
+                const clipped=p.length>32000?p.slice(0,32000)+"\n[section trimmed for transport limit]":p;
+                if(group&&group.length+clipped.length>28000){grouped.push(group);group=""}
+                group+=clipped+"\n\n";
               }
               if(group)grouped.push(group);
-              progress("Combining findings · pass "+round);
-              const next=await facultyScan169.parallel(grouped,2,g=>ask(instruction+"\n"+(evaluation?"Consolidate candidate transcription in order with question and page references; preserve exact wording and uncertainty, flag any omissions, do not score.":"Consolidate attributed notes, keep distinct findings and references; within 7000 characters.")+"\n"+g),signal);
-              if(next.join("").length>=parts.join("").length)throw Error("Consolidation limit reached.");
-              parts=next;
+              progress("Combining findings · pass "+round+" ("+grouped.length+" chunks)");
+              const next=await facultyScan169.parallel(grouped,2,g=>ask(instruction+"\n"+(evaluation?"Consolidate candidate transcription in order with question, file, and page/sheet references; preserve exact wording, [unclear: ...] flags, and coverage gaps without scoring; keep under 5500 characters.":"Consolidate attributed notes, keep distinct findings and file/page references; strictly within 5500 characters.")+"\n"+g),signal);
+              const nextTrimmed=next.map(x=>String(x||"").slice(0,6500));
+              if(nextTrimmed.join("").length>=parts.join("").length){parts=nextTrimmed.map(x=>x.slice(0,Math.max(2000,Math.floor(38000/Math.max(1,nextTrimmed.length)))));break;}
+              parts=nextTrimmed;
             }
             if(parts.join("\n\n").length>43000)throw Error("Consolidation limit reached.");
             progress("Preparing final document analysis");
@@ -18693,33 +18805,37 @@ ${facultyLanguageDirective(detected)}`;
       return {html,text:final||notes.map(x=>x.text).join("\n").slice(0,12000)||"Document read, AI unavailable.",complete:!failed&&notes.length===batches.length&&allReadable};
     }
 
-    async function askUpscFacultyWithDocuments(raw,files){
+    async function askUpscFacultyWithDocuments(raw,files,imageItems=[]){
       if(facultyDocJob)return;
       facultyRestoreAccount();stopFacultySpeech();
       const info=facultyIntent108.interpret(raw),query=info.text;
-      const detected=getSelectedFacultyAnswerLang(raw||"Analyze document",true);
+      const detected=getSelectedFacultyAnswerLang(raw||"Analyze attachments",true);
       const job={controller:new AbortController(),account:facultyAccountKey(),session:facultySessionId};
       facultyDocJob=job;
       const submit=docEl("faculty-submit-btn");if(submit)submit.disabled=true;
-      const userHtml=files.map(f=>"<p>📄 "+escHtml(facultyDocuments.label(f))+" · "+escHtml(facultyDocuments.humanSize(f.size))+"</p>").join("")+"<p>"+escHtml(raw||"Analyze the attached documents")+"</p>";
+      const imgThumbsHtml=(imageItems||[]).length?('<div class="flex flex-wrap gap-1.5 mb-1.5">'+imageItems.map(im=>`<img src="${im.dataUrl}" alt="${escHtml(im.name||'Image')}" class="h-16 w-16 rounded-lg object-cover border border-white/30 shadow-sm" />`).join("")+'</div>'):"";
+      const docLinesHtml=(files||[]).map(f=>"<p>📄 "+escHtml(facultyDocuments.label(f))+" · "+escHtml(facultyDocuments.humanSize(f.size))+"</p>").join("");
+      const userHtml=imgThumbsHtml+docLinesHtml+"<p>"+escHtml(raw||(imageItems.length&&files.length?"Analyze the attached documents and images":imageItems.length?"Evaluate / analyze the attached images":"Analyze the attached documents"))+"</p>";
       appendFacultyBubble("user",userHtml);
-      const thinking=appendFacultyBubble("faculty", '<p class="italic text-slate-500" role="status">Reading attached documents…</p><button type="button" class="faculty-stop-analysis px-2 py-1 rounded-lg bg-rose-50 text-rose-700" data-no-translate="true">Cancel Analysis</button>',"Document Analysis");
+      const badgeTitle=imageItems.length&&!files.length?"Multi-Image Evaluation":"Document & Multi-File Analysis";
+      const thinking=appendFacultyBubble("faculty", '<p class="italic text-slate-500" role="status">Reading attached files…</p><button type="button" class="faculty-stop-analysis px-2 py-1 rounded-lg bg-rose-50 text-rose-700" data-no-translate="true">Cancel Analysis</button>',badgeTitle);
       const valid=()=>facultyDocJob===job&&!job.controller.signal.aborted&&thinking.isConnected&&facultyAccountKey()===job.account&&facultySessionId===job.session;
       const cancel=thinking.querySelector(".faculty-stop-analysis");
       if(cancel)cancel.onclick=()=>{
         if(!valid())return;
         job.controller.abort();facultyDocJob=null;
         if(submit)submit.disabled=false;
-        facultyDocReplyShell(thinking,"Document Analysis","<p>Analysis cancelled. Attach the document again to retry.</p>",false);
+        facultyDocReplyShell(thinking,badgeTitle,"<p>Analysis cancelled. Attach the files again to retry.</p>",false);
       };
       const progress=msg=>{if(!valid())return;const p=thinking.querySelector("p.italic");if(p)p.textContent=msg;facultyChatFeed.scrollTop=facultyChatFeed.scrollHeight};
       try{
-        const result=await analyzeFacultyDocuments(files,query,detected,progress,job.controller.signal);
+        const result=await analyzeFacultyDocuments(files,query,detected,progress,job.controller.signal,imageItems);
         if(!valid())return;
         const html=facultyIntent108.note(info)+await facultyFinalizeLanguage(result.html,detected.code);
         if(!valid())return;
-        facultyDocReplyShell(thinking,result.complete?"AI Faculty · Document Analysis":"AI Faculty · Document Analysis (limited coverage)",html);
-        facultyHistory.push({role:"user",text:raw+" [Documents: "+files.map(f=>facultyDocuments.label(f)).join(", ")+"]"},{role:"faculty",text:result.text});
+        facultyDocReplyShell(thinking,result.complete?"AI Faculty · "+badgeTitle:"AI Faculty · "+badgeTitle+" (partial coverage)",html);
+        const attachNames=[...files.map(f=>facultyDocuments.label(f)),...imageItems.map(im=>im.name||"image")];
+        facultyHistory.push({role:"user",text:raw+" [Attachments: "+attachNames.join(", ")+"]"},{role:"faculty",text:result.text});
         facultyHistory=facultyHistory.slice(-16);
         facultyChatFeed.scrollTop=facultyChatFeed.scrollHeight;
         if(facultyAutoSpeak&&!isFacultyListening)speakFacultyText(result.html);
@@ -18735,9 +18851,11 @@ ${facultyLanguageDirective(detected)}`;
     function clearPendingFacultyImage() {
       facultyImgLoadToken++;
       pendingFacultyImage = null;
+      pendingFacultyImages = [];
       if (facultyImgInput) facultyImgInput.value = "";
       if (facultyImgThumb) facultyImgThumb.src = "";
       if (facultyImgPreviewBar) facultyImgPreviewBar.classList.add("hidden");
+      renderFacultyDocuments();
     }
 
     // Build a crisp, high-contrast grayscale PNG canvas for accurate OCR of CSAT Math, Equations & Long Questions
@@ -18794,17 +18912,19 @@ ${facultyLanguageDirective(detected)}`;
 
     function loadFacultyImageFile(file) {
       if (!file || !file.type || !file.type.startsWith("image/")) return;
-      if(facultyDocFiles.length||facultyDocJob){docNotice("Remove documents or wait for analysis before attaching an image.");return;}
-      const token=++facultyImgLoadToken;
+      if(facultyDocJob){docNotice("Wait for the current analysis to finish before attaching more files.");return;}
+      if(facultyTotalAttachmentCount()>=facultyDocuments.MAX_FILES||facultyTotalAttachmentBytes()+(file.size||0)>facultyDocuments.MAX_BYTES){
+        docNotice("Attach up to "+facultyDocuments.MAX_FILES+" files, 120 MB total.");return;
+      }
       const reader = new FileReader();
       reader.onerror=()=>docNotice("Unable to read this image.");
       reader.onload = () => {
-        if(token!==facultyImgLoadToken||facultyDocFiles.length||facultyDocJob)return;
+        if(facultyDocJob)return;
         const rawDataUrl = reader.result;
         const img = new Image();
         img.onerror=()=>docNotice("Unable to decode this image.");
         img.onload = () => {
-          if(token!==facultyImgLoadToken||facultyDocFiles.length||facultyDocJob)return;
+          if(facultyDocJob)return;
           // Display/Gemini Vision copy (crisp PNG/JPEG)
           const maxDim = 1400;
           const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
@@ -18836,17 +18956,21 @@ ${facultyLanguageDirective(detected)}`;
             vc.width=1;vc.height=1;
           }
           thumb.width=1;thumb.height=1;
-          pendingFacultyImage = {
+          const imgObj = {
             dataUrl,
             ocrCanvasUrl,
             base64,thumbnailBase64,visionBase64,
             mimeType: "image/jpeg",
-            name: file.name || "pasted-question.jpg"
+            name: file.name || ("image-" + (pendingFacultyImages.length + 1) + ".jpg"),
+            size: file.size || Math.round(base64.length * 0.75),
+            status: "Ready"
           };
-          if (facultyImgThumb) facultyImgThumb.src = dataUrl;
-          if (facultyImgName) facultyImgName.textContent = pendingFacultyImage.name;
-          const meta=docEl("faculty-img-meta");if(meta)meta.textContent=(file.type||"Image")+" · "+facultyDocuments.humanSize(file.size);docNotice("");
-          if (facultyImgPreviewBar) facultyImgPreviewBar.classList.remove("hidden");
+          if (!pendingFacultyImages.some(x => x.name === imgObj.name && x.size === imgObj.size)) {
+            pendingFacultyImages.push(imgObj);
+          }
+          pendingFacultyImage = pendingFacultyImages[0] || null;
+          docNotice("");
+          renderFacultyDocuments();
           if (facultyInput) facultyInput.focus();
         };
         img.src = rawDataUrl;
@@ -18856,8 +18980,9 @@ ${facultyLanguageDirective(detected)}`;
 
     if (facultyImgInput) {
       facultyImgInput.addEventListener("change", (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (f) loadFacultyImageFile(f);
+        const list = Array.from(e.target.files || []);
+        list.forEach((f) => loadFacultyImageFile(f));
+        facultyImgInput.value = "";
       });
     }
     if (facultyImgRemoveBtn) {
@@ -18866,11 +18991,11 @@ ${facultyLanguageDirective(detected)}`;
     if (facultyInput) {
       facultyInput.addEventListener("paste", (e) => {
         const items = e.clipboardData && e.clipboardData.items ? Array.from(e.clipboardData.items) : [];
-        const imgItem = items.find((it) => it.type && it.type.startsWith("image/"));
-        if (imgItem) {
-          const f = imgItem.getAsFile();
+        const imgItems = items.filter((it) => it.type && it.type.startsWith("image/"));
+        imgItems.forEach((it) => {
+          const f = it.getAsFile();
           if (f) loadFacultyImageFile(f);
-        }
+        });
       });
     }
 
@@ -18977,10 +19102,14 @@ ${facultyLanguageDirective(detected)}`;
       if (isFacultyListening) { finishFacultyMic(); return; }
       stopFacultyMic();
       const q = facultyInput.value.trim();
-      if(facultyDocFiles.length){
-        if(facultyChatPending()){docNotice("Wait for the current reply before analyzing documents.");return}
-        const files=facultyDocFiles.slice();facultyDocFiles=[];renderFacultyDocuments();docNotice("");
-        facultyInput.value="";askUpscFacultyWithDocuments(q,files);return;
+      if(facultyDocFiles.length||pendingFacultyImages.length>1){
+        if(facultyChatPending()){docNotice("Wait for the current reply before analyzing attachments.");return}
+        const files=facultyDocFiles.slice();
+        const imgs=pendingFacultyImages.slice();
+        facultyDocFiles=[];pendingFacultyImages=[];pendingFacultyImage=null;
+        if(facultyImgInput)facultyImgInput.value="";
+        renderFacultyDocuments();docNotice("");
+        facultyInput.value="";askUpscFacultyWithDocuments(q,files,imgs);return;
       }
       if (pendingFacultyImage) {
         if(facultyChatPending()){docNotice("Wait for the current reply before analyzing the image.");return;}
@@ -25596,8 +25725,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 198;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v198";
+    const APP_RUNNING_VERSION_NUM = 199;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v199";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33532,7 +33661,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:198, build=recovery?'':"upscmon-20261223-v198";
+const version=recovery?0:199, build=recovery?'':"upscmon-20261223-v199";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

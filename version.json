@@ -1,11 +1,11 @@
 {
-  "versionNum": 198,
-  "versionLabel": "v19.8",
-  "buildSig": "upscmon-20261223-v198",
-  "note": "Restore multi-page and partial document evaluation while retaining examiner rubric.",
-  "publishedAt": "2026-12-23T15:45:00+05:30",
+  "versionNum": 199,
+  "versionLabel": "v19.9",
+  "buildSig": "upscmon-20261223-v199",
+  "note": "AI Faculty & Mains Evaluator multi-document + multi-image upload queue, batch drag-and-drop, expanded long-document chunked reader, and unified examiner synthesis.",
+  "publishedAt": "2026-12-23T20:35:00+05:30",
   "shellHashes": {
-    "./index.html": "b90726c7403567a6a93f844704bd522105beca253a69f40cbbae346f7b563ec9",
+    "./index.html": "6e962ac7f03a7e13e1049959d391b762622e58a2ee94159462c5c0e2b78650c2",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
