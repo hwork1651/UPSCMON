@@ -2570,7 +2570,7 @@ function doPost(e) {
               <h1 id="app-title" data-no-translate="true" translate="no" class="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">UPSC Preparation</h1>
               <span id="online-status-pill" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                <span id="online-status-text">Online</span>
+                <span id="online-status-text" data-no-translate="true">Online</span>
               </span>
             </div>
             <p id="app-subtitle" data-no-translate="true" translate="no" class="text-xs text-slate-500 truncate">Full Syllabus · NCERT Books · PYQ · Expected 2027 · Live CA</p>
@@ -7585,7 +7585,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v202";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v203";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -11302,7 +11302,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
           (due.length?'Recall and retry: '+due.map(t=>t.topic).join(' · ')+'. ':'')+(mains?'Review optional notes or rewrite a weak answer.':left<=90||review?'Analyze errors by concept and retry missed questions.':'Revise an optional topic or draft a Mains outline.')
         ].map((t,j)=>slots[j]?t:'No additional minutes allocated.');
         const reason=review?'Consolidate covered topics with retrieval and timed practice.':chapters.some(x=>carry.has(x.id))?'Carry forward unfinished work before adding another chapter.':'Rotate current-stage pending subjects using syllabus order, PYQ coverage and practice errors.';
-        rows.push({...result,date:d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),budgetMins:budget,logged:i?0:logged,ids:chapters.map(x=>x.id),chapter:chapters.map(x=>x.subject.en+' — '+x.title.en).join(' / ')||'Revision + PYQs',review,labels,tasks,reason});
+        rows.push({...result,date:d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'}),budgetMins:budget,logged:i?0:logged,ids:chapters.map(x=>x.id),chapter:chapters.map(x=>L(x.subject)+' — '+L(x.title)).join(' / ')||'Revision + PYQs',review,labels,tasks,reason});
       }
       const suggestedSlots=routineAudit168.distribute(budget,routineAudit168.phaseWeights({mains,days,review:false}));
       const editor=custom||routineAudit168.times(suggestedSlots,null).windows.map((w,i)=>({start:w.start,mins:suggestedSlots[i]}));
@@ -11341,11 +11341,48 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       if(el.querySelector("[data-schedule-editor][open],[data-routine-dates][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),p.logged,lang,p.hours,p.cd,row.tasks,row.labels,row.slots,row.times,row.red,row.devil,p.coverage]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
       const labels=row.labels;
       const wasOpen=el.querySelector(':scope > details')?.open ?? true;
-      el.innerHTML=`<details ${wasOpen?'open':''}><summary class="routine-summary"><span><span data-no-translate="true" translate="no">🎯 Daily Smart Study Routine · UPSC ${escHtml(p.cd.examYear)}</span> · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</span><span class="routine-collapse-label" aria-hidden="true"></span></summary><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)}</p><p>Recommended ${p.suggested} h/day · Goal ${row.budgetMins} min · Logged ${row.logged} min · Remaining ${row.mins} min · Syllabus ${Math.round(p.coverage*100)}% complete</p><p>Why today · ${escHtml(row.reason)} Local time windows include breaks; minutes shown are study minutes. A logged minute does not mark a chapter complete.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min study${row.breaks[i]?' + '+row.breaks[i]+' min breaks':''}</strong><div>${escHtml(row.tasks[i])}</div>${i<2&&chapters[i]?`<div>${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${routineAuditMarkup(row)}${routineDateEditor(p)}${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
-      el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear'){if(t.decision||done)t.cleared=true;}else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);
+      el.innerHTML=`<details ${wasOpen?'open':''}><summary class="routine-summary"><span><span data-no-translate="true" translate="no">🎯 Daily Smart Study Routine · UPSC ${escHtml(p.cd.examYear)}</span> · ${today} · ${done?'✓ Chapters completed':escHtml(t.decision||'Pending')}</span><span class="routine-collapse-label" aria-hidden="true"></span></summary><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)}</p><p>Recommended ${p.suggested} h/day · Goal ${row.budgetMins} min · Logged ${row.logged} min · Remaining ${row.mins} min · Syllabus ${Math.round(p.coverage*100)}% complete</p><p>Why today · ${escHtml(row.reason)} Local time windows include breaks; minutes shown are study minutes. A logged minute does not mark a chapter complete.</p><div style="display:grid;gap:6px;margin:8px 0">${labels.map((l,i)=>`<div style="padding:7px;border:1px solid #c7d2fe;border-radius:7px"><strong>${escHtml(row.times[i])} · ${escHtml(l)} · ${row.slots[i]} min study${row.breaks[i]?' + '+row.breaks[i]+' min breaks':''}</strong><div>${escHtml(row.tasks[i])}</div>${i<2&&chapters[i]?`<div data-planner-chapter-id="${escHtml(chapters[i].id)}">${escHtml(name(chapters[i].subject))} — ${escHtml(name(chapters[i].title))}</div>${state.completed[chapters[i].id]?'✓ Completed':`<button data-dt="complete" data-index="${i}">Mark complete</button>`}`:''}</div>`).join('')}</div>${routineAuditMarkup(row)}${routineDateEditor(p)}${prev?`<p>Previous target (${escHtml(prev)}): confirm unfinished chapters.</p>${ids(log[prev]).map(find).filter(x=>x&&!state.completed[x.id]).map(x=>`<div>${escHtml(name(x.title))} <button data-dt="previous" data-id="${escHtml(x.id)}">Completed</button></div>`).join('')}<button data-dt="reviewed">Not yet / continue</button>`:''}<p>Routine hours: <input id="routine-hours" type="number" min="0.5" max="10" step="0.5" value="${Number(p.hours.toFixed(2))}" style="width:65px;color:#172554;background:white"> <button data-dt="hours">Save hours</button> <button data-dt="auto">Auto</button></p>${scheduleEditor(p)}${t.decision||done?'<button data-dt="clear">Clear routine for today</button>':'<button data-dt="accept">Accept</button> <button data-dt="deny">Deny</button>'}<p style="font-size:11px">Clear hides today’s card only. Syllabus progress and timer logs stay intact. Tomorrow a new routine appears. Suggested hours are adjustable.</p></details>`;
+      el.querySelectorAll('button[data-dt]').forEach(b=>{b.style.cssText='padding:6px 10px;border:1px solid #818cf8;border-radius:7px;background:white;color:#312e81;font-weight:600;cursor:pointer';b.onclick=()=>{const action=b.dataset.dt;if(action==='clear'){if(t.decision||done)t.cleared=true;}else if(action==='accept'||action==='deny')t.decision=action==='accept'?'Accepted':'Denied';else if(action==='reviewed'&&prev)log[prev].reviewed=true;else if(action==='hours'||action==='auto'){try{if(action==='auto'){localStorage.removeItem(p.prefKey);localStorage.removeItem(p.scheduleKey);}else{const n=Number(el.querySelector('#routine-hours').value);if(!Number.isFinite(n)||n<.5||n>10)return;localStorage.setItem(p.prefKey,String(n));localStorage.removeItem(p.scheduleKey);}}catch(e){}}else if(action==='complete'||action==='previous'){const id=action==='complete'?chapters[Number(b.dataset.index)]?.id:b.dataset.id;if(find(id)){state.completed[id]=true;saveState();renderProgress();renderSyllabus();}}save();el.dataset.signature='';renderDailySmartTarget();renderSmartStudyPlanner();};});bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);if(typeof enforcePlannerEnglishGuard==='function')enforcePlannerEnglishGuard(el);
     }
     setInterval(()=>{try{renderDailySmartTarget();}catch(e){console.warn('Daily target',e);}},5000);
-    function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open],[data-routine-dates][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 data-no-translate="true" translate="no" class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)} · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday prioritizes revision and mock analysis. Study minutes exclude breaks; windows include breaks. <a data-ui-label translate="no" lang="en" href="https://www.upsc.gov.in/examination-calendar/" target="_blank" rel="noopener noreferrer" style="color:#4338ca">Check UPSC calendar ↗</a></p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>${p.cd.stage==='Mains'?'Essay / ethics':'CSAT'}</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td>${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m study)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m study${r.breaks[i+2]?' + '+r.breaks[i+2]+'m breaks':''}<br>${escHtml(r.times[i+2])}<br>${escHtml(r.tasks[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${p.rows[0]?routineAuditMarkup(p.rows[0]):''}${routineDateEditor(p)}${scheduleEditor(p)}`;bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);}
+    function renderSmartStudyPlanner(){const el=document.getElementById('smart-study-planner');if(!el||el.querySelector('[data-schedule-editor][open],[data-routine-dates][open]'))return;const p=smartStudyPlan();el.innerHTML=`<h3 data-no-translate="true" translate="no" class="font-bold text-lg">Smart UPSC Study Planner · ${escHtml(p.cd.examYear)}</h3><p>${escHtml(p.phase)} · ${escHtml(p.cd.label)} · Recommended ${p.suggested}h/day · Routine ${p.hours}h/day</p><p class="text-xs">Adjust hours in Daily Smart Study Routine. Sunday prioritizes revision and mock analysis. Study minutes exclude breaks; windows include breaks. <a data-ui-label translate="no" lang="en" href="https://www.upsc.gov.in/examination-calendar/" target="_blank" rel="noopener noreferrer" style="color:#4338ca">Check UPSC calendar ↗</a></p><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr><th>Day / total</th><th>GS chapters</th><th>${p.cd.stage==='Mains'?'Essay / ethics':'CSAT'}</th><th>CA</th><th>Optional / revision</th></tr></thead><tbody>${p.rows.map(r=>`<tr class="border-t"><td>${escHtml(r.date)} · ${r.mins}m</td><td data-planner-chapter-ids="${escHtml((r.ids||[]).join(','))}">${escHtml(r.chapter)} (${r.slots[0]+r.slots[1]}m study)<br>${escHtml(r.times.slice(0,2).join(" / "))}</td>${r.slots.slice(2).map((n,i)=>`<td>${n}m study${r.breaks[i+2]?' + '+r.breaks[i+2]+'m breaks':''}<br>${escHtml(r.times[i+2])}<br>${escHtml(r.tasks[i+2])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${p.rows[0]?routineAuditMarkup(p.rows[0]):''}${routineDateEditor(p)}${scheduleEditor(p)}`;bindScheduleEditor(el,p);bindRoutineDateEditor(el,p);enforcePlannerEnglishGuard(el);}
+    function enforcePlannerEnglishGuard(rootEl){
+      if(!state||state.lang!=='en')return;
+      const targets=rootEl?[rootEl]:[document.getElementById('daily-smart-target'),document.getElementById('smart-study-planner')].filter(Boolean);
+      if(!targets.length)return;
+      const allChaps=[...(SYLLABUS_DATA?.prelims||[]),...(SYLLABUS_DATA?.mains||[])];
+      const byId=new Map(allChaps.map(c=>[c.id,c]));
+      const byHiTitle=new Map();
+      allChaps.forEach(c=>{
+        const hiT=String(c?.title?.hi||'').trim();
+        const hiS=String(c?.subject?.hi||'').trim();
+        const enLine=L(c.subject)+' — '+L(c.title);
+        if(hiT)byHiTitle.set(hiT,enLine);
+        if(hiS&&hiT)byHiTitle.set(hiS+' — '+hiT,enLine);
+      });
+      targets.forEach(root=>{
+        root.querySelectorAll('[data-planner-chapter-id]').forEach(node=>{
+          if(/[\u0900-\u097F]/.test(node.textContent||'')){
+            const c=byId.get(node.getAttribute('data-planner-chapter-id'));
+            node.textContent=c?(L(c.subject)+' — '+L(c.title)):'';
+            if(!node.textContent)node.remove();
+          }
+        });
+        root.querySelectorAll('div,td,p').forEach(node=>{
+          if(node.children.length>0||node.closest('button,summary,[data-no-translate="true"]'))return;
+          const txt=(node.textContent||'').trim();
+          if(!txt||!/[\u0900-\u097F]/.test(txt))return;
+          const mapped=byHiTitle.get(txt);
+          if(mapped){node.textContent=mapped;return;}
+          for(const [hi,enLine] of byHiTitle.entries()){
+            if(hi.length>=6&&txt.includes(hi)){node.textContent=enLine;return;}
+          }
+          // Cleanly omit untranslated Hindi duplicate line if a sibling English line already exists
+          const prevTxt=(node.previousElementSibling?.textContent||'').trim();
+          if(prevTxt&&!/[\u0900-\u097F]/.test(prevTxt)){node.remove();}
+        });
+      });
+    }
     setInterval(()=>{const el=document.getElementById('view-planner');if(el&&!el.classList.contains('hidden'))renderSmartStudyPlanner();},15000);
     function updateFacultySidebarPersonalization() {
       const cd = getExamCountdownInfo();
@@ -11370,6 +11407,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     function applyLanguage() {
       window.__upscmonSyncFacultyLanguage?.();
       updateNativeUi();
+      if (typeof updateOnlinePill === "function") updateOnlinePill();
       const t = I18N[state.lang] || I18N.en;
       const yr = getUserExamYear();
       const opt = getUserOptionalSubject();
@@ -11513,6 +11551,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       const current=Array.from(navTabs).find(btn=>btn.dataset.nav===state.activeNav);
       if(focus&&current&&document.body.classList.contains("mobile-feature-focus"))focus.textContent=current.textContent.trim();
       scheduleLiveTranslate(state.lang);
+      Promise.resolve().then(()=>{shieldRun("language:onlinePill",updateOnlinePill);shieldRun("language:enGuard",()=>enforcePlannerEnglishGuard());});
       try{window.dispatchEvent(new CustomEvent("langchange",{detail:{lang:state.lang}}));}catch(_){}
     }
     window.addEventListener("langchange",()=>{
@@ -12152,6 +12191,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     caSyncBtn.addEventListener("click", () => syncOnlineUpdates(true));
     syncBannerClose.addEventListener("click", () => document.getElementById("sync-banner").classList.add("hidden"));
     window.addEventListener("online", () => syncOnlineUpdates(false));
+    window.addEventListener("online", updateOnlinePill);
     window.addEventListener("offline", updateOnlinePill);
 
     // ==================== SECTION HISTORY NAVIGATION (← BACK / NEXT →) ====================
@@ -25851,8 +25891,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 202;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v202";
+    const APP_RUNNING_VERSION_NUM = 203;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v203";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33787,7 +33827,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:202, build=recovery?'':"upscmon-20261223-v202";
+const version=recovery?0:203, build=recovery?'':"upscmon-20261223-v203";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

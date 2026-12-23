@@ -1,11 +1,11 @@
 {
-  "versionNum": 202,
-  "versionLabel": "v20.2",
-  "buildSig": "upscmon-20261223-v202",
-  "note": "Full audit fix over v20.1: safe JSON.parse in backend/Code.gs googleAI() against non-JSON 502/503 responses and removed duplicate model entry; all frontend/backend checks and hashes verified.",
-  "publishedAt": "2026-12-23T21:10:00+05:30",
+  "versionNum": 203,
+  "versionLabel": "v20.3",
+  "buildSig": "upscmon-20261223-v203",
+  "note": "Fix remaining EN language leak on header Online status badge and Daily Smart Study Routine / Planner chapter lines with active-language resolution and EN post-render guard; buttons locked in English.",
+  "publishedAt": "2026-12-23T21:25:00+05:30",
   "shellHashes": {
-    "./index.html": "b333ad36f9357a2b847166494e362b4f07f9c1003fa6b25ecf86e03c5dbffe4e",
+    "./index.html": "e931864a824bed118ea40ec974e22cf186ad2fb1cbd9dec231457a3da5de4345",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
