@@ -2,11 +2,11 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v195-release-' + SCOPE_TAG;
+const V = 'upscmon-v196-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261223-v195';
+const BUILD = 'upscmon-20261223-v196';
 const SCOPE = new URL(self.registration.scope);
 const scopedVersions=async()=>(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
 async function prune(){const old=(await scopedVersions()).filter(k=>k!==V);await Promise.all(old.slice(2).map(k=>caches.delete(k).catch(()=>false)));}
@@ -20,7 +20,7 @@ async function boundedFetch(file,ms=40000){
 async function hash(r){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
 async function release(){
  const manifest=await boundedFetch('./version.json',15000).then(r=>r.json());
- if(manifest.buildSig!==BUILD||manifest.versionNum!==195||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
+ if(manifest.buildSig!==BUILD||manifest.versionNum!==196||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
  return manifest;
 }
 self.addEventListener('install', e=>{

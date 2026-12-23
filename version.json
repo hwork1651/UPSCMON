@@ -1,11 +1,11 @@
 {
-  "versionNum": 195,
-  "versionLabel": "v19.5",
-  "buildSig": "upscmon-20261223-v195",
-  "note": "Bugfix release over v19.4: safe JSON parsing in googleAI(), facultyHandwritingPass(), and study question parser; removed duplicate model entry; all hashes verified.",
+  "versionNum": 196,
+  "versionLabel": "v19.6",
+  "buildSig": "upscmon-20261223-v196",
+  "note": "Faculty verified session transport and canonical issuer verification.",
   "publishedAt": "2026-12-23T15:45:00+05:30",
   "shellHashes": {
-    "./index.html": "52da41fe6d86ed7ccbab6557e84ec2bd44d5e04fe1fbecb84e8a560aa104ced5",
+    "./index.html": "52a6adcfbd1dbffa991f188e1c06a885536ab61c38dbac7e65f9a5ea727b000b",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
