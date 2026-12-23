@@ -1,3 +1,53 @@
+# UPSCMON v19.0 | Device presence and history reliability
+
+## Publish this update
+1. Back up the existing OTP/Admin Google Apps Script project code and confirm its Script Properties are retained. The complete companion file `UPSCMON_v19.0_Complete_Apps_Script_Code.txt` combines the last supplied integrated OTP handler with the release's backend modules. Replace the existing OTP/Admin code with that file; if add-on .gs files are already present, do not leave duplicate definitions. Do not change the AI Faculty Apps Script project.
+2. Select `setupUpscmonBackend` and Run once; existing Admin token, signing key and private storage folder are preserved. In **Deploy > Manage deployments**, edit the existing web app, select New version, then Deploy. Retain the existing /exec URL and Script Properties, with the same access settings. Verify Token and Retry Presence from the Developer Section after the update. The public health action should identify `upscmon-presence-v190`.
+3. Extract the ZIP and replace `index.html`, `sw.js`, `update-recovery.html`, and `version.json` together in the existing GitHub Pages publishing folder. No icon, manifest or AI configuration change is needed. Wait for Pages deployment. On devices, install v19.0 using the app's existing verified updater. Do not clear site data or uninstall.
+4. Only if an older aspirant client lacks a signed session token, ask that aspirant to sign in once with OTP after updating. Historical legacy entries remain labelled unverified. Missing history cannot be reconstructed from devices that never reported it.
+
+## Verification checklist
+- Login from two distinct devices: both unique device IDs should appear once in the unified list; Recently Online Devices should increment. The server uses a 180-second heartbeat lease. A closed or offline client retains its signed-in status; a graceful background/close is reported immediately when reachable, otherwise the lease expires.
+- Re-login on one device, including a repeat email: no duplicate old logged-out card for that same account/device. Different devices for one account remain separate.
+- Explicit sign-out: row becomes Logged Out. Use Clear Logged-Out: only ended rows disappear; banned and online/offline signed-in rows remain, and verified historical account totals are retained.
+- A banned device remains visible by device ID. Confirm Unban All and force sign-out with a disposable test account; no changes to the English-only developer interface or workspace translations.
+- Backend snapshot lists verified rows separately from local/legacy fallback via source badges. Unreachable backend uses the last verified snapshot, ages the online badge, and does not present local-only data as global counts.
+- Local simulated backend/frontend tests, OTP/authorization/profile regression, question freshness and manual 30-question generation tests passed. Live Google Apps Script/GitHub/Android/Windows cross-device tests must still be run after deployment.
+
+---
+
+# UPSCMON v18.9 | Fresh question and paper batches
+
+## Publish
+- Replace the existing GitHub Pages files together: index.html, sw.js, update-recovery.html, version.json. Leave Apps Script, admin token, configuration, and user data unchanged. If you modify any hashed files, run python3 refresh_hashes.py before publishing.
+- The original archive is retained. History from earlier releases is included when checking new batches. New entries include normalized stems, concept slugs, canonical summaries and similarity features in the existing IndexedDB archive. The scope is per account on this browser/device and stable chapter/paper ID; difficulty, language, year and topic selection do not reset freshness. This is not a cross-device server history service.
+- Cached/shared/bundled first sets are still used when eligible and complete. If the available preset is not distinct, the online generator is used instead. A finite offline pool that cannot provide 30 distinct items is not padded by recycling old questions. Existing explicit Offline button can still offer a smaller genuine bank; the ordinary generator never commits an incomplete batch. Previously published archive records are not deleted.
+- Manual generation uses the existing elapsed timer, cancellation, and completed-response repair path. A missing or duplicate slot may be retried at most three attempts total. Background prefetch stays bounded and may repair missing slots within its budget.
+- All individual AI paper lengths remain unchanged. Paper aliases for the same Prelims GS I share a history. Previous batches can still be opened for revision; they are not offered as new batches.
+- The guard checks exact/reordered text, lexical similarity, substantive option matches, and canonical AI English concept metadata. Semantic matching is conservative but not a mathematical guarantee, especially for older translated items without canonical tags.
+
+## Verify after deployment
+1. Open a chapter with a saved set and generate the next batch; verify 30 fresh questions, complete explanations, and the timer. Reopen the app and repeat.
+2. Switch chapter topic or language; prior questions should not be served as newly generated ones. Open previously saved batches for revision.
+3. Generate a Prelims paper, change difficulty/focus, and check that the new paper is distinct. Confirm that the actual paper count (100/80/20/19/8 according to paper) is retained.
+4. Turn off the network: use a validated cached set, or see the English exhaustion/availability message if the existing bank cannot satisfy the full distinct count.
+5. Confirm the Developer Section remains English-only and the login and study workspace are unchanged. No backend deployment is required.
+
+---
+
+# UPSCMON v18.8 | Update installation repair
+
+The supplied v18.7 release advertised version 187 in version.json and sw.js but declared 186 in the app and recovery updater. The update verifier correctly refused that inconsistent release. Version 188 and its build signature now agree in every update entry point. A release identity preflight runs before refresh_hashes.py writes the shell hashes.
+
+## Publish and test
+
+1. Extract this ZIP. In the same GitHub Pages repository and publishing folder, replace **index.html**, **sw.js**, **update-recovery.html**, and **version.json** in one commit. The included refresh_hashes.py is the build validation tool for future releases. If you customized any hashed file, run python3 refresh_hashes.py before publishing.
+2. Wait for GitHub Pages deployment to finish. Open the normal app, then select Update Available. The displayed installed version should be v18.8. Verify that the existing study progress and login remain intact.
+3. If the previous installed worker still prevents the update, open the same-origin update-recovery.html in a browser on that device, and follow its verified installer. Do not uninstall or clear site data.
+4. Apps Script backend code, control endpoints, token storage and v18.7 Developer Control features are unchanged. No backend redeployment is required for this update.
+
+---
+
 # UPSCMON v16.6 | AI Faculty conversation
 
 ## v16.5 se update

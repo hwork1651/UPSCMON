@@ -7528,7 +7528,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v189";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v190";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -21116,7 +21116,7 @@ ${qText}`, []);
                 // STRICT RULE: Never delete or clear any banned device/email record during history clear.
                 if (bannedDevsSet.has(s.deviceId) || (emLow && bannedEmailsSet.has(emLow))) return;
                 const sTs = Number(s.updatedAt) || Number(s.loginTs) || new Date(s.lastLogin || 0).getTime();
-                if (s.status !== "active" && sTs <= clearTs) {
+                if (devPresenceModel.explicitOut(s.status) && sTs <= clearTs) {
                   sessionMap.delete(k);
                 }
               });
@@ -21266,10 +21266,12 @@ ${qText}`, []);
           const deletedSessionIds = new Set(readJsonLS(DELETED_SESSION_IDS_KEY, []));
           const mergedSessions = Array.from(sessionMap.values())
             .filter((s) => {
-              if (!s || !s.id || deletedSessionIds.has(s.id)) return false;
-              if (s.status === "active") return true;
-              const sTs = Number(s.updatedAt) || Number(s.loginTs) || new Date(s.lastLogin || 0).getTime() || 0;
-              return sTs > localSignoutClearTs;
+              if (!s || !s.id) return false;
+              const em=String(s.email||"").trim().toLowerCase(),dev=String(s.deviceId||"").trim();
+              if(s.role==="developer"||isBannedUserOrDevice(em,dev)||(cloudBans?.devices||[]).includes(dev)||(cloudBans?.emails||[]).map(x=>String(x||"").trim().toLowerCase()).includes(em))return true;
+              if(!devPresenceModel.explicitOut(s.status))return true;
+              const sTs = Number(s.revokedAt||s.updatedAt) || Number(s.loginTs) || new Date(s.lastLogin || 0).getTime() || 0;
+              return !deletedSessionIds.has(s.id)&&sTs > localSignoutClearTs;
             })
             .sort((a, b) => new Date(b.lastLogin || 0) - new Date(a.lastLogin || 0))
             .slice(0, 100);
@@ -22914,7 +22916,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- PAGE 2: DEVELOPER CONTROL CONSOLE (DEVICE MONITOR + BAN + FORCE LOGOUT + AUTOPSY / EXPOSE / AUTO-FIX) ----
     let developerPreviewSession = null;
-    const PRESENCE_TTL = 75000;
+    const PRESENCE_TTL = 180000;
     let presenceBusy = false;
     function installedAppContext() {
       return ["standalone","fullscreen","minimal-ui","window-controls-overlay"].some(m=>matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true || document.referrer.startsWith("android-app://");
@@ -22924,7 +22926,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       return !!s && s.installedContext===true && s.status === "active" && age >= -10000 && age < PRESENCE_TTL && !isBannedUserOrDevice(s.email,s.deviceId) && !readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(s.id) && (s.role === "developer" || Number(s.loginTs)>Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY,0)));
     }
     function refreshLocalPresence(){
-      if(document.visibilityState!=="visible" || !isCurrentSessionStrictlyValid()) return null;
+      if(document.visibilityState!=="visible" || !navigator.onLine || !isCurrentSessionStrictlyValid()) return null;
       const cur=getActiveSession(); if(!cur || readJsonLS(DELETED_SESSION_IDS_KEY,[]).includes(cur.id)) return null;
       const list=getSessionsRegistry(), idx=list.findIndex(s=>s.id===cur.id), old=list[idx];
       if(old && (old.status!=="active" || Number(old.loginTs)>Number(cur.loginTs))) return null;
@@ -22951,6 +22953,91 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     document.addEventListener("visibilitychange",()=>sendInstalledPresence().catch(()=>{}));
     window.addEventListener("online",()=>sendInstalledPresence().catch(()=>{}));
     setTimeout(()=>sendInstalledPresence().catch(()=>{}),5000);
+    const devPresenceModel=(()=>{
+      const email=v=>String(v||"").trim().toLowerCase();
+      const device=v=>{const x=String(v||"").trim();return /^(?:unknown|n\/a|none|null|undefined)$/i.test(x)?"":x;};
+      const key=r=>r.role==="developer"?"developer::"+email(r.email):JSON.stringify([email(r.email),device(r.deviceId)]);
+      const num=v=>{const n=Number(v);return Number.isFinite(n)&&n>0?n:0;};
+      const time=v=>num(v)||(typeof v==="string"?num(Date.parse(v)):0);
+      const explicitOut=v=>/^(?:logged[_ -]?out|signed[_ -]?out|revoked|expired)$/i.test(String(v||""));
+      function build({local=[],localPresence=[],snapshot=null,bans={},deleted=[],globalSignout=0,clearAt=0,now=Date.now(),lease=180000}={}){
+        const by=new Map(),banDevices=new Set((bans.devices||[]).map(device).filter(Boolean)),banEmails=new Set((bans.emails||[]).map(email).filter(Boolean));
+        const banned=r=>banDevices.has(device(r.deviceId))||banEmails.has(email(r.email))||r.banned===true||r.status==="banned";
+        const serverNow=snapshot?num(snapshot.asOf)+Math.max(0,now-(num(snapshot.receivedAt)||now)):now;
+        const ttl=Number(snapshot?.summary?.heartbeatLeaseMs)||lease;
+        const recent=(seen,clock=serverNow)=>num(seen)>0&&clock-seen>=-10000&&clock-seen<ttl;
+        const ownerRole=r=>String(r.role||"").toLowerCase()==="developer"?"developer":"aspirant";
+        const sanitizeLoc=v=>{const x=String(v||"").trim();return /^location unavailable$/i.test(x)||/\(Device Region\)/i.test(x)?"":x};
+        function merge(raw,source){
+          if(!raw)return;
+          const role=ownerRole(raw),em=email(raw.email),dev=device(raw.deviceId);
+          if(!em&&!dev)return;
+          const verified=source==="verified",localOnly=source==="local",login=time(raw.issuedAt||raw.lastLoginAt||raw.loginTs||raw.lastLogin||raw.firstLoginAt),seen=time(raw.seenAt||raw.presenceAt||raw.lastSeenMs),event=time(raw.eventAt||raw.revokedAt||raw.closedAt||raw.updatedAt)||seen||login;
+          const explicit=String(raw.status||"").toLowerCase();
+          let signed=verified?raw.signedIn===true&&(num(raw.expiresAt)>serverNow):raw.signedIn===true||explicit==="active"||explicit==="online"||explicit==="offline";
+          if(explicitOut(explicit)||raw.signedIn===false||role!=="developer"&&login&&login<=globalSignout&&!verified)signed=false;
+          const ended=verified||explicitOut(explicit)||raw.signedIn===false||role!=="developer"&&login&&login<=globalSignout;
+          const status=banned(raw)?"banned":signed?(verified?raw.foreground!==false&&explicit!=="offline"&&recent(seen)?"online":"offline":localOnly&&raw.foreground!==false&&explicit!=="offline"&&recent(seen,now)?"online":"offline"):ended?"logged_out":"unknown";
+          const row={id:String(raw.id||(!dev&&em?"":role==="developer"?"developer::"+em:"aspirant::"+dev+"::"+em)),email:em,deviceId:dev,role,name:String(raw.name||""),deviceInfo:String(raw.deviceInfo||""),location:sanitizeLoc(raw.location),examYear:raw.examYear||"",optionalSubject:raw.optionalSubject||"",installedContext:raw.installedContext===true,lastLoginMs:login,lastSeenMs:seen,eventMs:event,clearedAt:num(raw.clearedAt),status,signedIn:status==="online"||status==="offline",online:status==="online",verified,source:verified?"backend":source==="legacy"?"legacy":"local"};
+          const k=key(row),prev=by.get(k);
+          if(!prev){by.set(k,row);return}
+          // Verified server state always wins over a local or legacy copy, including
+          // a fresh local heartbeat for a revoked/closed server session.
+          const rank=x=>[Number(x.verified),x.lastLoginMs,x.eventMs,Number(x.status==="logged_out"),x.lastSeenMs,Number(x.source==="local")];
+          const a=rank(row),b=rank(prev);let take=false;for(let i=0;i<a.length;i++){if(a[i]!==b[i]){take=a[i]>b[i];break}}
+          const w=take?row:prev,l=take?prev:row;
+          for(const prop of ["name","deviceInfo","location","examYear","optionalSubject"])if(!w[prop])w[prop]=l[prop];
+          // Do not borrow timestamps from a different or unverified login generation.
+          by.set(k,w);
+        }
+        local.forEach(r=>merge(r,"local"));localPresence.forEach(r=>merge(r,"local"));
+        (snapshot?.known||[]).forEach(r=>merge(r,"legacy"));
+        (snapshot?.rows||[]).forEach(r=>merge(r,"verified"));(snapshot?.cleared||[]).forEach(r=>merge(r,"verified"));
+        // Older compatible servers may provide a separately authenticated presence
+        // record. Only use it if no verified ledger exists for the pair, or it is
+        // same login and explicitly still foreground/signed in.
+        for(const p of snapshot?.sessions||[]){
+          if(!p||!recent(p.presenceAt)||!num(p.issuedAt))continue;
+          const k=key(p),prev=by.get(k);
+          if(prev?.verified){
+            // Never let a separate stale presence row override a newer authoritative status.
+            if(prev.status==="online"&&prev.lastLoginMs===num(p.issuedAt))prev.lastSeenMs=Math.max(prev.lastSeenMs,num(p.presenceAt));
+          }else merge({...p,signedIn:true,foreground:true,seenAt:p.presenceAt,expiresAt:num(p.issuedAt)+31*86400000},"verified");
+        }
+        let rows=[...by.values()];
+        // Exact pair dedup. Only attach a missing-ID placeholder to a unique match;
+        // if multiple devices are possible, retain explicitly unknown history separately.
+        rows=rows.filter(r=>{
+          if(r.role==="developer"||r.email&&r.deviceId)return true;
+          const hits=rows.filter(x=>x!==r&&x.role===r.role&&x.email&&x.deviceId&&(r.email?x.email===r.email:x.deviceId===r.deviceId));
+          if(hits.length!==1)return true;
+          const hit=hits[0];for(const prop of ["name","deviceInfo","location"])if(!hit[prop])hit[prop]=r[prop];return false;
+        });
+        for(const dev of banDevices)if(!rows.some(r=>r.role!=="developer"&&r.deviceId===dev))rows.push({id:"",role:"aspirant",email:"",deviceId:dev,name:"Banned Device",deviceInfo:"Blocked Device",lastLoginMs:0,lastSeenMs:0,eventMs:0,verified:false,source:"ban",status:"banned"});
+        for(const em of banEmails)if(!rows.some(r=>r.role!=="developer"&&r.email===em))rows.push({id:"",role:"aspirant",email:em,deviceId:"",name:"Banned Account",deviceInfo:"Blocked Account",lastLoginMs:0,lastSeenMs:0,eventMs:0,verified:false,source:"ban",status:"banned"});
+        for(const r of rows){
+          if(r.role!=="developer"&&banned(r)){r.status="banned";r.online=false;r.signedIn=false;}
+          if(!r.name)r.name=r.email?r.email.split("@")[0]:"Aspirant";
+          if(!r.deviceInfo)r.deviceInfo="Browser / App";
+          if(!r.deviceId)r.deviceId="Unknown";
+        }
+        const deletedIds=new Set(deleted);
+        // Clear removes only explicitly ended history, not unknowns, signed-in or banned rows.
+        rows=rows.filter(r=>r.role==="developer"||r.status!=="logged_out"||!(r.clearedAt||deletedIds.has(r.id)||clearAt&&r.eventMs<=clearAt));
+        // Device bans remain visible by physical device ID, not one duplicate banned card per email.
+        const blocked=new Map(),visible=[];
+        for(const r of rows){if(r.role!=="developer"&&r.status==="banned"&&banDevices.has(device(r.deviceId))){
+          const previous=blocked.get(r.deviceId);if(!previous||r.lastLoginMs>previous.lastLoginMs||r.lastLoginMs===previous.lastLoginMs&&r.eventMs>previous.eventMs)blocked.set(r.deviceId,r);
+        }else visible.push(r);}
+        visible.push(...blocked.values());
+        const rank=r=>r.role==="developer"?0:({banned:5,online:4,offline:3,logged_out:2,unknown:1}[r.status]||0);
+        visible.sort((a,b)=>rank(b)-rank(a)||b.lastSeenMs-a.lastSeenMs);
+        const active=visible.filter(r=>r.role!=="developer");
+        const onlineDevices=new Set(active.filter(r=>r.verified&&r.online&&device(r.deviceId)).map(r=>r.deviceId)).size;
+        return {rows:visible,onlineDevices,localOnline:active.filter(r=>!r.verified&&r.online).length,signedIn:active.filter(r=>r.signedIn).length,onlineRows:active.filter(r=>r.online).length,offlineRows:active.filter(r=>r.status==="offline").length,bannedRows:active.filter(r=>r.status==="banned").length};
+      }
+      return {build,email,device,explicitOut};
+    })();
     function renderDevControlTelemetry() {
       window.__upscmonRenderPresence?.();
       updateCloudStatusPillFromQueue();
@@ -22963,13 +23050,6 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const deletedIds = new Set(readJsonLS(DELETED_SESSION_IDS_KEY, []));
       const globalSignoutTs = Number(readJsonLS(GLOBAL_ASP_SIGNOUT_TS_KEY, 0)) || 0;
       const sharedSnapshot = typeof window.__upscmonGetSharedPresenceSnapshot === "function" ? window.__upscmonGetSharedPresenceSnapshot() : null;
-      const sharedAsOf = Number(sharedSnapshot?.asOf || Date.now());
-      const sharedLiveIds = new Set((Array.isArray(sharedSnapshot?.sessions) ? sharedSnapshot.sessions : []).map((x) => x && x.id).filter(Boolean));
-      const cleanLoc = (v) => {
-        const s = String(v || "").trim();
-        if (!s || /^location unavailable$/i.test(s) || /\(Device Region\)/i.test(s)) return "";
-        return s;
-      };
       const fmtDevTs = (ts) => {
         const ms = typeof ts === "number" ? ts : Date.parse(ts || "");
         if (!Number.isFinite(ms) || ms <= 0) return "Unavailable";
@@ -22980,220 +23060,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         }
       };
 
-      const unifiedMap = new Map();
-      const normDevId = (d) => {
-        const s = String(d || "").trim();
-        return (!s || /^(?:unknown|n\/a|none|null|undefined)$/i.test(s)) ? "" : s;
-      };
-      const upsertUnified = (r) => {
-        if (!r || (!r.email && !r.deviceId)) return;
-        const email = String(r.email || "").trim().toLowerCase();
-        const deviceId = normDevId(r.deviceId);
-        const role = r.role === "developer" ? "developer" : "aspirant";
-        const id = String(r.id || (role === "developer" ? `developer::${email}` : `aspirant::${deviceId || "unknown"}::${email || "unknown"}`));
-        const banned = isBannedUserOrDevice(email, deviceId);
-        if (!banned && deletedIds.has(id)) return;
-        // Deduplicate strictly by (normalizedEmail, deviceId); preserve banned devices by deviceId.
-        let key = role === "developer"
-          ? `developer::${email}`
-          : (email && deviceId ? `aspirant::${email}::${deviceId}`
-            : deviceId ? `aspirant::device::${deviceId}`
-              : `aspirant::email::${email}`);
-        // If a real (email, deviceId) row arrives, absorb any placeholder email-only or device-only row.
-        if (role === "aspirant" && email && deviceId) {
-          const emailOnlyKey = `aspirant::email::${email}`;
-          const devOnlyKey = `aspirant::device::${deviceId}`;
-          if (unifiedMap.has(emailOnlyKey) && !unifiedMap.has(key)) {
-            unifiedMap.set(key, unifiedMap.get(emailOnlyKey));
-            unifiedMap.delete(emailOnlyKey);
-          }
-          if (unifiedMap.has(devOnlyKey) && !unifiedMap.has(key)) {
-            unifiedMap.set(key, unifiedMap.get(devOnlyKey));
-            unifiedMap.delete(devOnlyKey);
-          }
-        } else if (role === "aspirant" && email && !deviceId) {
-          for (const [ek, ev] of unifiedMap.entries()) {
-            if (ev && ev.role === "aspirant" && ev.email === email && normDevId(ev.deviceId)) {
-              key = ek;
-              break;
-            }
-          }
-        } else if (role === "aspirant" && !email && deviceId) {
-          for (const [ek, ev] of unifiedMap.entries()) {
-            if (ev && ev.role === "aspirant" && normDevId(ev.deviceId) === deviceId) {
-              key = ek;
-              break;
-            }
-          }
-        }
-        const prev = unifiedMap.get(key) || {};
-        const rLogin = Number(r.lastLoginMs || 0), pLogin = Number(prev.lastLoginMs || 0);
-        const rSeen = Number(r.lastSeenMs || 0), pSeen = Number(prev.lastSeenMs || 0);
-        const loginMs = Math.max(rLogin, pLogin);
-        const seenMs = Math.max(rSeen, pSeen, loginMs);
-        const fromBackend = r.source === "backend";
-        const prevBackend = prev.source === "backend";
-        const incomingNewer = rLogin > pLogin || (rLogin === pLogin && rSeen >= pSeen);
-        let signedIn = prev.signedIn;
-        if (fromBackend && (!prevBackend || incomingNewer)) signedIn = !!r.signedIn;
-        else if (!prevBackend && (incomingNewer || typeof prev.signedIn !== "boolean")) signedIn = typeof r.signedIn === "boolean" ? r.signedIn : !!prev.signedIn;
-        let online = prev.online;
-        if (fromBackend && (!prevBackend || incomingNewer)) online = !!r.online;
-        else if (!prevBackend && (incomingNewer || typeof prev.online !== "boolean")) online = !!r.online;
-        else if (r.online && !prev.online && (Date.now() - rSeen < 180000)) online = true;
-        const merged = {
-          id: fromBackend ? id : (prev.id || id),
-          name: (incomingNewer && r.name) || prev.name || r.name || (email ? email.split("@")[0] : "Aspirant"),
-          email: email || prev.email || "Unknown email",
-          role,
-          deviceId: deviceId || normDevId(prev.deviceId) || "Unknown",
-          deviceInfo: (incomingNewer && r.deviceInfo) || prev.deviceInfo || r.deviceInfo || "Browser / App",
-          location: cleanLoc(r.location) || cleanLoc(prev.location) || "",
-          examYear: r.examYear || prev.examYear || "",
-          optionalSubject: r.optionalSubject || prev.optionalSubject || "",
-          installedContext: !!(r.installedContext || prev.installedContext),
-          lastLoginMs: loginMs,
-          lastSeenMs: seenMs,
-          signedIn: !banned && !!signedIn,
-          online: !banned && !!signedIn && !!online,
-          verified: !!(r.verified || prev.verified),
-          source: (fromBackend || prevBackend) ? "backend" : "local"
-        };
-        unifiedMap.set(key, merged);
-      };
-
-      // 1) Local & synced legacy sessions (include active, offline, logged-out, and banned)
-      list.forEach((s) => {
-        if (!s) return;
-        const loginMs = Number(s.loginTs) || (Number.isFinite(Date.parse(s.lastLogin)) ? Date.parse(s.lastLogin) : 0);
-        const seenMs = Number(s.presenceAt || s.updatedAt || loginMs) || 0;
-        const activeLocal = s.status === "active" && (s.role === "developer" || loginMs > globalSignoutTs);
-        const onlineLocal = activeLocal && (isLiveInstalledSession(s) || (Date.now() - seenMs >= -10000 && Date.now() - seenMs < PRESENCE_TTL));
-        upsertUnified({
-          id: s.id,
-          name: s.name,
-          email: s.email,
-          role: s.role,
-          deviceId: s.deviceId,
-          deviceInfo: s.deviceInfo,
-          location: s.location,
-          examYear: s.examYear,
-          optionalSubject: s.optionalSubject,
-          installedContext: !!s.installedContext,
-          lastLoginMs: loginMs,
-          lastSeenMs: seenMs,
-          signedIn: activeLocal,
-          online: onlineLocal,
-          verified: false,
-          source: "local"
-        });
-      });
-
-      // 2) Shared backend verified ledger rows (authoritative across all devices)
-      (Array.isArray(sharedSnapshot?.rows) ? sharedSnapshot.rows : []).forEach((r) => {
-        if (!r) return;
-        const sharedLeaseMs = Number(sharedSnapshot?.summary?.heartbeatLeaseMs) || 180000;
-        const current = !!r.signedIn && Number(r.expiresAt || 0) > sharedAsOf && r.status !== "logged_out" && r.status !== "banned";
-        const isOnline = current && (r.status === "online" || sharedLiveIds.has(r.id) || (r.foreground !== false && sharedAsOf - Number(r.seenAt || 0) < sharedLeaseMs));
-        upsertUnified({
-          id: r.id,
-          name: r.name,
-          email: r.email,
-          role: "aspirant",
-          deviceId: r.deviceId,
-          deviceInfo: r.deviceInfo,
-          location: r.location,
-          installedContext: !!r.installedContext,
-          lastLoginMs: Number(r.issuedAt || r.firstLoginAt || 0),
-          lastSeenMs: Number(r.seenAt || r.updatedAt || r.issuedAt || 0),
-          signedIn: current,
-          online: isOnline,
-          verified: true,
-          source: "backend"
-        });
-      });
-
-      // 3) Shared backend known legacy sessions
-      (Array.isArray(sharedSnapshot?.known) ? sharedSnapshot.known : []).forEach((r) => {
-        if (!r) return;
-        const seenMs = Number(r.seenAt || 0);
-        const loginMs = Number(r.lastLoginAt || seenMs || 0);
-        upsertUnified({
-          id: r.id,
-          name: r.name,
-          email: r.email,
-          role: "aspirant",
-          deviceId: r.deviceId,
-          deviceInfo: r.deviceInfo,
-          location: r.location,
-          lastLoginMs: loginMs,
-          lastSeenMs: seenMs,
-          signedIn: !!r.signedIn,
-          online: false,
-          verified: false,
-          source: "local"
-        });
-      });
-
-      // 4) Guarantee EVERY banned device/email remains visible in the list even if no session row exists
-      const existingValues = Array.from(unifiedMap.values());
-      (Array.isArray(ban.devices) ? ban.devices : []).forEach((devId) => {
-        if (!devId) return;
-        if (!existingValues.some((x) => x.deviceId === devId)) {
-          upsertUnified({
-            id: `aspirant::${devId}::banned-device`,
-            name: "Banned Device",
-            email: "",
-            role: "aspirant",
-            deviceId: devId,
-            deviceInfo: "Blocked Device",
-            location: "",
-            lastLoginMs: Number(ban.updatedAt || 0),
-            lastSeenMs: Number(ban.updatedAt || 0),
-            signedIn: false,
-            online: false,
-            verified: false,
-            source: "backend"
-          });
-        }
-      });
-      (Array.isArray(ban.emails) ? ban.emails : []).forEach((em) => {
-        const emLow = String(em || "").trim().toLowerCase();
-        if (!emLow) return;
-        if (!existingValues.some((x) => x.email === emLow)) {
-          upsertUnified({
-            id: `aspirant::banned-email::${emLow}`,
-            name: emLow.split("@")[0] || "Banned User",
-            email: emLow,
-            role: "aspirant",
-            deviceId: "Unknown",
-            deviceInfo: "Blocked Account",
-            location: "",
-            lastLoginMs: Number(ban.updatedAt || 0),
-            lastSeenMs: Number(ban.updatedAt || 0),
-            signedIn: false,
-            online: false,
-            verified: false,
-            source: "backend"
-          });
-        }
-      });
-
-      const allUnified = Array.from(unifiedMap.values()).sort((a, b) => {
-        const rank = (x) => {
-          if (x.role === "developer") return 0;
-          if (isBannedUserOrDevice(x.email, x.deviceId)) return 4;
-          if (x.online) return 3;
-          if (x.signedIn) return 2;
-          return 1;
-        };
-        return rank(b) - rank(a) || Number(b.lastSeenMs || 0) - Number(a.lastSeenMs || 0);
-      });
-      const onlineCnt = allUnified.filter((x) => x.role !== "developer" && x.online).length;
-      const loggedInCnt = allUnified.filter((x) => x.role !== "developer" && x.signedIn).length;
-      const bannedRowCnt = allUnified.filter((x) => x.role !== "developer" && isBannedUserOrDevice(x.email, x.deviceId)).length;
-      const bannedCnt = new Set([...(ban.devices || []), ...(ban.emails || [])]).size;
-
+      let localPresence=[];try{localPresence=Object.values(JSON.parse(localStorage.getItem("upscmon_local_presence_v1")||"{}")||{});}catch(e){}
+      const model=devPresenceModel.build({local:list,localPresence,snapshot:sharedSnapshot,bans:ban,deleted:[...deletedIds],globalSignout:globalSignoutTs,clearAt:Number(readJsonLS(SIGNOUT_CLEARED_AT_KEY,0))||0});
+      const allUnified=model.rows,onlineCnt=model.onlineRows,loggedInCnt=model.signedIn,bannedRowCnt=model.bannedRows;
+      const bannedCnt=new Set([...(ban.devices||[]).map(devPresenceModel.device).filter(Boolean),...(ban.emails||[]).map(devPresenceModel.email).filter(Boolean)]).size;
       let totalBytes = 0;
       try {
         for (let i = 0; i < localStorage.length; i++) {
@@ -23206,9 +23076,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       const kBan = document.getElementById("dev-kpi-banned");
       const kSto = document.getElementById("dev-kpi-storage");
       if (kAct) {
-        const sharedOnline = Number(sharedSnapshot?.summary?.onlineDevices);
-        const displayOnline = Number.isFinite(sharedOnline) && sharedOnline >= 0 ? Math.max(sharedOnline, onlineCnt) : onlineCnt;
-        kAct.textContent = String(displayOnline);
+        kAct.textContent = sharedSnapshot?String(model.onlineDevices):"—";
+        kAct.title=sharedSnapshot?(sharedSnapshot.fresh?"Verified online devices · 180-second lease":"Last verified snapshot, aged by heartbeat lease; not live"):"Global count unavailable; local records are not global counts";
       }
       if (kBan) kBan.textContent = String(bannedCnt);
       if (kSto) kSto.textContent = `${Math.round(totalBytes / 1024)} KB`;
@@ -23221,7 +23090,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
       const countEl = document.getElementById("dev-session-count");
       if (countEl) {
-        countEl.textContent = `Showing ${visibleList.length} of ${allUnified.length} user/device records (${loggedInCnt} signed in · ${onlineCnt} online · ${bannedRowCnt} banned) · Synced with shared backend`;
+        countEl.textContent = `Showing ${visibleList.length} of ${allUnified.length} unique user/device records · ${loggedInCnt} signed in · ${onlineCnt} online · ${model.offlineRows} offline · ${bannedRowCnt} banned · ${sharedSnapshot?(sharedSnapshot.fresh?"Verified shared snapshot":"Last verified snapshot · stale"):"Local fallback · global totals unavailable"}`+(model.localOnline?` · ${model.localOnline} local-only online (not counted globally)`:"");
       }
       const allBtn = document.getElementById("dev-show-all");
       if (allBtn) {
@@ -23278,11 +23147,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
 
       devSessionsList.innerHTML = visibleList.map((s) => {
-        const banned = isBannedUserOrDevice(s.email, s.deviceId);
+        const banned = s.status==="banned";
         const isOwner = s.role === "developer";
         const statusBadge = banned
           ? `<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-600/30 text-rose-200 border border-rose-500/70">Banned</span>`
-          : !s.signedIn
+          : s.status==="unknown"
+            ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-700 text-slate-200">Unknown</span>`
+            : s.status==="logged_out"
             ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-200 border border-amber-500/50">Logged Out</span>`
             : s.online
               ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">Online</span>`
@@ -23296,7 +23167,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
                 <span class="text-xs font-mono text-sky-300 break-all">${escHtml(s.email || "No email recorded")}</span>
                 ${isOwner ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-400/20 text-amber-300 border border-amber-400/40">DEV</span>` : `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-800 text-slate-300">Aspirant</span>`}
                 ${statusBadge}
-                ${s.verified ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40">Shared Backend</span>` : ""}
+                ${s.verified ? `<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-cyan-950 text-cyan-200 border border-cyan-500/40">Shared Backend</span>` : `<span class="px-1.5 py-0.5 text-[10px] rounded bg-slate-800 text-slate-300">${s.source==="ban"?"Ban registry":"Local / legacy · unverified"}</span>`}
               </div>
               <p class="text-[11px] text-slate-300 font-mono break-all">
                 Device ID: <strong class="text-slate-100">${escHtml(s.deviceId)}</strong> · ${escHtml(s.deviceInfo)} · ${s.installedContext ? "Installed App" : "Browser"}
@@ -23317,13 +23188,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
                   class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg ${banned ? "bg-emerald-600 hover:bg-emerald-700 text-white" : "bg-rose-600 hover:bg-rose-700 text-white"} shadow">
                   ${banned ? "Unban" : "Ban Device"}
                 </button>
-                <button translate="no" lang="en" type="button"
+                ${s.signedIn&&s.id&&s.deviceId!=="Unknown"?`<button translate="no" lang="en" type="button"
                   data-dev-signout="${escHtml(s.id)}"
                   data-dev-signout-device="${escHtml(s.deviceId)}"
                   data-dev-signout-email="${escHtml(s.email)}"
                   class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-red-800 hover:bg-red-700 text-rose-50 border border-rose-400/60 shadow">
                   Force Sign-Out
-                </button>
+                </button>`:""}
               </div>` : `<span class="text-[11px] font-bold text-amber-300 shrink-0">Protected Owner Session</span>`}
           </div>`;
       }).join("");
@@ -23826,7 +23697,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             writeJsonLS(SESSIONS_KEY, list);
             idbSetVal(SESSIONS_KEY, list);
           }
-          const finalSid = /^aspirant::/.test(sid) ? sid : (devId && em ? `aspirant::${devId}::${em}` : sid);
+          const finalSid = devId && em ? `aspirant::${devId}::${em}` : sid;
           if (typeof window.__upscmonMarkSharedRowSignedOut === "function") {
             window.__upscmonMarkSharedRowSignedOut(finalSid, devId, em);
           }
@@ -25457,8 +25328,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 189;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v189";
+    const APP_RUNNING_VERSION_NUM = 190;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v190";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -25906,7 +25777,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     }
     if (devClearLoggedoutBtn) {
       devClearLoggedoutBtn.addEventListener("click", () => {
-        const clearTs = Date.now() + 2000;
+        const clearTs = Date.now();
         writeJsonLS(SIGNOUT_CLEARED_AT_KEY, clearTs);
         idbSetVal(SIGNOUT_CLEARED_AT_KEY, clearTs);
         const before = getSessionsRegistry();
@@ -25916,7 +25787,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           if (!s) return false;
           if (s.role === "developer") return true;
           if (isBannedUserOrDevice(s.email, s.deviceId)) return true;
-          return s.status === "active";
+          return !devPresenceModel.explicitOut(s.status);
         });
         const localRemoved = before.length - cleaned.length;
         writeJsonLS(SESSIONS_KEY, cleaned);
@@ -25933,8 +25804,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (typeof flushCloudRetryQueue === "function") flushCloudRetryQueue().catch(() => {});
         showDevActionToast(
           totalRemoved > 0
-            ? `Cleared ${totalRemoved} logged-out history record(s). All banned devices remain preserved and blocked.`
-            : `No eligible logged-out history records to clear. Banned devices remain preserved.`,
+            ? `Cleared ${totalRemoved} eligible local/display history record(s). Shared cleanup queued; signed-in and banned devices preserved.`
+            : `No eligible local history records. Shared cleanup queued; signed-in and banned devices preserved.`,
           totalRemoved > 0 ? "success" : "info"
         );
       });
@@ -32626,11 +32497,17 @@ setTimeout(auto,5000);setInterval(auto,300000);
    if(!Array.isArray(rows)||!t||!Number.isFinite(t.asOf)||t.asOf<=0||!["presentLoggedIn","pastLoggedIn","presentActive","pastActive","online","offline"].every(k=>Number.isSafeInteger(t[k])&&t[k]>=0))throw Error("Shared presence ledger not deployed");
    if(t.online+t.offline!==t.presentActive||t.presentActive>t.presentLoggedIn||t.presentLoggedIn>t.pastLoggedIn)throw Error("Shared presence ledger invalid");
    const leaseMs=Number.isSafeInteger(t.heartbeatLeaseMs)&&t.heartbeatLeaseMs>=60000?t.heartbeatLeaseMs:180000;
-   const computedOnlineDevices=new Set(rows.filter(r=>r&&r.signedIn&&Number(r.expiresAt||0)>t.asOf&&(r.status==="online"||(r.foreground!==false&&t.asOf-Number(r.seenAt||0)<leaseMs))).map(r=>String(r.email||"").trim().toLowerCase()+"::"+String(r.deviceId||r.id||"").trim())).size;
-   const onlineDevices=Math.max(Number.isSafeInteger(t.onlineDevices)&&t.onlineDevices>=0?t.onlineDevices:0,computedOnlineDevices);
+   const onlineDevices=new Set(rows.filter(r=>r&&r.signedIn===true&&Number(r.expiresAt||0)>t.asOf&&r.status==="online"&&r.foreground!==false&&Number(r.seenAt)>0&&t.asOf-Number(r.seenAt)<leaseMs).map(r=>String(r.deviceId||"").trim()).filter(Boolean)).size;
    return {...t,heartbeatLeaseMs:leaseMs,onlineDevices};
  }
- function workspace(){try{return workspaceLanguageActive()}catch(e){return false}}
+ function workspace(){try{
+   if(session()?.role!=="aspirant")return false;
+   if(workspaceLanguageActive())return true;
+   return !["auth-gate-screen","app-permissions-modal","dev-login-modal","dev-control-page","upsc-boot-loader","splash-screen"].some(id=>{
+     const el=document.getElementById(id);if(!el||el.hidden||["hidden","pointer-events-none","upsc-loader-done","upsc-loader-hidden"].some(c=>el.classList.contains(c))||el.style?.display==="none")return false;
+     if(typeof getComputedStyle==="function"){const css=getComputedStyle(el);if(css.display==="none"||css.visibility==="hidden")return false;}return true;
+   });
+ }catch(e){return false}}
  function stateFor(lifecycle="heartbeat"){
    const cur=session();
    const loc=typeof window.__upscmonGetCachedLocation==="function"?window.__upscmonGetCachedLocation():String(cur?.location||"");
@@ -32639,12 +32516,12 @@ setTimeout(auto,5000);setInterval(auto,300000);
    const name=String(cur?.name||"");
    const isExit=lifecycle==="logout";
    const isFg=!isExit&&!document.hidden&&navigator.onLine&&lifecycle!=="close"&&lifecycle!=="offline"&&lifecycle!=="background";
-   return {installedContext:installedAppContext(),workspace:!isExit&&(workspace()||cur?.role==="aspirant"),foreground:isFg,lifecycle,eventAt:Date.now(),name,deviceInfo:devInfo,location:loc};
+   return {installedContext:installedAppContext(),workspace:!isExit&&workspace(),foreground:isFg,lifecycle,eventAt:Date.now(),name,deviceInfo:devInfo,location:loc};
  }
  function rememberLocal(cur,fields,exit=false){
    if(cur?.role!=="aspirant")return;
    const rows=read(LOCAL_LEDGER,{}),old=rows[cur.id]||{};
-   rows[cur.id]={id:cur.id,email:cur.email,deviceId:cur.deviceId,issuedAt:Number(cur.loginTs)||Date.now(),expiresAt:Number.MAX_SAFE_INTEGER,firstLoginAt:old.firstLoginAt||Number(cur.loginTs)||Date.now(),everActive:!!old.everActive||fields.workspace,signedIn:!exit,workspace:!exit&&fields.workspace&&fields.lifecycle!=="close",foreground:!exit&&fields.foreground&&fields.workspace,seenAt:fields.eventAt,installedContext:fields.installedContext};
+   rows[cur.id]={id:cur.id,email:cur.email,deviceId:cur.deviceId,issuedAt:Number(cur.loginTs)||Date.now(),expiresAt:Number.MAX_SAFE_INTEGER,firstLoginAt:old.firstLoginAt||Number(cur.loginTs)||Date.now(),everActive:!!old.everActive||fields.workspace,signedIn:!exit,workspace:!exit&&fields.workspace&&fields.lifecycle!=="close",foreground:!exit&&fields.foreground,seenAt:fields.eventAt,eventAt:fields.eventAt,updatedAt:fields.eventAt,name:fields.name,deviceInfo:fields.deviceInfo,location:fields.location,installedContext:fields.installedContext,status:exit?"logged_out":"active"};
    write(LOCAL_LEDGER,rows);
  }
  function renderPresence(){
@@ -32654,62 +32531,17 @@ setTimeout(auto,5000);setInterval(auto,300000);
    const fresh=!!cache&&presenceConfirmed&&navigator.onLine&&Date.now()-cache.receivedAt<leaseMs;
    window.__upscmonSharedPresenceFresh=()=>!!fresh;
    const rows=cache?.rows||[],summary=cache?.summary;
-   for(const [id,key] of [["dev-pres-present-login","presentLoggedIn"],["dev-pres-past-login","pastLoggedIn"],["dev-pres-present-active","presentActive"],["dev-pres-past-active","pastActive"],["dev-kpi-active","onlineDevices"]]){const el=document.getElementById(id);if(el){el.textContent=summary?String(summary[key]):"—";el.title=fresh?"Shared backend verified":cache?"Last verified shared snapshot; not live":"Global count unavailable";}}
+   for(const [id,key] of [["dev-pres-present-login","presentLoggedIn"],["dev-pres-past-login","pastLoggedIn"],["dev-pres-present-active","presentActive"],["dev-pres-past-active","pastActive"]]){const el=document.getElementById(id);if(el){el.textContent=summary?String(summary[key]):"—";el.title=fresh?"Shared backend verified":cache?"Last verified shared snapshot; not live":"Global count unavailable";}}
    const msg=document.getElementById("dev-pres-status");if(msg)msg.textContent=!navigator.onLine?"Device offline. Presence will refresh on reconnect.":!api?.admin()?"Admin token required. Save and verify the token in Backend Admin Token.":presenceState;
    const el=document.getElementById("dev-pres-breakdown");
    if(el){el.replaceChildren();if(summary){const online=document.createElement("span"),offline=document.createElement("span");online.className="inline-block rounded bg-emerald-800 px-2 py-1 text-emerald-100";offline.className="inline-block rounded bg-slate-700 px-2 py-1 text-slate-100";online.textContent=summary.online+" Online";offline.textContent=summary.offline+" Offline / Background";el.append(online,document.createTextNode(" "),offline,document.createTextNode(" · "+(fresh?"Shared backend · verified":"Last verified shared snapshot · stale")+" · Server updated: "+new Date(cache.asOf).toLocaleString("en-GB",{timeZone:"Asia/Kolkata"})+" IST · Past = distinct historical accounts; offline = last-known workspace state."));}
    else el.textContent="Shared backend counts unavailable — no verified server snapshot. Local records below are not global totals.";}
    const list=document.getElementById("dev-verified-presence-rows");
    if(list){
-     list.replaceChildren();const search=String(document.getElementById("dev-session-search")?.value||"").trim().toLowerCase(),asOf=cache?.asOf||0;
-     const known=(cache?.known||[]).filter(r=>!rows.some(v=>v.id===r.id||(v.email===r.email&&v.deviceId===r.deviceId)));
-     const records=[...rows.map(r=>({...r,verified:true})),...known.map(r=>({...r,verified:false}))].filter(r=>!search||[r.name,r.email,r.deviceId,r.deviceInfo,r.location,r.id].join(" ").toLowerCase().includes(search)).sort((a,b)=>Number(b.verified)-Number(a.verified)||Number(b.seenAt)-Number(a.seenAt));
-     const total=records.length,limit=presenceShowAll?total:Math.min(total,25);
-     const count=document.createElement("p");count.className="font-bold py-2 text-slate-200";count.textContent=cache?("Showing "+limit+" of "+total+" shared backend user/device records · "+(fresh?"Live verified snapshot":"Last verified snapshot (syncing)")):"No verified shared snapshot available yet; showing local fallback below.";list.append(count);
-     for(const row of records.slice(0,limit)){
-       const banned=typeof isBannedUserOrDevice==="function"&&isBannedUserOrDevice(row.email,row.deviceId);
-       const current=!banned&&row.verified&&row.signedIn&&row.expiresAt>asOf;
-       const online=current&&row.workspace&&row.foreground&&asOf-row.seenAt<75000;
-       const statusLabel=banned?"Banned":!current?"Logged Out":online?"Online":"Offline";
-       const seenWhen=Number(row.seenAt)>0?new Date(row.seenAt).toLocaleString("en-GB",{timeZone:"Asia/Kolkata"})+" IST":"Unavailable";
-       const loginWhen=Number(row.issuedAt||row.lastLoginAt||row.firstLoginAt)>0?new Date(row.issuedAt||row.lastLoginAt||row.firstLoginAt).toLocaleString("en-GB",{timeZone:"Asia/Kolkata"})+" IST":"Unavailable";
-       const locText=row.location&&!/\(Device Region\)/i.test(row.location)?row.location:"Location unavailable";
-       const d=document.createElement("div");d.setAttribute("data-no-translate","true");d.setAttribute("translate","no");d.lang="en";
-       d.className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 py-2";
-       const info=document.createElement("div");info.className="min-w-0 flex-1 space-y-0.5";
-       info.textContent=[row.name||"Aspirant",row.email||"Unknown email","Device: "+(row.deviceId||row.id||"Unknown")+(row.deviceInfo?" ("+row.deviceInfo+")":""),"Location: "+locText,"Status: "+statusLabel,"Last Login: "+loginWhen,"Last Seen: "+seenWhen].filter(Boolean).join(" · ");
-       const actions=document.createElement("div");actions.className="flex items-center gap-1.5 shrink-0 rounded-lg bg-rose-950/85 border border-rose-500/75 px-2 py-1";
-       const banBtn=document.createElement("button");banBtn.type="button";banBtn.setAttribute("translate","no");banBtn.lang="en";
-       banBtn.className="rounded px-2 py-1 text-[11px] font-bold text-white "+(banned?"bg-emerald-600 hover:bg-emerald-700":"bg-rose-600 hover:bg-rose-700");
-       banBtn.textContent=banned?"Unban":"Ban Device";
-       banBtn.onclick=()=>{
-         const ban=getBannedRegistry();
-         ban.devices=Array.isArray(ban.devices)?ban.devices:[];ban.emails=Array.isArray(ban.emails)?ban.emails:[];
-         const devId=String(row.deviceId||""),em=String(row.email||"").trim().toLowerCase();
-         const isAlready=(devId&&ban.devices.includes(devId))||(em&&ban.emails.includes(em));
-         if(isAlready){if(devId)ban.devices=ban.devices.filter(x=>x!==devId);if(em)ban.emails=ban.emails.filter(x=>x!==em);showDevActionToast("Unbanned: "+(em||devId),"success");}
-         else{if(devId&&!ban.devices.includes(devId))ban.devices.push(devId);if(em&&!ban.emails.includes(em))ban.emails.push(em);window.__upscmonMarkSharedRowSignedOut?.(row.id,devId,em);showDevActionToast("Banned & Signed Out: "+(em||devId),"danger");}
-         ban.updatedAt=Date.now();writeJsonLS(BANNED_KEY,ban);idbSetVal(BANNED_KEY,ban);
-         pushToCloudVault({action:"sync_bans",bans:ban});pushDevStateSnapshot(true).catch(()=>{});
-         if(typeof flushCloudRetryQueue==="function")flushCloudRetryQueue().catch(()=>{});
-         renderPresence();if(typeof renderDevControlTelemetry==="function")renderDevControlTelemetry();
-       };
-       const soBtn=document.createElement("button");soBtn.type="button";soBtn.setAttribute("translate","no");soBtn.lang="en";
-       soBtn.className="rounded bg-red-800 hover:bg-red-700 px-2 py-1 text-[11px] font-bold text-rose-50 border border-rose-400/50";
-       soBtn.textContent="Force Sign-Out";
-       soBtn.onclick=()=>{
-         window.__upscmonMarkSharedRowSignedOut?.(row.id,row.deviceId,row.email);
-         pushToCloudVault({action:"signout_one",signoutId:row.id,signoutDeviceId:row.deviceId,signoutEmail:row.email});
-         if(typeof flushCloudRetryQueue==="function")flushCloudRetryQueue().catch(()=>{});
-         showDevActionToast("Force Sign-Out sent for "+(row.email||row.id),"info");
-         renderPresence();if(typeof renderDevControlTelemetry==="function")renderDevControlTelemetry();
-       };
-       actions.append(banBtn,soBtn);
-       d.append(info,actions);
-       list.append(d);
-     }
-     if(cache&&!total){const d=document.createElement("p");d.textContent="No matching shared user/device records.";list.append(d);}
-     if(total>limit){const b=document.createElement("button");b.type="button";b.className="text-cyan-300 py-2";b.textContent="Show all "+total+" devices";b.onclick=()=>{presenceShowAll=true;renderPresence()};list.append(b);}
+     list.replaceChildren();
+     const note=document.createElement("p");note.className="font-bold py-2 text-slate-200";
+     note.textContent=cache?"Shared backend records are shown once in the unified device list below. "+(fresh?"Live verified snapshot.":"Last verified snapshot (syncing)."):"No verified shared snapshot available yet; local fallback records are shown below.";
+     list.append(note);
    }
    const local=document.getElementById("dev-session-count");
    if(local)local.dataset.presenceSource=cache?"shared-unified":"local-fallback";
@@ -32717,31 +32549,19 @@ setTimeout(auto,5000);setInterval(auto,300000);
  window.__upscmonGetSharedPresenceSnapshot=()=>{
    const cur=session(),api=sync(),scope=adminScope(cur,api);
    if(!api?.admin()||!verifiedLedger||verifiedLedger.owner!==scope.owner||verifiedLedger.endpoint!==scope.endpoint)return null;
-   return {...verifiedLedger,sessions:statusRows};
+   const fresh=presenceConfirmed&&navigator.onLine&&Date.now()-verifiedLedger.receivedAt<(Number(verifiedLedger.summary?.heartbeatLeaseMs)||180000);
+   return {...verifiedLedger,sessions:verifiedLedger.sessions||statusRows,fresh};
  };
  window.__upscmonMarkSharedRowSignedOut=(sid,devId,em)=>{
-   if(!verifiedLedger||!Array.isArray(verifiedLedger.rows))return;
-   const emLow=String(em||"").trim().toLowerCase();
-   verifiedLedger.rows=verifiedLedger.rows.map(r=>{
-     if(!r)return r;
-     if((sid&&r.id===sid)||(devId&&r.deviceId===devId)||(emLow&&String(r.email||"").toLowerCase()===emLow)){
-       return {...r,signedIn:false,workspace:false,foreground:false,closedAt:Date.now()};
-     }
-     return r;
-   });
-   write(LEDGER_CACHE,verifiedLedger);
+   // Leave the verified snapshot immutable; an admin request is not a server receipt.
+   // The existing authenticated control event confirms and the next poll updates the exact target.
+   next=0;wake();
  };
  window.__upscmonPruneClearedSharedRows=()=>{
-   if(!verifiedLedger||!Array.isArray(verifiedLedger.rows))return 0;
-   const before=verifiedLedger.rows.length;
-   verifiedLedger.rows=verifiedLedger.rows.filter(r=>{
-     if(!r)return false;
-     if(typeof isBannedUserOrDevice==="function"&&isBannedUserOrDevice(r.email,r.deviceId))return true;
-     return !!r.signedIn;
-   });
-   const removed=before-verifiedLedger.rows.length;
-   if(removed>0)write(LEDGER_CACHE,verifiedLedger);
-   return removed;
+   const cache=window.__upscmonGetSharedPresenceSnapshot?.();if(!cache)return 0;
+   // The durable clear cutoff filters only ended rows. Server history remains until acknowledged.
+   const clearAt=Number(readJsonLS(SIGNOUT_CLEARED_AT_KEY,0))||0;
+   return cache.rows.filter(r=>r&&!isBannedUserOrDevice(r.email,r.deviceId)&&(r.status==="logged_out"||r.signedIn===false)&&r.status!=="banned"&&Number(r.eventAt||r.updatedAt||r.issuedAt||0)<=clearAt).length;
  };
  window.__upscmonRenderPresence=renderPresence;
  window.__upscmonShowAllPresence=()=>{presenceShowAll=true;renderPresence();};
@@ -32796,15 +32616,16 @@ setTimeout(auto,5000);setInterval(auto,300000);
   if(token&&!receipts(cur)[c.id]?.acked)try{await sync().request("control_ack_v1",{sessionToken:token,id:c.id,state:result});const r=receipts(cur);if(r[c.id]){r[c.id].acked=true;localStorage.setItem(receiptKey(cur),JSON.stringify(r));}}catch(e){}
  }
  async function poll(force=false){
-  const cur=session(),api=sync();flushExits().catch(()=>{});if(cur?.role==="developer"&&(!navigator.onLine||!api)){presenceStatus(!navigator.onLine?"Device offline":"Shared presence service not initialized");return;}if(busy||!cur||!api||!navigator.onLine||document.hidden||Date.now()<next&&!force)return;
+  const cur=session(),api=sync();flushExits().catch(()=>{});if(cur?.role==="developer"&&(!navigator.onLine||!api)){presenceStatus(!navigator.onLine?"Device offline":"Shared presence service not initialized");try{renderDevControlTelemetry()}catch(e){}return;}if(busy||!cur||!api||!navigator.onLine||document.hidden||Date.now()<next&&!force)return;
   busy=true;next=Date.now()+5000;
   try{
    if(cur.role==="developer"){
     if(!api.admin()){status("Admin token required");presenceStatus("Admin token required");return;}
+    const scope=adminScope(cur,api);
     const result=await api.request("control_status_v1",{adminToken:localStorage.getItem("upscmon_admin_token")});
-    statusRows=Array.isArray(result.sessions)?result.sessions:[];commandsRows=Array.isArray(result.commands)?result.commands:[];
-     const summary=verifiedSummary(result),scope=adminScope(cur,api);
-     if(session()?.id!==cur.id||!api.admin())return;
+    const summary=verifiedSummary(result);
+     if(session()?.id!==cur.id||!api.admin()||sync()?.endpoint()!==scope.endpoint)return;
+     statusRows=Array.isArray(result.sessions)?result.sessions:[];commandsRows=Array.isArray(result.commands)?result.commands:[];
      window.__upscmonPresenceCapabilities={endpoint:api.endpoint(),legacyFeed:result.legacyFeed};
      if(result.bans&&typeof result.bans==="object"){
        try{
@@ -32815,10 +32636,10 @@ setTimeout(auto,5000);setInterval(auto,300000);
          }
        }catch(e){}
      }
-     verifiedLedger={rows:result.ledger,known:result.knownLegacySessions||[],asOf:summary.asOf,summary,receivedAt:Date.now(),...scope};write(LEDGER_CACHE,verifiedLedger);presenceStatus("Shared presence connected · real-time user/device list synced",true);
+     verifiedLedger={rows:result.ledger,known:result.knownLegacySessions||[],sessions:statusRows,cleared:result.clearedLedger||[],asOf:summary.asOf,summary,receivedAt:Date.now(),...scope};write(LEDGER_CACHE,verifiedLedger);presenceStatus("Shared presence connected · real-time user/device list synced",true);
      if(typeof renderDevControlTelemetry==="function")try{renderDevControlTelemetry();}catch(e){}
     const el=document.getElementById("live-command-results");if(el)el.textContent=JSON.stringify({installedOnline:statusRows.length,sessions:statusRows,commands:commandsRows,publicReceipts:result.publicReceipts||[]},null,2);
-    status("Shared control connected · "+statusRows.length+" authenticated installed sessions");const kpi=document.getElementById("dev-kpi-active");if(kpi)kpi.title="Recently online verified devices from shared backend.";
+    status("Shared control connected · "+statusRows.length+" authenticated online sessions");const kpi=document.getElementById("dev-kpi-active");if(kpi&&verifiedLedger)kpi.title="Recently online verified devices from shared backend (180-second heartbeat lease).";
    }else{
     const token=credentials(cur);
     for(const c of api.commands())await execute(cur,c,token,false);
@@ -32833,7 +32654,7 @@ setTimeout(auto,5000);setInterval(auto,300000);
   }catch(e){if(cur.role==="developer"){let message=englishPresenceError(e);
       if(/add-on unavailable/.test(message)&&Date.now()-lastHealthCheck>60000){
         lastHealthCheck=Date.now();
-        try{const health=await api.request("upscmon_health_v2");if(["upscmon-presence-v182","upscmon-presence-v183","upscmon-presence-v184"].includes(health.backendBuild))message=health.presenceReady?"Presence endpoint responded but snapshot failed. Retry Presence; check backend executions.":"Backend v18.2 deployed; run setupUpscmonBackend in Apps Script.";else message="Presence add-on unavailable: old backend version. Deploy v18.2 to this exact configured URL.";}catch(_){message="Presence add-on unavailable: health route missing. Deploy the v18.4 complete Apps Script backend files to this exact configured URL.";}
+        try{const health=await api.request("upscmon_health_v2");if(["upscmon-presence-v182","upscmon-presence-v183","upscmon-presence-v184","upscmon-presence-v190"].includes(health.backendBuild))message=health.presenceReady?"Presence endpoint responded but snapshot failed. Retry Presence; check backend executions.":"Backend v18.2 deployed; run setupUpscmonBackend in Apps Script.";else message="Presence add-on unavailable: old backend version. Deploy v18.2 to this exact configured URL.";}catch(_){message="Presence add-on unavailable: health route missing. Deploy the v18.4 complete Apps Script backend files to this exact configured URL.";}
       }
       if(session()?.id===cur.id){status(message);presenceStatus(message);}}else {status("Control check pending: "+String(e.message||e).slice(0,150));if((e.message==="Server session revoked"||e.message==="Device banned")&&session()?.id===cur.id){logoutCurrentSession(e.message==="Device banned"?"Access denied: this device or account has been banned by Developer.":"Session ended by Developer. Please sign in again.");}}next=Date.now()+15000}
   finally{busy=false;if(wakePending){wakePending=false;setTimeout(()=>poll(true),100)}}
@@ -32843,7 +32664,7 @@ setTimeout(auto,5000);setInterval(auto,300000);
  // Login, restore, route and entry transitions are detected immediately instead of waiting for heartbeat.
  let gateSig="";
  function checkBoundary(){const cur=session();const sig=[cur?.id,workspace(),document.hidden,state.activeNav].join("|");if(sig!==gateSig){gateSig=sig;next=0;wake();}}
- try{new MutationObserver(records=>{if(records.some(x=>x.type==="attributes"&&["auth-gate-screen","app-permissions-modal","splash-screen","dev-control-page","upsc-boot-loader"].includes(x.target.id)))checkBoundary();}).observe(document.body,{attributes:true,subtree:true,attributeFilter:["class","hidden"]});}catch(e){}
+ try{new MutationObserver(records=>{if(records.some(x=>x.type==="attributes"&&["auth-gate-screen","app-permissions-modal","splash-screen","dev-control-page","upsc-boot-loader"].includes(x.target.id)))checkBoundary();}).observe(document.body,{attributes:true,subtree:true,attributeFilter:["class","hidden","style","aria-hidden"]});}catch(e){}
  window.addEventListener("offline",()=>{sendBoundary("offline");presenceStatus("Device offline");});
  window.addEventListener("pagehide",()=>sendBoundary("close"));
  document.addEventListener("visibilitychange",()=>{if(document.hidden)sendBoundary("background");else{next=0;wake();}});
@@ -33318,7 +33139,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:189, build=recovery?'':"upscmon-20261223-v189";
+const version=recovery?0:190, build=recovery?'':"upscmon-20261223-v190";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
