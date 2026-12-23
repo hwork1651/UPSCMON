@@ -1,11 +1,11 @@
 {
-  "versionNum": 208,
-  "versionLabel": "v20.8",
-  "buildSig": "upscmon-20261223-v208",
-  "note": "Fix AI Faculty Evaluator dead-end on multi-image and scanned PDFs with direct 2-sheet vision recovery + synthesis and PDF vision fallback; preserves all v20.7 fixes.",
-  "publishedAt": "2026-12-24T00:12:00+05:30",
+  "versionNum": 209,
+  "versionLabel": "v20.9",
+  "buildSig": "upscmon-20261224-v209",
+  "note": "Strict UPSC CSE Mains examiner calibration with line-by-line & demand-match auditing, anti-inflation scoring, and Marks-Lost Ledger; preserves all v20.8 fixes.",
+  "publishedAt": "2026-12-24T00:39:00+05:30",
   "shellHashes": {
-    "./index.html": "3bbd2a5e79f53a0b728e584ed3d9ff4c48bdbbdeb89cca79562ae4deeead9549",
+    "./index.html": "337239e0dfa6f128f7afcbb70eec7543343fc92dc3db7e4b32c62819a0a267b1",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
