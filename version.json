@@ -1,11 +1,11 @@
 {
-  "versionNum": 197,
-  "versionLabel": "v19.7",
-  "buildSig": "upscmon-20261223-v197",
-  "note": "Mains examiner-style practice rubric and incomplete-submission safeguards.",
+  "versionNum": 198,
+  "versionLabel": "v19.8",
+  "buildSig": "upscmon-20261223-v198",
+  "note": "Restore multi-page and partial document evaluation while retaining examiner rubric.",
   "publishedAt": "2026-12-23T15:45:00+05:30",
   "shellHashes": {
-    "./index.html": "f47b090ad0ce53a711ee5b61c593832b5705d7247baa65c3600ab36643b3f861",
+    "./index.html": "b90726c7403567a6a93f844704bd522105beca253a69f40cbbae346f7b563ec9",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
