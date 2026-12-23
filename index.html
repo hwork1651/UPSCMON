@@ -818,6 +818,9 @@ body.faculty-reading #faculty-mentor-header > div:last-child {gap:4px!important;
 </style>
 <style>
  .faculty-reply-body{color:#17202a;line-height:1.7;overflow-wrap:anywhere}
+.faculty-reply-body .faculty-paragraph,.faculty-reply-body p,.faculty-reply-body h1,.faculty-reply-body h2,.faculty-reply-body h3,.faculty-reply-body h4,.faculty-reply-body h5,.faculty-reply-body h6,.faculty-reply-body li{display:block;white-space:pre-wrap;margin:.38em 0}
+.faculty-reply-body .faculty-structured-point{padding-inline-start:.35em}
+.faculty-reply-body .faculty-nested-point{padding-inline-start:1.25em}
 .faculty-reply-body .faculty-heading,.faculty-reply-body h1,.faculty-reply-body h2{color:#3730a3!important;font-weight:800;font-size:1.12em;margin-top:.75em}
 .faculty-reply-body .faculty-topic{color:#1d4ed8!important;font-weight:750}
 .faculty-reply-body .faculty-subheading,.faculty-reply-body h3,.faculty-reply-body h4{color:#0f766e!important;font-weight:750;margin-top:.5em}
@@ -7582,7 +7585,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v200";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v202";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -16844,20 +16847,118 @@ ${facultyLanguageDirective(detected)}`;
       const a = getActiveSession();
       return a && a.email ? 'upscmon_faculty_chat_v1:' + encodeURIComponent(a.email.toLowerCase()) : null;
     }
-    function restoreFacultyNotes(text,notes){
-      if(window.__upscmonMath?.contains(text))return formatFacultyNotes(text);
-      return String(text||'').split(/\r?\n/).map(line=>{const n=Array.isArray(notes)?notes.find(x=>x&&x.text===line.trim()):null;const kind=({h:'heading',t:'topic',s:'subheading'})[n?.kind]||'';const x=facultyLineParts(line,kind);return '<p class="faculty-paragraph">'+(x.label?'<span class="faculty-label faculty-'+x.kind+'">'+escHtml(x.label)+'</span>':'')+(x.label&&x.rest?' ':'')+escHtml(x.rest)+'</p>';}).join('');
+    function extractStructuredFacultyText(root) {
+      if (!root) return '';
+      const blocks = Array.from(root.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,pre,blockquote'));
+      if (blocks.length) {
+        const lines = [];
+        for (const el of blocks) {
+          if (el.parentElement && el.parentElement.closest('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')) continue;
+          const t = String(el.textContent || '').replace(/\r\n?/g, '\n').trim();
+          if (!t) continue;
+          const isH = /^H[1-6]$/.test(el.tagName) || el.classList.contains('faculty-section-heading') || !!el.querySelector('.faculty-heading');
+          const isSub = el.classList.contains('faculty-subheading') || !!el.querySelector('.faculty-subheading');
+          const isNested = el.classList.contains('faculty-nested-point') || el.classList.contains('faculty-subpoint');
+          const isPoint = el.tagName === 'LI' || el.classList.contains('faculty-structured-point') || el.classList.contains('faculty-point');
+          if (isH && !/^#{1,6}\s/.test(t)) lines.push('## ' + t);
+          else if (isSub && !/^#{1,6}\s/.test(t)) lines.push('### ' + t);
+          else if (isNested && !/^\s*[-*•]/.test(t)) lines.push('  - ' + t.replace(/^[•\-*]\s*/, ''));
+          else if (isPoint && !/^\s*(?:[-*•]|[\d०-९]+[.)])\s+/.test(t)) lines.push('- ' + t.replace(/^[•\-*]\s*/, ''));
+          else lines.push(t);
+        }
+        if (lines.length) return lines.join('\n');
+      }
+      return String(root.innerText || root.textContent || '').replace(/\r\n?/g, '\n').trim();
+    }
+    function repairCollapsedFacultyText(text, notes) {
+      let s = String(text || '').replace(/\r\n?/g, '\n').trim();
+      if (!s) return '';
+      // If legacy saved notes array holds distinct block lines while text was flattened into 1 line, recover block lines cleanly
+      const validNotes = Array.isArray(notes) ? notes.filter(x => x && typeof x.text === 'string' && x.text.trim()) : [];
+      const lineCount = s.split('\n').filter(l => l.trim()).length;
+      if (validNotes.length > 1 && lineCount <= 2) {
+        return validNotes.map(n => {
+          const t = n.text.trim();
+          if (n.kind === 'h' && !/^#{1,6}\s/.test(t)) return '## ' + t;
+          if ((n.kind === 't' || n.kind === 's') && !/^#{1,6}\s/.test(t)) return '### ' + t;
+          if (n.kind === 'b' && !/^\s*[-*•]/.test(t)) return '  - ' + t.replace(/^[•\-*]\s*/, '');
+          if (n.kind === 'p' && !/^\s*(?:[-*•]|[\d०-९]+[.)])\s+/.test(t)) return '- ' + t.replace(/^[•\-*]\s*/, '');
+          return t;
+        }).join('\n');
+      }
+      // Lightweight guard for legacy collapsed single-paragraph replies: separate jammed headings & inline bullet markers
+      const looksCollapsed = lineCount <= 2 && s.length > 120;
+      if (looksCollapsed || /[^\n]\s*[•●▪]\s+/.test(s)) {
+        // Put inline bullet symbols onto their own lines
+        s = s.replace(/([^\n])\s*[•●▪]\s+/g, '$1\n- ');
+        if (looksCollapsed) {
+          // Separate jammed common UPSC section headers without altering wording or language
+          const hdrRe = /([^\n\s])\s*(?=(?:Direct Answer|Core Concept|Detailed Explanation|Key Concepts?|Key Points?|Key Provisions?|Key Features?|Prelims Trap|Prelims Pointer|Prelims Angle|Mains Angle|Mains Perspective|Mains Argument|Counterpoint|Exceptions?|Examples?|Case Study|Conclusion|Summary|Final Takeaway|Key Takeaway|Marks-Lost Ledger|Examiner Verdict|Overall Verdict|Overall Feedback|Strengths|Weaknesses|Areas for Improvement|Way Forward|मुख्य उत्तर|विस्तृत व्याख्या|मुख्य बिंदु|प्रीलिम्स जाल|मेन्स दृष्टिकोण|अपवाद|उदाहरण|निष्कर्ष|সরাসরি উত্তর|বিস্তারিত ব্যাখ্যা|মূল দিক|প্রিলিমস ফাঁদ|মেইনস দৃষ্টিকোণ|ব্যতিক্রম|উদাহরণ|উপসংহার)\s*(?:[:—–-]|\b))/g;
+          s = s.replace(hdrRe, '$1\n## ');
+          // Separate jammed numbered items after sentence endings (e.g. ". 1. Title" or "। 2. Title")
+          s = s.replace(/([.?!।॥])\s+(?=\d{1,2}[.)]\s+[A-Z\u0900-\u097F\u0980-\u09FF])/g, '$1\n');
+        }
+      }
+      return s;
+    }
+    function restoreFacultyNotes(text, notes, rawMd, savedHtml) {
+      if (typeof savedHtml === 'string' && /<(?:p|h[1-6]|li|pre|div)\b/i.test(savedHtml)) {
+        return typeof sanitizeFacultyReplyHtml === 'function' ? sanitizeFacultyReplyHtml(savedHtml) : savedHtml;
+      }
+      const source = (typeof rawMd === 'string' && rawMd.trim()) ? rawMd.trim() : repairCollapsedFacultyText(text, notes);
+      return formatFacultyNotes(source);
     }
     function facultySaveChat() {
       const key = facultyAccountKey();
       if (!key || key !== facultySavedAccount || facultyRestoreFailed) return false;
       const rows = Array.from(facultyChatFeed.children).slice(1).filter(n=>n.classList.contains('justify-end')||n.querySelector('.faculty-reply-card')||!n.querySelector('p.italic')).map(n=>{
-        const body=n.querySelector('.faculty-reply-body');
-        const historyBody=body&&window.__upscmonMath?window.__upscmonMath.sourceClone(body):body;
-        const badge=n.querySelector('.faculty-reply-card > div > p');
-        return {role:n.classList.contains('justify-end')?'user':'faculty',text:body&&window.__upscmonMath?.contains(window.__upscmonMath.sourceText(body))?window.__upscmonMath.sourceText(body):(body||n).innerText||(body||n).textContent||'',badge:badge?.textContent||'',notes:historyBody?Array.from(historyBody.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')).map(e=>({text:e.textContent,kind:e.querySelector('.faculty-heading')!==null?'h':e.querySelector('.faculty-topic')!==null?'t':e.querySelector('.faculty-subheading')!==null?'s':e.classList.contains('faculty-point')?'p':e.classList.contains('faculty-subpoint')?'b':'',keys:[]})):[]};
+        const isUser = n.classList.contains('justify-end');
+        const card = n.querySelector('.faculty-reply-card');
+        const body = n.querySelector('.faculty-reply-body');
+        const historyBody = body && window.__upscmonMath ? window.__upscmonMath.sourceClone(body) : body;
+        const badge = n.querySelector('.faculty-reply-card > div > p');
+        const rawMd = card?.dataset?.facultyRawText || '';
+        const query = card?.dataset?.facultyQuery || '';
+        const text = isUser
+          ? extractStructuredFacultyText(n)
+          : (rawMd || (body && window.__upscmonMath?.contains(window.__upscmonMath.sourceText(body)) ? window.__upscmonMath.sourceText(body) : extractStructuredFacultyText(historyBody || body || n)));
+        const cleanHtml = (!isUser && historyBody)
+          ? (typeof sanitizeFacultyReplyHtml === 'function' ? sanitizeFacultyReplyHtml(historyBody.innerHTML) : historyBody.innerHTML)
+          : '';
+        return {
+          role: isUser ? 'user' : 'faculty',
+          text,
+          rawMd: isUser ? '' : rawMd.slice(0, 24000),
+          query: isUser ? '' : query.slice(0, 2500),
+          html: cleanHtml.length <= 45000 ? cleanHtml : '',
+          badge: badge?.textContent || '',
+          notes: historyBody ? Array.from(historyBody.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li')).map(e => ({
+            text: e.textContent,
+            kind: (/^H[12]$/.test(e.tagName) || e.classList.contains('faculty-section-heading') || e.querySelector('.faculty-heading') !== null) ? 'h'
+              : (e.querySelector('.faculty-topic') !== null) ? 't'
+              : (/^H[3-6]$/.test(e.tagName) || e.querySelector('.faculty-subheading') !== null) ? 's'
+              : (e.classList.contains('faculty-nested-point') || e.classList.contains('faculty-subpoint')) ? 'b'
+              : (e.tagName === 'LI' || e.classList.contains('faculty-structured-point') || e.classList.contains('faculty-point')) ? 'p' : '',
+            keys: []
+          })) : []
+        };
       });
-      try { const data=facultyArchive(key); const item=data.sessions.find(x=>x.id===facultySessionId); if(!item)return false;item.rows=rows;data.active=facultySessionId;localStorage.setItem(key+':sessions',JSON.stringify(data));facultyRefreshPicker(data);return true; } catch(e) { console.warn('Faculty history storage unavailable',e); return false; }
+      try {
+        const data = facultyArchive(key);
+        const item = data.sessions.find(x => x.id === facultySessionId);
+        if (!item) return false;
+        item.rows = rows;
+        data.active = facultySessionId;
+        try {
+          localStorage.setItem(key + ':sessions', JSON.stringify(data));
+        } catch (quotaErr) {
+          // If storage quota is tight, strip cached html copies while preserving lossless rawMd/text/notes
+          data.sessions.forEach(s => { if (Array.isArray(s.rows)) s.rows.forEach(row => { if (row && row.html) row.html = ''; }); });
+          localStorage.setItem(key + ':sessions', JSON.stringify(data));
+        }
+        facultyRefreshPicker(data);
+        return true;
+      } catch(e) { console.warn('Faculty history storage unavailable', e); return false; }
     }
     function facultyRestoreAccount() {
       const key = facultyAccountKey();
@@ -16881,10 +16982,16 @@ ${facultyLanguageDirective(detected)}`;
             const legacy=text.match(/^\s*(?:🎓\s*)?(PRO UPSC FACULTY[^\n]*|UPSC FACULTY[^\n]*)\s*\n+\s*(?:🔊\s*)?Listen\s*(?:\n+|$)/i);
             if(legacy){badge=badge||legacy[1];text=text.slice(legacy[0].length).trim();}
             const wrap=appendFacultyBubble('faculty','');
-            wrap.innerHTML=`<div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div><div class="faculty-reply-card max-w-[90%] bg-white border border-indigo-100 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1.5"><div class="flex items-center justify-between gap-2"><p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700">${escHtml(badge||'UPSC Faculty')}</p><button type="button" class="faculty-listen-btn px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">🔊 Listen</button></div><div class="faculty-reply-body" style="white-space:pre-line">${restoreFacultyNotes(text,r.notes)}</div></div>`;
-            decorateFacultyNotes(wrap.querySelector('.faculty-reply-body'));
-          }else appendFacultyBubble('user',escHtml(text));
-          facultyHistory.push({role,text});
+            const restoredHtml = restoreFacultyNotes(text, r.notes, r.rawMd, r.html);
+            if (typeof facultyDocReplyShell === 'function') {
+              facultyDocReplyShell(wrap, badge || 'UPSC Faculty', restoredHtml, true, { query: r.query || '', rawText: r.rawMd || text });
+            } else {
+              wrap.innerHTML=`<div class="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center text-sm shrink-0">🎓</div><div class="faculty-reply-card max-w-[90%] bg-white border border-indigo-100 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 shadow-sm space-y-1.5"><div class="flex flex-wrap items-center justify-between gap-2"><p class="faculty-reply-badge text-[10px] font-bold uppercase tracking-wider text-indigo-700">${escHtml(badge||'UPSC Faculty')}</p><button type="button" class="faculty-listen-btn px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200">🔊 Listen</button></div><div class="faculty-reply-body space-y-1.5">${restoredHtml}</div></div>`;
+              decorateFacultyNotes(wrap.querySelector('.faculty-reply-body'));
+              try{window.__upscmonMath?.render?.(wrap.querySelector('.faculty-reply-body'));}catch(_){}
+            }
+          }else appendFacultyBubble('user',escHtml(text).replace(/\n/g,'<br>'));
+          facultyHistory.push({role,text:r.rawMd||text});
         });
         facultyHistory=facultyHistory.slice(-16);
       } catch(e){facultyRestoreFailed=true;console.warn('Faculty history restore failed',e);}
@@ -25744,8 +25851,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 200;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v200";
+    const APP_RUNNING_VERSION_NUM = 202;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v202";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33680,7 +33787,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:200, build=recovery?'':"upscmon-20261223-v200";
+const version=recovery?0:202, build=recovery?'':"upscmon-20261223-v202";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

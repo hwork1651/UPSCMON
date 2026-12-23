@@ -1,3 +1,5 @@
+# v19.7 update: web files only. If v19.6 Faculty is working, do not redeploy either Apps Script backend. Preserve current live endpoints and any local Developer overrides. The v19.6 instructions below are historical recovery instructions only.
+
 # v19.6 Faculty authentication repair
 1. In the existing OTP/login Apps Script project (the canonical CONTENT endpoint in ai-config.js), update ONLY ControlSessions.gs using backend/ControlSessions.gs. Preserve its other files, properties, existing doPost and OTP handler. Deploy > Manage deployments > Edit > New version > Deploy. Keep the existing /exec URL.
 2. In the AI Faculty Apps Script project replace Code.gs with backend/Code.gs. Preserve its other files and properties. Deploy a new version. Keep MASTER_AI_KEY server-side. The Faculty now verifies sessions against the canonical OTP endpoint, not its own signing secret. No secret sharing required.
