@@ -1,11 +1,11 @@
 {
-  "versionNum": 206,
-  "versionLabel": "v20.6",
-  "buildSig": "upscmon-20261223-v206",
-  "note": "Includes all v20.5 fixes (Dev Auto+Manual scheduler, direct local-PDF Daily Newspaper publishing without artificial limits, Evaluator single/multi-image fixes, directPrompt SyntaxError fix) plus safer translationView() EN revert guard, Planner <br> cell Devanagari/Bengali EN cleanup, and workspace-boundary Online pill refresh.",
-  "publishedAt": "2026-12-23T22:02:00+05:30",
+  "versionNum": 208,
+  "versionLabel": "v20.8",
+  "buildSig": "upscmon-20261223-v208",
+  "note": "Fix AI Faculty Evaluator dead-end on multi-image and scanned PDFs with direct 2-sheet vision recovery + synthesis and PDF vision fallback; preserves all v20.7 fixes.",
+  "publishedAt": "2026-12-24T00:12:00+05:30",
   "shellHashes": {
-    "./index.html": "b660856a22a133d143750fbb64d982ab8249c73ba095785cb9ac9bd47bec487c",
+    "./index.html": "3bbd2a5e79f53a0b728e584ed3d9ff4c48bdbbdeb89cca79562ae4deeead9549",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

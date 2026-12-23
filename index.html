@@ -1072,10 +1072,12 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
         dismissed = true;
         var bl = document.getElementById("upsc-boot-loader");
         if (!bl) return;
-        bl.classList.add("upsc-loader-done");
+        bl.classList.add("upsc-loader-done", "pointer-events-none");
         bl.setAttribute("aria-hidden", "true");
         setTimeout(function () {
-          bl.classList.add("upsc-loader-hidden");
+          bl.classList.add("upsc-loader-hidden", "hidden");
+          bl.hidden = true;
+          bl.style.display = "none";
         }, 320);
       }
       window.__dismissBootLoader = dismissBootLoader;
@@ -7615,7 +7617,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v206";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v208";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -8579,7 +8581,14 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v206";
     function workspaceLanguageActive(){
       try{
         if(getActiveSession()?.role!=="aspirant"||!isCurrentSessionStrictlyValid())return false;
-        return !workspaceGateIds.some(id=>{const el=document.getElementById(id);return el&&!el.hidden&&!el.classList.contains("hidden")&&!el.classList.contains("pointer-events-none")&&el.style?.display!=="none";});
+        return !workspaceGateIds.some(id=>{
+          const el=document.getElementById(id);
+          if(!el||el.hidden)return false;
+          if(["hidden","pointer-events-none","upsc-loader-done","upsc-loader-hidden"].some(c=>el.classList.contains(c)))return false;
+          if(el.style?.display==="none")return false;
+          if(typeof getComputedStyle==="function"&&getComputedStyle(el).display==="none")return false;
+          return true;
+        });
       }catch(e){return false;}
     }
     function effectiveWorkspaceLanguage(){return workspaceLanguageActive()?state.lang:"en";}
@@ -10415,7 +10424,8 @@ ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data
     }
 
     function updateOnlinePill() {
-      const lang = (state && (state.lang === "hi" || state.lang === "bn")) ? state.lang : "en";
+      const _eff = typeof effectiveWorkspaceLanguage === "function" ? effectiveWorkspaceLanguage() : (state && state.lang);
+      const lang = (_eff === "hi" || _eff === "bn") ? _eff : "en";
       const t = I18N[lang] || I18N.en;
       const isOnline = navigator.onLine;
       const pill = document.getElementById("online-status-pill");
@@ -11372,7 +11382,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
       }
       const t=log[today];if(t.cleared){el.hidden=true;return;}
-      const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=(state.lang==="hi"||state.lang==="bn")?state.lang:"en",name=x=>L(x)||"", done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
+      const _effL=typeof effectiveWorkspaceLanguage==="function"?effectiveWorkspaceLanguage():state.lang;
+      const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=(_effL==="hi"||_effL==="bn")?_effL:"en",name=x=>(x&&typeof x==="object"&&"en" in x)?(x[lang]||x.en||""):L(x)||"", done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
       if(el.querySelector("[data-schedule-editor][open],[data-routine-dates][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>[x.id,name(x.subject),name(x.title),!!state.completed[x.id]]),p.logged,lang,p.hours,p.cd,row.tasks,row.labels,row.slots,row.times,row.red,row.devil,p.coverage]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
       const labels=row.labels;
       const wasOpen=el.querySelector(':scope > details')?.open ?? true;
@@ -18716,6 +18727,38 @@ ${facultyLanguageDirective(detected)}`;
                 const m=missing.indexOf(candidates[j]);if(m!==-1)missing.splice(m,1);
               }
             }
+            if(!pages.length&&ids.length&&options.evaluation&&typeof facultyHandwritingPass==="function"){
+              const vPages=Math.min(ids.length,4);
+              let doneV=0;
+              for(let vi=0;vi<vPages;vi++){
+                check(signal);
+                const pNum=ids[vi];
+                let page,canvas,renderTask=null;
+                const stop=()=>{try{renderTask?.cancel()}catch(_){}};
+                signal?.addEventListener("abort",stop,{once:true});
+                try{
+                  page=await pdf.getPage(pNum);check(signal);
+                  const vp0=page.getViewport({scale:1}),sc=Math.min(1.4,1100/Math.max(vp0.width,vp0.height));
+                  const vp=page.getViewport({scale:sc});
+                  canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.ceil(vp.width));canvas.height=Math.max(1,Math.ceil(vp.height));
+                  const ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+                  renderTask=page.render({canvasContext:ctx,viewport:vp});await renderTask.promise;check(signal);
+                  const dataUrl=canvas.toDataURL("image/jpeg",0.65);
+                  const b64=(dataUrl.split(",")[1])||"";
+                  if(b64){
+                    visionAttempted++;
+                    const tr=await facultyHandwritingPass(b64,"image/jpeg",signal,dataUrl).catch(()=>null);
+                    if(tr&&tr.text&&add(pNum,tr.text,"vision")){visionRead++;const m=missing.indexOf(pNum);if(m!==-1)missing.splice(m,1);}
+                  }
+                }catch(_){check(signal);}
+                finally{
+                  signal?.removeEventListener("abort",stop);
+                  if(canvas){canvas.width=1;canvas.height=1}
+                  try{page?.cleanup?.()}catch(_){}
+                  progress("Vision reading PDF pages · "+name+" · "+(++doneV)+" / "+vPages);
+                }
+              }
+            }
             pages.sort((a,b)=>a.page-b.page);
             if(examined<selectedCount)limit=true;
           }finally{signal?.removeEventListener("abort",halt);halt()}
@@ -19093,13 +19136,50 @@ ${facultyLanguageDirective(detected)}`;
         }
       }
       const refs=links.size?'<p><strong>Web references</strong></p>'+Array.from(links,([url,title])=>`<p><a href="${escHtml(url)}" target="_blank" rel="noopener noreferrer">${escHtml(title)}</a></p>`).join(""):"";
+      if(!final&&!notes.length&&Array.isArray(imageItems)&&imageItems.length){
+        const capped=imageItems.slice(0,6);
+        const batchSize=2;
+        const batchReports=[];
+        let partialOk=true;
+        for(let bi=0;bi<capped.length;bi+=batchSize){
+          facultyScan169.check(signal);
+          const slice=capped.slice(bi,bi+batchSize);
+          const bNum=Math.floor(bi/batchSize)+1,bTot=Math.ceil(capped.length/batchSize);
+          progress(lang.code==="hi"?`हस्तलिखित शीट बैच ${bNum}/${bTot} का सीधा मूल्यांकन…`:lang.code==="bn"?`হাতে লেখা উত্তর ব্যাচ ${bNum}/${bTot} সরাসরি মূল্যায়ন…`:`Direct Vision Evaluation · batch ${bNum} / ${bTot}…`);
+          const directParts=[];
+          for(const im of slice){
+            const b64=(im.dataUrl?await compressFacultyImageForRetry(im.dataUrl,820,0.58):"")||im.visionBase64||im.base64;
+            if(b64)directParts.push({inlineData:{mimeType:"image/jpeg",data:b64}});
+          }
+          if(!directParts.length){partialOk=false;continue;}
+          const directPrompt=(bTot>1?`Part ${bNum} of ${bTot} (sheets ${bi+1}-${bi+slice.length}). `:"")+(evaluation?mainsExaminerRules+" ":"")+facultyStructuredAnswerRules()+" "+facultyLanguageDirective(lang)+" Evaluate the attached handwritten answer sheet images directly in order. Mark illegible words explicitly as [unclear: ...]. "+(bTot>1?"Provide concise structured observations, mistakes, and readable content for these sheets so they can be merged into one final examiner verdict.":"Give realistic indicative UPSC CSE marks, Marks-Lost Ledger, and concrete rewrites for all readable portions.")+" Never invent unreadable text.\nUser request: "+String(query||"Evaluate these handwritten Mains answer sheets.").slice(0,2000);
+          try{
+            const dr=await callFeatureGemini("faculty",[{text:directPrompt},...directParts]);
+            facultyScan169.check(signal);
+            if(dr?.ok&&String(dr.text||"").trim())batchReports.push(String(dr.text).trim());
+            else partialOk=false;
+          }catch(_){facultyScan169.check(signal);partialOk=false;}
+        }
+        if(batchReports.length===1){
+          final=batchReports[0];failed="";
+        }else if(batchReports.length>1){
+          progress(lang.code==="hi"?`सभी बैचों को मिलाकर अंतिम UPSC मूल्यांकन तैयार हो रहा है…`:lang.code==="bn"?`সব ব্যাচ মিলিয়ে চূড়ান্ত UPSC মূল্যায়ন তৈরি হচ্ছে…`:`Synthesizing unified UPSC examiner verdict…`);
+          const synthPrompt=(evaluation?mainsExaminerRules+" ":"")+facultyStructuredAnswerRules()+" "+facultyLanguageDirective(lang)+" Merge the following per-batch handwritten answer observations into ONE unified UPSC CSE examiner evaluation with realistic overall indicative marks, Marks-Lost Ledger, exact rewrites, and explicit notes on any [unclear: ...] or unreadable sheets.\nUser request: "+String(query||"Evaluate these handwritten Mains answer sheets.").slice(0,1500)+"\n"+batchReports.map((t,i)=>`[Batch ${i+1}]\n${t}`).join("\n\n");
+          try{
+            const sr=await callFeatureGemini("faculty",[{text:synthPrompt}]);
+            facultyScan169.check(signal);
+            final=(sr?.ok&&String(sr.text||"").trim())?String(sr.text).trim():batchReports.join("\n\n---\n\n");
+            failed="";
+          }catch(_){final=batchReports.join("\n\n---\n\n");failed="";}
+        }
+      }
       const status=`<p class="faculty-doc-coverage">${notes.length} / ${batches.length} selected sections analyzed.${failed?" "+escHtml(failed)+" You can retry by attaching the document again.":""}</p>`;
       let html=info()+status;
       if(final){final=await facultyPrepareAnswerText(final,lang.code);facultyScan169.check(signal);html+=formatFacultyNotes(final)+refs;}
       else if(notes.length)html+=notes.map((x,i)=>"<p><strong>Section "+(i+1)+" · "+escHtml(x.refs.join("; "))+"</strong></p>"+formatFacultyNotes(x.text)).join("");
-      else html+="<p>The document was read, but online AI analysis could not be completed. Connect to the AI service and retry. No document conclusions have been generated.</p>";
+      else html+="<p>"+(lang.code==="hi"?"ऑनलाइन AI मूल्यांकन पूरा नहीं हो सका। कृपया कुछ सेकंड बाद पुनः प्रयास करें।":lang.code==="bn"?"অনলাইন AI মূল্যায়ন সম্পূর্ণ করা যায়নি। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।":"Online AI evaluation could not be completed. Check your connection or Faculty gateway quota and retry.")+"</p>";
       const allReadable=results.every(r=>!r.limit&&!r.missing.length&&r.selectedCount!==0)&&!errors.length;
-      return {html,text:final||notes.map(x=>x.text).join("\n").slice(0,12000)||"Document read, AI unavailable.",complete:!failed&&notes.length===batches.length&&allReadable};
+      return {html,text:final||notes.map(x=>x.text).join("\n").slice(0,12000)||"AI analysis unavailable.",complete:Boolean(final)||(!failed&&notes.length===batches.length&&allReadable)};
     }
 
     async function askUpscFacultyWithDocuments(raw,files,imageItems=[]){
@@ -26274,8 +26354,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 206;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v206";
+    const APP_RUNNING_VERSION_NUM = 208;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v208";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33325,7 +33405,9 @@ Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.l
       } else {
         const bl = document.getElementById("upsc-boot-loader");
         if (bl) {
-          bl.classList.add("upsc-loader-done", "upsc-loader-hidden");
+          bl.classList.add("upsc-loader-done", "upsc-loader-hidden", "pointer-events-none", "hidden");
+          bl.hidden = true;
+          bl.style.display = "none";
           bl.setAttribute("aria-hidden", "true");
         }
       }
@@ -34285,7 +34367,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:206, build=recovery?'':"upscmon-20261223-v206";
+const version=recovery?0:208, build=recovery?'':"upscmon-20261223-v208";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
