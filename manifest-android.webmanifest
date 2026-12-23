@@ -1,0 +1,39 @@
+{
+  "name": "UPSCMON \u2014 UPSC Preparation",
+  "short_name": "UPSCMON",
+  "description": "UPSC syllabus tracker, NCERT reader, PYQ bank, daily current affairs and AI faculty mentor.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0b1120",
+  "theme_color": "#4338ca",
+  "lang": "en-IN",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png?v=80",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png?v=80",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable-512.png?v=80",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ]
+}

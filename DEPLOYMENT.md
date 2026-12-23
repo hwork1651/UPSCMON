@@ -1,3 +1,28 @@
+# UPSCMON v19.3 | Android full-screen, Back and Exit
+
+## Install the app update (no Apps Script redeploy for this release)
+1. Back up your GitHub Pages release. Extract the ZIP and upload exactly these five files together into the existing UPSCMON GitHub Pages publishing root: **index.html**, **sw.js**, **version.json**, **update-recovery.html**, and the new **manifest-android.webmanifest**.
+2. Keep the existing **manifest.webmanifest** (non-Android standalone fallback), icons, ai-config.js, credentials and backend scripts unchanged. The release worker verifies all eight shell assets. Wait for GitHub Pages to finish publishing every file before installing v19.3.
+3. Update UPSCMON and reopen the installed app on Android. Fullscreen is requested through the Android manifest with standalone fallback. Browser/OS support and installed-manifest refresh policy determine the actual system bars; an existing install may continue using its old launch display mode until Chrome refreshes the manifest. Do not uninstall or clear site data to force the change.
+4. No Study Engine, OTP/Admin, AI Faculty or Presence add-on code needs changing for v19.3.
+
+## Android navigation behavior
+- Back closes an open overlay/drawer/menu/reader first using its existing close action, then navigates chapter/subview, previous section, and Home. Home holds the app and briefly says "Use Exit to close UPSCMON." Login stays gated (OTP Back returns to email entry), the required permission gate cannot be skipped, and Developer Control Center stays authenticated.
+- One reusable same-document history entry avoids building an endless history stack. In a normal Android browser tab or desktop browser, ordinary browser Back remains untouched.
+- The Android installed app has English **Exit** controls on Login, permissions, Home, the navigation/focus header and Developer Control Center. Exit releases active mic/camera/audio handles without logging out or deleting storage. Some browsers prohibit window.close() for installed PWAs or user-opened tabs; an explicit exit screen then provides Android Recent apps/Back instructions and Resume. Back is permitted to leave only after explicit Exit has been chosen, as far as the web history handler can control it.
+- Android may consume system Back before dispatching a browser popstate (for example before a page interaction or while handling a system UI/keyboard). PWA code cannot guarantee overriding every OS gesture, force-hide system chrome, or stop Android Home/Overview. This release does not include native Android source.
+
+## Optional native WebView / TWA host integration
+If a separate Android wrapper exists, retain its current origin/asset links, auth and storage. Configure full-screen/edge-to-edge launch and window insets in that wrapper (not in the website's Apps Script). The web patch exposes **window.__upscmonAndroidBack()** (returns true when the app consumes Back). A trusted WebView host should route hardware/predictive Back to that JS callback on the UI thread and consume it while the app is active, rather than calling Activity.finish() by default; handle browser/keyboard/system UI separately. The optional host object **window.UPSCMONAndroidHost.exitApp()** is called only in the web Exit handler; a host can implement Activity.finish() there without clearing cookies/storage or signing out. No bridge should be exposed to arbitrary web origins or untrusted frames; validate navigation and use a trusted origin. A TWA is browser-managed: native packaging/display settings and behavior must be verified in the actual TWA, and the website cannot command all browser or OS navigation. Native wrapper source/build and device-level verification were not supplied.
+
+## Verification checklist
+- Local simulated navigation: Android installed-mode root, OTP Back, mandatory permissions, Developer alert and root, PDF/notification/MCQ close, previous tabs and Home, stable history length, explicit Exit/Resume, native bridge contract, non-Android and normal-browser opt-out, manifest selection.
+- Existing local tests: verified release installation and recovery; control-plane contract; deduplicated device rows and banned-device protection; saved question batches and independent attempt history; 30 default chapter questions in EN/HI/BN. Browser layout and hardware/gesture Back on a physical Android device are NOT verified by these tests. The Chromium executable was unavailable in the local environment.
+- On the installed Android app: check portrait and landscape login/Developer pages for clipped controls; verify actual full-screen or standalone mode; open AI Faculty, notifications, Daily Paper/PDF and Syllabus practice, and press Back one step at a time; at Home Back should hold; tap Exit, then reopen and confirm session and saved progress. Repeat on Android gestures and hardware navigation, and verify Windows/normal browser behavior. Confirm the four presence counts from real devices and existing newspaper/AI features in deployed app.
+- Check version v19.3 in the app after installation. If interrupted, use the existing same-origin recovery flow with v19.3 files fully hosted. Never reset storage or delete a user's login or study progress.
+
+---
+
 # UPSCMON v19.2 | Quota-efficient Study Engine
 
 ## Install in this order

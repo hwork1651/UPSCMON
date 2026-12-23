@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 
-<link rel="manifest" href="manifest.webmanifest">
+<link id="upscmon-app-manifest" rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#4338ca">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,6 +13,13 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script id="upscmon-android-launch">
+  (()=>{if(!/Android/i.test(navigator.userAgent||""))return;
+    document.documentElement.classList.add("upsc-android-shell");
+    document.getElementById("upscmon-app-manifest").href="manifest-android.webmanifest";
+    document.querySelector('meta[name="viewport"]').content="width=device-width, initial-scale=1.0, viewport-fit=cover";
+  })();
+  </script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -1004,6 +1011,34 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
 .upsc-math-block{display:block;text-align:center;margin:.6em 0;padding:.15em 0}
 .upsc-math math{font-size:1.04em}.upsc-math-fallback{white-space:normal;font-style:normal}
 </style>
+<style id="upscmon-android-viewport">
+/* Android launch chrome, safe area and navigation controls only. */
+.upsc-android-exit{display:none!important}
+html.upsc-android-managed .upsc-android-exit{display:inline-flex!important;align-items:center;justify-content:center;flex-shrink:0;min-height:34px;padding:6px 12px;border:1px solid #64748b;border-radius:9px;background:#334155;color:white;font-size:12px;font-weight:700;white-space:nowrap}
+html.upsc-android-managed #android-auth-exit{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));right:calc(66px + env(safe-area-inset-right,0px));z-index:73}
+html.upsc-android-shell body{box-sizing:border-box;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html.upsc-android-shell #app-header-bar{padding-top:env(safe-area-inset-top,0px)}
+html.upsc-android-shell body.is-mobile-device.mobile-feature-focus #mobile-focus-bar{height:calc(52px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) calc(12px + env(safe-area-inset-right,0px)) 0 calc(12px + env(safe-area-inset-left,0px));box-sizing:border-box}
+html.upsc-android-shell body.is-mobile-device.mobile-feature-focus main{padding-top:calc(62px + env(safe-area-inset-top,0px))!important}
+html.upsc-android-shell body #auth-gate-screen{height:100dvh!important;max-height:100dvh!important;box-sizing:border-box;justify-content:flex-start!important;overflow-y:auto!important;padding:calc(8px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) calc(54px + env(safe-area-inset-bottom,0px)) calc(14px + env(safe-area-inset-left,0px))!important}
+html.upsc-android-shell body #auth-gate-screen>div:first-child{flex-shrink:0;margin-top:auto!important;margin-bottom:auto!important}
+html.upsc-android-shell #auth-dev-credit{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;left:calc(14px + env(safe-area-inset-left,0px))!important}
+html.upsc-android-shell #open-dev-login-btn{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;right:calc(14px + env(safe-area-inset-right,0px))!important}
+html.upsc-android-shell #splash-screen{box-sizing:border-box;justify-content:safe center!important;overflow-y:auto!important;padding:calc(24px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px))!important}
+html.upsc-android-shell #splash-screen>div.relative{flex-shrink:0;max-width:100%}
+html.upsc-android-shell #dev-control-page{box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow-y:auto}
+html.upsc-android-shell :is(#app-permissions-modal,#dev-login-modal,#chapter-practice-modal,#dp-reader-modal,#backup-modal,#gemini-modal,#repair-modal,#pro-cmd-modal,#user-profile-drawer,#notif-drawer,#ncert-pdf-panel.fixed,#dp-inline-pdf-panel.fixed,#upv-root){box-sizing:border-box;top:env(safe-area-inset-top,0px)!important;bottom:env(safe-area-inset-bottom,0px)!important;height:auto!important;max-height:none!important;max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))}
+html.upsc-android-shell :is(#app-permissions-modal,#dev-login-modal,#chapter-practice-modal,#dp-reader-modal,#backup-modal,#gemini-modal,#repair-modal,#pro-cmd-modal,#ncert-pdf-panel.fixed,#dp-inline-pdf-panel.fixed,#upv-root){left:env(safe-area-inset-left,0px)!important;right:env(safe-area-inset-right,0px)!important}
+html.upsc-android-shell :is(#app-permissions-modal,#dev-login-modal,#chapter-practice-modal,#dp-reader-modal,#backup-modal,#gemini-modal,#repair-modal,#pro-cmd-modal){overflow-y:auto;align-items:safe center}
+html.upsc-android-shell :is(#app-permissions-modal,#dev-login-modal,#chapter-practice-modal,#dp-reader-modal,#backup-modal,#gemini-modal,#repair-modal,#pro-cmd-modal)>div:first-child{max-height:100%;overflow-y:auto}
+html.upsc-android-shell #user-profile-drawer{left:env(safe-area-inset-left,0px)!important}
+html.upsc-android-shell #notif-drawer{right:env(safe-area-inset-right,0px)!important}
+html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px))!important}
+#upsc-android-back-note{position:fixed;z-index:100001;bottom:calc(64px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);width:max-content;pointer-events:none;background:#0f172a;color:#fff;border-radius:12px;padding:9px 14px;font-size:13px;text-align:center}
+#upsc-android-exit-screen{position:fixed;inset:0;z-index:100002;background:#0f172a;color:#fff;align-items:center;justify-content:center;overflow:auto;box-sizing:border-box;padding:calc(20px + env(safe-area-inset-top,0px)) calc(20px + env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) calc(20px + env(safe-area-inset-left,0px))}
+#upsc-android-exit-screen:not([hidden]){display:flex}
+#upsc-android-exit-screen[hidden],#upsc-android-back-note[hidden]{display:none!important}
+</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
   <!-- Premium Realistic App Loading Bar & Glassmorphic Boot Indicator -->
@@ -1155,6 +1190,7 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
       Developed by Moshiur
     </div>
 
+    <button type="button" id="android-auth-exit" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
     <!-- Bottom-Right Corner: Subtle Round DV Developer Login Trigger -->
     <button translate="no" lang="en" id="open-dev-login-btn" type="button" title="DV" aria-label="DV"
       class="fixed bottom-4 right-5 z-[72] w-9 h-9 rounded-full bg-slate-100/85 hover:bg-slate-200 text-slate-400 hover:text-slate-700 border border-slate-200/90 shadow-sm transition-all flex items-center justify-center text-[11px] font-bold tracking-wider">
@@ -1236,6 +1272,7 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
           class="w-full py-2 text-xs font-bold rounded-xl bg-slate-200 text-slate-500 cursor-not-allowed transition-all">
           🔒 Grant Storage &amp; Location to Continue
         </button>
+        <button type="button" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
       </div>
     </div>
   </div>
@@ -1396,6 +1433,7 @@ body.pro-night-mode .cp-trap{background:#4c0519;color:#ffe4e6}
             class="px-3.5 py-2 text-xs font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow">
             🚪 Developer Logout
           </button>
+          <button type="button" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
         </div>
       </div>
 
@@ -2479,6 +2517,7 @@ function doPost(e) {
           class="px-9 py-3 text-sm sm:text-base font-extrabold rounded-full bg-gradient-to-r from-amber-600 via-orange-600 to-emerald-700 hover:brightness-110 text-white shadow-xl shadow-amber-900/20 transition-all transform hover:scale-105">
           Enter the App →
         </button>
+        <button type="button" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
       </div>
 
       <!-- IAS Aspirant Sankalp Card (Fixed Exact English Quotation) -->
@@ -2492,11 +2531,21 @@ function doPost(e) {
     </div>
   </div>
 
+  <div id="upsc-android-back-note" hidden role="status" aria-live="polite" data-no-translate="true" translate="no" lang="en"></div>
+  <div id="upsc-android-exit-screen" hidden role="dialog" aria-modal="true" aria-labelledby="android-exit-title" data-no-translate="true" translate="no" lang="en">
+    <div style="max-width:360px;text-align:center">
+      <h2 id="android-exit-title" class="text-lg font-bold">Exit UPSCMON</h2>
+      <p class="my-3 text-sm">Your session and saved study progress are retained. If the app does not close automatically, use Android Recent apps to close it, or press Back to leave.</p>
+      <button id="android-exit-resume" type="button" class="px-4 py-2 bg-white text-slate-900 rounded-lg font-bold">Resume app</button>
+    </div>
+  </div>
+
   <!-- Mobile Full-Focus Top Bar (Android & iPhone only: Back Arrow + Active Feature Title) -->
   <div id="mobile-focus-bar" data-no-translate="true" role="banner" aria-label="Focused Feature Bar">
     <button translate="no" lang="en" id="mobile-focus-back-btn" type="button" title="Back to Main Screen" aria-label="Back to Main Screen"
       class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-lg flex items-center justify-center shrink-0">←</button>
     <h2 id="mobile-focus-title" data-no-translate="true" translate="no" class="text-sm font-extrabold text-slate-900 truncate flex-1">Feature</h2>
+    <button type="button" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
   </div>
 
   <!-- ==================== HEADER ==================== -->
@@ -2567,6 +2616,7 @@ function doPost(e) {
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-slate-700 hover:bg-slate-800 text-white shadow-sm transition-all disabled:opacity-35 disabled:cursor-not-allowed">
           Next →
         </button>
+        <button type="button" class="upsc-android-exit" data-upscmon-exit data-no-translate="true" translate="no" lang="en" title="Exit app without signing out" aria-label="Exit UPSCMON">Exit</button>
         <button translate="no" lang="en" id="nav-home-btn" type="button"
           class="px-3 py-1.5 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-orange-500 to-amber-500 hover:brightness-110 text-white shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Home
@@ -7533,7 +7583,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v192";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v193";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -12090,7 +12140,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     let navHistIdx = 0;
 
     function updateNavHistoryBtns() {
-      if (navBackBtn) navBackBtn.disabled = navHistIdx <= 0;
+      if (navBackBtn) navBackBtn.disabled = !window.__upscmonAndroidNav?.managed() && navHistIdx <= 0;
       if (navForwardBtn) navForwardBtn.disabled = navHistIdx >= navHistory.length - 1;
     }
 
@@ -12120,6 +12170,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
     if (navBackBtn) {
       navBackBtn.addEventListener("click", () => {
+        if(window.__upscmonAndroidNav?.managed()){window.__upscmonAndroidNav.back();return;}
         if(!cpModal.classList.contains("hidden")){closeChapterPractice();return;}
         if (navHistIdx > 0) {
           navHistIdx -= 1;
@@ -12175,6 +12226,11 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     });
 
     syllabusBackBtn.addEventListener("click", () => {
+      if(window.__upscmonAndroidNav?.managed()&&navHistory[navHistIdx]?.nav==="syllabus"&&navHistory[navHistIdx]?.subjectKey){
+        if(navHistIdx>0&&navHistory[navHistIdx-1]?.nav==="syllabus"&&!navHistory[navHistIdx-1].subjectKey)navHistIdx--;
+        else navHistory[navHistIdx]={nav:"syllabus",subjectKey:null};
+        updateNavHistoryBtns();
+      }
       state.selectedSubjectKey = null;
       state.expandedChapterId = null;
       renderSyllabus();
@@ -19150,7 +19206,7 @@ ${facultyLanguageDirective(detected)}`;
       let run=null;
       function start(chapter,mode){
         run={owner:owner(),chapter,mode,year:getUserExamYear(),title:clip(L(chapter.title),140),batches:new Map(),token:uid()};
-        try {
+        if(!window.__upscmonAndroidNav?.managed())try {
           if(!history.state?.upscmonChapter)history.pushState({upscmonChapter:run.token},'');
           else history.replaceState({upscmonChapter:run.token},'');
         }catch(_){}
@@ -19218,7 +19274,7 @@ ${facultyLanguageDirective(detected)}`;
       function finish(fromBack=false,discard=false){
         const s=run;run=null;
         if(!s)return;
-        if(!fromBack)try{if(history.state?.upscmonChapter===s.token)history.back();}catch(_){}
+        if(!fromBack&&!window.__upscmonAndroidNav?.managed())try{if(history.state?.upscmonChapter===s.token)history.back();}catch(_){}
         if(discard||s.mode!=='prelims'||!s.owner||s.owner!==owner())return;
         const reviews=Array.from(s.batches.values()).filter(b=>b.choices.size>0&&b.dirty).map(b=>summarize(s,b));
         if(!reviews.length)return;
@@ -19258,6 +19314,7 @@ ${facultyLanguageDirective(detected)}`;
         </article>`;
       }
       function back(e){
+        if(window.__upscmonAndroidNav?.managed())return;
         if(run && e.state?.upscmonChapter!==run.token && !cpModal.classList.contains('hidden'))closeChapterPractice(true);
       }
       window.addEventListener('popstate',back);
@@ -25516,8 +25573,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 192;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v192";
+    const APP_RUNNING_VERSION_NUM = 193;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v193";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -32106,7 +32163,7 @@ Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.l
 
     const mobileFocusBackBtn = document.getElementById("mobile-focus-back-btn");
     if (mobileFocusBackBtn) {
-      mobileFocusBackBtn.addEventListener("click", exitMobileFeatureFocus);
+      mobileFocusBackBtn.addEventListener("click", () => { if(window.__upscmonAndroidNav?.managed())window.__upscmonAndroidNav.back();else exitMobileFeatureFocus(); });
     }
 
     (function detectMobileDeviceLayout() {
@@ -32348,6 +32405,131 @@ Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.l
       });
       obs.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled"] });
       document.querySelectorAll("button").forEach(syncBtnSpinner);
+    })();
+
+    // Android installed-app navigation: one reusable same-document history guard.
+    // No storage/session mutations; existing close handlers retain their normal cleanup.
+    (() => {
+      const android=/Android/i.test(navigator.userAgent||"");
+      const installed=android && (["fullscreen","standalone","minimal-ui"].some(mode=>matchMedia("(display-mode: "+mode+")").matches)||/^android-app:\/\//i.test(document.referrer||"")||/;\s*wv\b/i.test(navigator.userAgent||"")||!!window.UPSCMONAndroidHost);
+      const managed=()=>installed;
+      const key="upscmonAndroidNavigation";
+      let exiting=false, restoring=false, guardId="", noteTimer=0, restoreTimer=0;
+      const el=id=>document.getElementById(id);
+      function visible(id){
+        const n=el(id);if(!n||n.hidden||n.classList.contains("hidden")||n.classList.contains("opacity-0")||n.style.display==="none")return false;
+        if(n.getClientRects&&!n.getClientRects().length)return false;
+        return getComputedStyle(n).display!=="none"&&getComputedStyle(n).visibility!=="hidden";
+      }
+      function clickClose(id,button){
+        if(!visible(id)||!el(button))return false;
+        el(button).click();return true;
+      }
+      function note(message="Use Exit to close UPSCMON."){
+        const n=el("upsc-android-back-note");if(!n)return;
+        clearTimeout(noteTimer);n.textContent=message;n.hidden=false;
+        noteTimer=setTimeout(()=>{n.hidden=true;},2200);
+      }
+      function closeOverlay(){
+        if(document.fullscreenElement){document.exitFullscreen?.().catch(()=>{});return true;}
+        if(window.UpscPdfViewer?.isOpen()){window.UpscPdfViewer.close();return true;}
+        if(clickClose("upscmon-update-panel","upscmon-update-dismiss"))return true;
+        // Never bypass a security, in-progress sync or required permission gate.
+        if(visible("security-red-alert")){note("Access is restricted. Security controls remain active.");return true;}
+        if(visible("sync-loading-overlay")){note("Please wait for the current sync operation.");return true;}
+        if(visible("app-permissions-modal")){note("Complete the required permissions or use Exit.");return true;}
+        if(clickClose("dev-login-modal","dev-login-close-btn"))return true;
+        if(visible("auth-gate-screen")){
+          if(clickClose("asp-otp-form","asp-change-email-btn"))return true;
+          return false;
+        }
+        if(visible("dev-control-page"))return clickClose("dev-alert-panel","dev-alert-close-btn");
+        const dialogs=Array.from(document.querySelectorAll("dialog[open]")).filter(d=>!d.hidden);
+        if(dialogs.length){const d=dialogs[dialogs.length-1];if(d.id==="faculty-history-dialog"&&el("faculty-history-close"))el("faculty-history-close").click();else if(d.requestClose)d.requestClose();else d.close();return true;}
+        if(visible("chapter-practice-modal")){closeChapterPractice(true);return true;}
+        for(const [id,button] of [["dp-reader-modal","dp-reader-close-btn"],["repair-modal","repair-modal-close"],["gemini-modal","gemini-modal-close"],["backup-modal","backup-modal-close"],["pro-cmd-modal","pro-cmd-close"],["notif-drawer","notif-close-btn"],["user-profile-drawer","user-profile-close-btn"],["header-lang-menu","header-lang-btn"],["faculty-attach-menu","faculty-attach-btn"],["faculty-mode-menu","faculty-mode-trigger"]]){
+          if(clickClose(id,button))return true;
+        }
+        if(visible("faculty-voice-status")){stopFacultyMic();return true;}
+        if(visible("lens-camera-box")){stopLensCamera();return true;}
+        if(clickClose("aspirants-help-panel","aspirants-help-close"))return true;
+        if(visible("ncert-pdf-panel")){if(isPdfFullscreen)setPdfFullscreen(false);else el("pdf-close-btn")?.click();return true;}
+        if(visible("dp-inline-pdf-panel")){
+          if(dpInlinePdfPanel.classList.contains("fixed"))setDpFullscreenState(false);
+          else if(visible("dp-inline-side-panel"))setDpSidePanelVisible(false);
+          else closeInlineDpReader();
+          return true;
+        }
+        return false;
+      }
+      function back(){
+        if(!managed()||exiting)return false;
+        if(closeOverlay())return true;
+        if(visible("auth-gate-screen")||visible("app-permissions-modal")||visible("dev-control-page")||document.body.classList.contains("splash-open")){note();return true;}
+        if(clickClose("daily-goal-panel","daily-goal-close-btn"))return true;
+        if(document.body.classList.contains("mobile-focus-tools")||(visible("utility-streak-bar")&&el("toggle-tools-bar-btn")?.getAttribute("aria-expanded")==="true")){exitMobileFeatureFocus();return true;}
+        if(state.activeNav==="syllabus"&&state.expandedChapterId){state.expandedChapterId=null;renderSyllabus();return true;}
+        const subject=state.activeNav==="syllabus"?state.selectedSubjectKey||null:null;
+        const cur=navHistory[navHistIdx];
+        // Shortcuts sometimes change the view without recording an entry. Reconcile
+        // before stepping back, rather than navigating to an unrelated stale row.
+        if(cur?.nav!==state.activeNav||cur?.subjectKey!==subject){
+          if(state.activeNav==="syllabus"&&!subject&&cur?.nav==="syllabus"&&cur.subjectKey&&navHistIdx>0&&navHistory[navHistIdx-1]?.nav==="syllabus"&&!navHistory[navHistIdx-1].subjectKey)navHistIdx--;
+          else pushNavHistory(state.activeNav,subject);
+        }
+        if(subject){
+          if(navHistIdx>0&&navHistory[navHistIdx-1]?.nav==="syllabus"&&!navHistory[navHistIdx-1].subjectKey)navHistIdx--;
+          else {pushNavHistory("syllabus",null);navHistory.splice(navHistIdx-1,1);navHistIdx--;}
+          applyNavHistoryEntry(navHistory[navHistIdx]);return true;
+        }
+        if(navHistIdx>0){navHistIdx--;applyNavHistoryEntry(navHistory[navHistIdx]);return true;}
+        exitMobileFeatureFocus();showSplash();return true;
+      }
+      function arm(){
+        if(!managed())return;
+        document.documentElement.classList.add("upsc-android-managed");
+        const marker=history.state?.[key];
+        guardId=marker?.id||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
+        if(marker?.side==="guard")return;
+        const preserved=history.state&&typeof history.state==="object"?{...history.state}:{};
+        delete preserved.upscmonChapter;delete preserved.upv;
+        try{
+          history.replaceState({...preserved,[key]:{id:guardId,side:"base"}},"");
+          history.pushState({...preserved,[key]:{id:guardId,side:"guard"}},"");
+        }catch(_){/* Hosts with restricted history can still call the native Back hook. */}
+      }
+      function pop(e){
+        if(!managed()||exiting)return;
+        const marker=e.state?.[key];
+        if(!marker||marker.id!==guardId)return;
+        if(marker.side==="guard"){restoring=false;clearTimeout(restoreTimer);return;}
+        if(marker.side!=="base"||restoring)return;
+        restoring=true;
+        try{back();}finally{
+          // Reuse the existing forward entry. Never push a new guard on every Back.
+          try{history.forward();}catch(_){restoring=false;}
+          clearTimeout(restoreTimer);restoreTimer=setTimeout(()=>{restoring=false;},1000);
+        }
+      }
+      function exit(){
+        if(!managed()||exiting)return;
+        exiting=true;
+        // Keep signed-in state; only release active device/media handles.
+        for(const stop of [stopLensCamera,stopFacultyMic,stopFacultySpeech,stopNewspaperAudioReader,stopUpscThemeSound])try{stop();}catch(_){}
+        const sheet=el("upsc-android-exit-screen");sheet.hidden=false;
+        el("android-exit-resume")?.focus();
+        try{
+          if(typeof window.UPSCMONAndroidHost?.exitApp==="function")window.UPSCMONAndroidHost.exitApp();
+          else window.close();
+        }catch(_){/* Browser-installed PWAs can reject window.close; the sheet explains the safe alternative. */}
+      }
+      window.__upscmonAndroidNav={managed,back};
+      window.__upscmonAndroidBack=()=>managed()&&!exiting?back():false;
+      if(!managed())return;
+      arm();updateNavHistoryBtns();
+      window.addEventListener("popstate",pop,true);
+      document.querySelectorAll("[data-upscmon-exit]").forEach(b=>b.addEventListener("click",exit));
+      el("android-exit-resume")?.addEventListener("click",()=>{exiting=false;restoring=false;el("upsc-android-exit-screen").hidden=true;arm();});
     })();
 
     // Init App + Auth Gate + Cloud Sync (each section shielded so one fault never blocks another)
@@ -33219,7 +33401,7 @@ function onKey(e) {
 }
 var rzT = null;
 function onResize() { clearTimeout(rzT); rzT = setTimeout(function () { if (!V) return; applyLayout(); cancelStale(); scheduleUpdate(true); }, 150); }
-function onPop() { if (ui) close(true); }
+function onPop() { if (!window.__upscmonAndroidNav?.managed() && ui) close(true); }
 
 async function download() {
   if (!V) return;
@@ -33248,7 +33430,7 @@ async function open(o) {
   if (o.url) fallbacks.push({ label: "Browser mein kholein", fn: function () { window.open(o.url, "_blank", "noopener"); } });
   fallbacks.push({ label: "Band karein", fn: function () { close(); } });
   showState("PDF khul rahi hai…");
-  try { if (!mine.pushed) { history.pushState({ upv: 1 }, ""); mine.pushed = true; } } catch (e) {}
+  try { if (!window.__upscmonAndroidNav?.managed() && !mine.pushed) { history.pushState({ upv: 1 }, ""); mine.pushed = true; } } catch (e) {}
   var src;
   try {
     src = await loadSource(o, function (p) { if (p && p.total && open._tok === token && ui === mine) { var pc = Math.min(99, Math.round(p.loaded / p.total * 100)); var s = ui.state.firstChild; if (s) s.textContent = "PDF khul rahi hai… " + pc + "%"; } });
@@ -33327,10 +33509,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:192, build=recovery?'':"upscmon-20261223-v192";
+const version=recovery?0:193, build=recovery?'':"upscmon-20261223-v193";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
