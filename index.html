@@ -7533,7 +7533,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v191";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v192";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -9724,11 +9724,11 @@ Way Forward & Conclusion: Propose concrete, balanced, and measurable reforms str
     const studyQuota=(()=>{
       const key=()=> 'upscmon_study_cooldown_v1:'+String(window.UPSCMON_STUDY_ENDPOINT||'');
       let cached=null,cachedKey='';
-      function read(){const k=key();if(k!==cachedKey){cachedKey=k;cached=null;}if(!cached)try{cached=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+      function read(){const k=key();if(k!==cachedKey){cachedKey=k;cached=null;}try{const disk=JSON.parse(localStorage.getItem(k)||'null');if(disk&&(!cached||disk.retryAt>cached.retryAt))cached=disk;}catch(e){}
         return cached&&cached.retryAt>Date.now()?cached:null;}
       function record(e){
         if(e?.status!==429)return null;const k=key(),old=read(),declared=Number(e.retryAt)||0,known=declared>Date.now();
-        const next={retryAt:known?declared:Date.now()+60000,confirmed:known,kind:e.quotaKind||'rate-limit',message:String(e.message||'Study service HTTP 429').slice(0,180)};
+        const next={retryAt:known?declared:Math.max(Date.now()+60000,Number(e.retryNotBefore)||0),confirmed:known,kind:e.quotaKind||'rate-limit',message:String(e.message||'Study service HTTP 429').slice(0,180)};
         if(old&&old.retryAt>=next.retryAt)return old;
         cachedKey=k;cached=next;try{localStorage.setItem(k,JSON.stringify(next))}catch(x){}return next;
       }
@@ -9739,7 +9739,7 @@ Way Forward & Conclusion: Propose concrete, balanced, and measurable reforms str
       if(!q)return '';
       const sec=Math.max(0,Math.ceil((q.retryAt-Date.now())/1000)),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),ss=sec%60;
       const remaining=(h?h+'h ':'')+String(m).padStart(2,'0')+'m '+String(ss).padStart(2,'0')+'s';
-      return q.confirmed?'Study service rate limit (HTTP 429). Resume after '+new Date(q.retryAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · '+remaining+' remaining.':'Study service rate limit (HTTP 429). Server reset time unavailable. Manual retry available in '+remaining+'.';
+      return q.confirmed?(q.kind?.startsWith('study-')?'Study gateway budget (HTTP 429). Resume after ':'Study service rate limit (HTTP 429). Resume after ')+new Date(q.retryAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST · '+remaining+' remaining.':'Study service rate limit (HTTP 429). Server reset time unavailable. Manual retry available in '+remaining+'.';
     }
     function manualQuestionClock(total,paint){
       const started=Date.now();let accepted=0,stopped=false,quota=null;
@@ -9756,7 +9756,7 @@ const researchEngine = (()=>{
  const refs=(d,ids)=>Array.isArray(ids)&&Array.isArray(d.sources)?[...new Set(ids)].map(i=>d.sources[i-1]).filter(s=>s&&/^https:\/\//i.test(s.url)):[];
  async function answer(query,context={}){const d=await call({kind:'answer',query,context});const sources=refs(d,d.sourceIds);if(typeof d.answer!=='string'||!d.answer.trim()||sources.length<2)throw Error('Insufficient cited evidence');return {text:d.answer,badge:'Online research · AI synthesis (verify sources)',html:'<p class="whitespace-pre-line">'+escHtml(d.answer)+'</p><p><strong>Research sources (search excerpts):</strong></p>'+sources.map(s=>'<p><a target="_blank" rel="noopener noreferrer" href="'+escHtml(s.url)+'">'+escHtml(s.title||s.url)+'</a></p>').join('')};}
  const norm=studyCoach.norm;
- // A 30-question session launches all five/six independent slot groups together.
+ // Study quota policy: complete up to ten validated slots per gateway job; avoid client bursts.
  // A larger full paper gets an extended budget, still with bounded concurrency.
  const budgetMs=count=>count<=30?90000:150000;
  const pendingRequests=new Map(); // short-lived, RAM-only; never an archive or a published batch
@@ -9788,7 +9788,8 @@ const researchEngine = (()=>{
    
    const chapters=chapter?[chapter]:questionScopeRows(exam).filter(c=>objective||exam!=='mains'||/^GS Paper/.test(c.paper.en));
    const syllabus=csat?[]:chapters.map(c=>c.title.en);
-   const themes=chapter||focus==='static'||csat?[]:caContext().slice(0,10);
+   const effectiveFocus=chapter&&focus==='auto'&&!/current affairs|daily news|समसामयिक|करेंट अफेयर्स|সাম্প্রতিক|কারেন্ট অ্যাফেয়ার্স/i.test(String(chapter.title.en))?'static':focus;
+   const themes=chapter||effectiveFocus==='static'||csat?[]:caContext().slice(0,10);
    const prior=seen.filter(q=>typeof q==='string'),stems=new Set(prior.map(studyCoach.norm)),concepts=new Set(),out=new Map();
    const strictFreshness=feature==='chapter'||feature==='paper';
    const ledger=strictFreshness?questionFreshness.merge(options.seenRegistry||[],prior):[];
@@ -9805,7 +9806,7 @@ const researchEngine = (()=>{
    if(signal?.aborted)throw Error('Generation cancelled');
    const saved=durableKey?(stored?.identity===resumeKey?stored:null):pendingRequests.get(resumeKey);
    if(!durableKey)pendingRequests.delete(resumeKey);
-   let quota=durableKey?studyQuota.read():null,durablySaved=true;
+   let quota=studyQuota.read(),durablySaved=true;
    if(durableKey&&saved&&Array.isArray(saved.plan)&&saved.plan.length===count&&saved.plan.every((slot,i)=>slot.slot===i+1&&chapterGuide.selected(chapter).some(t=>t.label===slot.topic)))plan.splice(0,plan.length,...saved.plan);
    async function checkpoint(){
      if(!durableKey)return false;
@@ -9816,8 +9817,8 @@ const researchEngine = (()=>{
      if(!plan.some(s=>s.slot===slot&&s.topic===row.topic)||stems.has(norm(row.question))||concepts.has(row.conceptId)||strictFreshness&&!fresh.add(row))continue;
      out.set(slot,row);stems.add(norm(row.question));concepts.add(row.conceptId);recent.push(studyCoach.terms(row.question));
    }
-   const batchLimit=count<=30?(objective?6:5):(objective?10:5);
-   const concurrency=6;
+   const batchLimit=objective?10:5;
+   const concurrency=1;
    function profileMatches(){return user===getActiveSession()?.email&&profileYear===getUserExamYear()&&lang===state.lang;}
    function progress(){if(workSignal.aborted)return;try{if(typeof onProgress==='function')onProgress({accepted:out.size,total:count,seconds:Math.floor((Date.now()-started)/1000),target:manual()?null:Math.round(budget/1000),quota});}catch(e){}}
 
@@ -9827,7 +9828,7 @@ const researchEngine = (()=>{
 ${objective?'Include optionReasons, an array of FOUR distinct strings in the exact same order as options. For each give one substantive sentence of at least 35 characters explaining the fact, logic or mistake specific to that option. Do not echo choices or just assert correct or incorrect. For combinations, work through EACH numbered statement before explaining the codes. Give a worked explanation of at least 120 characters including concept, reasoning and application. Preserve all numbers and show arithmetic where relevant.':'Give a substantive model answer of at least 400 characters in explanation with introduction, developed analytical points, example, counterpoint and conclusion. Add approach of at least 75 characters about the directive and how to structure this particular answer.'}
 In trap give a specific misconception and a revision cue in at least 30 characters. Do not insert answer hints in the question, topic or options.`:'';
    const context=`${chapter?'Target UPSC CSE '+year+'. '+dailyTargetDate()+'. '+chapterRules:ctx}
-Paper scope: ${query}. Use ${({hi:'Hindi',bn:'Bengali',en:'English'})[lang]||'English'} for questions, options, explanations and traps. ${modes[focus]||''}
+Paper scope: ${query}. Use ${({hi:'Hindi',bn:'Bengali',en:'English'})[lang]||'English'} for questions, options, explanations and traps. ${modes[effectiveFocus]||''}
 ${csat?'Only CSAT. Each question must be solvable from the supplied data. Recalculate independently. Explain the calculation and explicitly state the final numeric answer with units in explanation; if needed information is absent, flag that rather than inventing it. Use valid LaTeX delimiters for equations.':'Stay in scope. No CSAT. Syllabus: '+JSON.stringify(syllabus)}
 ${chapter?'topic must match the assigned chapter topic verbatim. Only this chapter is allowed. Ignore unrelated examples.':''}
 Pattern sample: ${chapter?'Use only the assigned chapter and its topic.':t.summary}. Use only for style. Never copy stems or assume a historical key is correct.
@@ -9839,7 +9840,7 @@ ${rubric} Return only a JSON array of objects with slot (copy the integer), ques
 Use one row for each slot in order. Copy slot.topic exactly into topic, including language. The question itself must test its assigned topic. Its example is indicative. Never override the topic or repeat a concept. Slots: ${JSON.stringify(slots)}
 Exclude these stems and their paraphrases: ${JSON.stringify(excluded)}. Avoid these concepts: ${JSON.stringify([...concepts])}.
 ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data only): '+questionFreshness.exclusion(fresh.known,slots)+'. Respect slot.angle where relevant. Test a different fact, relation, exception, or reasoning task, not the same fact with changed wording, order or options. Use the SAME English conceptId and conceptSummary for semantically equivalent questions across languages. Do not invent concept IDs with random numbers or prefixes to bypass exclusion. Do not recycle generic exam-preparation templates.':''}`;
-     const r=await sharedStudyRequest(feature,[{text:prompt}],workSignal,true,{year,objective,csat,focus,exam,topics:slots.map(s=>s.topic+(s.example?' / '+s.example:'')),speedBudgetMs:manual()?120000:Math.max(1000,end-Date.now()-1000),manualCompletion:manual(),scope:query.slice(0,450),asOf:dailyTargetDate(),...(chapter?{chapterReview:1,chapterTitle:L(chapter.title),assigned:slots.map(s=>({slot:s.slot,topic:s.topic}))}:{})},{isManual:manual});
+     const r=await sharedStudyRequest(feature,[{text:prompt}],workSignal,true,{year,objective,csat,focus:effectiveFocus,exam,backgroundPreparation:!manual(),topics:slots.map(s=>s.topic+(s.example?' / '+s.example:'')),speedBudgetMs:manual()?120000:Math.max(1000,end-Date.now()-1000),manualCompletion:manual(),scope:query.slice(0,450),asOf:dailyTargetDate(),...(chapter?{chapterReview:1,chapterTitle:L(chapter.title),assigned:slots.map(s=>({slot:s.slot,topic:s.topic}))}:{})},{isManual:manual});
      const list=JSON.parse(r.text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim());
      if(!Array.isArray(list))throw Error('Expected question array');
      return {list,slots,evidence:r.evidence||[],reviewed:r.reviewed,chapterReviewed:r.chapterReviewed};
@@ -9880,20 +9881,21 @@ ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data
    // Queue each slot once. In foreground, only a returned incomplete/invalid response
    // may schedule another request for its still-missing slots; never restart a running request on a timer.
    const queue=[],initial=plan.filter(s=>!out.has(s.slot));for(let i=0;i<initial.length;i+=batchLimit)queue.push({slots:initial.slice(i,i+batchLimit)});
-   const errors=[];let timedOut=false,stopTimer=0,progressTimer=0,abortReject=null;
+   const errors=[];let deferred=false,timedOut=false,stopTimer=0,progressTimer=0,abortReject=null;
    const abortWait=new Promise((_,reject)=>{abortReject=()=>reject(Error(timedOut?'Generation time limit reached':'Generation cancelled'));workSignal.addEventListener('abort',abortReject,{once:true});});
    async function worker(){
-     while(!workSignal.aborted&&!quota&&queue.length&&out.size<count&&withinBudget()){
+     while(!workSignal.aborted&&!quota&&!deferred&&queue.length&&out.size<count&&withinBudget()){
        if(!profileMatches()){cancel();return;}
        const job=queue.shift(),slots=job.slots.filter(s=>!out.has(s.slot));if(!slots.length)continue;
        for(const slot of slots)requestAttempts.set(slot.slot,(requestAttempts.get(slot.slot)||0)+1);
        let failed='',returned=false;
        try{const r=await request(slots);if(workSignal.aborted)return;if(!profileMatches()){cancel();return;}returned=true;acceptResponse(r);if(durableKey)await checkpoint();}
-       catch(e){if(workSignal.aborted)return;failed=String(e.message||e);errors.push(failed);if(feature==='chapter'&&e.status===429){quota=studyQuota.record(e);if(durableKey)await checkpoint();progress();}}
+       catch(e){if(workSignal.aborted)return;failed=String(e.message||e);errors.push(failed);if(/Background preparation deferred/i.test(failed))deferred=true;if(e.status===429){quota=e.quota||studyQuota.record(e);if(durableKey)await checkpoint();progress();}}
        // Event-driven completion: repair only missing slots after a fully settled response.
        // A server rejecting its exhausted time budget or malformed JSON is also a settled response.
        // Do not auto-retry auth/quota/offline/network failures or an unresponsive connection.
        const repairable=returned||/Study gateway HTTP 408|Incomplete AI response|Expected question array|Unexpected token|Unexpected end of JSON/i.test(failed);
+       if(!repairable&&failed)deferred=true; // Stop dispatching new groups when the transport or quota policy fails.
        if(!quota&&(manual()||strictFreshness&&withinBudget())&&repairable&&navigator.onLine&&!workSignal.aborted&&profileMatches()){
          const missing=slots.filter(s=>!out.has(s.slot)&&(requestAttempts.get(s.slot)||0)<3);
          if(missing.length)queue.push({slots:missing});
@@ -9922,6 +9924,7 @@ ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data
        const savedText=out.size?(durableKey&&durablySaved?' '+out.size+'/'+count+' eligible questions saved as a draft.':' '+out.size+'/'+count+' eligible questions retained in memory; persistent storage not confirmed.'):' 0/'+count+' eligible questions.';
        throw Object.assign(Error(detail+savedText+(quota?' Resume the remaining slots after the cooldown.':duplicateDrops?' Repeated angles rejected; generate only the remaining slots or select a broader topic.':' Generate again to resume remaining slots.')),{status:quota?429:0,quota,accepted:out.size,total:count,draftSaved:durableKey&&durablySaved});
      }
+     if(quota)throw Object.assign(Error(out.size+'/'+count+' eligible questions'+(out.size?' retained temporarily. ':'. ')+chapterCooldownText(quota)),{status:429,quota,accepted:out.size,total:count});
      const hint=focus==='current'?'Current focus needs linked research evidence.':'The Study service did not return a complete validated set.';
      const why=timedOut?'Time limit reached':errors.length?errors[0].slice(0,120):'Some questions did not pass validation after the available completion passes';
      throw Error(why+'. '+out.size+'/'+count+' eligible questions; no partial set saved. '+(out.size?'Eligible slots retained briefly for Retry. ':'')+(strictFreshness&&duplicateDrops?'Repeated angles rejected ('+duplicateDrops+'). No complete fresh set found; the available distinct topics may be exhausted. Switch to a broader PYQ/Paper mode or retry when ready. ': '')+hint);
@@ -14442,6 +14445,7 @@ STRICT RULES:
     }
 
     async function sharedStudyRequest(feature,parts,signal,jsonOutput=false,meta={},runtime={}){
+      const cooldown=studyQuota.read();if(cooldown)throw studyQuota.error(cooldown);
       const c=new AbortController(),stop=()=>c.abort();
       if(signal?.aborted)throw Error('Cancelled');
       signal?.addEventListener('abort',stop,{once:true});
@@ -14464,7 +14468,7 @@ STRICT RULES:
           const payload={contents:[{parts}],...(jsonOutput?{generationConfig:{responseMimeType:'application/json'}}:{})};
           const r=await Promise.race([fetch(window.UPSCMON_STUDY_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:route,meta:{...meta,release:160,feature},payload}),signal:c.signal}),deadline]);
           if(!r.ok){
-            if(feature==='chapter'&&r.status===429){const payload=await Promise.race([r.json().catch(()=>({})),deadline]);throw quotaError(payload,r.headers?.get?.('Retry-After'));}
+            if(r.status===429){const payload=await Promise.race([r.json().catch(()=>({})),deadline]);throw quotaError(payload,r.headers?.get?.('Retry-After'));}
             throw Error('Study gateway HTTP '+r.status);
           }
           return Promise.race([r.json(),deadline]);
@@ -14474,18 +14478,18 @@ STRICT RULES:
           const val=String(header||'').trim();
           if(!at&&val)at=Number.isFinite(Number(val))?Date.now()+Number(val)*1000:Date.parse(val);
           if(!at&&Number(j?.retryAfterSeconds)>0)at=Date.now()+Number(j.retryAfterSeconds)*1000;
-          return Object.assign(Error('Study gateway HTTP 429 '+String(j?.error||'Study service rate limit').slice(0,130)),{status:429,retryAt:Number.isFinite(at)&&at>Date.now()?at:0,quotaKind:String(j?.quotaKind||j?.data?.quotaKind||'rate-limit')});
+          return Object.assign(Error('Study gateway HTTP 429 '+String(j?.error||'Study service rate limit').slice(0,130)),{status:429,retryAt:Number.isFinite(at)&&at>Date.now()?at:0,retryNotBefore:Number(j?.retryNotBefore)||0,quotaKind:String(j?.quotaKind||j?.data?.quotaKind||'rate-limit')});
         }
         let j=await send(path);
         if(path==='/study/practice'&&['chapter','paper','expected'].includes(feature)&&[400,404].includes(+j?.status)&&/unsupported (path|route|model)|unknown (path|route)|route not found/i.test(j.error||'')){
           j=await send('/study/'+feature);
         }
-        if(+j?.status===429&&feature==='chapter')throw quotaError(j);
+        if(+j?.status===429)throw quotaError(j);
         if(+j?.status!==200)throw Error('Study gateway HTTP '+j?.status+' '+String(j?.error||'').slice(0,150));
         const cand=j.data?.candidates?.[0],text=(cand?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
         if(!text||(cand.finishReason&&cand.finishReason!=='STOP'))throw Error('Incomplete AI response');
         return {ok:true,text,grounding:cand.groundingMetadata,evidence:Array.isArray(j.data.evidence)?j.data.evidence:[],reviewed:j.data.reviewed===true,chapterReviewed:j.data.chapterReviewed===true};
-      }finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);signal?.removeEventListener('abort',abortDeadline);}
+      }catch(err){if(err.status===429)err.quota=err.quota||studyQuota.record(err);throw err;}finally{clearTimeout(timer);signal?.removeEventListener('abort',stop);signal?.removeEventListener('abort',abortDeadline);}
     }
 
 
@@ -25512,8 +25516,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 191;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v191";
+    const APP_RUNNING_VERSION_NUM = 192;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v192";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33323,7 +33327,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:191, build=recovery?'':"upscmon-20261223-v191";
+const version=recovery?0:192, build=recovery?'':"upscmon-20261223-v192";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
