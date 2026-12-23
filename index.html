@@ -7582,7 +7582,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v199";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v200";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -7937,8 +7937,14 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v199";
     };
 
     function L(val) {
+      const lang = (state && (state.lang === "hi" || state.lang === "bn")) ? state.lang : "en";
       if (val && typeof val === "object" && !Array.isArray(val) && ("en" in val)) {
-        return val[state.lang] !== undefined ? val[state.lang] : val.en;
+        if (lang === "en") {
+          const enVal = typeof val.en === "string" ? val.en.trim() : val.en;
+          if (typeof enVal === "string" && enVal && !/[\u0900-\u097F\u0980-\u09FF]/.test(enVal)) return enVal;
+          return String(val.en || "UPSC Topic").replace(/[\u0900-\u097F\u0980-\u09FF]+/g, "").replace(/\s+/g, " ").trim() || "UPSC Topic";
+        }
+        return val[lang] !== undefined ? val[lang] : val.en;
       }
       return val;
     }
@@ -8801,6 +8807,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261223-v199";
     const TR_ENGLISH=[
       "button:not([data-opt-idx]):not([data-study-option])","[role='button']:not([data-study-option])",
       "nav","[role='navigation']","[role='tab']","[role='menuitem']","[data-ui-label]",
+      "#nav-home-btn",".nav-tab",".filter-btn",".pyq-exam-btn","[data-dt]","#syllabus-back-btn","#reset-btn","#ai-paper-generate-btn","#dev-clear-loggedout-btn",
       "summary","select:not([data-study-content])","label:not([data-study-content])",
       "a[download]","a[role='button']","#ncert-pdf-link","#dp-inline-ext-link",
       "#app-title","#app-subtitle","#mobile-focus-title","#header-lang-wrap",
@@ -10370,11 +10377,15 @@ ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data
     }
 
     function updateOnlinePill() {
-      const t = I18N[state.lang] || I18N.en;
+      const lang = (state && (state.lang === "hi" || state.lang === "bn")) ? state.lang : "en";
+      const t = I18N[lang] || I18N.en;
       const isOnline = navigator.onLine;
       const pill = document.getElementById("online-status-pill");
       const txt = document.getElementById("online-status-text");
-      txt.textContent = isOnline ? t.online : t.offline;
+      if (!pill || !txt) return;
+      const label = lang === "en" ? (isOnline ? "Online" : "Offline") : (isOnline ? t.online : t.offline);
+      txt.setAttribute("data-no-translate", "true");
+      txt.textContent = label;
       pill.className = isOnline
         ? "inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
         : "inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
@@ -11323,7 +11334,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
       }
       const t=log[today];if(t.cleared){el.hidden=true;return;}
-      const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=state.lang,name=x=>x?.[lang]||x?.en||'', done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
+      const chapters=(row.review?[]:ids(t)).map(find).filter(Boolean),lang=(state.lang==="hi"||state.lang==="bn")?state.lang:"en",name=x=>L(x)||"", done=chapters.length>0&&chapters.every(x=>state.completed[x.id]);
       if(el.querySelector("[data-schedule-editor][open],[data-routine-dates][open]")||el.contains(document.activeElement)&&document.activeElement?.tagName==="INPUT")return;const signature=JSON.stringify([key,t,prev,p.custom,chapters.map(x=>!!state.completed[x.id]),p.logged,lang,p.hours,p.cd,row.tasks,row.labels,row.slots,row.times,row.red,row.devil,p.coverage]);if(el.dataset.signature===signature&&!el.hidden)return;el.dataset.signature=signature;el.hidden=false;
       const labels=row.labels;
       const wasOpen=el.querySelector(':scope > details')?.open ?? true;
@@ -11489,15 +11500,23 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
     function renderLanguageChange(){
       for(const tab of ["syllabus","pyq","future","ca","ncert","planner"])viewsToLocalize.add(tab);
       shieldRun("language:labels",applyLanguage);
+      shieldRun("language:onlinePill",updateOnlinePill);
       shieldRun("language:timer",renderTimer);
       shieldRun("language:home",updateHomePageStats);
       localizeSection(state.activeNav);
+      shieldRun("language:planner",renderSmartStudyPlanner);
       shieldRun("language:target",renderDailySmartTarget);
       const focus=document.getElementById("mobile-focus-title");
       const current=Array.from(navTabs).find(btn=>btn.dataset.nav===state.activeNav);
       if(focus&&current&&document.body.classList.contains("mobile-feature-focus"))focus.textContent=current.textContent.trim();
       scheduleLiveTranslate(state.lang);
+      try{window.dispatchEvent(new CustomEvent("langchange",{detail:{lang:state.lang}}));}catch(_){}
     }
+    window.addEventListener("langchange",()=>{
+      shieldRun("language:onlinePill",updateOnlinePill);
+      shieldRun("language:planner",renderSmartStudyPlanner);
+      shieldRun("language:target",renderDailySmartTarget);
+    });
     function renderNavigation() {
       if (!Object.prototype.hasOwnProperty.call(views, state.activeNav)) state.activeNav = "syllabus";
       Object.entries(views).forEach(([key, el]) => {
@@ -25725,8 +25744,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 199;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v199";
+    const APP_RUNNING_VERSION_NUM = 200;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261223-v200";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -33661,7 +33680,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:199, build=recovery?'':"upscmon-20261223-v199";
+const version=recovery?0:200, build=recovery?'':"upscmon-20261223-v200";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
