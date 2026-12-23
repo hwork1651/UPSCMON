@@ -1,3 +1,26 @@
+# UPSCMON v19.1 | Saved question batches and HTTP 429 recovery
+
+## Publish the user app first
+1. Back up the current GitHub Pages files. Extract this ZIP; replace only `index.html`, `sw.js`, `update-recovery.html`, and `version.json` together in the existing Pages root. Do not upload the ZIP itself into the publishing root. Do not change `ai-config.js`, credentials, installed user data, or the OTP/Admin project.
+2. Wait for GitHub Pages deployment, then update UPSCMON on your devices. Never clear app/site storage or uninstall just to install the update.
+3. Open Syllabus > any Prelims chapter > full chapter MCQ practice. The new bundled static bank allows a fresh account to open 30 distinct tasks offline across all 102 chapters. Static foundational exercises use a limited set of chapter concepts and distinct direct/matching tasks; they are not independently fact-reviewed or predicted exam questions. English source questions remain available offline in all workspace languages; online translation is still handled by the existing app.
+4. Saved Batches lists all eligible numbered chapter sets. Legacy smaller batches retain their original chronological assignment, rather than being overwritten. Completed sets and individual choices are stored per account in this browser/device (not a cross-device question archive). Browser storage deletion or eviction can remove local records. New sets are saved only as complete 30-question batches. Freshness is enforced by exact, reordered, token/concept checks; semantic paraphrase detection is heuristic.
+5. When a rate limit occurs, valid slots stay in a numbered draft; the timer reports a confirmed reset only when the gateway supplies it. After a confirmed cooldown, the still-open foreground generation may resume once, otherwise choose Resume. Unknown provider reset times show a local 60-second manual retry window, not an invented quota reset. Existing cache or static practice remains accessible.
+
+## Study Engine Apps Script (optional compatibility update, required for authoritative daily reset metadata)
+Use the companion text file, which is the complete patched **bundled Study gateway** from `backend/Code.gs`. Do not paste this into the OTP/Admin/ContentSync project or replace a different custom AI Faculty project. If your deployed Study gateway code is a different/custom version, back it up and merge the Study-only changes rather than overwriting it blindly; the app also handles older gateways with unknown reset times.
+- Preserve the existing endpoint URL, API keys, Script Properties, and current limits. No new properties are required. This does not remove any Google or provider quota.
+- In the existing Study Engine project: Save the matching code, then Deploy > Manage deployments > edit the existing deployment > New version > Deploy. Use the same /exec URL.
+- The included gateway's daily counter resets at UTC midnight (05:30 IST). The upstream provider may have a different reset; only declared Retry-After/RetryInfo is reported as exact.
+
+## Verify after deployment
+- New test account: a full chapter opens 30 questions without a network call. Complete a few MCQs and verify score. Generate Batch #2; revisit Batch #1, refresh, then sign out/in on the same device. Confirm saved questions and each batch's choices/score remain separate. Reset only one selected batch.
+- In a safe test environment, simulate HTTP 429 after providing valid slots; confirm partial count survives refresh, no repeated calls within cooldown, and only missing slots are requested after resume. Do not deliberately exhaust your production AI quota.
+- Verify prior questions are excluded, all 30 questions save together, and manually requesting more still works. Validate answer facts independently before exam use. Default papers are unrated static practice, not live research.
+- Check the existing Developer Control Center and AI Faculty in English/Hindi/Bengali; test OTP, notifications, and live sync separately. Local simulations do not establish live deployment or zero-regression guarantees.
+
+---
+
 # UPSCMON v19.0 | Device presence and history reliability
 
 ## Publish this update
