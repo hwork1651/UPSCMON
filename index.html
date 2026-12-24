@@ -2356,10 +2356,20 @@ function doPost(e) {
               <p class="text-xs sm:text-sm font-extrabold text-amber-300">🤖 Advanced AI Bug Hunter &amp; Global Auto-Fix Agent</p>
               <p class="text-[11px] text-slate-400">Automatically detects bugs, corrupted storage, DOM/filter issues, repairs them, and pushes the fix globally to all Aspirants.</p>
             </div>
-            <button translate="no" lang="en" id="dev-ai-autowatch-btn" type="button"
-              class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40">
-              🔄 Auto-Watch: ON
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button translate="no" lang="en" id="dev-ai-autoscan-btn" type="button" title="Automatically scans all app sections every 30 min & after every update"
+                class="px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40">
+                🔍 Auto Scan: ON
+              </button>
+              <button translate="no" lang="en" id="dev-ai-autofix-toggle-btn" type="button" title="Automatically runs AI Global Bug Fixer whenever Auto Scan detects bugs"
+                class="px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/40">
+                🤖 Auto Global Fix: ON
+              </button>
+              <button translate="no" lang="en" id="dev-ai-autowatch-btn" type="button"
+                class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40">
+                🔄 Auto-Watch: ON
+              </button>
+            </div>
           </div>
           <form id="dev-ai-bug-form" class="flex flex-wrap items-center gap-2 text-xs">
             <input id="dev-ai-bug-input" type="text" placeholder="Optional: Describe a bug to investigate &amp; fix globally (or leave blank for full AI scan)..."
@@ -7703,7 +7713,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v218";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v219";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -12131,7 +12141,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
             `}
           </article>`;
       }).join("");
-      futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:(L(q.modelPoints)||[]).join('\n'),trap:q.trap,source:q.source,refs:q.refs,slotLabel:q.slotLabel},filtered.indexOf(q)+1));});
+      futureList.querySelectorAll('[data-future-descriptive]').forEach(el=>{const q=filtered.find(x=>String(x.id)===el.dataset.futureDescriptive);if(q)el.replaceWith(practiceAttemptCard({question:L(q.question),type:'mains',explanation:((v=>Array.isArray(v)?v.join('\n'):String(v||''))(q.modelPoints?L(q.modelPoints):'')),trap:q.trap,source:q.source,refs:q.refs,slotLabel:q.slotLabel},filtered.indexOf(q)+1));});
       const more=document.createElement('button');more.type='button';more.className='p-3 rounded bg-indigo-600 text-white';more.textContent=expectedArchiveBusy?'Generating…':'Generate More Questions';more.disabled=expectedArchiveBusy||expectedArchiveLoading||!expectedArchiveReady;
       const msg=document.createElement('p');msg.className='text-sm';msg.dataset.expectedProgress='1';msg.setAttribute('role','status');msg.setAttribute('data-no-translate','true');msg.setAttribute('translate','no');msg.textContent=expectedArchiveError||(expectedArchiveLoading?'Loading saved questions…':'CSE '+getUserExamYear()+' · '+expectedSavedRows.length+' archived questions · saved on this device');
       more.onclick=async()=>{if(expectedArchiveBusy||!expectedArchiveReady)return;const key=questionArchive.key('expected'),objective=state.futureType!=='mains';expectedArchiveBusy=true;expectedArchiveError='';
@@ -26114,12 +26124,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       proHealthFix:  { label: "Pro Health Fix",   intervalMs: 15 * 60 * 1000, needsOnline: false, run: () => typeof runProHealthFixPipeline === "function" ? runProHealthFixPipeline() : (() => { const b = document.getElementById("dev-pro-healthfix-btn"); if (b && !b.disabled) b.click(); return { ok: true }; })() },
       silentRefresh: { label: "Silent Refresh",   intervalMs: 30 * 60 * 1000, needsOnline: false, run: () => { const b = document.getElementById("dev-silent-full-refresh-btn"); if (b && !b.disabled) b.click(); return { ok: true }; } },
       bugAudit:      { label: "Bug Hunter+Fixer", intervalMs: 30 * 60 * 1000, needsOnline: false, run: async (mode) => {
-        const res = typeof runDeepUpdateBugAudit === "function" ? await runDeepUpdateBugAudit({ trigger: mode === "auto" ? "auto_scheduler" : "manual", applyAutoFix: true }) : null;
+        const autoFixOn = localStorage.getItem("upscmon_dev_auto_global_fix_v1") !== "0";
+        const res = typeof runDeepUpdateBugAudit === "function" ? await runDeepUpdateBugAudit({ trigger: mode === "auto" ? "auto_scheduler" : "manual", applyAutoFix: autoFixOn }) : null;
         const scanBtn = document.getElementById("dev-ai-scan-now-btn");
         if (scanBtn && !scanBtn.disabled) scanBtn.click();
-        const foundIssues = Number(res?.issuesFound || res?.failedCount || res?.bugs?.length || 0);
-        if (foundIssues > 0) {
-          const fixBtn = document.getElementById("dev-run-autofix-btn") || document.getElementById("dev-ai-fix-btn");
+        const foundIssues = Number(res?.issuesFound || res?.failedCount || res?.bugs?.length || res?.high || res?.critical || 0);
+        if (autoFixOn && foundIssues > 0) {
+          const fixBtn = document.getElementById("dev-ai-fix-btn") || document.getElementById("dev-run-autofix-btn");
           if (fixBtn && !fixBtn.disabled) fixBtn.click();
         }
         return res || { ok: true };
@@ -26250,7 +26261,48 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         }
       });
     }
+    function syncBugHunterAutoButtons() {
+      const cfg = readDevAutoMaintCfg();
+      const scanOn = Boolean(cfg.enabled.bugAudit);
+      const fixOn = localStorage.getItem("upscmon_dev_auto_global_fix_v1") !== "0";
+      const sBtn = document.getElementById("dev-ai-autoscan-btn");
+      const fBtn = document.getElementById("dev-ai-autofix-toggle-btn");
+      if (sBtn) {
+        sBtn.textContent = scanOn ? "🔍 Auto Scan: ON" : "🔍 Auto Scan: OFF";
+        sBtn.className = scanOn
+          ? "px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/40"
+          : "px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700";
+      }
+      if (fBtn) {
+        fBtn.textContent = fixOn ? "🤖 Auto Global Fix: ON" : "🤖 Auto Global Fix: OFF";
+        fBtn.className = fixOn
+          ? "px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 text-fuchsia-200 border border-fuchsia-400/40"
+          : "px-2.5 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700";
+      }
+    }
+    const devAiAutoScanBtn = document.getElementById("dev-ai-autoscan-btn");
+    if (devAiAutoScanBtn) {
+      devAiAutoScanBtn.addEventListener("click", () => {
+        const cfg = readDevAutoMaintCfg();
+        cfg.enabled.bugAudit = !cfg.enabled.bugAudit;
+        writeDevAutoMaintCfg(cfg);
+        if (cfg.enabled.bugAudit) devAutoMaintRuntime.nextDue.bugAudit = Date.now() + DEV_AUTO_MAINT_TASKS.bugAudit.intervalMs;
+        renderDevAutoMaintUI();
+        syncBugHunterAutoButtons();
+        if (typeof showDevActionToast === "function") showDevActionToast(`AI Auto Scan (30m + Update) ${cfg.enabled.bugAudit ? "enabled" : "paused"}.`, "info");
+      });
+    }
+    const devAiAutoFixToggleBtn = document.getElementById("dev-ai-autofix-toggle-btn");
+    if (devAiAutoFixToggleBtn) {
+      devAiAutoFixToggleBtn.addEventListener("click", () => {
+        const nextOn = localStorage.getItem("upscmon_dev_auto_global_fix_v1") === "0";
+        localStorage.setItem("upscmon_dev_auto_global_fix_v1", nextOn ? "1" : "0");
+        syncBugHunterAutoButtons();
+        if (typeof showDevActionToast === "function") showDevActionToast(`AI Automatic Global Bug Fixer ${nextOn ? "enabled" : "paused"}.`, "info");
+      });
+    }
     renderDevAutoMaintUI();
+    syncBugHunterAutoButtons();
     setInterval(() => {
       if (document.hidden) { renderDevAutoMaintUI(); return; }
       const cur = typeof getActiveSession === "function" ? getActiveSession() : null;
@@ -26515,8 +26567,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 218;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v218";
+    const APP_RUNNING_VERSION_NUM = 219;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v219";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -34626,7 +34678,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:218, build=recovery?'':"upscmon-20261224-v218";
+const version=recovery?0:219, build=recovery?'':"upscmon-20261224-v219";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
