@@ -1,11 +1,11 @@
 {
-  "versionNum": 213,
-  "versionLabel": "v21.3",
-  "buildSig": "upscmon-20261224-v213",
-  "note": "Fix Android Daily Paper button clipping/wrapping, Smooth View empty-source error, tmpfiles.org direct PDF URL normalization, and increase mobile PDF fetch timeout from 12s to 45s.",
-  "publishedAt": "2026-12-24T19:22:00+05:30",
+  "versionNum": 214,
+  "versionLabel": "v21.4",
+  "buildSig": "upscmon-20261224-v214",
+  "note": "Add Admin Google Drive permanent newspaper PDF upload (paper_drive_upload_v1) + CORS-free Apps Script PDF fetch proxy (fetch_pdf) in ContentSync.gs and frontend so newspaper PDFs never expire and open reliably on Android.",
+  "publishedAt": "2026-12-24T19:25:00+05:30",
   "shellHashes": {
-    "./index.html": "af0ecc360893f499793b4cee103670c4f5bce9f457835ee19189bd1b574d24bc",
+    "./index.html": "355ccaeea40230a007814da018d7fb5c0fa8d36db753ac311a88d0257ceb3ee8",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

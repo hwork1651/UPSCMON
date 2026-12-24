@@ -7617,7 +7617,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v213";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v214";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26345,8 +26345,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 213;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v213";
+    const APP_RUNNING_VERSION_NUM = 214;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v214";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -29681,8 +29681,55 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         });
       };
 
+      const tryGoogleDrive = async () => {
+        if (sizeBytes > 32 * 1024 * 1024) { errors.push("Google Drive: exceeds 32 MB direct relay limit"); return ""; }
+        try {
+          const adminToken = (window.__upscmonRawGet ? window.__upscmonRawGet("upscmon_admin_token") : localStorage.getItem("upscmon_admin_token")) || "";
+          if (!adminToken) { errors.push("Google Drive: admin token missing"); return ""; }
+          let gateway = "";
+          try { const cfg = getEmailGatewayConfig(); gateway = (cfg && cfg.webhookUrl) || DEFAULT_APPS_SCRIPT_OTP_URL; } catch (e) { gateway = typeof DEFAULT_APPS_SCRIPT_OTP_URL !== "undefined" ? DEFAULT_APPS_SCRIPT_OTP_URL : ""; }
+          if (!/^https:\/\//i.test(gateway)) { errors.push("Google Drive: gateway URL missing"); return ""; }
+          const ab = await fileObj.arrayBuffer();
+          const u8 = new Uint8Array(ab);
+          const chunks = [];
+          const step = 0x8000;
+          for (let i = 0; i < u8.length; i += step) {
+            chunks.push(String.fromCharCode.apply(null, u8.subarray(i, i + step)));
+          }
+          const b64 = btoa(chunks.join(""));
+          const c = new AbortController();
+          const t = setTimeout(() => c.abort(), 90000);
+          const resp = await fetch(gateway, {
+            method: "POST",
+            redirect: "follow",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "paper_drive_upload_v1",
+              scope: "upscmon",
+              schema: 1,
+              adminToken,
+              fileName: safeName,
+              mimeType: fileObj.type || "application/pdf",
+              base64: b64
+            }),
+            signal: c.signal
+          });
+          clearTimeout(t);
+          const j = await resp.json().catch(() => null);
+          if (j && j.ok && /^https:\/\//i.test(j.url || "")) return j.url;
+          errors.push("Google Drive: " + (j?.error || ("HTTP " + resp.status)));
+          return "";
+        } catch (e) {
+          errors.push("Google Drive: " + (e?.message || "upload failed"));
+          return "";
+        }
+      };
+
       let results = [];
-      if (sizeBytes > 200 * 1024 * 1024) {
+      const driveUrl = await tryGoogleDrive();
+      if (driveUrl) {
+        results.push(driveUrl);
+      } else if (sizeBytes > 200 * 1024 * 1024) {
         const u1 = await tryLitterbox();
         if (u1) results.push(u1);
         else {
@@ -29750,7 +29797,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
       if (candidateUrls.length && navigator.onLine) {
         for (const baseU of candidateUrls) {
-          const fetchAttempts = [
+          const isDriveUrl = /drive\.google\.com\//i.test(baseU);
+          const fetchAttempts = isDriveUrl ? [
+            "GAS:" + baseU,
+            baseU,
+            `https://corsproxy.io/?url=${encodeURIComponent(baseU)}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(baseU)}`
+          ] : [
             baseU,
             "GAS:" + baseU,
             `https://corsproxy.io/?url=${encodeURIComponent(baseU)}`,
@@ -34368,7 +34421,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:213, build=recovery?'':"upscmon-20261224-v213";
+const version=recovery?0:214, build=recovery?'':"upscmon-20261224-v214";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
