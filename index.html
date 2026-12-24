@@ -3341,7 +3341,7 @@ function doPost(e) {
       <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 data-no-translate="true" translate="no" class="text-base font-bold text-slate-900">📰 Newspaper PDF Reader &amp; UPSC Page Scan</h2>
+            <h2 data-no-translate="true" translate="no" class="break-words text-base font-bold text-slate-900">📰 Newspaper PDF Reader &amp; UPSC Page Scan</h2>
             <p class="text-xs text-slate-500">Read uploaded newspapers page-by-page just like NCERT Book Reader — zoom, flip pages, go fullscreen &amp; scan any page with UPSC AI.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -7617,7 +7617,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v212";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v213";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26345,8 +26345,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 212;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v212";
+    const APP_RUNNING_VERSION_NUM = 213;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v213";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -29735,7 +29735,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         const u = String(raw || "").trim();
         if (!/^https?:\/\//i.test(u)) return;
         const gd = u.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
-        const directU = gd ? `https://drive.google.com/uc?export=download&id=${gd[1]}` : u;
+        let directU = gd ? `https://drive.google.com/uc?export=download&id=${gd[1]}` : u;
+        if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(directU)) {
+          directU = directU.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+        }
         if (!candidateUrls.includes(directU)) candidateUrls.push(directU);
       };
       addCandidate(p.cloudFileUrl);
@@ -29757,7 +29760,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           for (const attemptUrl of fetchAttempts) {
             try {
               const c = new AbortController();
-              const dlTimeout = 12000;
+              const dlTimeout = 45000;
               const t = setTimeout(() => c.abort(), dlTimeout);
               const resp = await window.__paperFetch(attemptUrl, c.signal);
               clearTimeout(t);
@@ -31027,12 +31030,12 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
                 ${isFocused ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">SELECTED</span>` : ""}
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${escHtml(p.date || "")}</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-100 text-cyan-900">📰 ${escHtml(p.source || "Edition")}</span>
-                ${p.fileName ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800">📎 ${escHtml(p.fileName)}</span>` : ""}
+                ${p.fileName ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 break-all max-w-full">📎 ${escHtml(p.fileName)}</span>` : ""}
               </div>
               <h3 class="text-sm font-extrabold text-slate-900 truncate">${escHtml(p.title || "Newspaper Edition")}</h3>
               ${cleanDevNote ? `<p class="text-xs text-slate-600 line-clamp-2">${escHtml(cleanDevNote)}</p>` : ""}
             </div>
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto max-w-full">
               <button type="button" data-dp-open="${escHtml(p.id)}"
                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
                 📖 Read Newspaper
@@ -34340,11 +34343,18 @@ function wire() {
     var key = p && p.id ? p.id : title;
     try { if (typeof activeDpPdfDoc !== "undefined" && activeDpPdfDoc) return UpscPdfViewer.open({ doc: activeDpPdfDoc, title: title, key: key }); } catch (e) {}
     try {
-      if (p && typeof loadPaperBinaryBlob === "function") { var b = await loadPaperBinaryBlob(p); if (b) return UpscPdfViewer.open({ blob: b, title: title, key: key }); }
+      if (p && typeof loadPaperBinaryBlob === "function") {
+        var b = await loadPaperBinaryBlob(p);
+        if (b && b.size > 0) return UpscPdfViewer.open({ blob: b, title: title, key: key });
+      }
     } catch (e) {}
-    var u = p && (p.url || p.cloudFileUrl || (Array.isArray(p.backupFileUrls) && p.backupFileUrls[0]));
-    if (u) return UpscPdfViewer.open({ url: (typeof toEmbeddableExternalPdfUrl === "function" ? toEmbeddableExternalPdfUrl(u) : u), title: title, key: key });
-    UpscPdfViewer.open({ title: title, message: "Is edition ki PDF available nahi ha." });
+    var rawU = p && (p.cloudFileUrl || p.url || (Array.isArray(p.backupFileUrls) && p.backupFileUrls[0])) || "";
+    if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(rawU)) {
+      rawU = rawU.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+    }
+    var finalU = rawU && typeof toEmbeddableExternalPdfUrl === "function" ? (toEmbeddableExternalPdfUrl(rawU) || rawU) : rawU;
+    if (finalU && /^https?:\/\//i.test(finalU)) return UpscPdfViewer.open({ url: finalU, title: title, key: key });
+    UpscPdfViewer.open({ title: title, message: "Is edition ki PDF abhi load nahi ho pa rahi (temporary host expire ho gaya ho sakta hai). Developer se durable link ya re-upload karein." });
   });
 }
 wire();
@@ -34358,7 +34368,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:212, build=recovery?'':"upscmon-20261224-v212";
+const version=recovery?0:213, build=recovery?'':"upscmon-20261224-v213";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
