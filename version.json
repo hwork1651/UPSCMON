@@ -1,11 +1,11 @@
 {
-  "versionNum": 219,
-  "versionLabel": "v21.9",
-  "buildSig": "upscmon-20261224-v219",
-  "note": "Add dedicated Auto Scan (30m + Update) and Auto Global Fix toggle buttons directly inside Advanced AI Bug Hunter & Global Auto-Fix Agent, and fix syllabus Promise Error ((L(q.modelPoints)||[]).join is not a function).",
-  "publishedAt": "2026-12-24T20:36:00+05:30",
+  "versionNum": 220,
+  "versionLabel": "v22.0",
+  "buildSig": "upscmon-20261224-v220",
+  "note": "Fix Daily Paper PDF source binding (strict local blob -> permanent HTTPS priority, never redirect to tmpfiles.org, actionable Retry/Sync Papers in Smooth View) and fix scroll-lock across Normal, Smooth View, and Full Screen modes.",
+  "publishedAt": "2026-12-24T20:46:00+05:30",
   "shellHashes": {
-    "./index.html": "cd47b7432ed6e3663cf39712f3185e8d6f29af2e4d81fb66bcf8752bb71b1c91",
+    "./index.html": "3b671fca69d3e20f1f5b2a5705d85f81cda18610bb30763660b08ead2b4ce224",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

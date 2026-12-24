@@ -742,6 +742,17 @@
     }
     #view-dailypaper {
       overflow-x: hidden !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
+    }
+    #dp-inline-pdf-panel,
+    #dp-inline-canvas-wrap,
+    #dp-reader-modal,
+    #upv-root #upv-scroll {
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
     }
     #view-dailypaper h2 {
       overflow-wrap: anywhere !important;
@@ -7713,7 +7724,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v219";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v220";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26567,8 +26578,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 219;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v219";
+    const APP_RUNNING_VERSION_NUM = 220;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v220";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -30345,8 +30356,15 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
             } else if (dpInlineMissingBox) {
               if (dpInlineMissingTitle) dpInlineMissingTitle.textContent = `📰 ${pMeta?.source || "Daily Paper"} — ${pMeta?.title || pMeta?.fileName || "PDF Ready"}`;
               if (dpInlineExtLink) {
-                const linkHref = rawExtPdf || activeDpBlobUrl || "";
+                const isTempHost = (u) => /tmpfiles\.org|litterbox\.catbox\.moe/i.test(String(u || ""));
+                const permUrl = [pMeta?.cloudFileUrl, pMeta?.url, ...(Array.isArray(pMeta?.backupFileUrls) ? pMeta.backupFileUrls : [])]
+                  .map((u) => String(u || "").trim())
+                  .find((u) => /^https:\/\//i.test(u) && !isTempHost(u)) || "";
+                const gd1 = permUrl.match(/drive\.google\.com\/(?:file\/d\/|uc\?[^#]*\bid=)([A-Za-z0-9_-]{10,80})/i);
+                const safePerm = gd1 ? `https://drive.google.com/file/d/${gd1[1]}/view` : permUrl;
+                const linkHref = activeDpBlobUrl || safePerm || "";
                 if (linkHref) { dpInlineExtLink.href = linkHref; dpInlineExtLink.classList.remove("hidden"); }
+                else { dpInlineExtLink.removeAttribute("href"); dpInlineExtLink.classList.add("hidden"); }
               }
               if (dpInlineFallbackBody) {
                 dpInlineFallbackBody.textContent = "Tap '📥 Download' above to save and open this large PDF directly in your Android PDF viewer.";
@@ -30377,12 +30395,15 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       } else if (dpInlineMissingBox) {
         if (dpInlineMissingTitle) dpInlineMissingTitle.textContent = `📰 ${pMeta?.source || "Daily Paper"} (${pMeta?.date || ""}) — ${pMeta?.title || pMeta?.fileName || "Edition"}`;
         if (dpInlineExtLink) {
-          let linkHref = pMeta?.cloudFileUrl || pMeta?.url || (Array.isArray(pMeta?.backupFileUrls) && pMeta.backupFileUrls[0]) || "";
-          const gdExt = linkHref.match(/drive\.google\.com\/(?:file\/d\/|uc\?[^#]*\bid=)([A-Za-z0-9_-]{10,80})/i);
-          if (gdExt) linkHref = `https://drive.google.com/file/d/${gdExt[1]}/view`;
-          else if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(linkHref)) linkHref = linkHref.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+          const isTempHost = (u) => /tmpfiles\.org|litterbox\.catbox\.moe/i.test(String(u || ""));
+          const permUrl = [pMeta?.cloudFileUrl, pMeta?.url, ...(Array.isArray(pMeta?.backupFileUrls) ? pMeta.backupFileUrls : [])]
+            .map((u) => String(u || "").trim())
+            .find((u) => /^https:\/\//i.test(u) && !isTempHost(u)) || "";
+          const gdExt = permUrl.match(/drive\.google\.com\/(?:file\/d\/|uc\?[^#]*\bid=)([A-Za-z0-9_-]{10,80})/i);
+          const safePerm = gdExt ? `https://drive.google.com/file/d/${gdExt[1]}/view` : permUrl;
+          const linkHref = activeDpBlobUrl || (typeof pMeta?.fileData === "string" && pMeta.fileData.startsWith("data:") ? pMeta.fileData : "") || safePerm || "";
           if (linkHref) { dpInlineExtLink.href = linkHref; dpInlineExtLink.classList.remove("hidden"); }
-          else { dpInlineExtLink.classList.add("hidden"); }
+          else { dpInlineExtLink.removeAttribute("href"); dpInlineExtLink.classList.add("hidden"); }
         }
         if (dpInlineFallbackBody) {
           const cleanBody = cleanNewspaperTextForReading([pMeta?.notes, pMeta?.extractedText].filter(Boolean).join("\n\n"));
@@ -30851,9 +30872,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           if (!el || el.classList.contains("hidden")) return false;
           return requireClass ? el.classList.contains(requireClass) : true;
         };
-        const locked = isVisible("dp-inline-pdf-panel", "fixed")
-          || isVisible("dp-reader-modal")
-          || isVisible("notif-drawer")
+        const locked = isVisible("notif-drawer")
           || isVisible("user-profile-drawer")
           || isVisible("gemini-modal")
           || isVisible("pro-cmd-modal")
@@ -30888,6 +30907,15 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       dpInlinePdfPanel.classList.toggle("overflow-y-auto", isFull);
       dpInlinePdfPanel.classList.toggle("flex", isFull);
       dpInlinePdfPanel.classList.toggle("flex-col", isFull);
+      if (isFull) {
+        dpInlinePdfPanel.style.webkitOverflowScrolling = "touch";
+        dpInlinePdfPanel.style.overscrollBehavior = "contain";
+      } else {
+        dpInlinePdfPanel.style.webkitOverflowScrolling = "";
+        dpInlinePdfPanel.style.overscrollBehavior = "";
+        document.body.classList.remove("modal-scroll-lock");
+        if (document.body.style.overflow === "hidden") document.body.style.overflow = "";
+      }
       if (dpInlineFullscreenBtn) dpInlineFullscreenBtn.textContent = isFull ? "✕ Exit Full" : "⛶ Full Screen";
     }
 
@@ -31021,6 +31049,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         dpInlinePdfPanel.classList.remove("fixed", "inset-0", "z-[86]", "p-3", "overflow-y-auto", "flex", "flex-col");
         dpInlinePdfPanel.classList.add("hidden");
       }
+      document.body.classList.remove("modal-scroll-lock");
+      if (document.body.style.overflow === "hidden") document.body.style.overflow = "";
       if (dpInlineFullscreenBtn) dpInlineFullscreenBtn.textContent = "⛶ Full Screen";
     }
 
@@ -34586,7 +34616,7 @@ async function open(o) {
   ui.pushed = reuseHistory;
   document.addEventListener("keydown", onKey); window.addEventListener("resize", onResize); window.addEventListener("orientationchange", onResize); window.addEventListener("popstate", onPop);
   ui.title.textContent = o.title || "PDF";
-  if (o.message) { showState(o.message, [{ label: "Theek hai", fn: function () { close(); } }]); return; }
+  if (o.message) { showState(o.message, (Array.isArray(o.actions) && o.actions.length) ? o.actions : [{ label: "Theek hai", fn: function () { close(); } }]); return; }
   var token = {}; open._tok = token; var mine = ui;
   var fallbacks = [];
   if (o.url) fallbacks.push({ label: "Browser mein kholein", fn: function () { window.open(o.url, "_blank", "noopener"); } });
@@ -34651,20 +34681,39 @@ function wire() {
     var p = null; try { p = activeDpPaper; } catch (e) {}
     var title = p ? (p.fileName || ((p.source || "Newspaper") + " — " + (p.title || ""))) : "Newspaper";
     var key = p && p.id ? p.id : title;
+    // (a) Active in-memory PDF doc or local/IndexedDB/chunked Blob URL
     try { if (typeof activeDpPdfDoc !== "undefined" && activeDpPdfDoc) return UpscPdfViewer.open({ doc: activeDpPdfDoc, title: title, key: key }); } catch (e) {}
+    try {
+      if (typeof activeDpBlobUrl === "string" && /^blob:/i.test(activeDpBlobUrl)) {
+        var br = await fetch(activeDpBlobUrl);
+        if (br && br.ok) { var bb = await br.blob(); if (bb && bb.size > 0) return UpscPdfViewer.open({ blob: bb, title: title, key: key }); }
+      }
+    } catch (e) {}
     try {
       if (p && typeof loadPaperBinaryBlob === "function") {
         var b = await loadPaperBinaryBlob(p);
         if (b && b.size > 0) return UpscPdfViewer.open({ blob: b, title: title, key: key });
       }
     } catch (e) {}
-    var rawU = p && (p.cloudFileUrl || p.url || (Array.isArray(p.backupFileUrls) && p.backupFileUrls[0])) || "";
-    if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(rawU)) {
-      rawU = rawU.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+    // (b) Verified permanent direct HTTPS PDF URL only (never tmpfiles.org or litterbox)
+    var isTemp = function (u) { return /tmpfiles\.org|litterbox\.catbox\.moe/i.test(String(u || "")); };
+    var candidates = p ? [p.cloudFileUrl, p.url].concat(Array.isArray(p.backupFileUrls) ? p.backupFileUrls : []) : [];
+    var permU = "";
+    for (var ci = 0; ci < candidates.length; ci++) {
+      var cu = String(candidates[ci] || "").trim();
+      if (/^https:\/\//i.test(cu) && !isTemp(cu)) { permU = cu; break; }
     }
-    var finalU = rawU && typeof toEmbeddableExternalPdfUrl === "function" ? (toEmbeddableExternalPdfUrl(rawU) || rawU) : rawU;
-    if (finalU && /^https?:\/\//i.test(finalU)) return UpscPdfViewer.open({ url: finalU, title: title, key: key });
-    UpscPdfViewer.open({ title: title, message: "Is edition ki PDF abhi load nahi ho pa rahi (temporary host expire ho gaya ho sakta hai). Developer se durable link ya re-upload karein." });
+    if (permU) return UpscPdfViewer.open({ url: permU, title: title, key: key });
+    // (c) Actionable Retry / Sync Papers prompt — never redirect to temporary/blank host
+    UpscPdfViewer.open({
+      title: title,
+      message: "Is edition ki PDF local storage ya permanent Drive par nahi mili. Sync Papers dabayein ya Developer se permanent re-upload karwayein.",
+      actions: [
+        { label: "🔄 Retry", fn: function () { UpscPdfViewer.close(); setTimeout(function () { var btn = document.getElementById("dp-inline-smooth-btn"); if (btn) btn.click(); }, 150); } },
+        { label: "☁️ Sync Papers", fn: function () { UpscPdfViewer.close(); var sb = document.getElementById("dp-sync-btn"); if (sb) sb.click(); } },
+        { label: "Band karein", fn: function () { UpscPdfViewer.close(); } }
+      ]
+    });
   });
 }
 wire();
@@ -34678,7 +34727,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:219, build=recovery?'':"upscmon-20261224-v219";
+const version=recovery?0:220, build=recovery?'':"upscmon-20261224-v220";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
