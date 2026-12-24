@@ -1506,10 +1506,24 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
             <div id="dev-auto-maint-bar" data-no-translate="true" translate="no" lang="en" class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[10px]">
               <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="cloudSync">
                 <div class="min-w-0">
-                  <div class="font-extrabold text-indigo-200 truncate">Cloud Sync <span class="text-slate-400 font-semibold">· 5m</span></div>
-                  <div id="dev-maint-status-cloudSync" class="text-slate-400 truncate">Manual · Never run</div>
+                  <div class="font-extrabold text-indigo-200 truncate">Cloud Sync <span class="text-slate-400 font-semibold">· 3m</span></div>
+                  <div id="dev-maint-status-cloudSync" class="text-slate-400 truncate">Auto · Ready</div>
                 </div>
-                <button translate="no" lang="en" type="button" data-maint-toggle="cloudSync" class="px-2 py-0.5 rounded-full font-extrabold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Auto: OFF</button>
+                <button translate="no" lang="en" type="button" data-maint-toggle="cloudSync" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="repairCloud">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-amber-200 truncate">Repair Sync <span class="text-slate-400 font-semibold">· 3m</span></div>
+                  <div id="dev-maint-status-repairCloud" class="text-slate-400 truncate">Auto · Ready</div>
+                </div>
+                <button translate="no" lang="en" type="button" data-maint-toggle="repairCloud" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="devRefresh">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sky-200 truncate">Dev Refresh <span class="text-slate-400 font-semibold">· 5m</span></div>
+                  <div id="dev-maint-status-devRefresh" class="text-slate-400 truncate">Auto · Ready</div>
+                </div>
+                <button translate="no" lang="en" type="button" data-maint-toggle="devRefresh" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
               </div>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="storageSync">
                 <div class="min-w-0">
@@ -1518,19 +1532,33 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
                 </div>
                 <button translate="no" lang="en" type="button" data-maint-toggle="storageSync" class="px-2 py-0.5 rounded-full font-extrabold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Auto: OFF</button>
               </div>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="repairCloud">
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="autopsyExpose">
                 <div class="min-w-0">
-                  <div class="font-extrabold text-cyan-200 truncate">Repair Cloud <span class="text-slate-400 font-semibold">· 15m</span></div>
-                  <div id="dev-maint-status-repairCloud" class="text-slate-400 truncate">Manual · Never run</div>
+                  <div class="font-extrabold text-rose-200 truncate">Autopsy + Expose <span class="text-slate-400 font-semibold">· 14m</span></div>
+                  <div id="dev-maint-status-autopsyExpose" class="text-slate-400 truncate">Auto · Ready</div>
                 </div>
-                <button translate="no" lang="en" type="button" data-maint-toggle="repairCloud" class="px-2 py-0.5 rounded-full font-extrabold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Auto: OFF</button>
+                <button translate="no" lang="en" type="button" data-maint-toggle="autopsyExpose" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="proHealthFix">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-cyan-200 truncate">Pro Health Fix <span class="text-slate-400 font-semibold">· 15m</span></div>
+                  <div id="dev-maint-status-proHealthFix" class="text-slate-400 truncate">Auto · Ready</div>
+                </div>
+                <button translate="no" lang="en" type="button" data-maint-toggle="proHealthFix" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="silentRefresh">
+                <div class="min-w-0">
+                  <div class="font-extrabold text-violet-200 truncate">Silent Refresh <span class="text-slate-400 font-semibold">· 30m + Upd</span></div>
+                  <div id="dev-maint-status-silentRefresh" class="text-slate-400 truncate">Auto · Ready</div>
+                </div>
+                <button translate="no" lang="en" type="button" data-maint-toggle="silentRefresh" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
               </div>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-slate-950/80 border border-slate-800 px-2.5 py-1.5" data-maint-card="bugAudit">
                 <div class="min-w-0">
-                  <div class="font-extrabold text-amber-200 truncate">Bug Audit <span class="text-slate-400 font-semibold">· 30m</span></div>
-                  <div id="dev-maint-status-bugAudit" class="text-slate-400 truncate">Manual · Never run</div>
+                  <div class="font-extrabold text-fuchsia-200 truncate">Bug Hunter + Fixer <span class="text-slate-400 font-semibold">· 30m + Upd</span></div>
+                  <div id="dev-maint-status-bugAudit" class="text-slate-400 truncate">Auto · Ready</div>
                 </div>
-                <button translate="no" lang="en" type="button" data-maint-toggle="bugAudit" class="px-2 py-0.5 rounded-full font-extrabold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">Auto: OFF</button>
+                <button translate="no" lang="en" type="button" data-maint-toggle="bugAudit" class="px-2 py-0.5 rounded-full font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 shrink-0">Auto: ON</button>
               </div>
             </div>
           </div>
@@ -7617,7 +7645,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v214";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v215";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -25967,15 +25995,39 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     // ==================== DEVELOPER AUTO + MANUAL MAINTENANCE SCHEDULER (v20.5) ====================
     const DEV_AUTO_MAINT_KEY = "upscmon_dev_auto_maint_v1";
     const DEV_AUTO_MAINT_TASKS = {
-      cloudSync:   { label: "Cloud Sync",   intervalMs: 5 * 60 * 1000,  needsOnline: true,  run: () => runManualCloudSync() },
-      storageSync: { label: "Storage Sync", intervalMs: 10 * 60 * 1000, needsOnline: false, run: () => runManualStorageSync() },
-      repairCloud: { label: "Repair Cloud", intervalMs: 15 * 60 * 1000, needsOnline: true,  run: (mode) => repairAndFlushCloudStorage(mode === "auto") },
-      bugAudit:    { label: "Bug Audit",    intervalMs: 30 * 60 * 1000, needsOnline: false, run: (mode) => typeof runDeepUpdateBugAudit === "function" ? runDeepUpdateBugAudit({ trigger: mode === "auto" ? "auto_scheduler" : "manual", applyAutoFix: false }) : null }
+      cloudSync:     { label: "Cloud Sync",       intervalMs: 3 * 60 * 1000,  needsOnline: true,  run: () => runManualCloudSync() },
+      repairCloud:   { label: "Repair Sync",      intervalMs: 3 * 60 * 1000,  needsOnline: true,  run: (mode) => repairAndFlushCloudStorage(mode === "auto") },
+      devRefresh:    { label: "Dev Refresh",      intervalMs: 5 * 60 * 1000,  needsOnline: false, run: () => { const b = document.getElementById("dev-refresh-telemetry-btn"); if (b && !b.disabled) b.click(); return { ok: true }; } },
+      storageSync:   { label: "Storage Sync",     intervalMs: 10 * 60 * 1000, needsOnline: false, run: () => runManualStorageSync() },
+      autopsyExpose: { label: "Autopsy + Expose", intervalMs: 14 * 60 * 1000, needsOnline: false, run: async () => {
+        const aBtn = document.getElementById("dev-run-autopsy-btn");
+        if (aBtn && !aBtn.disabled) aBtn.click();
+        await new Promise((r) => setTimeout(r, 1800));
+        const eBtn = document.getElementById("dev-run-expose-btn");
+        if (eBtn && !eBtn.disabled) eBtn.click();
+        return { ok: true };
+      } },
+      proHealthFix:  { label: "Pro Health Fix",   intervalMs: 15 * 60 * 1000, needsOnline: false, run: () => typeof runProHealthFixPipeline === "function" ? runProHealthFixPipeline() : (() => { const b = document.getElementById("dev-pro-healthfix-btn"); if (b && !b.disabled) b.click(); return { ok: true }; })() },
+      silentRefresh: { label: "Silent Refresh",   intervalMs: 30 * 60 * 1000, needsOnline: false, run: () => { const b = document.getElementById("dev-silent-full-refresh-btn"); if (b && !b.disabled) b.click(); return { ok: true }; } },
+      bugAudit:      { label: "Bug Hunter+Fixer", intervalMs: 30 * 60 * 1000, needsOnline: false, run: async (mode) => {
+        const res = typeof runDeepUpdateBugAudit === "function" ? await runDeepUpdateBugAudit({ trigger: mode === "auto" ? "auto_scheduler" : "manual", applyAutoFix: true }) : null;
+        const scanBtn = document.getElementById("dev-ai-scan-now-btn");
+        if (scanBtn && !scanBtn.disabled) scanBtn.click();
+        const foundIssues = Number(res?.issuesFound || res?.failedCount || res?.bugs?.length || 0);
+        if (foundIssues > 0) {
+          const fixBtn = document.getElementById("dev-run-autofix-btn") || document.getElementById("dev-ai-fix-btn");
+          if (fixBtn && !fixBtn.disabled) fixBtn.click();
+        }
+        return res || { ok: true };
+      } }
     };
     const devAutoMaintRuntime = { inFlight: Object.create(null), failCount: Object.create(null), nextDue: Object.create(null), lastStatus: Object.create(null) };
     function readDevAutoMaintCfg() {
       const saved = readJsonLS(DEV_AUTO_MAINT_KEY, null);
-      const base = { enabled: { cloudSync: false, storageSync: false, repairCloud: false, bugAudit: false }, lastRun: { cloudSync: 0, storageSync: 0, repairCloud: 0, bugAudit: 0 } };
+      const base = {
+        enabled: { cloudSync: true, repairCloud: true, devRefresh: true, storageSync: false, autopsyExpose: true, proHealthFix: true, silentRefresh: true, bugAudit: true },
+        lastRun: { cloudSync: 0, repairCloud: 0, devRefresh: 0, storageSync: 0, autopsyExpose: 0, proHealthFix: 0, silentRefresh: 0, bugAudit: 0 }
+      };
       if (!saved || typeof saved !== "object") return base;
       for (const k of Object.keys(DEV_AUTO_MAINT_TASKS)) {
         if (typeof saved.enabled?.[k] === "boolean") base.enabled[k] = saved.enabled[k];
@@ -26116,6 +26168,20 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     document.addEventListener("visibilitychange", renderDevAutoMaintUI);
     window.addEventListener("online", renderDevAutoMaintUI);
     window.addEventListener("offline", renderDevAutoMaintUI);
+    setTimeout(() => {
+      try {
+        const cur = typeof getActiveSession === "function" ? getActiveSession() : null;
+        if (!cur || cur.role !== "developer") return;
+        const verKey = "upscmon_dev_last_auto_ver_v1";
+        const curVer = String(typeof APP_RUNNING_VERSION_NUM !== "undefined" ? APP_RUNNING_VERSION_NUM : "");
+        if (curVer && localStorage.getItem(verKey) !== curVer) {
+          localStorage.setItem(verKey, curVer);
+          const cfg = readDevAutoMaintCfg();
+          if (cfg.enabled.silentRefresh) runDevMaintTask("silentRefresh", "auto").catch(() => {});
+          setTimeout(() => { if (cfg.enabled.bugAudit) runDevMaintTask("bugAudit", "auto").catch(() => {}); }, 3500);
+        }
+      } catch (_) {}
+    }, 4500);
 
     const devManualCloudSyncBtn = document.getElementById("dev-manual-cloud-sync-btn");
     if (devManualCloudSyncBtn) devManualCloudSyncBtn.addEventListener("click", () => runDevMaintTask("cloudSync", "manual"));
@@ -26345,8 +26411,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 214;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v214";
+    const APP_RUNNING_VERSION_NUM = 215;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v215";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -34421,7 +34487,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:214, build=recovery?'':"upscmon-20261224-v214";
+const version=recovery?0:215, build=recovery?'':"upscmon-20261224-v215";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

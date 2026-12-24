@@ -1,11 +1,11 @@
 {
-  "versionNum": 214,
-  "versionLabel": "v21.4",
-  "buildSig": "upscmon-20261224-v214",
-  "note": "Add Admin Google Drive permanent newspaper PDF upload (paper_drive_upload_v1) + CORS-free Apps Script PDF fetch proxy (fetch_pdf) in ContentSync.gs and frontend so newspaper PDFs never expire and open reliably on Android.",
-  "publishedAt": "2026-12-24T19:25:00+05:30",
+  "versionNum": 215,
+  "versionLabel": "v21.5",
+  "buildSig": "upscmon-20261224-v215",
+  "note": "Developer Section Auto+Manual scheduler: Cloud Sync (3m), Repair Sync (3m), Dev Refresh (5m), Autopsy+Expose (14m), Pro Health Fix (15m), Silent Full Refresh (30m + post-update), and Bug Hunter + AI Auto-Fixer (30m + post-update), preserving all manual buttons and existing auto features.",
+  "publishedAt": "2026-12-24T19:45:00+05:30",
   "shellHashes": {
-    "./index.html": "355ccaeea40230a007814da018d7fb5c0fa8d36db753ac311a88d0257ceb3ee8",
+    "./index.html": "9581db79289bb7138971b2916dd2829a5103a8461b0de58254569e77e0c41a18",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
