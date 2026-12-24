@@ -7645,7 +7645,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v215";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v216";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -11912,7 +11912,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
       inspectorCount.textContent = `${combinedPyqs.length} PYQ`;
 
       inspectorBody.innerHTML = combinedPyqs.map((pyq, idx) => {
-        const opts = pyq.options ? L(pyq.options) : [];
+        const opts = ((v => Array.isArray(v) ? v : (typeof v === "string" && v.trim() ? v.split(/\n+/).map(s => s.trim()).filter(Boolean) : []))(pyq.options ? L(pyq.options) : []));
         return `
         <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -11997,7 +11997,7 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
 
       const pageSize = 50; const filterKey = [state.pyqExam,state.pyqYear,state.pyqSubject,state.pyqChapter].join("|"); if(window.__pyqFilterKey !== filterKey){window.__pyqFilterKey=filterKey;window.__pyqPage=0;} const page=Math.min(window.__pyqPage||0,Math.ceil(filtered.length/pageSize)-1);
       pyqBankList.innerHTML = filtered.slice(page*pageSize,(page+1)*pageSize).map((p) => {
-        const opts = p.options ? L(p.options) : [];
+        const opts = ((v => Array.isArray(v) ? v : (typeof v === "string" && v.trim() ? v.split(/\n+/).map(s => s.trim()).filter(Boolean) : []))(p.options ? L(p.options) : []));
         return `
         <article class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between space-y-3">
           <div class="space-y-2">
@@ -12040,8 +12040,8 @@ Select a directly relevant chapter from this syllabus index: ${JSON.stringify(SY
         const picked = state.futureAttempts[q.id];
         const hasPicked = typeof picked === "number";
         const isCorrect = hasPicked && picked === q.correctIndex;
-        const opts = q.options ? L(q.options) : [];
-        const pts = q.modelPoints ? L(q.modelPoints) : [];
+        const opts = ((v => Array.isArray(v) ? v : (typeof v === "string" && v.trim() ? v.split(/\n+/).map(s => s.trim()).filter(Boolean) : []))(q.options ? L(q.options) : []));
+        const pts = ((v => Array.isArray(v) ? v : (typeof v === "string" && v.trim() ? v.split(/\n+/).map(s => s.trim()).filter(Boolean) : []))(q.modelPoints ? L(q.modelPoints) : []));
 
         return `
           <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
@@ -26411,8 +26411,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 215;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v215";
+    const APP_RUNNING_VERSION_NUM = 216;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v216";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -34487,7 +34487,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:215, build=recovery?'':"upscmon-20261224-v215";
+const version=recovery?0:216, build=recovery?'':"upscmon-20261224-v216";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
