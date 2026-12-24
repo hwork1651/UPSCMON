@@ -729,6 +729,64 @@
       display: none !important;
     }
 
+
+    /* Android / Mobile Daily Paper anti-clipping & clean button wrap */
+    #view-dailypaper,
+    #view-dailypaper > div,
+    #dp-list,
+    #dp-list article,
+    #dp-inline-pdf-panel {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+    }
+    #view-dailypaper {
+      overflow-x: hidden !important;
+    }
+    #view-dailypaper h2 {
+      overflow-wrap: anywhere !important;
+      word-break: break-word !important;
+      max-width: 100% !important;
+    }
+    @media (max-width: 767px) {
+      #view-dailypaper > div {
+        padding: 12px !important;
+      }
+      #dp-edition-select {
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      #dp-list article {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px !important;
+        overflow: hidden !important;
+      }
+      #dp-list article > div:last-child {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        gap: 8px !important;
+      }
+      #dp-list article > div:last-child > button,
+      #dp-list article > div:last-child > a {
+        flex: 1 1 calc(50% - 8px) !important;
+        justify-content: center !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        white-space: nowrap !important;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+      }
+      #dp-inline-pdf-panel > div:first-child {
+        padding: 10px !important;
+        gap: 6px !important;
+      }
+    }
+
     /* Resizable Divider Handle (<>) for Daily Newspaper Reader */
     #dp-inline-resizer {
       touch-action: none;
@@ -7645,7 +7703,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v216";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v217";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26411,8 +26469,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 216;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v216";
+    const APP_RUNNING_VERSION_NUM = 217;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v217";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -30126,7 +30184,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       }
       const isPdfBlob = binBlob && (hasPdfMagic || /pdf/i.test(binBlob.type) || /\.pdf$/i.test(pMeta?.fileName || ""));
       const isImgBlob = binBlob && !isPdfBlob && /^image\//i.test(binBlob.type);
-      const rawExtPdf = pMeta?.url || pMeta?.cloudFileUrl || (Array.isArray(pMeta?.backupFileUrls) && pMeta.backupFileUrls[0]) || "";
+      const rawExtPdf = pMeta?.cloudFileUrl || pMeta?.url || (Array.isArray(pMeta?.backupFileUrls) && pMeta.backupFileUrls[0]) || "";
       const extPdfUrl = rawExtPdf ? toEmbeddableExternalPdfUrl(rawExtPdf) : "";
 
       if (isPdfBlob) {
@@ -30221,7 +30279,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       } else if (dpInlineMissingBox) {
         if (dpInlineMissingTitle) dpInlineMissingTitle.textContent = `📰 ${pMeta?.source || "Daily Paper"} (${pMeta?.date || ""}) — ${pMeta?.title || pMeta?.fileName || "Edition"}`;
         if (dpInlineExtLink) {
-          const linkHref = pMeta?.url || pMeta?.cloudFileUrl || "";
+          let linkHref = pMeta?.cloudFileUrl || pMeta?.url || (Array.isArray(pMeta?.backupFileUrls) && pMeta.backupFileUrls[0]) || "";
+          const gdExt = linkHref.match(/drive\.google\.com\/(?:file\/d\/|uc\?[^#]*\bid=)([A-Za-z0-9_-]{10,80})/i);
+          if (gdExt) linkHref = `https://drive.google.com/file/d/${gdExt[1]}/view`;
+          else if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(linkHref)) linkHref = linkHref.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
           if (linkHref) { dpInlineExtLink.href = linkHref; dpInlineExtLink.classList.remove("hidden"); }
           else { dpInlineExtLink.classList.add("hidden"); }
         }
@@ -33772,7 +33833,10 @@ window.__paperFetch=async function(u,signal){
  if(!/^https?:\/\//i.test(g))return new Response(null,{status:503});
  try{var r=await fetch(g,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"fetch_pdf",url:String(u).slice(4)}),signal:signal});
   var j=await r.json();if(!j||!j.ok||!j.base64)return new Response(null,{status:502});
-  var b=await(await fetch("data:application/pdf;base64,"+j.base64)).blob();return new Response(b,{status:200,headers:{"Content-Type":"application/pdf"}})}
+  var bin=atob(String(j.base64).replace(/\s+/g,""));var len=bin.length;var bytes=new Uint8Array(len);
+  for(var i=0;i<len;i++)bytes[i]=bin.charCodeAt(i);
+  var b=new Blob([bytes],{type:j.mimeType||"application/pdf"});
+  return new Response(b,{status:200,headers:{"Content-Type":j.mimeType||"application/pdf"}})}
  catch(e){return new Response(null,{status:502})}};
 </script>
 <script>
@@ -34172,12 +34236,41 @@ async function loadSource(o, onProgress) {
     return { doc: await openDocTask({ data: bytes.slice(0) }, onProgress), own: true, blob: o.blob || null, url: "" };
   }
   if (o.url) {
-    try { return { doc: await openDocTask({ url: o.url, withCredentials: false }, onProgress), own: true, blob: null, url: o.url }; }
+    var cleanUrl = String(o.url).trim();
+    var gdM = cleanUrl.match(/drive\.google\.com\/file\/d\/([^/?#]+)/i);
+    if (gdM) cleanUrl = "https://drive.google.com/uc?export=download&id=" + gdM[1];
+    if (/^https?:\/\/tmpfiles\.org\/(?!dl\/)/i.test(cleanUrl)) {
+      cleanUrl = cleanUrl.replace(/^http:\/\//i, "https://").replace(/^https:\/\/tmpfiles\.org\//i, "https://tmpfiles.org/dl/");
+    }
+    var needsGasFirst = /drive\.google\.com\/|tmpfiles\.org\/|catbox\.moe\/|ntfy\.sh\//i.test(cleanUrl);
+    if (needsGasFirst && typeof window.__paperFetch === "function") {
+      try {
+        var acG = new AbortController(); var tmG = setTimeout(function () { acG.abort(); }, 45000);
+        var rg = await window.__paperFetch("GAS:" + cleanUrl, acG.signal);
+        clearTimeout(tmG);
+        if (rg && rg.ok) {
+          var bg = await rg.blob();
+          var bBytes = new Uint8Array(await bg.arrayBuffer());
+          try { if (typeof findPdfHeaderOffset === "function") { var offG = findPdfHeaderOffset(bBytes.subarray(0, 1024)); if (offG > 0) bBytes = bBytes.subarray(offG); } } catch (e) {}
+          return { doc: await openDocTask({ data: bBytes }, onProgress), own: true, blob: bg, url: cleanUrl };
+        }
+      } catch (eGas) {}
+    }
+    try { return { doc: await openDocTask({ url: cleanUrl, withCredentials: false }, onProgress), own: true, blob: null, url: cleanUrl }; }
     catch (e1) {
-      var r = await fetch(o.url, { mode: "cors" });
+      if (typeof window.__paperFetch === "function") {
+        try {
+          var rg2 = await window.__paperFetch("GAS:" + cleanUrl);
+          if (rg2 && rg2.ok) {
+            var bg2 = await rg2.blob();
+            return { doc: await openDocTask({ data: new Uint8Array(await bg2.arrayBuffer()) }, onProgress), own: true, blob: bg2, url: cleanUrl };
+          }
+        } catch (eGas2) {}
+      }
+      var r = await fetch(cleanUrl, { mode: "cors" });
       if (!r.ok) throw new Error("PDF download nahi hui (HTTP " + r.status + ").");
       var b = await r.blob();
-      return { doc: await openDocTask({ data: new Uint8Array(await b.arrayBuffer()) }, onProgress), own: true, blob: b, url: o.url };
+      return { doc: await openDocTask({ data: new Uint8Array(await b.arrayBuffer()) }, onProgress), own: true, blob: b, url: cleanUrl };
     }
   }
   throw new Error("PDF source missing.");
@@ -34487,7 +34580,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:216, build=recovery?'':"upscmon-20261224-v216";
+const version=recovery?0:217, build=recovery?'':"upscmon-20261224-v217";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
