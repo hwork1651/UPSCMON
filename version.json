@@ -1,11 +1,11 @@
 {
-  "versionNum": 229,
-  "versionLabel": "v22.9",
-  "buildSig": "upscmon-20261226-v229",
-  "note": "Speed up AI Faculty responses without reducing detail: 5-min backend session verification cache, smart Google Search toggle for live/current-affairs queries only, 10-min gateway response cache, and eliminate redundant 2nd AI script rewrite calls.",
-  "publishedAt": "2026-12-26T00:16:00+05:30",
+  "versionNum": 230,
+  "versionLabel": "v23.0",
+  "buildSig": "upscmon-20261226-v230",
+  "note": "Allow authenticated Developer (Admin) to use AI Faculty and Lens Scan inside the User App via verified ADMIN_TOKEN (checked locally or via cached admin_token_check_v1 on backend).",
+  "publishedAt": "2026-12-26T00:26:00+05:30",
   "shellHashes": {
-    "./index.html": "19fdb1f8345011b94b54ed4562f75595bb2d4d9ecebcfc94cc6b7c7552ba3c85",
+    "./index.html": "09efdbbce8e6df93a760365f4a25ff4b9bb74fd70d5c9f687e8621a633e4fe3c",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

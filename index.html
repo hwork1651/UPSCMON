@@ -7813,7 +7813,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v229";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v230";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -14913,9 +14913,18 @@ STRICT RULES:
         }
         const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), _hasImgPart ? 110000 : 65000);
         try {
-          const sessionToken=cloudProfileToken(getActiveSession());
-          if(!sessionToken) { console.warn('Faculty gateway: verified aspirant session missing'); return {ok:false,reason:'gateway_401',text:''}; }
-          const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/faculty',sessionToken,responseLanguage:['en','hi','bn'].includes(reqLang)?reqLang:'',payload:{contents:[{parts}],generationConfig:{temperature:0.25,maxOutputTokens:8192}}}),signal:controller.signal});
+          const curSess = getActiveSession();
+          const sessionToken = cloudProfileToken(curSess);
+          const isDevAdmin = Boolean(curSess && curSess.role === 'developer' && isCurrentSessionStrictlyValid());
+          const adminToken = isDevAdmin ? String((window.__upscmonRawGet ? window.__upscmonRawGet('upscmon_admin_token') : localStorage.getItem('upscmon_admin_token')) || '').trim() : '';
+          if(!sessionToken && !adminToken) {
+            console.warn('Faculty gateway: verified session or admin token missing');
+            return {ok:false,reason:isDevAdmin?'admin_token_missing':'gateway_401',text:''};
+          }
+          const reqPayload = {path:'/faculty',responseLanguage:['en','hi','bn'].includes(reqLang)?reqLang:'',payload:{contents:[{parts}],generationConfig:{temperature:0.25,maxOutputTokens:8192}}};
+          if(sessionToken) reqPayload.sessionToken = sessionToken;
+          else if(adminToken) reqPayload.adminToken = adminToken;
+          const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(reqPayload),signal:controller.signal});
           const j = await r.json(); const c = j.data?.candidates?.[0];
           if(j.status!==200) { console.warn('Faculty gateway status',j.status,j.error); return {ok:false,reason:'gateway_'+j.status,text:''}; }
           const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
@@ -16628,7 +16637,7 @@ ${facultyLanguageDirective(detected)}`;
       }
 
       if (!deepNote && !(wiki && wiki.extract)) {
-        const msg=gem.reason==='gateway_401'?'Verified session missing or expired. Sign out and sign in with OTP once.':gem.reason==='gateway_503'?'AI or session verification service unavailable. Contact the administrator.':gem.reason==='gateway_429'?'AI quota or rate limit reached. Try again after the limit resets.':'The live AI could not return an answer and no reliable local explanation was found. Please try again later.';
+        const msg=gem.reason==='admin_token_missing'?'Backend Admin Token missing. Click Back to Developer → Backend Admin Token, save your token once, then retry.':gem.reason==='gateway_401'?'Verified session missing or expired. Sign out and sign in with OTP once.':gem.reason==='gateway_503'?'AI or session verification service unavailable. Contact the administrator.':gem.reason==='gateway_429'?'AI quota or rate limit reached. Try again after the limit resets.':'The live AI could not return an answer and no reliable local explanation was found. Please try again later.';
         return {badge:'UPSC Faculty · Answer unavailable',html:'<p>'+escHtml(msg)+'</p>'};
       }
       // Now synthesize a UNIQUE, Mode-Specific Pro Faculty response anchored directly to coreTopicLabel + evidenceParts!
@@ -26796,8 +26805,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 229;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v229";
+    const APP_RUNNING_VERSION_NUM = 230;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v230";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -35393,7 +35402,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:229, build=recovery?'':"upscmon-20261226-v229";
+const version=recovery?0:230, build=recovery?'':"upscmon-20261226-v230";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
