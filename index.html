@@ -7846,7 +7846,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v222";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v223";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -22719,6 +22719,7 @@ ${qText}`, []);
     }
 
     function logoutCurrentSession(reasonMsg) {
+      if (typeof setDeveloperUserAppMode === "function") setDeveloperUserAppMode(null, false);
       window.__upscmonPresenceExit?.();
       if(!cpModal.classList.contains('hidden'))closeChapterPractice(false,true);
       closeFacultyHistory();
@@ -23991,7 +23992,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           developerAudit.record("Success", "Developer setup completed", emailVal);
           pendingDevOtp = null;
           devLoginModal.classList.add("hidden");
-          openDevControlPage();
+          openDevControlPage({ explicitReturn: true });
           return;
         }
 
@@ -24042,7 +24043,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         developerAudit.record("Success", "Developer login verified", profile.email);
         showAuthBanner(devLoginMsg, "✓ Verified! Opening Developer Control Center...", false);
         devLoginModal.classList.add("hidden");
-        openDevControlPage();
+        openDevControlPage({ explicitReturn: true });
         } catch (devErr) {
           showDevErr(`⚠️ Login verification error: ${devErr?.message || "Please try again."}`);
         } finally {
@@ -24053,6 +24054,28 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- PAGE 2: DEVELOPER CONTROL CONSOLE (DEVICE MONITOR + BAN + FORCE LOGOUT + AUTOPSY / EXPOSE / AUTO-FIX) ----
     let developerPreviewSession = null;
+    const DEV_IN_USER_APP_KEY = "upscmon_dev_in_user_app_ts_v1";
+    function setDeveloperUserAppMode(cur, inUserApp) {
+      if (inUserApp && cur && cur.role === "developer" && cur.loginTs) {
+        developerPreviewSession = cur.loginTs;
+        try { safeLSSet(DEV_IN_USER_APP_KEY, String(cur.loginTs)); } catch (_) {}
+      } else {
+        developerPreviewSession = null;
+        try { safeLSRemove(DEV_IN_USER_APP_KEY); } catch (_) {}
+      }
+    }
+    function isDeveloperInUserAppMode(cur) {
+      if (!cur || cur.role !== "developer" || !cur.loginTs) return false;
+      if (developerPreviewSession === cur.loginTs) return true;
+      try {
+        const savedTs = Number(safeLSGet(DEV_IN_USER_APP_KEY) || 0);
+        if (savedTs && savedTs === Number(cur.loginTs)) {
+          developerPreviewSession = cur.loginTs;
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
     const PRESENCE_TTL = 180000;
     let presenceBusy = false;
     function installedAppContext() {
@@ -24754,10 +24777,15 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       });
     }
 
-    function openDevControlPage() {
-      developerPreviewSession = null;
-      if (headerDevConsoleBtn) {headerDevConsoleBtn.hidden=true;headerDevConsoleBtn.classList.add("hidden");}
+    function openDevControlPage(opts = {}) {
       const cur = getActiveSession();
+      if (!opts?.explicitReturn && isDeveloperInUserAppMode(cur) && isCurrentSessionStrictlyValid()) {
+        if (devControlPage) devControlPage.classList.add("hidden");
+        if (headerDevConsoleBtn) { headerDevConsoleBtn.hidden = false; headerDevConsoleBtn.classList.remove("hidden"); }
+        return;
+      }
+      setDeveloperUserAppMode(cur, false);
+      if (headerDevConsoleBtn) {headerDevConsoleBtn.hidden=true;headerDevConsoleBtn.classList.add("hidden");}
       if (!cur || cur.role !== "developer" || !isCurrentSessionStrictlyValid()) {
         if (devControlPage) devControlPage.classList.add("hidden");
         if (typeof bootAuthGate === "function") bootAuthGate();
@@ -26259,14 +26287,10 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       silentRefresh: { label: "Silent Refresh",   intervalMs: 30 * 60 * 1000, needsOnline: false, run: () => { const b = document.getElementById("dev-silent-full-refresh-btn"); if (b && !b.disabled) b.click(); return { ok: true }; } },
       bugAudit:      { label: "Bug Hunter+Fixer", intervalMs: 30 * 60 * 1000, needsOnline: false, run: async (mode) => {
         const autoFixOn = localStorage.getItem("upscmon_dev_auto_global_fix_v1") !== "0";
-        const res = typeof runDeepUpdateBugAudit === "function" ? await runDeepUpdateBugAudit({ trigger: mode === "auto" ? "auto_scheduler" : "manual", applyAutoFix: autoFixOn }) : null;
-        const scanBtn = document.getElementById("dev-ai-scan-now-btn");
-        if (scanBtn && !scanBtn.disabled) scanBtn.click();
-        const foundIssues = Number(res?.issuesFound || res?.failedCount || res?.bugs?.length || res?.high || res?.critical || 0);
-        if (autoFixOn && foundIssues > 0) {
-          const fixBtn = document.getElementById("dev-ai-fix-btn") || document.getElementById("dev-run-autofix-btn");
-          if (fixBtn && !fixBtn.disabled) fixBtn.click();
-        }
+        const trig = mode === "auto" ? "auto_scheduler" : "manual";
+        const res = typeof runDeepUpdateBugAudit === "function"
+          ? await runDeepUpdateBugAudit({ trigger: trig, applyAutoFix: autoFixOn, doublePass: autoFixOn })
+          : null;
         return res || { ok: true };
       } }
     };
@@ -26701,8 +26725,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 222;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v222";
+    const APP_RUNNING_VERSION_NUM = 223;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v223";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -27054,7 +27078,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (devEnterMainAppBtn) {
       devEnterMainAppBtn.addEventListener("click", () => {
         const cur=getActiveSession(); if(!cur || cur.role!=="developer" || !isCurrentSessionStrictlyValid()) return;
-        developerPreviewSession=cur.loginTs;
+        setDeveloperUserAppMode(cur, true);
         if(headerDevConsoleBtn) headerDevConsoleBtn.hidden=false;
         if (devControlPage) devControlPage.classList.add("hidden");
         if (headerDevConsoleBtn) headerDevConsoleBtn.classList.remove("hidden");
@@ -27065,7 +27089,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (devEnterDirectAppBtn) {
       devEnterDirectAppBtn.addEventListener("click", () => {
         const cur=getActiveSession(); if(!cur || cur.role!=="developer" || !isCurrentSessionStrictlyValid()) return;
-        developerPreviewSession=cur.loginTs;
+        setDeveloperUserAppMode(cur, true);
         if(headerDevConsoleBtn) headerDevConsoleBtn.hidden=false;
         if (devControlPage) devControlPage.classList.add("hidden");
         if (headerDevConsoleBtn) headerDevConsoleBtn.classList.remove("hidden");
@@ -27081,8 +27105,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (devLogoutBtn) devLogoutBtn.addEventListener("click", () => logoutCurrentSession("Developer logged out safely."));
     if (headerLogoutBtn) headerLogoutBtn.addEventListener("click", () => logoutCurrentSession("You have been logged out. Please verify Email & OTP to sign in again."));
     if (headerDevConsoleBtn) {
-      const syncDevReturn = () => { const cur = getActiveSession(); const allowed = !!(cur && cur.role === "developer" && developerPreviewSession === cur.loginTs && isCurrentSessionStrictlyValid() && devControlPage?.classList.contains("hidden")); headerDevConsoleBtn.hidden = !allowed; headerDevConsoleBtn.classList.toggle("hidden", !allowed); };
-      headerDevConsoleBtn.addEventListener("click", () => { syncDevReturn(); if(!headerDevConsoleBtn.hidden) { if(typeof exitMobileFeatureFocus === "function") exitMobileFeatureFocus(); openDevControlPage(); } });
+      const syncDevReturn = () => { const cur = getActiveSession(); const allowed = !!(cur && cur.role === "developer" && isDeveloperInUserAppMode(cur) && isCurrentSessionStrictlyValid() && devControlPage?.classList.contains("hidden")); headerDevConsoleBtn.hidden = !allowed; headerDevConsoleBtn.classList.toggle("hidden", !allowed); };
+      headerDevConsoleBtn.addEventListener("click", () => { syncDevReturn(); if(!headerDevConsoleBtn.hidden) { if(typeof exitMobileFeatureFocus === "function") exitMobileFeatureFocus(); openDevControlPage({ explicitReturn: true }); } });
       document.addEventListener("click", syncDevReturn, true); window.addEventListener("focus", syncDevReturn); setInterval(syncDevReturn, 1000); syncDevReturn();
     }
     const headerRefreshAppBtn = document.getElementById("header-refresh-app-btn");
@@ -29182,8 +29206,17 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       if (sessionValid) {
         if (authGateScreen) authGateScreen.classList.add("hidden");
         if (cur.role === "developer") {
+          if (isDeveloperInUserAppMode(cur)) {
+            if (devControlPage) devControlPage.classList.add("hidden");
+            if (headerDevConsoleBtn) { headerDevConsoleBtn.hidden = false; headerDevConsoleBtn.classList.remove("hidden"); }
+            if (resumedAfterUpdate && splashScreen) {
+              splashScreen.classList.add("hidden", "opacity-0", "pointer-events-none");
+              document.body.classList.remove("splash-open");
+            }
+            return;
+          }
           if (headerDevConsoleBtn) headerDevConsoleBtn.classList.remove("hidden");
-          openDevControlPage();
+          openDevControlPage({ explicitReturn: true });
           return;
         }
         if(activityOwner&&activityOwner!==String(cur.email).toLowerCase()){
@@ -31215,7 +31248,7 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     const dpFallbackReuploadBtn = document.getElementById("dp-fallback-reupload-btn");
     if (dpFallbackReuploadBtn) {
       dpFallbackReuploadBtn.addEventListener("click", () => {
-        if (typeof openDeveloperControlPage === "function") openDeveloperControlPage();
+        if (typeof openDevControlPage === "function") openDevControlPage({ explicitReturn: true });
         setTimeout(() => { document.getElementById("dev-paper-file")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250);
       });
     }
@@ -32184,14 +32217,45 @@ ${usrP}` }]),
       devAiBugOutput.innerHTML = headerHtml + appliedHtml + findingsHtml + `<div id="dev-ai-summary-slot" class="mt-1 text-[10px] text-indigo-300/80"></div>`;
     }
 
+    let _aiGlobalFixRunning = false;
     async function runDeepUpdateBugAudit(opts = {}) {
       const trigger = String(opts.trigger || "manual");
       const customPrompt = String(opts.customPrompt || "").trim();
       const applyAutoFix = Boolean(opts.applyAutoFix);
+      const passNum = Number(opts.passNum) || 1;
+      const shouldDoublePass = Boolean(applyAutoFix && passNum === 1 && opts.doublePass !== false);
+      if (shouldDoublePass) {
+        if (_aiGlobalFixRunning) return null;
+        _aiGlobalFixRunning = true;
+        try {
+          const pass1 = await runDeepUpdateBugAudit({ ...opts, passNum: 1, doublePass: false });
+          if (devAiFixBtn) { devAiFixBtn.disabled = true; devAiFixBtn.textContent = "⏳ Pass 2/2 in 5s..."; }
+          if (devAiScanNowBtn) { devAiScanNowBtn.disabled = true; }
+          if (devAiBugOutput) {
+            const note = document.createElement("div");
+            note.className = "mt-2 px-3 py-1.5 rounded-lg bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-200 text-[11px] font-bold";
+            note.textContent = "🔄 Pass 1/2 complete — running Pass 2/2 AI Global Auto-Fix automatically in 5 seconds...";
+            devAiBugOutput.prepend(note);
+          }
+          await new Promise((r) => setTimeout(r, 5000));
+          const pass2 = await runDeepUpdateBugAudit({ ...opts, passNum: 2, doublePass: false });
+          if (devAiBugOutput && pass2) {
+            const doneNote = document.createElement("div");
+            doneNote.className = "mb-2 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-[11px] font-bold";
+            doneNote.textContent = "✅ AI Global Auto-Fix 2-Pass Cycle Complete (Pass 1 + 5s + Pass 2 verified).";
+            devAiBugOutput.prepend(doneNote);
+          }
+          return pass2 || pass1;
+        } finally {
+          _aiGlobalFixRunning = false;
+          if (devAiScanNowBtn) { devAiScanNowBtn.disabled = false; devAiScanNowBtn.textContent = "🔍 Scan Now"; }
+          if (devAiFixBtn) { devAiFixBtn.disabled = false; devAiFixBtn.textContent = "🤖 AI Scan & Global Fix Now"; }
+        }
+      }
       const tStart = performance.now();
 
       if (devAiScanNowBtn) { devAiScanNowBtn.disabled = true; devAiScanNowBtn.textContent = "⏳ Scanning..."; }
-      if (devAiFixBtn && applyAutoFix) { devAiFixBtn.disabled = true; devAiFixBtn.textContent = "⏳ Scanning & Fixing..."; }
+      if (devAiFixBtn && applyAutoFix) { devAiFixBtn.disabled = true; devAiFixBtn.textContent = passNum === 2 ? "⏳ Auto-Fix Pass 2/2..." : "⏳ Auto-Fix Pass 1/2..."; }
 
       const findings = [];
       const addFinding = (severity, category, location, summary, exactFix) => {
@@ -32467,8 +32531,10 @@ Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.l
         }
         return null;
       } finally {
-        if (devAiScanNowBtn) { devAiScanNowBtn.disabled = false; devAiScanNowBtn.textContent = "🔍 Scan Now"; }
-        if (devAiFixBtn) { devAiFixBtn.disabled = false; devAiFixBtn.textContent = "🤖 AI Scan & Global Fix Now"; }
+        if (!_aiGlobalFixRunning) {
+          if (devAiScanNowBtn) { devAiScanNowBtn.disabled = false; devAiScanNowBtn.textContent = "🔍 Scan Now"; }
+          if (devAiFixBtn) { devAiFixBtn.disabled = false; devAiFixBtn.textContent = "🤖 AI Scan & Global Fix Now"; }
+        }
       }
     }
 
@@ -32486,7 +32552,7 @@ Findings: ${findings.slice(0, 6).map((f) => `[${f.severity}/${f.category}] ${f.l
     }
 
     async function runDevAiBugHunter(customPrompt = "", publishGlobally = true) {
-      return runDeepUpdateBugAudit({ trigger: "manual", customPrompt, applyAutoFix: true });
+      return runDeepUpdateBugAudit({ trigger: "manual", customPrompt, applyAutoFix: true, doublePass: true });
     }
 
     if (devAiScanNowBtn) {
@@ -34991,7 +35057,7 @@ function wire() {
     ];
     try {
       if (typeof getActiveSession === "function" && getActiveSession()?.role === "developer") {
-        svActions.push({ label: "📤 Re-upload PDF", fn: function () { UpscPdfViewer.close(); if (typeof openDeveloperControlPage === "function") openDeveloperControlPage(); setTimeout(function () { document.getElementById("dev-paper-file")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250); } });
+        svActions.push({ label: "📤 Re-upload PDF", fn: function () { UpscPdfViewer.close(); if (typeof openDevControlPage === "function") openDevControlPage({ explicitReturn: true }); setTimeout(function () { document.getElementById("dev-paper-file")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250); } });
       }
     } catch (_) {}
     svActions.push({ label: "Band karein", fn: function () { UpscPdfViewer.close(); } });
@@ -35013,7 +35079,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:222, build=recovery?'':"upscmon-20261225-v222";
+const version=recovery?0:223, build=recovery?'':"upscmon-20261225-v223";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
