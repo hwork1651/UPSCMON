@@ -7856,7 +7856,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v241";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v243";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18005,6 +18005,10 @@ ${history}`;
     const _liveVoiceToneEl = document.getElementById("faculty-voice-tone");
     if (_liveVoiceToneEl) {
       _liveVoiceToneEl.addEventListener("change", () => {
+        const flvSel = document.getElementById("flv-voice-select");
+        if (flvSel && _liveVoiceToneEl.value && Array.from(flvSel.options).some((o) => o.value === _liveVoiceToneEl.value)) {
+          flvSel.value = _liveVoiceToneEl.value;
+        }
         if (activeFacultySpeechCtx.active) restartActiveFacultySpeechLive();
       });
     }
@@ -20393,18 +20397,31 @@ ${history}`;
         return typeof dedupeSpeechSentences === "function" ? dedupeSpeechSentences(s) : s;
       }
 
-      function splitLiveTtsChunks(text, maxChunks = 6) {
+      function splitLiveTtsChunks(text, maxChunks = 6, subsequentCap = 280) {
         const clean = cleanForNaturalTts(text);
         if (!clean) return [];
-        if (clean.length <= 125) return [clean];
+        if (clean.length <= 150) return [clean];
         const sentences = clean.match(/[^.!?।\n]+[.!?।]?/g) || [clean];
         const chunks = [];
         let cur = "";
         for (const rawSent of sentences) {
           const sent = rawSent.trim();
           if (!sent) continue;
-          const cap = chunks.length === 0 ? 115 : 260;
-          if (cur && (cur.length + sent.length + 1) > cap) {
+          const cap = chunks.length === 0 ? 150 : subsequentCap;
+          if (sent.length > cap) {
+            if (cur.trim()) { chunks.push(cur.trim()); cur = ""; }
+            const words = sent.split(/\s+/);
+            let sub = "";
+            for (const w of words) {
+              if (sub && (sub.length + w.length + 1) > cap) {
+                chunks.push(sub.trim());
+                sub = w;
+              } else {
+                sub = sub ? (sub + " " + w) : w;
+              }
+            }
+            if (sub.trim()) cur = sub.trim();
+          } else if (cur && (cur.length + sent.length + 1) > cap) {
             chunks.push(cur.trim());
             cur = sent;
           } else {
@@ -20412,7 +20429,7 @@ ${history}`;
           }
         }
         if (cur.trim()) chunks.push(cur.trim());
-        return chunks.slice(0, maxChunks);
+        return maxChunks > 0 ? chunks.slice(0, maxChunks) : chunks;
       }
 
       async function requestMicPermissionExplicit() {
@@ -20504,28 +20521,67 @@ ${history}`;
       }
 
       async function fetchHumanVoiceAudio(text, signal, overrideVoice) {
+        const cleanedText = cleanForNaturalTts(text).slice(0, 900);
+        if (!cleanedText) return null;
+        const reqVoice = String(overrideVoice || (voiceSel && voiceSel.value) || "priya_in").trim();
         const gateway = String(window.UPSCMON_AI_PROXY || "").trim();
-        if (!/^https:\/\//i.test(gateway)) return null;
         const curSess = typeof getActiveSession === "function" ? getActiveSession() : null;
         const sessionToken = typeof cloudProfileToken === "function" ? cloudProfileToken(curSess) : "";
         const isDev = Boolean(curSess && curSess.role === "developer" && typeof isCurrentSessionStrictlyValid === "function" && isCurrentSessionStrictlyValid());
         const adminToken = isDev ? String((window.__upscmonRawGet ? window.__upscmonRawGet("upscmon_admin_token") : localStorage.getItem("upscmon_admin_token")) || "").trim() : "";
-        if (!sessionToken && !adminToken) return null;
-        const body = {
-          path: "/faculty/tts",
-          text: cleanForNaturalTts(text).slice(0, 900),
-          voiceName: overrideVoice || (voiceSel && voiceSel.value) || "priya_in"
-        };
-        if (sessionToken) body.sessionToken = sessionToken;
-        else body.adminToken = adminToken;
-        const r = await fetch(gateway, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify(body),
-          signal
-        });
-        const j = await r.json().catch(() => null);
-        if (j && j.status === 200 && j.data && j.data.audioBase64) return j.data;
+
+        if (/^https:\/\//i.test(gateway) && (sessionToken || adminToken)) {
+          try {
+            const body = { path: "/faculty/tts", text: cleanedText, voiceName: reqVoice };
+            if (sessionToken) body.sessionToken = sessionToken;
+            else body.adminToken = adminToken;
+            const r = await fetch(gateway, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=UTF-8" },
+              body: JSON.stringify(body),
+              signal
+            });
+            const j = await r.json().catch(() => null);
+            if (j && j.status === 200 && j.data && j.data.audioBase64) return j.data;
+          } catch (_) {}
+        }
+
+        // Developer direct Gemini TTS fallback (keeps exact Indian Female / British Male voice if proxy is busy)
+        const devKey = isDev && typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
+        if (devKey && !(signal && signal.aborted)) {
+          try {
+            const isPriya = reqVoice === "priya_in";
+            const isJarvis = reqVoice === "jarvis_uk";
+            const allowed = ["Aoede", "Kore", "Leda", "Puck", "Charon"];
+            const voiceName = isPriya ? "Aoede" : (isJarvis ? "Charon" : (allowed.includes(reqVoice) ? reqVoice : "Aoede"));
+            const stylePrompt = isPriya
+              ? "Speak as Priya, a natural Indian female mentor with a warm, friendly, empathetic, and conversational Indian accent (multilingual: seamlessly pronounce English, Hindi, Hinglish, and Bengali words naturally). Use natural human pacing. Read only the following text:\n\n"
+              : (isJarvis
+                ? "Speak in a calm, crisp, refined, polite British-accented male AI assistant voice (J.A.R.V.I.S.-style: composed, intelligent, articulate, steady pace, seamless multilingual pronunciation for English, Hindi, Hinglish, and Bengali). Read only the following text:\n\n"
+                : "Speak naturally like a warm, clear Indian UPSC mentor in a real human conversation. Read only the following text:\n\n");
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(devKey)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: stylePrompt + cleanedText }] }],
+                  generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+                  }
+                }),
+                signal
+              }
+            );
+            if (resp.ok) {
+              const d = await resp.json().catch(() => null);
+              const part = d?.candidates?.[0]?.content?.parts?.find((x) => x.inlineData || x.inline_data);
+              const inline = part && (part.inlineData || part.inline_data);
+              if (inline && inline.data) return { audioBase64: inline.data, mimeType: inline.mimeType || "audio/L16;rate=24000" };
+            }
+          } catch (_) {}
+        }
         return null;
       }
 
@@ -20623,11 +20679,22 @@ Aspirant said: ${spokenText}`;
       }
 
       window.__upscmonSpeakHumanChunks = async function(fullText, voiceId, expectedSessionId, startIdx = 0) {
-        const chunks = splitLiveTtsChunks(fullText, 12);
+        // Read ENTIRE response continuously to the very end (no 12-chunk cap; 620-char chunks after fast 1st chunk)
+        const chunks = splitLiveTtsChunks(fullText, 0, 620);
         if (!chunks.length) return false;
         const firstIdx = Math.min(chunks.length - 1, Math.max(0, Number(startIdx) || 0));
         const ctrl = new AbortController();
-        let nextP = fetchHumanVoiceAudio(chunks[firstIdx], ctrl.signal, voiceId);
+        const fetchWithRetry = async (chunkTxt) => {
+          let res = await fetchHumanVoiceAudio(chunkTxt, ctrl.signal, voiceId).catch(() => null);
+          if ((!res || !res.audioBase64) && !speechQueueCancelled && expectedSessionId === activeFacultySpeechCtx.sessionId) {
+            await new Promise((r) => setTimeout(r, 900));
+            if (!speechQueueCancelled && expectedSessionId === activeFacultySpeechCtx.sessionId) {
+              res = await fetchHumanVoiceAudio(chunkTxt, ctrl.signal, voiceId).catch(() => null);
+            }
+          }
+          return res;
+        };
+        let nextP = fetchWithRetry(chunks[firstIdx]);
         let playedAny = false;
         for (let i = firstIdx; i < chunks.length; i++) {
           if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) {
@@ -20635,15 +20702,25 @@ Aspirant said: ${spokenText}`;
             return playedAny;
           }
           activeFacultySpeechCtx.currentChunkIdx = i;
-          const d = await nextP.catch(() => null);
+          const d = await nextP;
           if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
           if (i + 1 < chunks.length) {
-            nextP = fetchHumanVoiceAudio(chunks[i + 1], ctrl.signal, voiceId);
+            nextP = fetchWithRetry(chunks[i + 1]);
           }
-          if (!d || !d.audioBase64) return playedAny;
+          if (!d || !d.audioBase64) {
+            // If a middle chunk fails even after retry, skip it and continue instead of stopping at the first paragraph!
+            if (playedAny && i + 1 < chunks.length) continue;
+            return playedAny;
+          }
           playedAny = true;
           const wavUrl = pcmBase64ToWavUrl(d.audioBase64, 24000);
-          try { await playAudioUrlPromise(wavUrl, 0.96, true); } catch (_) { return playedAny; }
+          try {
+            await playAudioUrlPromise(wavUrl, 0.96, true);
+          } catch (playErr) {
+            if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
+            // Continue to next chunk on transient audio error
+            continue;
+          }
         }
         return playedAny;
       };
@@ -27685,8 +27762,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 241;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v241";
+    const APP_RUNNING_VERSION_NUM = 243;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v243";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36282,7 +36359,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:241, build=recovery?'':"upscmon-20261226-v241";
+const version=recovery?0:243, build=recovery?'':"upscmon-20261226-v243";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
