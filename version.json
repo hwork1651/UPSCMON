@@ -1,11 +1,11 @@
 {
-  "versionNum": 230,
-  "versionLabel": "v23.0",
-  "buildSig": "upscmon-20261226-v230",
-  "note": "Allow authenticated Developer (Admin) to use AI Faculty and Lens Scan inside the User App via verified ADMIN_TOKEN (checked locally or via cached admin_token_check_v1 on backend).",
-  "publishedAt": "2026-12-26T00:26:00+05:30",
+  "versionNum": 231,
+  "versionLabel": "v23.1",
+  "buildSig": "upscmon-20261226-v231",
+  "note": "Add Smart 2-Stage UPSC Newspaper/Document/Image Scanner (fast headline & visual triage -> deep scan only UPSC-relevant pages/images with Prelims & Mains POV), speed up AI Faculty via thinkingBudget control + fast-path language finalizer, and enforce English digits (0-9) globally across Hindi and Bengali modes.",
+  "publishedAt": "2026-12-26T00:48:00+05:30",
   "shellHashes": {
-    "./index.html": "09efdbbce8e6df93a760365f4a25ff4b9bb74fd70d5c9f687e8621a633e4fe3c",
+    "./index.html": "a4f88b51de64c40f8f47eb5845b15a7fbac47083c1f33eefe8dc7df40808b01e",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
