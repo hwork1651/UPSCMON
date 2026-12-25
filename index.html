@@ -4004,13 +4004,14 @@ function doPost(e) {
                 <option value="bn-IN">🎙️ বাংলা (Bengali)</option>
                 <option value="en-IN">🎙️ English</option>
               </select>
-              <select id="faculty-voice-tone" data-no-translate="true" title="AI Voice Style"
+              <select id="faculty-voice-tone" data-no-translate="true" title="Select Voice" aria-label="Select Voice"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none" translate="no">
-                <option value="device" selected>🔊 Device Voice (Default — Auto Speak)</option>
-                <option value="">Voice Off (silent)</option>
-                <option value="lyra">✨ Voice: Lyra (Warm &amp; Confident)</option>
-                <option value="eris">🌸 Voice: Eris (Soft &amp; Clear)</option>
-                <option value="horizon">🌅 Voice: Horizon (Calm &amp; Cool)</option>
+                <option value="priya_in" selected>🎙️ Select Voice: Priya · Indian Friendly (Female)</option>
+                <option value="jarvis_uk">🤖 Select Voice: J.A.R.V.I.S. Style (British Male)</option>
+                <option value="Aoede">✨ Select Voice: Aoede (Warm Female)</option>
+                <option value="Kore">🌸 Select Voice: Kore (Clear Female)</option>
+                <option value="Puck">🔊 Select Voice: Puck (Male)</option>
+                <option value="">🔇 Voice Off (Silent)</option>
               </select>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" data-no-translate="true" translate="no">
@@ -4171,8 +4172,9 @@ function doPost(e) {
         <span class="text-sm font-bold tracking-wide truncate">AI Faculty Live</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[190px] truncate">
+        <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[205px] truncate">
           <option value="priya_in" selected>Priya · Indian Friendly (Female)</option>
+          <option value="jarvis_uk">J.A.R.V.I.S. Style (British Male)</option>
           <option value="Aoede">Aoede (Warm Female)</option>
           <option value="Kore">Kore (Clear Female)</option>
           <option value="Puck">Puck (Male)</option>
@@ -7854,7 +7856,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v236";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v238";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -16082,7 +16084,7 @@ STRICT RULES:
         mcq?'Give the answer first unless asked for hints. Test each statement, explain elimination, and flag ambiguity or absent options.':
         compare?'Compare across matching dimensions with a concrete example, one likely confusion and a concise conclusion.':
         'For study topics give the direct answer first, explain how and why with an example, then a relevant exception, Prelims trap and Mains argument with a counterpoint when useful. For a requested Mains answer, follow the directive and word limit. For practice, hide the key until an attempt unless the user requested a solution.';
-      return `You are UPSCMON AI Faculty. Answer in ${detected.label}. ${facultyLanguageDirective(detected)} Respect length and format requests; the selected answer language takes priority. Resolve spelling and transliteration carefully without changing numbers, including Hinglish, English and voice transcript errors. For a further obvious correction not already shown, start with "Interpreted as:" and your understanding. If several intended topics are plausible, ask a concise clarification instead of guessing. Use the latest message to choose the topic. Only use earlier turns to resolve a reference or follow-up. For an unclear fragment ask a single brief clarification. Never start a lesson just because an older topic appears in notes or examples. Never invent facts, URLs, cases, dates, cutoffs, probabilities or citations. State limits when evidence is absent. For current developments give an as-of date, distinguish proposals from enacted rules and mention the source only if available. Corrections should identify the exact mistake and correct it. Keep a professional tone, no romantic roleplay, prescriptions, medicine recommendations or treatment advice.
+      return `You are UPSCMON AI Faculty. Answer in ${detected.label}. ${facultyLanguageDirective(detected)} Respect length and format requests; the selected answer language takes priority. Resolve spelling and transliteration carefully without changing numbers, including Hinglish, English and voice transcript errors. For a further obvious correction not already shown, start with "Interpreted as:" and your understanding. If several intended topics are plausible, ask a concise clarification instead of guessing. Use the latest message to choose the topic. Only use earlier turns to resolve a reference or follow-up. For an unclear fragment ask a single brief clarification. Never start a lesson just because an older topic appears in notes or examples. Never invent facts, URLs, cases, dates, cutoffs, probabilities or citations. State limits when evidence is absent. For current developments give an as-of date, distinguish proposals from enacted rules and mention the source only if available. Corrections should identify the exact mistake and correct it. Keep a professional tone, no romantic roleplay, prescriptions, medicine recommendations or treatment advice. CREATOR IDENTITY: If anyone asks who created/made/built you (e.g. "tumko kisne banaya", "who made you", "tomake ke baniyeche"), ALWAYS answer clearly that you were created by Moshiur, who is himself a UPSC aspirant (NEVER say UPSCMON engineers or Google). ADULT CONTENT GUARDRAIL: If the user attempts adult, sexually explicit, vulgar, or NSFW conversation/questions, strictly warn them politely in their language and refuse to answer, reminding them to keep AI Faculty focused on UPSC CSE preparation.
 ${['general','mentor','evaluator','concept','interview'].includes(mode)?seniorMentorRules+'\n'+(mode==='mentor'?'Today: '+new Date().toISOString().slice(0,10)+'; target year: '+getUserExamYear()+'; optional: '+(getUserOptionalSubject()||'not specified')+'; ask about daily hours if unknown.':''):''}\n${assessment?role:'For everyday conversation respond naturally and briefly without forcing exam coaching or headings. For non-UPSC education teach the subject at the requested level. For study anxiety give one manageable next step.'}
 ${strategy?'Personalize the plan with the actual remaining days, availability and unfinished work. Never assume a subject. '+smartStudyPlanText():spec}
 ${short?'Keep this concise.':'Scale depth to the request. Use a short takeaway and optional deeper explanation for complex topics.'}
@@ -18239,11 +18241,19 @@ ${history}`;
         }
         if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) return;
 
-        // 1. Official Gemini 2.5 Native TTS (Lyra/Aoede, Eris/Kore, Horizon/Leda) if user saved Gemini API key
-        let neuralAvailable = persona !== "device" && !!getFeatureAIKey("voice");
-        if (mySessionId !== activeFacultySpeechCtx.sessionId) return;
-        // If neural voice is unavailable, continue with device speech instead.
-        if (speechQueueCancelled) return;
+        // 1. Smart Human Gemini Neural Voice via /faculty/tts (Priya, J.A.R.V.I.S. Style, Aoede, Kore, Puck)
+        const smartHumanVoices = ["priya_in", "jarvis_uk", "Aoede", "Kore", "Puck"];
+        if (smartHumanVoices.includes(persona) && typeof window.__upscmonSpeakHumanChunks === "function" && navigator.onLine) {
+          const spokenOk = await window.__upscmonSpeakHumanChunks(speechTextReady, persona, mySessionId);
+          if (spokenOk || speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) {
+            if (mySessionId === activeFacultySpeechCtx.sessionId && !speechQueueCancelled) {
+              activeFacultySpeechCtx.active = false;
+              if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
+            }
+            return;
+          }
+        }
+        if (mySessionId !== activeFacultySpeechCtx.sessionId || speechQueueCancelled) return;
 
         // 2. Google Studio Native Female Voice with ZERO-GAP PREFETCH PIPELINE
         //    (Bypasses Pollinations openai-audio which drifted into random languages; preloads next audio chunk while current plays so there are ZERO awkward pauses!)
@@ -18327,7 +18337,7 @@ ${history}`;
       if (facultyVoiceStatus) facultyVoiceStatus.classList.add("hidden");
       if (facultyMicBtn) {
         facultyMicBtn.setAttribute("aria-pressed","false"); facultyMicBtn.setAttribute("aria-label","Speak your UPSC question"); facultyMicBtn.title=facultyMicBtn.getAttribute("aria-label");
-        facultyMicBtn.className = "px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm shrink-0 transition-all";
+        facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 shrink-0 transition-colors";
       }
     }
 
@@ -18392,7 +18402,7 @@ ${history}`;
           isFacultyListening = true;
           if (facultyMicBtn) {
             facultyMicBtn.setAttribute("aria-pressed","true"); facultyMicBtn.setAttribute("aria-label","Finish microphone input"); facultyMicBtn.title=facultyMicBtn.getAttribute("aria-label");
-            facultyMicBtn.className = "px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-700 ring-2 ring-rose-300 text-white shadow-sm shrink-0 animate-pulse";
+            facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 text-indigo-600 ring-1 ring-indigo-300 shrink-0 animate-pulse transition-colors";
           }
           if (facultyVoiceStatus && facultyVoiceStatusText) {
             facultyVoiceStatusText.textContent = `🔴 Listening (${facultyRecognition.lang})... Speak your full question, then tap Finish Mic and Search.`;
@@ -20252,6 +20262,108 @@ ${history}`;
         return state?.lang === "hi" ? "hi-IN" : state?.lang === "bn" ? "bn-IN" : "en-IN";
       }
 
+      function normalizeLiveSpokenText(raw) {
+        let s = toEnglishDigits(String(raw || "").trim().replace(/\s+/g, " "));
+        if (!s) return "";
+        const fixes = [
+          [/\b(?:you\s*p\s*s\s*c|u\s*p\s*s\s*c|up\s+sc|ups\s*see)\b/gi, "UPSC"],
+          [/\b(?:i\s*a\s*s|i\s+as)\b/gi, "IAS"],
+          [/\b(?:i\s*p\s*s)\b/gi, "IPS"],
+          [/\b(?:pre\s*lims|preelims|prelim|prilims)\b/gi, "Prelims"],
+          [/\b(?:main\s*s|means\s+exam)\b/gi, "Mains"],
+          [/\b(?:c\s*sat|see\s*sat|csat)\b/gi, "CSAT"],
+          [/\b(?:n\s*c\s*e\s*r\s*t|ncert)\b/gi, "NCERT"],
+          [/\b(?:laxmi\s*kant|lakshmi\s*kant|laxmikant)\b/gi, "Laxmikanth"],
+          [/\b(?:niti\s*ayog|neeti\s*ayog|niti\s*aayog)\b/gi, "NITI Aayog"],
+          [/\b(?:d\s*p\s*s\s*p|dpsp)\b/gi, "DPSP"],
+          [/\b(?:r\s*b\s*i|arbi\s*eye)\b/gi, "RBI"],
+          [/\b(?:g\s*d\s*p)\b/gi, "GDP"],
+          [/\b(?:g\s*s\s*t)\b/gi, "GST"],
+          [/\b(?:artical|artikl|artical\s+no)\b/gi, "Article"],
+          [/\b(?:constitusion|constituton|sanvidhan)\b/gi, "Constitution"],
+          [/\b(?:parlament|parliyament)\b/gi, "Parliament"],
+          [/\b(?:suprim\s*court|suprime\s*court)\b/gi, "Supreme Court"],
+          [/\b(?:panchayati\s*raaj|panchayat\s*raj)\b/gi, "Panchayati Raj"],
+          [/\b(?:current\s*affair|curant\s*affairs)\b/gi, "Current Affairs"],
+          [/\b(?:politi|polity)\b/gi, "Polity"],
+          [/\b(?:economi|ekonomi)\b/gi, "Economy"],
+          [/\b(?:geografi|jiografi)\b/gi, "Geography"],
+          [/\b(?:sociologi|sosiology)\b/gi, "Sociology"],
+          [/\b(?:jarvis|zarvis|jarvish)\b/gi, "JARVIS"]
+        ];
+        for (const [re, rep] of fixes) s = s.replace(re, rep);
+        return s.replace(/\s+/g, " ").trim();
+      }
+
+      function cleanForNaturalTts(text) {
+        let s = toEnglishDigits(String(text || ""));
+        s = s
+          .replace(/https?:\/\/\S+/g, " ")
+          .replace(/[*#_`~>]+/g, " ")
+          .replace(/\bGS[-\s]?IV\b/gi, "GS Paper 4")
+          .replace(/\bGS[-\s]?III\b/gi, "GS Paper 3")
+          .replace(/\bGS[-\s]?II\b/gi, "GS Paper 2")
+          .replace(/\bGS[-\s]?I\b/gi, "GS Paper 1")
+          .replace(/\bArt\.\s*(\d+)/gi, "Article $1")
+          .replace(/\bSec\.\s*(\d+)/gi, "Section $1")
+          .replace(/\be\.g\.\b/gi, "for example")
+          .replace(/\bi\.e\.\b/gi, "that is")
+          .replace(/\bvs\.?\b/gi, "versus")
+          .replace(/\bPYQs?\b/g, "previous year questions")
+          .replace(/\bMCQs?\b/g, "multiple choice questions")
+          .replace(/\bUPSC\b/g, "U P S C")
+          .replace(/\bCSE\b/g, "C S E")
+          .replace(/\bIAS\b/g, "I A S")
+          .replace(/\bIPS\b/g, "I P S")
+          .replace(/\bRBI\b/g, "R B I")
+          .replace(/\bGDP\b/g, "G D P")
+          .replace(/\bGST\b/g, "G S T")
+          .replace(/\bDPSP\b/g, "D P S P")
+          .replace(/\bNCERT\b/g, "N C E R T")
+          .replace(/₹\s*(\d)/g, "rupees $1")
+          .replace(/(\d)\s*%/g, "$1 percent")
+          .replace(/\s*&\s*/g, " and ")
+          .replace(/\s*\/\s*/g, " or ")
+          .replace(/\s+/g, " ")
+          .trim();
+        return s;
+      }
+
+      function splitLiveTtsChunks(text, maxChunks = 6) {
+        const clean = cleanForNaturalTts(text);
+        if (!clean) return [];
+        if (clean.length <= 125) return [clean];
+        const sentences = clean.match(/[^.!?।\n]+[.!?।]?/g) || [clean];
+        const chunks = [];
+        let cur = "";
+        for (const rawSent of sentences) {
+          const sent = rawSent.trim();
+          if (!sent) continue;
+          const cap = chunks.length === 0 ? 115 : 260;
+          if (cur && (cur.length + sent.length + 1) > cap) {
+            chunks.push(cur.trim());
+            cur = sent;
+          } else {
+            cur = cur ? (cur + " " + sent) : sent;
+          }
+        }
+        if (cur.trim()) chunks.push(cur.trim());
+        return chunks.slice(0, maxChunks);
+      }
+
+      async function requestMicPermissionExplicit() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return { ok: true };
+        try {
+          const s = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          return { ok: true, stream: s };
+        } catch (err) {
+          const name = String(err?.name || "");
+          return { ok: false, denied: name === "NotAllowedError" || name === "PermissionDeniedError", error: name || "mic_denied" };
+        }
+      }
+
       function startListening() {
         if (!active || muted) {
           setUi("idle", muted ? "Mic muted — tap Mic ON to speak" : "Tap orb to speak");
@@ -20267,20 +20379,34 @@ ${history}`;
         rec = new SR();
         rec.lang = resolveSpeechLocale();
         rec.interimResults = true;
-        rec.continuous = false;
+        rec.continuous = true;
+        try { rec.maxAlternatives = 3; } catch (_) {}
         setUi("listening", "Listening… speak naturally");
 
         rec.onresult = (ev) => {
-          let full = "";
+          let finalParts = [];
+          let interimParts = [];
           for (let i = 0; i < ev.results.length; i++) {
-            full += ev.results[i][0].transcript;
+            const res = ev.results[i];
+            // Pick highest-confidence alternative
+            let bestAlt = res[0];
+            for (let a = 1; a < res.length; a++) {
+              if ((res[a]?.confidence || 0) > (bestAlt?.confidence || 0)) bestAlt = res[a];
+            }
+            const t = String(bestAlt?.transcript || "").trim();
+            if (!t) continue;
+            if (res.isFinal) finalParts.push(t);
+            else interimParts.push(t);
           }
-          pendingTranscript = full.trim();
-          if (pendingTranscript && statusEl) statusEl.textContent = "🎙️ " + pendingTranscript.slice(0, 90);
+          const combined = normalizeLiveSpokenText([...finalParts, ...interimParts].join(" "));
+          pendingTranscript = combined;
+          if (pendingTranscript && statusEl) statusEl.textContent = "🎙️ " + pendingTranscript.slice(0, 95);
           if (silenceTimer) clearTimeout(silenceTimer);
+          const wordCount = combined ? combined.split(/\s+/).length : 0;
+          const waitMs = (interimParts.length === 0 && wordCount >= 4) ? 1050 : 1650;
           silenceTimer = setTimeout(() => {
             if (rec) { try { rec.stop(); } catch (_) {} }
-          }, 1350);
+          }, waitMs);
         };
 
         rec.onerror = (ev) => {
@@ -20294,7 +20420,7 @@ ${history}`;
 
         rec.onend = () => {
           if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
-          const spoken = pendingTranscript.trim();
+          const spoken = normalizeLiveSpokenText(pendingTranscript);
           pendingTranscript = "";
           if (!active) return;
           if (spoken) {
@@ -20313,7 +20439,7 @@ ${history}`;
         if (active) startListening();
       }
 
-      async function fetchHumanVoiceAudio(text, signal) {
+      async function fetchHumanVoiceAudio(text, signal, overrideVoice) {
         const gateway = String(window.UPSCMON_AI_PROXY || "").trim();
         if (!/^https:\/\//i.test(gateway)) return null;
         const curSess = typeof getActiveSession === "function" ? getActiveSession() : null;
@@ -20323,8 +20449,8 @@ ${history}`;
         if (!sessionToken && !adminToken) return null;
         const body = {
           path: "/faculty/tts",
-          text: String(text || "").slice(0, 1100),
-          voiceName: (voiceSel && voiceSel.value) || "priya_in"
+          text: cleanForNaturalTts(text).slice(0, 900),
+          voiceName: overrideVoice || (voiceSel && voiceSel.value) || "priya_in"
         };
         if (sessionToken) body.sessionToken = sessionToken;
         else body.adminToken = adminToken;
@@ -20375,9 +20501,12 @@ ${history}`;
 
         const histStr = liveHistory.slice(-6).map((x) => `${x.role === "user" ? "Aspirant" : "Mentor"}: ${x.text}`).join("\n");
         const livePrompt = `You are UPSCMON AI Faculty in LIVE VOICE TALK mode. Reply strictly in ${detLang.label} in natural spoken sentences (NO markdown bullets, NO asterisks, NO tables, NO headings). Always use standard English digits (0-9).
+SMART VOICE UNDERSTANDING: The input comes from live speech-to-text and may contain Indian accent mispronunciations, phonetic errors, broken spacing, or mixed English/Hindi/Bengali words. Silently infer the exact intended UPSC or personal meaning and answer naturally without mocking or repeating transcription errors.
 CRITICAL RESPONSE RULES:
-1. If the aspirant shares a PERSONAL ISSUE (stress, anxiety, demotivation, study backlog, routine/timetable problem, focus, sleep, self-doubt, family pressure, or personal UPSC preparation struggle): reply warmly, empathetically, and in helpful conversational detail (5 to 8 natural spoken sentences).
-2. For ANY academic, UPSC syllabus, polity, history, geography, economy, current affairs, or general knowledge question: give ONLY a crisp 2 to 3 sentence basic overview so voice response stays fast, and then politely add in the same language: "For a complete detailed answer on this topic, please type your question in the AI Faculty chat — in Live Voice mode I can only give quick basic guidance."
+1. CREATOR IDENTITY: If the user asks who made/created/built you ("tumko kisne banaya", "who created you", "tomake ke baniyeche"), ALWAYS say you were created by Moshiur, who is himself a UPSC aspirant (never say UPSCMON engineers or Google).
+2. ADULT / EXPLICIT CONTENT GUARDRAIL: If the user tries to have adult, sexually explicit, vulgar, or NSFW conversation or asks explicit questions, strictly warn them politely in their language and refuse to answer, reminding them to keep this space focused on UPSC preparation.
+3. If the aspirant shares a PERSONAL ISSUE (stress, anxiety, demotivation, study backlog, routine/timetable problem, focus, sleep, self-doubt, family pressure, or personal UPSC preparation struggle): reply warmly, empathetically, and in helpful conversational detail (5 to 7 natural spoken sentences).
+4. For ANY academic, UPSC syllabus, polity, history, geography, economy, current affairs, or general knowledge question: give ONLY a crisp 2 sentence basic overview so voice response starts super fast, and then politely add in the same language: "For a complete detailed answer on this topic, please type your question in the AI Faculty chat — in Live Voice mode I can only give quick basic guidance."
 ${histStr ? "\nRecent live conversation:\n" + histStr : ""}
 Aspirant said: ${spokenText}`;
 
@@ -20398,15 +20527,30 @@ Aspirant said: ${spokenText}`;
           if (liveHistory.length > 12) liveHistory = liveHistory.slice(-12);
           addLog("faculty", cleanReply);
 
-          setUi("thinking", "Generating human voice…");
-          const ttsData = await fetchHumanVoiceAudio(cleanReply, ctrl.signal);
-          if (!active || ctrl.signal.aborted) return;
-          if (!ttsData || !ttsData.audioBase64) {
-            setUi("idle", "Human voice quota busy — reply shown above. Tap orb to speak.");
-            return;
+          // Pipelined Chunk TTS: fetch 1st short sentence immediately so voice starts 2-3x faster, prefetch next chunk while playing!
+          const chunks = splitLiveTtsChunks(cleanReply);
+          if (!chunks.length) { if (active) startListening(); return; }
+          setUi("thinking", "Starting voice…");
+          let nextPromise = fetchHumanVoiceAudio(chunks[0], ctrl.signal);
+          let playedAny = false;
+          for (let ci = 0; ci < chunks.length; ci++) {
+            const ttsData = await nextPromise;
+            if (!active || ctrl.signal.aborted) return;
+            if (ci + 1 < chunks.length) {
+              nextPromise = fetchHumanVoiceAudio(chunks[ci + 1], ctrl.signal);
+            }
+            if (!ttsData || !ttsData.audioBase64) {
+              if (!playedAny) {
+                setUi("idle", "Human voice quota busy — reply shown above. Tap orb to speak.");
+                return;
+              }
+              break;
+            }
+            playedAny = true;
+            setUi("speaking", "Speaking… (Tap orb or speak to interrupt)");
+            await playPcmWav(ttsData.audioBase64, ctrl.signal);
+            if (!active || ctrl.signal.aborted) return;
           }
-          setUi("speaking", "Speaking… (Tap orb or speak to interrupt)");
-          await playPcmWav(ttsData.audioBase64, ctrl.signal);
           if (active && !ctrl.signal.aborted) startListening();
         } catch (err) {
           if (!active || (ctrl && ctrl.signal.aborted)) return;
@@ -20414,12 +20558,78 @@ Aspirant said: ${spokenText}`;
         }
       }
 
-      function openLive() {
+      window.__upscmonSpeakHumanChunks = async function(fullText, voiceId, expectedSessionId) {
+        const chunks = splitLiveTtsChunks(fullText, 8);
+        if (!chunks.length) return false;
+        const ctrl = new AbortController();
+        let nextP = fetchHumanVoiceAudio(chunks[0], ctrl.signal, voiceId);
+        let playedAny = false;
+        for (let i = 0; i < chunks.length; i++) {
+          if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) {
+            try { ctrl.abort(); } catch (_) {}
+            return playedAny;
+          }
+          const d = await nextP.catch(() => null);
+          if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
+          if (i + 1 < chunks.length) {
+            nextP = fetchHumanVoiceAudio(chunks[i + 1], ctrl.signal, voiceId);
+          }
+          if (!d || !d.audioBase64) return playedAny;
+          playedAny = true;
+          const wavUrl = pcmBase64ToWavUrl(d.audioBase64, 24000);
+          try { await playAudioUrlPromise(wavUrl, 0.96, true); } catch (_) { return playedAny; }
+        }
+        return playedAny;
+      };
+
+      async function openLive() {
         active = true;
         muted = false;
         if (muteBtn) muteBtn.textContent = "🎤 Mic: ON";
         modal.classList.remove("hidden");
-        startVadMonitor();
+        setUi("listening", "Requesting microphone permission…");
+        const perm = await requestMicPermissionExplicit();
+        if (!active) {
+          if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+          return;
+        }
+        if (!perm.ok) {
+          setUi("idle", perm.denied
+            ? "Microphone permission blocked. Please allow Mic in browser/app settings, then tap orb."
+            : "Microphone unavailable on this device. Please allow Mic access and retry.");
+          return;
+        }
+        if (perm.stream && !vadStream) {
+          vadStream = perm.stream;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC && !vadCtx) {
+              vadCtx = new AC();
+              if (vadCtx.state === "suspended") vadCtx.resume().catch(() => {});
+              const src = vadCtx.createMediaStreamSource(vadStream);
+              vadAnalyser = vadCtx.createAnalyser();
+              vadAnalyser.fftSize = 512;
+              src.connect(vadAnalyser);
+              const buf = new Uint8Array(vadAnalyser.fftSize);
+              const tick = () => {
+                if (!active) return;
+                if (stateMode === "speaking" && !muted && vadAnalyser) {
+                  vadAnalyser.getByteTimeDomainData(buf);
+                  let sum = 0;
+                  for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+                  if (Math.sqrt(sum / buf.length) > 0.085) {
+                    vadLoudFrames++;
+                    if (vadLoudFrames >= 14) { vadLoudFrames = 0; interruptAndListen(); }
+                  } else { vadLoudFrames = Math.max(0, vadLoudFrames - 1); }
+                } else { vadLoudFrames = 0; }
+                vadRaf = requestAnimationFrame(tick);
+              };
+              vadRaf = requestAnimationFrame(tick);
+            }
+          } catch (_) {}
+        } else {
+          startVadMonitor();
+        }
         startListening();
       }
 
@@ -27409,8 +27619,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 236;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v236";
+    const APP_RUNNING_VERSION_NUM = 238;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v238";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36006,7 +36216,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:236, build=recovery?'':"upscmon-20261226-v236";
+const version=recovery?0:238, build=recovery?'':"upscmon-20261226-v238";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

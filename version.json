@@ -1,11 +1,11 @@
 {
-  "versionNum": 236,
-  "versionLabel": "v23.6",
-  "buildSig": "upscmon-20261226-v236",
-  "note": "Add default Indian female multilingual voice persona 'Priya' (friendly, empathetic, conversational) to AI Faculty Live Voice Talk & /faculty/tts backend.",
-  "publishedAt": "2026-12-26T01:42:00+05:30",
+  "versionNum": 238,
+  "versionLabel": "v23.8",
+  "buildSig": "upscmon-20261226-v238",
+  "note": "Fix TTS pronunciation & faster 1st-chunk voice start, remove red highlight on Mic button, rename Device Voice to Select Voice with smart human voices (Priya, J.A.R.V.I.S. Style, Aoede, Kore, Puck), add explicit Mic permission prompt, add Moshiur creator identity, and enforce adult-content warning guardrail across chat & Live Voice.",
+  "publishedAt": "2026-12-26T01:55:00+05:30",
   "shellHashes": {
-    "./index.html": "a1e70de7b7ae068ad1f0efa6f40d55dede2816725f0207aff7e2b45aea0daaf6",
+    "./index.html": "3fb32e7a5ebedb6df7c193a2a71a8aefffdcbaf848b0648257e105f1cb9e305d",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
