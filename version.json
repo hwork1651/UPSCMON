@@ -1,11 +1,11 @@
 {
-  "versionNum": 239,
-  "versionLabel": "v23.9",
-  "buildSig": "upscmon-20261226-v239",
-  "note": "Hotfix ReferenceError (neuralAvailable is not defined) in AI Faculty audio playback and rename voice labels cleanly to Indian Female / British Male.",
-  "publishedAt": "2026-12-26T02:07:00+05:30",
+  "versionNum": 241,
+  "versionLabel": "v24.1",
+  "buildSig": "upscmon-20261226-v241",
+  "note": "Context-aware math/CSAT speech: pronounce math operators (+, -, *, /, %, =, &) and nested math brackets (first/second/third bracket) in English, while keeping normal prose punctuation silent with zero hold.",
+  "publishedAt": "2026-12-26T02:23:00+05:30",
   "shellHashes": {
-    "./index.html": "1e74c1ab3b4e35a1373957dff030a3c805c5602b4d15d93595c4f2ebe0a61eb0",
+    "./index.html": "e3ca7570845cea7ff7bccebde384bd18afcb33542afbb129b243c9a5b11efa78",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

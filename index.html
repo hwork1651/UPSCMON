@@ -7856,7 +7856,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v239";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v241";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -17503,15 +17503,15 @@ ${history}`;
         neq: "is not equal to", lte: "less than or equal to", gte: "greater than or equal to",
         lt: "less than", gt: "greater than", pm: "plus or minus", approx: "approximately",
         sqrt: "square root of", sq: "squared", cube: "cubed", pow: "to the power of",
-        and: "और", to: "से", degC: "डिग्री सेल्सियस", degF: "डिग्री फ़ारेनहाइट", deg: "डिग्री",
-        inf: "infinity", pi: "pi", pct: "प्रतिशत", num: "नंबर", leads: ", जिससे "
+        and: "and", to: "to", degC: "degrees Celsius", degF: "degrees Fahrenheit", deg: "degrees",
+        inf: "infinity", pi: "pi", pct: "percent", num: "number", leads: " "
       } : lang === "bn" ? {
         plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
         neq: "is not equal to", lte: "less than or equal to", gte: "greater than or equal to",
         lt: "less than", gt: "greater than", pm: "plus or minus", approx: "approximately",
         sqrt: "square root of", sq: "squared", cube: "cubed", pow: "to the power of",
-        and: "এবং", to: "থেকে", degC: "ডিগ্রি সেলসিয়াস", degF: "ডিগ্রি ফারেনহাইট", deg: "ডিগ্রি",
-        inf: "infinity", pi: "pi", pct: "শতাংশ", num: "নম্বর", leads: ", ফলে "
+        and: "and", to: "to", degC: "degrees Celsius", degF: "degrees Fahrenheit", deg: "degrees",
+        inf: "infinity", pi: "pi", pct: "percent", num: "number", leads: " "
       } : {
         plus: "plus", minus: "minus", times: "multiplied by", div: "divided by", eq: "equals",
         neq: "is not equal to", lte: "is less than or equal to", gte: "is greater than or equal to",
@@ -17680,6 +17680,63 @@ ${history}`;
         seen.add(key); return true;
       }).join(" ");
     }
+    function convertMathExpressionsForSpeech(text) {
+      let s = toEnglishDigits(String(text || ""));
+      // Detect math/CSAT brackets (containing digits/variables + operators like + - * / × ÷ = % ^)
+      // Pronounce them cleanly in English as first/second/third bracket, while leaving normal prose brackets silent!
+      const isMathInner = (inner) => /(?:\d|[a-zA-Z])\s*[+\-*×÷/=%^]\s*(?:\d|[a-zA-Z(])/.test(inner) || /^[\d\s+\-*×÷/=%^.,a-zA-Z()\[\]{}]+$/.test(inner) && /[+\-*×÷/=%^]/.test(inner);
+      for (let pass = 0; pass < 4; pass++) {
+        const before = s;
+        s = s.replace(/\(([^()]+)\)/g, (m, inner) => isMathInner(inner) ? ` first bracket open ${inner} first bracket close ` : m);
+        s = s.replace(/\{([^{}]+)\}/g, (m, inner) => isMathInner(inner) ? ` second bracket open ${inner} second bracket close ` : m);
+        s = s.replace(/\[([^\[\]]+)\]/g, (m, inner) => isMathInner(inner) ? ` third bracket open ${inner} third bracket close ` : m);
+        if (s === before) break;
+      }
+      // Pronounce math & currency signs in English by default across all languages
+      s = s
+        .replace(/\$\s*(\d[\d,.]*)/g, "dollars $1")
+        .replace(/₹\s*(\d[\d,.]*)/g, "rupees $1")
+        .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 percent")
+        .replace(/%/g, " percent ")
+        .replace(/(\d|[a-zA-Z])\s*\+\s*(\d|[a-zA-Z])/g, "$1 plus $2")
+        .replace(/(\d)\s*-\s*(\d)/g, "$1 minus $2")
+        .replace(/(\d|[a-zA-Z])\s*[×*]\s*(\d|[a-zA-Z])/g, "$1 into $2")
+        .replace(/(\d)\s*[÷\/]\s*(\d)/g, "$1 divided by $2")
+        .replace(/(\d|[a-zA-Z])\s*=\s*(\d|[a-zA-Z])/g, "$1 equals $2")
+        .replace(/\s*\+\s*/g, " plus ")
+        .replace(/\s*=\s*/g, " equals ")
+        .replace(/\s*&\s*/g, " and ");
+      return s;
+    }
+    function dedupeSpeechSentences(text) {
+      const raw = String(text || "").trim();
+      if (!raw) return "";
+      const parts = raw.split(/(?<=[.?!।])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+      if (parts.length <= 1) return raw;
+      const norm = (s) => toEnglishDigits(String(s || "")).toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+      const out = [];
+      const seenLong = new Set();
+      let prevKey = "";
+      for (const p of parts) {
+        const key = norm(p);
+        if (!key) continue;
+        // Skip immediate duplicate sentence/line
+        if (key === prevKey) continue;
+        // Skip if previous short heading is immediately echoed verbatim at the start of this sentence
+        if (prevKey && prevKey.length >= 10 && prevKey.length <= 70 && key.startsWith(prevKey + " ") && out.length) {
+          out[out.length - 1] = p;
+          prevKey = key;
+          if (key.length >= 24) seenLong.add(key);
+          continue;
+        }
+        // Skip repeated long lines anywhere in the same spoken reply (preserve short intentional connectors)
+        if (key.length >= 24 && seenLong.has(key)) continue;
+        if (key.length >= 24) seenLong.add(key);
+        out.push(p);
+        prevKey = key;
+      }
+      return out.join(" ").trim();
+    }
     function stripForSpeech(htmlOrText, langHint = "en") {
       const tmp = document.createElement("div");
       // Put clean sentence breaks between block elements (no comma spam!)
@@ -17695,8 +17752,8 @@ ${history}`;
       if (langHint === "hi") {
         // Native Devanagari phonetics so Hindi TTS pronounces every UPSC term, acronym, number & Indian institution naturally!
         plain = plain
-          .replace(/₹\s*(\d[\d,.]*)/g, "$1 रुपये")
-          .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 प्रतिशत")
+          .replace(/₹\s*(\d[\d,.]*)/g, "rupees $1")
+          .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 percent")
           .replace(/\bGS\s*IV\b/gi, "जीएस पेपर चार")
           .replace(/\bGS\s*III\b/gi, "जीएस पेपर तीन")
           .replace(/\bGS\s*II\b/gi, "जीएस पेपर दो")
@@ -17752,8 +17809,8 @@ ${history}`;
           .replace(/\//g, " या ");
       } else if (langHint === "bn") {
         plain = plain
-          .replace(/₹\s*(\d[\d,.]*)/g, "$1 টাকা")
-          .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 শতাংশ")
+          .replace(/₹\s*(\d[\d,.]*)/g, "rupees $1")
+          .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 percent")
           .replace(/\bArt\.\s*/gi, "ধারা ")
           .replace(/\bSec\.\s*/gi, "সেকশন ")
           .replace(/\be\.g\.\s*/gi, "উদাহরণস্বরূপ ")
@@ -17857,21 +17914,19 @@ ${history}`;
           .replace(/\//g, " or ");
       }
 
-      plain = plain
-        // Remove markdown/brackets/symbols cleanly into smooth spaces (NO artificial comma pauses!)
-        .replace(/[()\[\]{}"'`*#_~|•·→←▾▴]+/g, " ")
-        .replace(/[–—]+/g, " ")
-        .replace(/\s+-\s+/g, " ")
-        .replace(/[:;]+/g, langHint === "hi" || langHint === "bn" ? "। " : ". ")
-        .replace(/\.{2,}/g, ". ")
+      plain = convertMathExpressionsForSpeech(plain)
+        // Strip ALL non-semantic punctuation, brackets, quotes, slashes, dashes so voice NEVER holds or pronounces them
+        .replace(/[()\[\]{}"'`*#_~|\\\/•·→←▾▴^<>]+/g, " ")
+        .replace(/[–—\-]+/g, " ")
+        .replace(/[:;,]+/g, " ")
+        .replace(/\.{2,}/g, " ")
         .replace(/[।॥]+/g, "। ")
-        .replace(/,\s*,+/g, ", ")
         .replace(/\.\s*\./g, ".")
         .replace(/।\s*।/g, "।")
         .replace(/\s+/g, " ")
         .replace(/^[.,।\s]+|[.,\s]+$/g, "")
         .trim();
-      return plain;
+      return dedupeSpeechSentences(plain);
     }
 
     let speechQueueCancelled = false;
@@ -17925,11 +17980,19 @@ ${history}`;
       facultySpeedBtn.addEventListener("click", () => {
         facultySpeedIdx = (facultySpeedIdx + 1) % FACULTY_SPEED_STEPS.length;
         facultyVoiceSpeed = FACULTY_SPEED_STEPS[facultySpeedIdx];
-        facultySpeedBtn.textContent = `⚡ ${facultyVoiceSpeed.toFixed(facultyVoiceSpeed === 0.75 || facultyVoiceSpeed === 1.15 || facultyVoiceSpeed === 1.25 ? 2 : 1)}x`;
-        if (activeFacultySpeechCtx.active) {
+        facultySpeedBtn.textContent = `${facultyVoiceSpeed.toFixed(facultyVoiceSpeed === 0.75 || facultyVoiceSpeed === 1.15 || facultyVoiceSpeed === 1.25 ? 2 : 1)}x`;
+        // Live speed adjustment on active HTML Audio — NEVER restart from beginning!
+        if (activeFacultyAudio) {
+          try {
+            activeFacultyAudio.preservesPitch = true;
+            activeFacultyAudio.webkitPreservesPitch = true;
+            activeFacultyAudio.playbackRate = facultyVoiceSpeed;
+          } catch (e) {}
+          return;
+        }
+        // Only for offline browser speechSynthesis fallback, resume from current chunk (not start)
+        if (activeFacultySpeechCtx.active && typeof window !== "undefined" && window.speechSynthesis && window.speechSynthesis.speaking) {
           restartActiveFacultySpeechLive();
-        } else if (activeFacultyAudio) {
-          try { activeFacultyAudio.playbackRate = facultyVoiceSpeed; } catch (e) {}
         }
       });
     }
@@ -18244,7 +18307,7 @@ ${history}`;
         // 1. Smart Human Gemini Neural Voice via /faculty/tts (Priya, J.A.R.V.I.S. Style, Aoede, Kore, Puck)
         const smartHumanVoices = ["priya_in", "jarvis_uk", "Aoede", "Kore", "Puck"];
         if (smartHumanVoices.includes(persona) && typeof window.__upscmonSpeakHumanChunks === "function" && navigator.onLine) {
-          const spokenOk = await window.__upscmonSpeakHumanChunks(speechTextReady, persona, mySessionId);
+          const spokenOk = await window.__upscmonSpeakHumanChunks(speechTextReady, persona, mySessionId, activeFacultySpeechCtx.currentChunkIdx);
           if (spokenOk || speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) {
             if (mySessionId === activeFacultySpeechCtx.sessionId && !speechQueueCancelled) {
               activeFacultySpeechCtx.active = false;
@@ -20297,10 +20360,8 @@ ${history}`;
       }
 
       function cleanForNaturalTts(text) {
-        let s = toEnglishDigits(String(text || ""));
-        s = s
-          .replace(/https?:\/\/\S+/g, " ")
-          .replace(/[*#_`~>]+/g, " ")
+        let s = String(text || "").replace(/https?:\/\/\S+/g, " ");
+        s = (typeof convertMathExpressionsForSpeech === "function" ? convertMathExpressionsForSpeech(s) : toEnglishDigits(s))
           .replace(/\bGS[-\s]?IV\b/gi, "GS Paper 4")
           .replace(/\bGS[-\s]?III\b/gi, "GS Paper 3")
           .replace(/\bGS[-\s]?II\b/gi, "GS Paper 2")
@@ -20321,13 +20382,15 @@ ${history}`;
           .replace(/\bGST\b/g, "G S T")
           .replace(/\bDPSP\b/g, "D P S P")
           .replace(/\bNCERT\b/g, "N C E R T")
-          .replace(/₹\s*(\d)/g, "rupees $1")
-          .replace(/(\d)\s*%/g, "$1 percent")
           .replace(/\s*&\s*/g, " and ")
-          .replace(/\s*\/\s*/g, " or ")
+          // Strip ALL non-semantic punctuation, brackets, quotes, slashes, dashes so voice NEVER holds or pronounces them
+          .replace(/[()\[\]{}"'`*#_~|\\\/•·→←▾▴^<>]+/g, " ")
+          .replace(/[–—\-]+/g, " ")
+          .replace(/[:;,]+/g, " ")
+          .replace(/\.{2,}/g, " ")
           .replace(/\s+/g, " ")
           .trim();
-        return s;
+        return typeof dedupeSpeechSentences === "function" ? dedupeSpeechSentences(s) : s;
       }
 
       function splitLiveTtsChunks(text, maxChunks = 6) {
@@ -20559,17 +20622,19 @@ Aspirant said: ${spokenText}`;
         }
       }
 
-      window.__upscmonSpeakHumanChunks = async function(fullText, voiceId, expectedSessionId) {
-        const chunks = splitLiveTtsChunks(fullText, 8);
+      window.__upscmonSpeakHumanChunks = async function(fullText, voiceId, expectedSessionId, startIdx = 0) {
+        const chunks = splitLiveTtsChunks(fullText, 12);
         if (!chunks.length) return false;
+        const firstIdx = Math.min(chunks.length - 1, Math.max(0, Number(startIdx) || 0));
         const ctrl = new AbortController();
-        let nextP = fetchHumanVoiceAudio(chunks[0], ctrl.signal, voiceId);
+        let nextP = fetchHumanVoiceAudio(chunks[firstIdx], ctrl.signal, voiceId);
         let playedAny = false;
-        for (let i = 0; i < chunks.length; i++) {
+        for (let i = firstIdx; i < chunks.length; i++) {
           if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) {
             try { ctrl.abort(); } catch (_) {}
             return playedAny;
           }
+          activeFacultySpeechCtx.currentChunkIdx = i;
           const d = await nextP.catch(() => null);
           if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
           if (i + 1 < chunks.length) {
@@ -27620,8 +27685,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 239;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v239";
+    const APP_RUNNING_VERSION_NUM = 241;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v241";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36217,7 +36282,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:239, build=recovery?'':"upscmon-20261226-v239";
+const version=recovery?0:241, build=recovery?'':"upscmon-20261226-v241";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
