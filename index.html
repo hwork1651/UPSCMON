@@ -7813,7 +7813,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v231";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v232";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18815,7 +18815,7 @@ ${history}`;
       // Stage 1 Fast Batched Thumbnail Triage for scanned PDF pages or multiple uploaded images (up to 6 thumbnails in ONE call!)
       async function triageVisualBatch(items,query,signal){
         if(!Array.isArray(items)||!items.length)return [];
-        const parts=[{text:"Fast UPSC CSE Newspaper/Document Visual Triage. Inspect each numbered page/image thumbnail's headline, title, map, chart, diagram, or topic. Mark relevant=true ONLY for UPSC CSE syllabus content (Polity, Governance, Supreme Court, Parliament, Economy, RBI, Budget, IR, Geography, Environment, Science & Tech, History/Culture, Social Justice, Internal Security, Ethics, Editorials/Explainers, Study Notes, NCERT, CSAT questions). Mark relevant=false for advertisements, classifieds, sports scores/IPL, cinema/entertainment, horoscopes, matrimonials, stock tables, local crime/weather, memes, or non-study photos. Return ONLY a JSON array: [{"id":1,"relevant":true,"headline":"short topic","kind":"article|editorial|diagram|map|notes|ad|non_upsc"}]. User context: "+String(query||"UPSC CSE relevant topics").slice(0,300)}];
+        const parts=[{text:`Fast UPSC CSE Newspaper/Document Visual Triage. Inspect each numbered page/image thumbnail's headline, title, map, chart, diagram, or topic. Mark relevant=true ONLY for UPSC CSE syllabus content (Polity, Governance, Supreme Court, Parliament, Economy, RBI, Budget, IR, Geography, Environment, Science & Tech, History/Culture, Social Justice, Internal Security, Ethics, Editorials/Explainers, Study Notes, NCERT, CSAT questions). Mark relevant=false for advertisements, classifieds, sports scores/IPL, cinema/entertainment, horoscopes, matrimonials, stock tables, local crime/weather, memes, or non-study photos. Return ONLY a JSON array: [{"id":1,"relevant":true,"headline":"short topic","kind":"article|editorial|diagram|map|notes|ad|non_upsc"}]. User context: `+String(query||"UPSC CSE relevant topics").slice(0,300)}];
         items.forEach(it=>{
           parts.push({text:`[Item ${it.id}]`});
           parts.push({inlineData:{mimeType:"image/jpeg",data:it.thumbBase64}});
@@ -19115,7 +19115,7 @@ ${history}`;
                     // Split back per page marker [PAGE X] or attach combined to first page in batch
                     for(let k=0;k<vb.length;k++){
                       const pNum=vb[k].id;
-                      const reCur=new RegExp("\[PAGE\s*"+pNum+"[^\]]*\]([\s\S]*?)(?=\[PAGE\s*\d+|$)","i");
+                      const reCur=new RegExp("\\[PAGE\\s*"+pNum+"[^\\]]*\\]([\\s\\S]*?)(?=\\[PAGE\\s*\\d+|$)","i");
                       const mP=txt.match(reCur);
                       const seg=(mP&&mP[1].trim())||(vb.length===1?txt:"");
                       if(seg.length>=20){
@@ -27030,8 +27030,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 231;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v231";
+    const APP_RUNNING_VERSION_NUM = 232;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v232";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -35627,7 +35627,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:231, build=recovery?'':"upscmon-20261226-v231";
+const version=recovery?0:232, build=recovery?'':"upscmon-20261226-v232";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

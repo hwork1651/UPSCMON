@@ -1,11 +1,11 @@
 {
-  "versionNum": 231,
-  "versionLabel": "v23.1",
-  "buildSig": "upscmon-20261226-v231",
-  "note": "Add Smart 2-Stage UPSC Newspaper/Document/Image Scanner (fast headline & visual triage -> deep scan only UPSC-relevant pages/images with Prelims & Mains POV), speed up AI Faculty via thinkingBudget control + fast-path language finalizer, and enforce English digits (0-9) globally across Hindi and Bengali modes.",
-  "publishedAt": "2026-12-26T00:48:00+05:30",
+  "versionNum": 232,
+  "versionLabel": "v23.2",
+  "buildSig": "upscmon-20261226-v232",
+  "note": "Hotfix SyntaxError in triageVisualBatch (line 18818) and fix RegExp escaping in fastVisionExtractPages so startup and preserved user sessions work cleanly without re-login.",
+  "publishedAt": "2026-12-26T00:58:00+05:30",
   "shellHashes": {
-    "./index.html": "a4f88b51de64c40f8f47eb5845b15a7fbac47083c1f33eefe8dc7df40808b01e",
+    "./index.html": "87a1733c9902149a1a8121b6c81d1e411f3a9a34772098cecc20bb1d73293dfe",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
