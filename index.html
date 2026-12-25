@@ -7813,7 +7813,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v228";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v229";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -14898,16 +14898,34 @@ STRICT RULES:
       const gateway = String(window.UPSCMON_AI_PROXY || '').trim();
       if (['faculty','lens'].includes(feature) && /^https:\/\//i.test(gateway) && navigator.onLine) {
         const _hasImgPart = Array.isArray(parts) && parts.some(p => p && (p.inlineData || p.inline_data));
+        const reqLang=String(window.__upscmonActiveFacultyLang||'').trim().toLowerCase();
+        const _joinedTxt = (!_hasImgPart && Array.isArray(parts)) ? parts.map(p => (p && typeof p.text === 'string') ? p.text : '').join('\n') : '';
+        const _msgSlice = _joinedTxt.includes('Aspirant message:') ? _joinedTxt.slice(_joinedTxt.lastIndexOf('Aspirant message:')) : _joinedTxt;
+        const _isLiveAsk = /(?:\b(?:latest|recent|recently|today|yesterday|current\s+affairs?|news|update|2024|2025|2026|2027|budget|economic\s+survey|abhi|aaj|haal\s+hi|taaza)\b|वर्तमान|हाल\s*ही|आज|समाचार|বর্তমান|সাম্প্রতিক|আজকের)/i.test(_msgSlice);
+        const _canCacheGw = !_hasImgPart && feature === 'faculty' && _joinedTxt.length > 0 && _joinedTxt.length < 18000 && !_isLiveAsk && (typeof facultyMode === 'undefined' || facultyMode !== 'evaluator');
+        const _gwCacheKey = _canCacheGw ? `gw::${feature}::${reqLang}::${_joinedTxt}` : '';
+        if (_gwCacheKey && _geminiRespCache.has(_gwCacheKey)) {
+          const hit = _geminiRespCache.get(_gwCacheKey);
+          if (hit && Date.now() - hit.ts < 600000) {
+            return { ok: true, text: hit.text, model: hit.model || 'shared-gemini', grounding: hit.grounding, cached: true };
+          }
+          _geminiRespCache.delete(_gwCacheKey);
+        }
         const controller = new AbortController(); const timer = setTimeout(()=>controller.abort(), _hasImgPart ? 110000 : 65000);
         try {
-          const reqLang=String(window.__upscmonActiveFacultyLang||'').trim().toLowerCase();
           const sessionToken=cloudProfileToken(getActiveSession());
           if(!sessionToken) { console.warn('Faculty gateway: verified aspirant session missing'); return {ok:false,reason:'gateway_401',text:''}; }
           const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({path:'/faculty',sessionToken,responseLanguage:['en','hi','bn'].includes(reqLang)?reqLang:'',payload:{contents:[{parts}],generationConfig:{temperature:0.25,maxOutputTokens:8192}}}),signal:controller.signal});
           const j = await r.json(); const c = j.data?.candidates?.[0];
           if(j.status!==200) { console.warn('Faculty gateway status',j.status,j.error); return {ok:false,reason:'gateway_'+j.status,text:''}; }
           const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
-          if(r.ok && j.status===200 && text && (!c.finishReason||['STOP'].includes(c.finishReason))) return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+          if(r.ok && j.status===200 && text && (!c.finishReason||['STOP'].includes(c.finishReason))) {
+            if (_gwCacheKey) {
+              if (_geminiRespCache.size >= 40) { const firstK = _geminiRespCache.keys().next().value; if (firstK) _geminiRespCache.delete(firstK); }
+              _geminiRespCache.set(_gwCacheKey, { text, model: 'shared-gemini', grounding: c.groundingMetadata, ts: Date.now() });
+            }
+            return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+          }
         } catch(e) { console.warn('Faculty gateway unavailable'); } finally {clearTimeout(timer);}
         return {ok:false,reason:'service_unavailable',text:''};
       }
@@ -15416,13 +15434,13 @@ STRICT RULES:
     }
     function facultyNeedsNativeScript(text,lang) {
       if(!["hi","bn","en"].includes(lang))return false;
-      const plain=String(text||"").replace(/```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([^\n]*?\\\)|\$[^$\n]+\$/g," ").replace(/https?:\/\/\S+/g," ").replace(/\([^()]*[A-Za-z][^()]*\)/g," ").replace(/\b(?:UPSCMON|UPSC|CSE|NCERT|CSAT|GS|PYQs?|MCQs?|PIB|GDP|RBI|PDF|OCR|AI|IAS|IPS|OTP|Article\s+\d+[A-Z]?)\b/g," ");
+      const plain=String(text||"").replace(/```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([^\n]*?\\\)|\$[^$\n]+\$/g," ").replace(/https?:\/\/\S+/g," ").replace(/\([^()]*[A-Za-z][^()]*\)/g," ").replace(/\b(?:UPSCMON|UPSC|CSE|NCERT|CSAT|GS|PYQs?|MCQs?|PIB|GDP|RBI|PDF|OCR|AI|IAS|IPS|OTP|CO2|N2O|CH4|PM2\.5|PM10|pH|DNA|RNA|mRNA|Article\s+\d+[A-Z]?|Section\s+\d+[A-Z]?|Schedule\s+\d+|Part\s+[IVX]+|e\.g\.|i\.e\.|vs\.?)\b/g," ").replace(/\b[A-Z]{2,6}\d{0,2}s?\b/g," ");
       if(lang==="en")return /[\u0904-\u0939\u0985-\u09b9]/.test(plain)||(/\b(?:hai|hain|mein|kyunki|aap|nahi|karo|liye)\b/gi.test(plain)&&((plain.match(/\b(?:hai|hain|mein|kyunki|aap|nahi|karo|liye)\b/gi)||[]).length>=2));
       const script=lang==="hi"?/[\u0900-\u097f]/g:/[\u0980-\u09ff]/g;
       return plain.split(/\n|[।!?]\s*/).some(line=>{
         const roman=(line.match(/\b[A-Za-z]{2,}\b/g)||[]),native=(line.match(script)||[]).length;
         const romanHindi=(line.match(/\b(?:hai|hain|tha|the|thi|mein|me|ko|ka|ki|ke|aur|nahi|nahin|kya|liye|sak(?:ta|ti|te)|hota|hoti|uske|inke|sirf|karne|jaye|raha|rahe|jab|se|ya|bhi|par|hote)\b/gi)||[]).length;
-        return romanHindi>=2 || (roman.length>=3&&native<roman.join("").length*1.1) || (roman.length>=1&&!native&&roman.join("").length>=3);
+        return romanHindi>=2 || (roman.length>=4&&native<roman.join("").length*1.0) || (roman.length>=3&&!native&&roman.join("").length>=12);
       });
     }
     function facultyCleanLine(raw) {
@@ -15642,9 +15660,23 @@ STRICT RULES:
         return tmp.innerHTML;
       }catch(e){return htmlStr;}
     }
+    function facultyNeedsFullAiRewrite(text,lang){
+      if(!["hi","bn","en"].includes(lang))return false;
+      const plain=String(text||"").replace(/```[\s\S]*?```|`[^`\n]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g," ").replace(/https?:\/\/\S+/g," ").replace(/\([^()]*[A-Za-z][^()]*\)/g," ").replace(/\b[A-Z]{2,6}\d{0,2}s?\b/g," ");
+      if(lang==="en"){
+        const nonEn=(plain.match(/[\u0904-\u0939\u0985-\u09b9]/g)||[]).length;
+        const romanHi=(plain.match(/\b(?:hai|hain|mein|kyunki|aap|nahi|karo|liye)\b/gi)||[]).length;
+        return nonEn>=18 || romanHi>=4;
+      }
+      const script=lang==="hi"?/[\u0900-\u097f]/g:/[\u0980-\u09ff]/g;
+      const nativeLen=(plain.match(script)||[]).length;
+      const romanLen=(plain.match(/[A-Za-z]/g)||[]).length;
+      const romanHi=(plain.match(/\b(?:hai|hain|tha|the|thi|mein|kyunki|nahi|nahin|kya|liye|sakta|sakti|hota|hoti|sirf|karne|raha|rahe)\b/gi)||[]).length;
+      return romanHi>=4 || nativeLen<40 || (romanLen>60 && nativeLen<romanLen*1.2);
+    }
     async function facultyPrepareAnswerText(text,lang,forceRewrite=false){
       if(!["hi","bn","en"].includes(lang))return text;
-      if(!forceRewrite&&!facultyNeedsNativeScript(text,lang))return text;
+      if(!forceRewrite&&(!facultyNeedsNativeScript(text,lang)||!facultyNeedsFullAiRewrite(text,lang)))return text;
       const prevLang=window.__upscmonActiveFacultyLang;
       window.__upscmonActiveFacultyLang=lang;
       try{
@@ -26764,8 +26796,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 228;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v228";
+    const APP_RUNNING_VERSION_NUM = 229;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v229";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -35361,7 +35393,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:228, build=recovery?'':"upscmon-20261226-v228";
+const version=recovery?0:229, build=recovery?'':"upscmon-20261226-v229";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
