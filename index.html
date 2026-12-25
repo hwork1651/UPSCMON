@@ -7856,7 +7856,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v243";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v244";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18308,16 +18308,21 @@ ${history}`;
         }
         if (speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) return;
 
-        // 1. Smart Human Gemini Neural Voice via /faculty/tts (Priya, J.A.R.V.I.S. Style, Aoede, Kore, Puck)
+        // 1. Smart Human Gemini Neural Voice via /faculty/tts (Indian Female / Priya, British Male / J.A.R.V.I.S., Aoede, Kore, Puck)
         const smartHumanVoices = ["priya_in", "jarvis_uk", "Aoede", "Kore", "Puck"];
         if (smartHumanVoices.includes(persona) && typeof window.__upscmonSpeakHumanChunks === "function" && navigator.onLine) {
-          const spokenOk = await window.__upscmonSpeakHumanChunks(speechTextReady, persona, mySessionId, activeFacultySpeechCtx.currentChunkIdx);
+          // Pass natural cleanSpeech directly (without forced Devanagari transliteration) so Priya (Aoede) keeps exact multilingual Indian accent
+          const spokenOk = await window.__upscmonSpeakHumanChunks(cleanSpeech, persona, mySessionId, activeFacultySpeechCtx.currentChunkIdx);
           if (spokenOk || speechQueueCancelled || mySessionId !== activeFacultySpeechCtx.sessionId) {
             if (mySessionId === activeFacultySpeechCtx.sessionId && !speechQueueCancelled) {
               activeFacultySpeechCtx.active = false;
               if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.add("hidden");
             }
             return;
+          }
+          // If neural voice quota/proxy failed, inform user instead of silently switching to a different voice
+          if (typeof facultyPlaybackError === "function") {
+            facultyPlaybackError("Selected neural voice is temporarily busy — using fallback voice.");
           }
         }
         if (mySessionId !== activeFacultySpeechCtx.sessionId || speechQueueCancelled) return;
@@ -20555,7 +20560,7 @@ ${history}`;
             const allowed = ["Aoede", "Kore", "Leda", "Puck", "Charon"];
             const voiceName = isPriya ? "Aoede" : (isJarvis ? "Charon" : (allowed.includes(reqVoice) ? reqVoice : "Aoede"));
             const stylePrompt = isPriya
-              ? "Speak as Priya, a natural Indian female mentor with a warm, friendly, empathetic, and conversational Indian accent (multilingual: seamlessly pronounce English, Hindi, Hinglish, and Bengali words naturally). Use natural human pacing. Read only the following text:\n\n"
+              ? "Speak as Priya, a natural Indian female mentor with a warm, friendly, empathetic, and conversational Indian accent (multilingual: seamlessly pronounce English, Hindi, Hinglish, and Bengali words naturally). Use human pacing and gentle pauses. Read only the following text:\n\n"
               : (isJarvis
                 ? "Speak in a calm, crisp, refined, polite British-accented male AI assistant voice (J.A.R.V.I.S.-style: composed, intelligent, articulate, steady pace, seamless multilingual pronunciation for English, Hindi, Hinglish, and Bengali). Read only the following text:\n\n"
                 : "Speak naturally like a warm, clear Indian UPSC mentor in a real human conversation. Read only the following text:\n\n");
@@ -27762,8 +27767,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 243;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v243";
+    const APP_RUNNING_VERSION_NUM = 244;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v244";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36359,7 +36364,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:243, build=recovery?'':"upscmon-20261226-v243";
+const version=recovery?0:244, build=recovery?'':"upscmon-20261226-v244";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

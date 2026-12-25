@@ -1,11 +1,11 @@
 {
-  "versionNum": 243,
-  "versionLabel": "v24.3",
-  "buildSig": "upscmon-20261226-v243",
-  "note": "Fix AI Faculty voice stopping after first paragraph/full stop: remove 12-chunk truncation cap, use 620-char chunks after fast 1st chunk, and add automatic chunk retry + continue so full responses read smoothly to the very end.",
-  "publishedAt": "2026-12-26T02:35:00+05:30",
+  "versionNum": 244,
+  "versionLabel": "v24.4",
+  "buildSig": "upscmon-20261226-v244",
+  "note": "Lock exact v23.6 Indian Female (Priya / Aoede) multilingual voice delivery: pass natural un-transliterated text to Gemini Neural TTS, restore exact gentle-pauses prompt, and show notice if neural voice is busy instead of silent voice switch.",
+  "publishedAt": "2026-12-26T02:41:00+05:30",
   "shellHashes": {
-    "./index.html": "35571549b19f2807f605207daceab30dbf1265d1edb407fd50d5a5252de8000d",
+    "./index.html": "8d9a3d71090f68d34ff910ae3e830c901d8acc2b80d2e6a870f94792b0af9a55",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
