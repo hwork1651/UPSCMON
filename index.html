@@ -4006,11 +4006,11 @@ function doPost(e) {
               </select>
               <select id="faculty-voice-tone" data-no-translate="true" title="Select Voice" aria-label="Select Voice"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none" translate="no">
-                <option value="priya_in" selected>🎙️ Select Voice: Priya · Indian Friendly (Female)</option>
-                <option value="jarvis_uk">🤖 Select Voice: J.A.R.V.I.S. Style (British Male)</option>
-                <option value="Aoede">✨ Select Voice: Aoede (Warm Female)</option>
-                <option value="Kore">🌸 Select Voice: Kore (Clear Female)</option>
-                <option value="Puck">🔊 Select Voice: Puck (Male)</option>
+                <option value="priya_in" selected>🎙️ Select Voice: Indian Female</option>
+                <option value="jarvis_uk">🎙️ Select Voice: British Male</option>
+                <option value="Aoede">✨ Select Voice: Warm Female</option>
+                <option value="Kore">🌸 Select Voice: Clear Female</option>
+                <option value="Puck">🔊 Select Voice: Neutral Male</option>
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
               <button id="faculty-autospeak-btn" type="button"
@@ -4173,11 +4173,11 @@ function doPost(e) {
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[205px] truncate">
-          <option value="priya_in" selected>Priya · Indian Friendly (Female)</option>
-          <option value="jarvis_uk">J.A.R.V.I.S. Style (British Male)</option>
-          <option value="Aoede">Aoede (Warm Female)</option>
-          <option value="Kore">Kore (Clear Female)</option>
-          <option value="Puck">Puck (Male)</option>
+          <option value="priya_in" selected>Indian Female</option>
+          <option value="jarvis_uk">British Male</option>
+          <option value="Aoede">Warm Female</option>
+          <option value="Kore">Clear Female</option>
+          <option value="Puck">Neutral Male</option>
         </select>
         <button id="flv-close-btn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white">End</button>
       </div>
@@ -7856,7 +7856,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v238";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v239";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18254,6 +18254,7 @@ ${history}`;
           }
         }
         if (mySessionId !== activeFacultySpeechCtx.sessionId || speechQueueCancelled) return;
+        let neuralAvailable = false;
 
         // 2. Google Studio Native Female Voice with ZERO-GAP PREFETCH PIPELINE
         //    (Bypasses Pollinations openai-audio which drifted into random languages; preloads next audio chunk while current plays so there are ZERO awkward pauses!)
@@ -27619,8 +27620,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 238;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v238";
+    const APP_RUNNING_VERSION_NUM = 239;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v239";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36216,7 +36217,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:238, build=recovery?'':"upscmon-20261226-v238";
+const version=recovery?0:239, build=recovery?'':"upscmon-20261226-v239";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
