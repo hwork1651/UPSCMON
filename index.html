@@ -742,12 +742,31 @@
     }
     #view-dailypaper {
       overflow-x: hidden !important;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      overscroll-behavior: contain !important;
+      overflow-y: visible !important;
+      overscroll-behavior: auto !important;
     }
-    #dp-inline-pdf-panel,
-    #dp-inline-canvas-wrap,
+    /* Normal mode: let PDF flow naturally inside the page so middle-of-screen drag scrolls the entire Daily Paper section smoothly */
+    #dp-inline-pdf-panel:not(.fixed) {
+      overflow-y: visible !important;
+      overflow-x: hidden !important;
+      overscroll-behavior: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      position: static !important;
+      inset: auto !important;
+    }
+    #dp-inline-pdf-panel:not(.fixed) #dp-inline-canvas-wrap {
+      overflow-y: visible !important;
+      overflow-x: auto !important;
+      max-height: none !important;
+      overscroll-behavior: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-x pan-y pinch-zoom !important;
+    }
+    #dp-inline-pdf-panel:not(.fixed) #dp-inline-pdf-canvas,
+    #dp-inline-pdf-panel:not(.fixed) #dp-inline-img {
+      touch-action: pan-x pan-y pinch-zoom !important;
+    }
     #dp-reader-modal,
     #upv-root #upv-scroll {
       overflow-y: auto !important;
@@ -766,24 +785,16 @@
       position: static !important;
     }
     #view-dailypaper.daily-paper-scroll-active {
-      overflow-y: auto !important;
+      overflow-y: visible !important;
       overflow-x: hidden !important;
-      -webkit-overflow-scrolling: touch !important;
       touch-action: pan-y pinch-zoom !important;
       height: auto !important;
       max-height: none !important;
       position: static !important;
       inset: auto !important;
     }
-    #dp-inline-pdf-panel.daily-paper-scroll-active:not(.fixed) {
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
-      height: auto !important;
-      max-height: none !important;
-      position: static !important;
-      inset: auto !important;
-    }
-    #dp-inline-pdf-panel.fixed.daily-paper-scroll-active {
+    #dp-inline-pdf-panel.fixed.daily-paper-scroll-active,
+    #dp-inline-pdf-panel.fixed {
       overflow-y: auto !important;
       overflow-x: hidden !important;
       -webkit-overflow-scrolling: touch !important;
@@ -792,9 +803,54 @@
       height: 100dvh !important;
     }
     #dp-inline-pdf-panel.fixed #dp-inline-canvas-wrap {
+      overflow-y: auto !important;
+      overflow-x: auto !important;
+      overscroll-behavior-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      touch-action: pan-x pan-y pinch-zoom !important;
       max-height: none !important;
       flex: 1 1 auto !important;
       min-height: 0 !important;
+    }
+    /* Floating side Up/Down scroll arrows — visible ONLY when Daily Paper section is open */
+    #dp-side-scroll-arrows {
+      position: fixed;
+      right: max(10px, env(safe-area-inset-right, 0px));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 99500;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    #dp-side-scroll-arrows.hidden {
+      display: none !important;
+    }
+    #dp-side-scroll-arrows button {
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(15, 23, 42, 0.82);
+      color: #f8fafc;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    #dp-side-scroll-arrows button:active {
+      transform: scale(0.92);
+      background: rgba(79, 70, 229, 0.95);
     }
     #dp-reader-modal.daily-paper-scroll-active {
       overflow-y: auto !important;
@@ -3562,7 +3618,7 @@ function doPost(e) {
 
           <div id="dp-inline-reader-grid" class="flex flex-col lg:flex-row items-stretch gap-3 lg:gap-0 flex-1 min-h-0">
             <!-- Large Spacious Reading Canvas (Android-Optimized Touch/Pinch/Scroll + Zero Blank Canvas) -->
-            <div id="dp-inline-canvas-wrap" style="touch-action: pan-x pan-y pinch-zoom; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;" class="relative flex-1 min-w-0 bg-slate-200/80 rounded-xl border border-slate-300 p-2 sm:p-4 flex flex-col justify-start items-start overflow-auto max-h-[84vh] min-h-[420px]">
+            <div id="dp-inline-canvas-wrap" style="touch-action: pan-x pan-y pinch-zoom; -webkit-overflow-scrolling: touch; overscroll-behavior: auto;" class="relative flex-1 min-w-0 bg-slate-200/80 rounded-xl border border-slate-300 p-2 sm:p-4 flex flex-col justify-start items-start overflow-x-auto min-h-[420px]">
               <div id="dp-inline-loading-box" class="hidden w-full my-auto mx-auto py-12 flex flex-col items-center justify-center gap-3 text-slate-700">
                 <span class="upsc-spinner" style="width:28px;height:28px;border-width:3px;border-color:rgba(79,70,229,0.22);border-top-color:#4f46e5;"></span>
                 <p id="dp-inline-loading-text" class="text-xs sm:text-sm font-bold text-slate-700">Loading newspaper PDF pages...</p>
@@ -3698,6 +3754,12 @@ function doPost(e) {
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Side Up/Down Scroll Arrows (Visible ONLY when Daily Paper section is open) -->
+      <div id="dp-side-scroll-arrows" data-no-translate="true" translate="no" lang="en" class="hidden" aria-label="Scroll Daily Paper controls">
+        <button id="dp-side-scroll-up-btn" type="button" title="Scroll Paper Up" aria-label="Scroll Daily Paper Up">▲</button>
+        <button id="dp-side-scroll-down-btn" type="button" title="Scroll Paper Down" aria-label="Scroll Daily Paper Down">▼</button>
       </div>
     </section>
 
@@ -7784,7 +7846,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261224-v221";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v222";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26639,8 +26701,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 221;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261224-v221";
+    const APP_RUNNING_VERSION_NUM = 222;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v222";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -31158,6 +31220,97 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
       });
     }
 
+    // Floating side Up/Down scroll arrows for Daily Paper (visible ONLY when #view-dailypaper is active)
+    (function initDpSideScrollArrows() {
+      const box = document.getElementById("dp-side-scroll-arrows");
+      const upBtn = document.getElementById("dp-side-scroll-up-btn");
+      const downBtn = document.getElementById("dp-side-scroll-down-btn");
+      const dpView = document.getElementById("view-dailypaper");
+      if (!box || !upBtn || !downBtn || !dpView) return;
+
+      const syncVisibility = () => {
+        const dpOpen = !dpView.classList.contains("hidden");
+        const devOpen = (() => { const el = document.getElementById("dev-control-page"); return el && !el.classList.contains("hidden"); })();
+        const authOpen = (() => { const el = document.getElementById("auth-gate-screen"); return el && !el.classList.contains("hidden"); })();
+        box.classList.toggle("hidden", !(dpOpen && !devOpen && !authOpen));
+      };
+      window.__upscmonSyncDpScrollArrows = syncVisibility;
+      syncVisibility();
+
+      try {
+        const obs = new MutationObserver(syncVisibility);
+        [dpView, document.getElementById("dev-control-page"), document.getElementById("auth-gate-screen")].forEach((el) => {
+          if (el) obs.observe(el, { attributes: true, attributeFilter: ["class"] });
+        });
+      } catch (_) {}
+
+      const scrollDpBy = (deltaY, smooth) => {
+        const behavior = smooth ? "smooth" : "auto";
+        // 1. Smooth View (UpscPdfViewer)
+        const upvScroll = document.querySelector("#upv-root #upv-scroll");
+        if (upvScroll && upvScroll.offsetParent !== null) {
+          upvScroll.scrollBy({ top: deltaY, behavior });
+          return;
+        }
+        // 2. Fallback modal reader
+        const modal = document.getElementById("dp-reader-modal");
+        if (modal && !modal.classList.contains("hidden")) {
+          const split = document.getElementById("dp-split-wrap");
+          const tgt = (split && split.scrollHeight > split.clientHeight + 4) ? split : modal;
+          tgt.scrollBy({ top: deltaY, behavior });
+          return;
+        }
+        // 3. Full Screen inline panel
+        if (dpInlinePdfPanel && !dpInlinePdfPanel.classList.contains("hidden") && dpInlinePdfPanel.classList.contains("fixed")) {
+          if (dpInlineCanvasWrap && dpInlineCanvasWrap.scrollHeight > dpInlineCanvasWrap.clientHeight + 4) {
+            const atTop = dpInlineCanvasWrap.scrollTop <= 1;
+            const atBot = dpInlineCanvasWrap.scrollTop + dpInlineCanvasWrap.clientHeight >= dpInlineCanvasWrap.scrollHeight - 2;
+            if ((deltaY < 0 && !atTop) || (deltaY > 0 && !atBot)) {
+              dpInlineCanvasWrap.scrollBy({ top: deltaY, behavior });
+              return;
+            }
+          }
+          dpInlinePdfPanel.scrollBy({ top: deltaY, behavior });
+          return;
+        }
+        // 4. Normal Daily Paper view — scroll the entire page smoothly
+        window.scrollBy({ top: deltaY, behavior });
+      };
+
+      const bindHoldScroll = (btn, dir) => {
+        let holdTimer = null, rafId = null, held = false;
+        const stop = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        };
+        const stepLoop = () => {
+          scrollDpBy(dir * 26, false);
+          rafId = requestAnimationFrame(stepLoop);
+        };
+        btn.addEventListener("pointerdown", (e) => {
+          if (e.button && e.button !== 0) return;
+          held = false;
+          stop();
+          holdTimer = setTimeout(() => {
+            held = true;
+            stepLoop();
+          }, 220);
+        });
+        ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"].forEach((evName) => {
+          btn.addEventListener(evName, stop);
+        });
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (held) { held = false; return; }
+          const step = Math.max(240, Math.round(window.innerHeight * 0.65));
+          scrollDpBy(dir * step, true);
+        });
+      };
+      bindHoldScroll(upBtn, -1);
+      bindHoldScroll(downBtn, 1);
+    })();
+
     if (dpInlineCloseBtn && dpInlinePdfPanel) {
       dpInlineCloseBtn.addEventListener("click", (e) => {
         e.preventDefault();
@@ -34860,7 +35013,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:221, build=recovery?'':"upscmon-20261224-v221";
+const version=recovery?0:222, build=recovery?'':"upscmon-20261225-v222";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

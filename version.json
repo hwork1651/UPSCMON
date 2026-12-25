@@ -1,11 +1,11 @@
 {
-  "versionNum": 221,
-  "versionLabel": "v22.1",
-  "buildSig": "upscmon-20261224-v221",
-  "note": "Remove tmpfiles.org/litterbox temporary upload & redirect paths, add IndexedDB byte persistence + [DailyPaper] source logs + in-app Retry/Sync/Re-upload fallback, and force-unlock vertical scroll (daily-paper-scroll-active + passive touchstart + [DailyPaperScroll] diagnostics) across Normal, Smooth View, and Full Screen.",
-  "publishedAt": "2026-12-24T21:08:00+05:30",
+  "versionNum": 222,
+  "versionLabel": "v22.2",
+  "buildSig": "upscmon-20261225-v222",
+  "note": "Fix Daily Paper middle-of-screen vertical scrolling (remove nested max-h-[84vh] & overscroll-behavior:contain trap in Normal mode) and add floating right-side Up/Down scroll arrows visible only when Daily Paper is open.",
+  "publishedAt": "2026-12-25T21:42:00+05:30",
   "shellHashes": {
-    "./index.html": "5cb850d94fba10065de4e87b233a5d91dedefe8377647ea84e2cb2a60864c871",
+    "./index.html": "d5366a9bcd712bf59527d4f1af46e7d11cdd645bc5b1a8cbf528d8f44afad01d",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
