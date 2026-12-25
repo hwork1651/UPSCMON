@@ -4065,13 +4065,13 @@ function doPost(e) {
 
             <div id="faculty-doc-chips" class="hidden" aria-label="Attached documents"></div>
             <p id="faculty-doc-notice" class="hidden" role="status" data-no-translate="true"></p>
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 p-1.5 rounded-2xl border border-slate-300 bg-white shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-400">
+            <div class="flex items-center gap-1 px-1.5 py-1 rounded-2xl border border-slate-300 bg-white shadow-sm focus-within:ring-2 focus-within:ring-indigo-500 focus-within:border-indigo-400">
               <!-- Gemini-Style Search Mode Dropdown (Left Side of Search Bar) -->
               <div id="faculty-mode-dropdown-wrap" class="relative shrink-0" data-no-translate="true" translate="no">
                 <button translate="no" lang="en" id="faculty-mode-trigger" type="button" aria-haspopup="true" aria-expanded="false"
-                  class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition-colors whitespace-nowrap">
+                  class="flex items-center gap-1 px-2 py-1.5 text-xs font-semibold rounded-lg bg-transparent hover:bg-slate-100 text-slate-700 transition-colors whitespace-nowrap">
                   <span id="faculty-mode-trigger-label">✨ General</span>
-                  <span class="text-[11px] opacity-75">▾</span>
+                  <span class="text-[10px] opacity-70">▾</span>
                 </button>
 
                 <!-- Upward Mode Menu -->
@@ -4116,7 +4116,7 @@ function doPost(e) {
               </div>
 
               <div id="faculty-attach-wrap" data-no-translate="true" translate="no">
-                <button id="faculty-attach-btn" type="button" title="Add attachment" aria-label="Add attachment" aria-expanded="false" aria-controls="faculty-attach-menu" class="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                <button id="faculty-attach-btn" type="button" title="Add attachment" aria-label="Add attachment" aria-expanded="false" aria-controls="faculty-attach-menu" class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 transition-colors"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
                 <div id="faculty-attach-menu" class="hidden" role="group" aria-label="Upload attachment">
                   <button id="faculty-attach-image" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-3 6 6"/></svg><span>Image</span></button>
                   <button id="faculty-attach-doc" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h5M9 12h6M9 16h6"/></svg><span>Document / PDF</span></button>
@@ -4126,26 +4126,30 @@ function doPost(e) {
               </div>
 
               <!-- Search Input -->
-              <input id="faculty-input" type="text" placeholder="Ask any UPSC CSE doubt, concept, GS, CSAT, or Current Affairs question..."
-                class="flex-1 min-w-[140px] px-2.5 py-2 text-sm bg-transparent border-0 focus:outline-none text-slate-800" />
+              <input id="faculty-input" type="text" placeholder="Ask any UPSC doubt..."
+                class="flex-1 min-w-0 px-1.5 py-1.5 text-sm bg-transparent border-0 focus:outline-none text-slate-800" />
 
-              <!-- Voice Controls + Search Submit -->
-              <div class="flex items-center gap-1.5 shrink-0">
+              <!-- Compact Minimalist Controls (Android-friendly spacing, no heavy bold backgrounds) -->
+              <div class="flex items-center gap-0.5 shrink-0">
+                <button id="faculty-live-btn" type="button" title="Live Voice Talk with AI Faculty (Human Voice + Interrupt)" aria-label="Live Voice Talk"
+                  class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-indigo-600 shrink-0 transition-colors" data-no-translate="true" translate="no">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>
+                </button>
                 <button id="faculty-mic-btn" type="button" title="Speak your UPSC question" aria-label="Speak your UPSC question" aria-pressed="false"
-                  class="px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M8 22h8"/></svg>
+                  class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 shrink-0 transition-colors" data-no-translate="true" translate="no">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M8 22h8"/></svg>
                 </button>
                 <button id="faculty-stop-speak-btn" type="button" title="Stop AI Faculty Voice"
-                  class="hidden px-3 py-2 text-xs sm:text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
-                  ⏹️ Stop Voice
+                  class="hidden px-2 py-1 text-xs font-semibold rounded-lg bg-transparent hover:bg-slate-100 text-amber-700 shrink-0 transition-colors" data-no-translate="true" translate="no">
+                  ⏹ Stop
                 </button>
                 <button id="faculty-speed-btn" type="button" title="Change AI Faculty Voice Speed"
-                  class="px-2.5 py-2 text-xs font-bold rounded-xl bg-slate-800 hover:bg-slate-900 text-amber-200 border border-slate-700 shadow-sm shrink-0 transition-all" data-no-translate="true" translate="no">
-                  ⚡ 1.0x
+                  class="px-1.5 py-1 text-[11px] font-semibold rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 shrink-0 transition-colors" data-no-translate="true" translate="no">
+                  1.0x
                 </button>
                 <button id="faculty-submit-btn" type="submit" title="Search or send message" aria-label="Search"
-                  class="px-5 py-2 text-sm font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-sm shrink-0" data-no-translate="true" translate="no">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                  class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-indigo-700 shrink-0 transition-colors" data-no-translate="true" translate="no">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
                 </button>
               </div>
             </div>
@@ -4158,6 +4162,42 @@ function doPost(e) {
 
 
   <!-- ==================== CHAPTER-WISE AI FACULTY PRACTICE STUDIO MODAL (PRELIMS MCQ / MAINS / ESSAY / ETHICS) ==================== -->
+  
+  <!-- ==================== AI FACULTY LIVE VOICE TALK OVERLAY (HUMAN VOICE + INTERRUPT) ==================== -->
+  <div id="faculty-live-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[120] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 text-white">
+    <div class="w-full max-w-md flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+        <span class="text-sm font-bold tracking-wide truncate">AI Faculty Live</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none">
+          <option value="Aoede">Aoede (Warm)</option>
+          <option value="Kore">Kore (Clear)</option>
+          <option value="Puck">Puck (Male)</option>
+        </select>
+        <button id="flv-close-btn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white">End</button>
+      </div>
+    </div>
+
+    <div class="flex-1 w-full max-w-md flex flex-col items-center justify-center gap-5 my-4 min-h-0">
+      <button id="flv-orb" type="button" aria-label="Tap to interrupt or speak"
+        class="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-gradient-to-br from-indigo-500 via-purple-500 to-sky-400 shadow-[0_0_50px_rgba(99,102,241,0.55)] flex items-center justify-center transition-transform active:scale-95 focus:outline-none">
+        <span id="flv-orb-icon" class="text-4xl select-none">🎙️</span>
+      </button>
+      <div class="text-center space-y-1 px-2">
+        <p id="flv-status" class="text-sm font-bold text-indigo-200">Tap the orb or speak to start…</p>
+        <p id="flv-substatus" class="text-[11px] text-slate-400">Quick basic replies · Full mentorship on personal issues · Tap or speak anytime to interrupt</p>
+      </div>
+      <div id="flv-transcript" class="w-full max-h-44 overflow-y-auto rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-xs space-y-2 text-slate-200"></div>
+    </div>
+
+    <div class="w-full max-w-md flex items-center justify-center gap-3 pb-2">
+      <button id="flv-interrupt-btn" type="button" class="px-4 py-2.5 text-xs font-bold rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white transition-colors">✋ Interrupt &amp; Speak</button>
+      <button id="flv-mute-btn" type="button" class="px-4 py-2.5 text-xs font-bold rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors">🎤 Mic: ON</button>
+    </div>
+  </div>
+
   <dialog id="faculty-history-dialog" aria-labelledby="faculty-history-heading" data-no-translate="true" translate="no">
     <div>
       <header><h3 id="faculty-history-heading">Recent History</h3><button translate="no" lang="en" type="button" id="faculty-history-close" autofocus>Done</button></header>
@@ -7813,7 +7853,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v232";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v233";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -20068,6 +20108,332 @@ ${history}`;
       finally{if(facultyDocJob===job){facultyDocJob=null;if(submit)submit.disabled=false}}
     }
 
+
+    // ==================== AI FACULTY LIVE VOICE TALK (HUMAN GEMINI TTS + BARGE-IN INTERRUPT) ====================
+    (function initFacultyLiveVoiceTalk() {
+      const liveBtn = document.getElementById("faculty-live-btn");
+      const modal = document.getElementById("faculty-live-modal");
+      const closeBtn = document.getElementById("flv-close-btn");
+      const orb = document.getElementById("flv-orb");
+      const orbIcon = document.getElementById("flv-orb-icon");
+      const statusEl = document.getElementById("flv-status");
+      const subEl = document.getElementById("flv-substatus");
+      const transcriptEl = document.getElementById("flv-transcript");
+      const interruptBtn = document.getElementById("flv-interrupt-btn");
+      const muteBtn = document.getElementById("flv-mute-btn");
+      const voiceSel = document.getElementById("flv-voice-select");
+      if (!liveBtn || !modal) return;
+
+      let active = false;
+      let muted = false;
+      let stateMode = "idle"; // idle | listening | thinking | speaking
+      let rec = null;
+      let liveAudio = null;
+      let liveAbort = null;
+      let liveHistory = [];
+      let vadStream = null;
+      let vadCtx = null;
+      let vadAnalyser = null;
+      let vadRaf = 0;
+      let vadLoudFrames = 0;
+      let silenceTimer = null;
+      let pendingTranscript = "";
+
+      function setUi(mode, msg) {
+        stateMode = mode;
+        if (statusEl) statusEl.textContent = msg || "";
+        if (!orb || !orbIcon) return;
+        orb.classList.remove("animate-pulse", "scale-105");
+        if (mode === "listening") {
+          orbIcon.textContent = "🎙️";
+          orb.classList.add("animate-pulse");
+        } else if (mode === "thinking") {
+          orbIcon.textContent = "⏳";
+          orb.classList.add("animate-pulse");
+        } else if (mode === "speaking") {
+          orbIcon.textContent = "🔊";
+          orb.classList.add("scale-105");
+        } else {
+          orbIcon.textContent = "🎙️";
+        }
+      }
+
+      function addLog(who, text) {
+        if (!transcriptEl || !text) return;
+        const row = document.createElement("div");
+        row.className = who === "user"
+          ? "text-right text-indigo-200 font-medium"
+          : "text-left text-slate-100 bg-slate-800/70 rounded-xl px-2.5 py-1.5";
+        row.textContent = (who === "user" ? "You: " : "AI Faculty: ") + text;
+        transcriptEl.appendChild(row);
+        transcriptEl.scrollTop = transcriptEl.scrollHeight;
+      }
+
+      function stopAudioAndPending() {
+        if (liveAbort) { try { liveAbort.abort(); } catch (_) {} liveAbort = null; }
+        if (liveAudio) {
+          try { liveAudio.pause(); liveAudio.src = ""; } catch (_) {}
+          liveAudio = null;
+        }
+        try { if (typeof stopFacultySpeech === "function") stopFacultySpeech(); } catch (_) {}
+      }
+
+      function stopRecognition() {
+        if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+        if (rec) {
+          try { rec.onend = null; rec.onerror = null; rec.onresult = null; rec.stop(); } catch (_) {}
+          rec = null;
+        }
+      }
+
+      async function startVadMonitor() {
+        if (vadStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+        try {
+          vadStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          vadCtx = new AC();
+          const src = vadCtx.createMediaStreamSource(vadStream);
+          vadAnalyser = vadCtx.createAnalyser();
+          vadAnalyser.fftSize = 512;
+          src.connect(vadAnalyser);
+          const buf = new Uint8Array(vadAnalyser.fftSize);
+          const tick = () => {
+            if (!active) return;
+            if (stateMode === "speaking" && !muted && vadAnalyser) {
+              vadAnalyser.getByteTimeDomainData(buf);
+              let sum = 0;
+              for (let i = 0; i < buf.length; i++) {
+                const v = (buf[i] - 128) / 128;
+                sum += v * v;
+              }
+              const rms = Math.sqrt(sum / buf.length);
+              if (rms > 0.085) {
+                vadLoudFrames++;
+                if (vadLoudFrames >= 14) {
+                  vadLoudFrames = 0;
+                  interruptAndListen();
+                }
+              } else {
+                vadLoudFrames = Math.max(0, vadLoudFrames - 1);
+              }
+            } else {
+              vadLoudFrames = 0;
+            }
+            vadRaf = requestAnimationFrame(tick);
+          };
+          vadRaf = requestAnimationFrame(tick);
+        } catch (_) {}
+      }
+
+      function stopVadMonitor() {
+        if (vadRaf) { cancelAnimationFrame(vadRaf); vadRaf = 0; }
+        if (vadCtx) { try { vadCtx.close(); } catch (_) {} vadCtx = null; }
+        if (vadStream) { try { vadStream.getTracks().forEach((t) => t.stop()); } catch (_) {} vadStream = null; }
+        vadAnalyser = null;
+        vadLoudFrames = 0;
+      }
+
+      function resolveSpeechLocale() {
+        const sel = document.getElementById("faculty-voice-lang")?.value || "auto";
+        if (sel === "hi-IN" || sel === "hinglish") return "hi-IN";
+        if (sel === "bn-IN") return "bn-IN";
+        if (sel === "en-IN") return "en-IN";
+        return state?.lang === "hi" ? "hi-IN" : state?.lang === "bn" ? "bn-IN" : "en-IN";
+      }
+
+      function startListening() {
+        if (!active || muted) {
+          setUi("idle", muted ? "Mic muted — tap Mic ON to speak" : "Tap orb to speak");
+          return;
+        }
+        stopRecognition();
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          setUi("idle", "Speech recognition is not supported on this browser.");
+          return;
+        }
+        pendingTranscript = "";
+        rec = new SR();
+        rec.lang = resolveSpeechLocale();
+        rec.interimResults = true;
+        rec.continuous = false;
+        setUi("listening", "Listening… speak naturally");
+
+        rec.onresult = (ev) => {
+          let full = "";
+          for (let i = 0; i < ev.results.length; i++) {
+            full += ev.results[i][0].transcript;
+          }
+          pendingTranscript = full.trim();
+          if (pendingTranscript && statusEl) statusEl.textContent = "🎙️ " + pendingTranscript.slice(0, 90);
+          if (silenceTimer) clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            if (rec) { try { rec.stop(); } catch (_) {} }
+          }, 1350);
+        };
+
+        rec.onerror = (ev) => {
+          if (!active) return;
+          if (ev.error === "no-speech" && stateMode === "listening") {
+            setTimeout(() => { if (active && stateMode === "listening") startListening(); }, 400);
+          } else if (ev.error !== "aborted") {
+            setUi("idle", "Mic error (" + ev.error + "). Tap orb to retry.");
+          }
+        };
+
+        rec.onend = () => {
+          if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+          const spoken = pendingTranscript.trim();
+          pendingTranscript = "";
+          if (!active) return;
+          if (spoken) {
+            handleLiveTurn(spoken);
+          } else if (stateMode === "listening") {
+            setTimeout(() => { if (active && stateMode === "listening") startListening(); }, 350);
+          }
+        };
+
+        try { rec.start(); } catch (_) { setUi("idle", "Tap the orb to start speaking."); }
+      }
+
+      function interruptAndListen() {
+        stopAudioAndPending();
+        stopRecognition();
+        if (active) startListening();
+      }
+
+      async function fetchHumanVoiceAudio(text, signal) {
+        const gateway = String(window.UPSCMON_AI_PROXY || "").trim();
+        if (!/^https:\/\//i.test(gateway)) return null;
+        const curSess = typeof getActiveSession === "function" ? getActiveSession() : null;
+        const sessionToken = typeof cloudProfileToken === "function" ? cloudProfileToken(curSess) : "";
+        const isDev = Boolean(curSess && curSess.role === "developer" && typeof isCurrentSessionStrictlyValid === "function" && isCurrentSessionStrictlyValid());
+        const adminToken = isDev ? String((window.__upscmonRawGet ? window.__upscmonRawGet("upscmon_admin_token") : localStorage.getItem("upscmon_admin_token")) || "").trim() : "";
+        if (!sessionToken && !adminToken) return null;
+        const body = {
+          path: "/faculty/tts",
+          text: String(text || "").slice(0, 1100),
+          voiceName: (voiceSel && voiceSel.value) || "Aoede"
+        };
+        if (sessionToken) body.sessionToken = sessionToken;
+        else body.adminToken = adminToken;
+        const r = await fetch(gateway, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify(body),
+          signal
+        });
+        const j = await r.json().catch(() => null);
+        if (j && j.status === 200 && j.data && j.data.audioBase64) return j.data;
+        return null;
+      }
+
+      function playPcmWav(base64Pcm, signal) {
+        return new Promise((resolve, reject) => {
+          if (signal && signal.aborted) { reject(new Error("aborted")); return; }
+          const wavUrl = pcmBase64ToWavUrl(base64Pcm, 24000);
+          const audio = new Audio(wavUrl);
+          liveAudio = audio;
+          const cleanup = () => {
+            if (liveAudio === audio) liveAudio = null;
+            try { URL.revokeObjectURL(wavUrl); } catch (_) {}
+          };
+          const onAbort = () => {
+            try { audio.pause(); audio.src = ""; } catch (_) {}
+            cleanup();
+            reject(new Error("aborted"));
+          };
+          if (signal) signal.addEventListener("abort", onAbort, { once: true });
+          audio.onended = () => { if (signal) signal.removeEventListener("abort", onAbort); cleanup(); resolve(); };
+          audio.onerror = () => { if (signal) signal.removeEventListener("abort", onAbort); cleanup(); reject(new Error("audio_err")); };
+          audio.play().catch((err) => { if (signal) signal.removeEventListener("abort", onAbort); cleanup(); reject(err); });
+        });
+      }
+
+      async function handleLiveTurn(spokenText) {
+        if (!active) return;
+        addLog("user", spokenText);
+        setUi("thinking", "Thinking…");
+        stopAudioAndPending();
+        const ctrl = new AbortController();
+        liveAbort = ctrl;
+
+        const detLang = typeof getSelectedFacultyAnswerLang === "function"
+          ? getSelectedFacultyAnswerLang(spokenText, true)
+          : { code: "en", label: "English" };
+
+        const histStr = liveHistory.slice(-6).map((x) => `${x.role === "user" ? "Aspirant" : "Mentor"}: ${x.text}`).join("\n");
+        const livePrompt = `You are UPSCMON AI Faculty in LIVE VOICE TALK mode. Reply strictly in ${detLang.label} in natural spoken sentences (NO markdown bullets, NO asterisks, NO tables, NO headings). Always use standard English digits (0-9).
+CRITICAL RESPONSE RULES:
+1. If the aspirant shares a PERSONAL ISSUE (stress, anxiety, demotivation, study backlog, routine/timetable problem, focus, sleep, self-doubt, family pressure, or personal UPSC preparation struggle): reply warmly, empathetically, and in helpful conversational detail (5 to 8 natural spoken sentences).
+2. For ANY academic, UPSC syllabus, polity, history, geography, economy, current affairs, or general knowledge question: give ONLY a crisp 2 to 3 sentence basic overview so voice response stays fast, and then politely add in the same language: "For a complete detailed answer on this topic, please type your question in the AI Faculty chat — in Live Voice mode I can only give quick basic guidance."
+${histStr ? "\nRecent live conversation:\n" + histStr : ""}
+Aspirant said: ${spokenText}`;
+
+        try {
+          const gem = await callFeatureGemini("faculty", [{ text: livePrompt }]);
+          if (!active || ctrl.signal.aborted) return;
+          if (!gem || !gem.ok || !gem.text) {
+            setUi("idle", "AI Faculty unavailable right now. Tap orb to retry.");
+            return;
+          }
+          const cleanReply = toEnglishDigits(String(gem.text).replace(/[*#_`~]+/g, "").replace(/\s+/g, " ").trim());
+          liveHistory.push({ role: "user", text: spokenText }, { role: "faculty", text: cleanReply });
+          if (liveHistory.length > 12) liveHistory = liveHistory.slice(-12);
+          addLog("faculty", cleanReply);
+
+          setUi("thinking", "Generating human voice…");
+          const ttsData = await fetchHumanVoiceAudio(cleanReply, ctrl.signal);
+          if (!active || ctrl.signal.aborted) return;
+          if (!ttsData || !ttsData.audioBase64) {
+            setUi("idle", "Human voice quota busy — reply shown above. Tap orb to speak.");
+            return;
+          }
+          setUi("speaking", "Speaking… (Tap orb or speak to interrupt)");
+          await playPcmWav(ttsData.audioBase64, ctrl.signal);
+          if (active && !ctrl.signal.aborted) startListening();
+        } catch (err) {
+          if (!active || (ctrl && ctrl.signal.aborted)) return;
+          setUi("idle", "Interrupted or network error. Tap orb to speak.");
+        }
+      }
+
+      function openLive() {
+        active = true;
+        muted = false;
+        if (muteBtn) muteBtn.textContent = "🎤 Mic: ON";
+        modal.classList.remove("hidden");
+        startVadMonitor();
+        startListening();
+      }
+
+      function closeLive() {
+        active = false;
+        stopAudioAndPending();
+        stopRecognition();
+        stopVadMonitor();
+        modal.classList.add("hidden");
+        setUi("idle", "");
+      }
+
+      liveBtn.addEventListener("click", openLive);
+      if (closeBtn) closeBtn.addEventListener("click", closeLive);
+      if (orb) orb.addEventListener("click", interruptAndListen);
+      if (interruptBtn) interruptBtn.addEventListener("click", interruptAndListen);
+      if (muteBtn) {
+        muteBtn.addEventListener("click", () => {
+          muted = !muted;
+          muteBtn.textContent = muted ? "🔇 Mic: OFF" : "🎤 Mic: ON";
+          if (muted) { stopRecognition(); setUi("idle", "Mic muted"); }
+          else if (active && stateMode !== "speaking") startListening();
+        });
+      }
+    })();
+
+
     facultyAskForm.addEventListener("submit", (e) => {
       e.preventDefault();
       if(facultyDocJob)return;
@@ -27030,8 +27396,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 232;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v232";
+    const APP_RUNNING_VERSION_NUM = 233;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v233";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -35627,7 +35993,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:232, build=recovery?'':"upscmon-20261226-v232";
+const version=recovery?0:233, build=recovery?'':"upscmon-20261226-v233";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

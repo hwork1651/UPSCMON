@@ -1,11 +1,11 @@
 {
-  "versionNum": 232,
-  "versionLabel": "v23.2",
-  "buildSig": "upscmon-20261226-v232",
-  "note": "Hotfix SyntaxError in triageVisualBatch (line 18818) and fix RegExp escaping in fastVisionExtractPages so startup and preserved user sessions work cleanly without re-login.",
-  "publishedAt": "2026-12-26T00:58:00+05:30",
+  "versionNum": 233,
+  "versionLabel": "v23.3",
+  "buildSig": "upscmon-20261226-v233",
+  "note": "Add AI Faculty Live Voice Talk with real human Gemini Neural TTS (/faculty/tts), voice & tap barge-in interrupt, fast short-reply + detailed personal-issue guidance, and minimalist compact composer buttons for extra Android typing space.",
+  "publishedAt": "2026-12-26T01:12:00+05:30",
   "shellHashes": {
-    "./index.html": "87a1733c9902149a1a8121b6c81d1e411f3a9a34772098cecc20bb1d73293dfe",
+    "./index.html": "3cf01672c9ff8eed813ffecb1c4a7c2ffb5a1e2f0f9cda9b99108790be3d930c",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
