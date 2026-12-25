@@ -1,11 +1,11 @@
 {
-  "versionNum": 244,
-  "versionLabel": "v24.4",
-  "buildSig": "upscmon-20261226-v244",
-  "note": "Lock exact v23.6 Indian Female (Priya / Aoede) multilingual voice delivery: pass natural un-transliterated text to Gemini Neural TTS, restore exact gentle-pauses prompt, and show notice if neural voice is busy instead of silent voice switch.",
-  "publishedAt": "2026-12-26T02:41:00+05:30",
+  "versionNum": 245,
+  "versionLabel": "v24.5",
+  "buildSig": "upscmon-20261226-v245",
+  "note": "Fix Android microphone permission conflict (release getUserMedia probe before SpeechRecognition + add explicit Allow Mic Permission button) and cut Live Voice latency in half with single-round-trip /faculty/live endpoint + faster silence detection.",
+  "publishedAt": "2026-12-26T02:48:00+05:30",
   "shellHashes": {
-    "./index.html": "8d9a3d71090f68d34ff910ae3e830c901d8acc2b80d2e6a870f94792b0af9a55",
+    "./index.html": "1bcc13d29d25538df3f8bffef4cf9b3a07f34b0f490315ff12bc571e7556a68a",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

@@ -4195,7 +4195,8 @@ function doPost(e) {
       <div id="flv-transcript" class="w-full max-h-44 overflow-y-auto rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-xs space-y-2 text-slate-200"></div>
     </div>
 
-    <div class="w-full max-w-md flex items-center justify-center gap-3 pb-2">
+    <div class="w-full max-w-md flex flex-wrap items-center justify-center gap-2.5 pb-2">
+      <button id="flv-allow-mic-btn" type="button" class="hidden px-4 py-2.5 text-xs font-bold rounded-full bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition-colors">🎤 Allow Mic Permission</button>
       <button id="flv-interrupt-btn" type="button" class="px-4 py-2.5 text-xs font-bold rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white transition-colors">✋ Interrupt &amp; Speak</button>
       <button id="flv-mute-btn" type="button" class="px-4 py-2.5 text-xs font-bold rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-colors">🎤 Mic: ON</button>
     </div>
@@ -7856,7 +7857,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v244";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v245";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -20210,9 +20211,11 @@ ${history}`;
       const statusEl = document.getElementById("flv-status");
       const subEl = document.getElementById("flv-substatus");
       const transcriptEl = document.getElementById("flv-transcript");
+      const allowMicBtn = document.getElementById("flv-allow-mic-btn");
       const interruptBtn = document.getElementById("flv-interrupt-btn");
       const muteBtn = document.getElementById("flv-mute-btn");
       const voiceSel = document.getElementById("flv-voice-select");
+      const isAndroidDevice = /Android/i.test(navigator.userAgent || "");
       if (!liveBtn || !modal) return;
 
       let active = false;
@@ -20489,7 +20492,7 @@ ${history}`;
           if (pendingTranscript && statusEl) statusEl.textContent = "🎙️ " + pendingTranscript.slice(0, 95);
           if (silenceTimer) clearTimeout(silenceTimer);
           const wordCount = combined ? combined.split(/\s+/).length : 0;
-          const waitMs = (interimParts.length === 0 && wordCount >= 4) ? 1050 : 1650;
+          const waitMs = (interimParts.length === 0 && wordCount >= 2) ? 650 : 1150;
           silenceTimer = setTimeout(() => {
             if (rec) { try { rec.stop(); } catch (_) {} }
           }, waitMs);
@@ -20499,6 +20502,9 @@ ${history}`;
           if (!active) return;
           if (ev.error === "no-speech" && stateMode === "listening") {
             setTimeout(() => { if (active && stateMode === "listening") startListening(); }, 400);
+          } else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+            if (allowMicBtn) allowMicBtn.classList.remove("hidden");
+            setUi("idle", "Microphone permission needed. Tap 'Allow Mic Permission' below.");
           } else if (ev.error !== "aborted") {
             setUi("idle", "Mic error (" + ev.error + "). Tap orb to retry.");
           }
@@ -20636,7 +20642,59 @@ ${histStr ? "\nRecent live conversation:\n" + histStr : ""}
 Aspirant said: ${spokenText}`;
 
         try {
-          const gem = await callFeatureGemini("faculty", [{ text: livePrompt }]);
+          // Fast-path: single round-trip /faculty/live returns text + 1st audio chunk together (cuts latency in half!)
+          const gateway = String(window.UPSCMON_AI_PROXY || "").trim();
+          const curSess = typeof getActiveSession === "function" ? getActiveSession() : null;
+          const sessionToken = typeof cloudProfileToken === "function" ? cloudProfileToken(curSess) : "";
+          const isDev = Boolean(curSess && curSess.role === "developer" && typeof isCurrentSessionStrictlyValid === "function" && isCurrentSessionStrictlyValid());
+          const adminToken = isDev ? String((window.__upscmonRawGet ? window.__upscmonRawGet("upscmon_admin_token") : localStorage.getItem("upscmon_admin_token")) || "").trim() : "";
+          const reqVoice = String((voiceSel && voiceSel.value) || "priya_in").trim();
+
+          let fastData = null;
+          if (/^https:\/\//i.test(gateway) && (sessionToken || adminToken)) {
+            try {
+              const liveBody = { path: "/faculty/live", prompt: livePrompt, voiceName: reqVoice };
+              if (sessionToken) liveBody.sessionToken = sessionToken;
+              else liveBody.adminToken = adminToken;
+              const lr = await fetch(gateway, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=UTF-8" },
+                body: JSON.stringify(liveBody),
+                signal: ctrl.signal
+              });
+              const lj = await lr.json().catch(() => null);
+              if (lj && lj.status === 200 && lj.data && lj.data.text) fastData = lj.data;
+            } catch (_) {}
+          }
+          if (!active || ctrl.signal.aborted) return;
+
+          if (fastData && fastData.text) {
+            const cleanReply = toEnglishDigits(String(fastData.text).replace(/[*#_`~]+/g, "").replace(/\s+/g, " ").trim());
+            liveHistory.push({ role: "user", text: spokenText }, { role: "faculty", text: cleanReply });
+            if (liveHistory.length > 12) liveHistory = liveHistory.slice(-12);
+            addLog("faculty", cleanReply);
+
+            if (fastData.audioBase64) {
+              const restChunks = fastData.restText ? splitLiveTtsChunks(fastData.restText, 4, 280) : [];
+              let nextRestP = restChunks.length ? fetchHumanVoiceAudio(restChunks[0], ctrl.signal, reqVoice) : null;
+              setUi("speaking", "Speaking… (Tap orb or speak to interrupt)");
+              await playPcmWav(fastData.audioBase64, ctrl.signal);
+              for (let ri = 0; ri < restChunks.length; ri++) {
+                if (!active || ctrl.signal.aborted) return;
+                const rd = await nextRestP;
+                if (!active || ctrl.signal.aborted) return;
+                if (ri + 1 < restChunks.length) nextRestP = fetchHumanVoiceAudio(restChunks[ri + 1], ctrl.signal, reqVoice);
+                if (!rd || !rd.audioBase64) break;
+                setUi("speaking", "Speaking… (Tap orb or speak to interrupt)");
+                await playPcmWav(rd.audioBase64, ctrl.signal);
+              }
+              if (active && !ctrl.signal.aborted) startListening();
+              return;
+            }
+          }
+
+          // Fallback path (if older Code.gs without /faculty/live is deployed)
+          const gem = fastData && fastData.text ? { ok: true, text: fastData.text } : await callFeatureGemini("faculty", [{ text: livePrompt }]);
           if (!active || ctrl.signal.aborted) return;
           if (!gem || !gem.ok || !gem.text) {
             const detErr = gem?.reason === "admin_token_missing"
@@ -20648,11 +20706,12 @@ Aspirant said: ${spokenText}`;
             return;
           }
           const cleanReply = toEnglishDigits(String(gem.text).replace(/[*#_`~]+/g, "").replace(/\s+/g, " ").trim());
-          liveHistory.push({ role: "user", text: spokenText }, { role: "faculty", text: cleanReply });
-          if (liveHistory.length > 12) liveHistory = liveHistory.slice(-12);
-          addLog("faculty", cleanReply);
+          if (!fastData) {
+            liveHistory.push({ role: "user", text: spokenText }, { role: "faculty", text: cleanReply });
+            if (liveHistory.length > 12) liveHistory = liveHistory.slice(-12);
+            addLog("faculty", cleanReply);
+          }
 
-          // Pipelined Chunk TTS: fetch 1st short sentence immediately so voice starts 2-3x faster, prefetch next chunk while playing!
           const chunks = splitLiveTtsChunks(cleanReply);
           if (!chunks.length) { if (active) startListening(); return; }
           setUi("thinking", "Starting voice…");
@@ -20742,9 +20801,18 @@ Aspirant said: ${spokenText}`;
           return;
         }
         if (!perm.ok) {
+          if (allowMicBtn) allowMicBtn.classList.remove("hidden");
           setUi("idle", perm.denied
-            ? "Microphone permission blocked. Please allow Mic in browser/app settings, then tap orb."
-            : "Microphone unavailable on this device. Please allow Mic access and retry.");
+            ? "Mic permission blocked. Tap 'Allow Mic Permission' below (or Chrome Settings -> Site settings -> Microphone -> Allow)."
+            : "Microphone access needed. Tap 'Allow Mic Permission' below.");
+          return;
+        }
+        if (allowMicBtn) allowMicBtn.classList.add("hidden");
+        // CRITICAL ANDROID FIX: On Android, holding getUserMedia open blocks SpeechRecognition!
+        // Release the permission probe immediately on Android so SpeechRecognition gets exclusive mic access.
+        if (isAndroidDevice) {
+          if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+          startListening();
           return;
         }
         if (perm.stream && !vadStream) {
@@ -20791,6 +20859,19 @@ Aspirant said: ${spokenText}`;
       }
 
       liveBtn.addEventListener("click", openLive);
+      if (allowMicBtn) {
+        allowMicBtn.addEventListener("click", async () => {
+          setUi("listening", "Requesting microphone permission…");
+          const perm = await requestMicPermissionExplicit();
+          if (perm.ok) {
+            allowMicBtn.classList.add("hidden");
+            if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+            startListening();
+          } else {
+            setUi("idle", "Browser blocked mic. Open Chrome ⋮ -> Settings -> Site settings -> Microphone -> Allow for this site, then tap orb.");
+          }
+        });
+      }
       if (closeBtn) closeBtn.addEventListener("click", closeLive);
       if (orb) orb.addEventListener("click", interruptAndListen);
       if (interruptBtn) interruptBtn.addEventListener("click", interruptAndListen);
@@ -27767,8 +27848,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 244;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v244";
+    const APP_RUNNING_VERSION_NUM = 245;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v245";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36364,7 +36445,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:244, build=recovery?'':"upscmon-20261226-v244";
+const version=recovery?0:245, build=recovery?'':"upscmon-20261226-v245";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
