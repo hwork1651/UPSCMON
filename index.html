@@ -7846,7 +7846,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v223";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v224";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26725,8 +26725,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 223;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v223";
+    const APP_RUNNING_VERSION_NUM = 224;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v224";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -31359,11 +31359,14 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     if (dpEditionSelect) {
       dpEditionSelect.addEventListener("change", () => {
         const pickedId = dpEditionSelect.value;
-        if (!pickedId) return;
-        dpUserClosedReader = false;
-        dpUserSelectedPaperId = pickedId;
+        dpUserSelectedPaperId = pickedId || "";
         renderDailyPapers(false);
-        openDailyPaperReader(pickedId, false);
+        if (pickedId) {
+          try {
+            const selCard = dpListEl && dpListEl.querySelector(`[data-dp-select="${CSS.escape(pickedId)}"]`);
+            if (selCard) selCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          } catch (_) {}
+        }
       });
     }
 
@@ -31600,11 +31603,13 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         if (!list.length) {
           dpEditionSelect.innerHTML = `<option value="">No uploaded editions yet</option>`;
         } else {
-          dpEditionSelect.innerHTML = list.map((p) =>
+          dpEditionSelect.innerHTML = `<option value="">Select Newspaper &amp; Date...</option>` + list.map((p) =>
             `<option value="${escHtml(p.id)}">${escHtml(p.date || "")} · ${escHtml(p.source || "Paper")} — ${escHtml((p.title || p.fileName || "Edition").slice(0, 48))}</option>`
           ).join("");
-          if (activeDpPaper && list.some((p) => p.id === activeDpPaper.id)) {
-            dpEditionSelect.value = activeDpPaper.id;
+          if (dpUserSelectedPaperId && list.some((p) => p.id === dpUserSelectedPaperId)) {
+            dpEditionSelect.value = dpUserSelectedPaperId;
+          } else {
+            dpEditionSelect.value = "";
           }
         }
       }
@@ -31620,81 +31625,149 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         }
         return;
       }
-      const buildPaperCardHtml = (p, isFocused = false) => {
-        const cleanDevNote = (p.notes || "").trim();
+      // Keep inline panel closed on initial Daily Paper list view — user selects a paper first and taps Open -> Smooth View.
+      if (dpInlinePdfPanel && !dpInlinePdfPanel.classList.contains("hidden")) {
+        dpInlinePdfPanel.classList.add("hidden");
+      }
+      const selectedId = (dpUserSelectedPaperId && list.some((p) => p.id === dpUserSelectedPaperId)) ? dpUserSelectedPaperId : "";
+      if (dpEditionSelect) dpEditionSelect.value = selectedId;
+
+      // Group newspapers by date (newest date first) and show ONLY newspaper names until selected
+      const byDate = new Map();
+      const sortedList = [...list].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || (Number(b.ts || 0) - Number(a.ts || 0)));
+      sortedList.forEach((p) => {
+        const dKey = String(p.date || "Other Date");
+        if (!byDate.has(dKey)) byDate.set(dKey, []);
+        byDate.get(dKey).push(p);
+      });
+
+      const buildNewspaperRowHtml = (p) => {
+        const isSelected = p.id === selectedId;
+        const displayTitle = (p.title || "").trim();
+        const paperName = (p.source || "Newspaper").trim();
+        const showSub = displayTitle && displayTitle.toLowerCase() !== paperName.toLowerCase();
         return `
-          <article class="rounded-xl border ${isFocused ? "border-indigo-300 bg-indigo-50/40 shadow-sm" : "border-slate-200 bg-slate-50/70 hover:bg-white"} p-3.5 sm:p-4 transition-colors flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0 space-y-1 flex-1">
+          <article data-dp-select="${escHtml(p.id)}" role="button" tabindex="0" aria-pressed="${isSelected ? "true" : "false"}"
+            class="rounded-xl border ${isSelected ? "border-indigo-500 bg-indigo-50/75 ring-2 ring-indigo-200 shadow-sm" : "border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/80"} px-3.5 py-3 transition-all cursor-pointer flex flex-wrap items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex flex-wrap items-center gap-1.5">
-                ${isFocused ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-indigo-600 text-white">SELECTED</span>` : ""}
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 text-white">${escHtml(p.date || "")}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-100 text-cyan-900">📰 ${escHtml(p.source || "Edition")}</span>
-                ${p.fileName ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 break-all max-w-full">📎 ${escHtml(p.fileName)}</span>` : ""}
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900">📰 ${escHtml(paperName)}</span>
+                ${isSelected ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">SELECTED</span>` : ""}
               </div>
-              <h3 class="text-sm font-extrabold text-slate-900 truncate">${escHtml(p.title || "Newspaper Edition")}</h3>
-              ${cleanDevNote ? `<p class="text-xs text-slate-600 line-clamp-2">${escHtml(cleanDevNote)}</p>` : ""}
+              ${showSub ? `<p class="text-xs text-slate-600 truncate">${escHtml(displayTitle)}</p>` : ""}
+              ${isSelected && p.fileName ? `<p class="text-[11px] font-medium text-indigo-700 break-all">📎 ${escHtml(p.fileName)}</p>` : ""}
             </div>
-            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto max-w-full">
-              <button type="button" data-dp-open="${escHtml(p.id)}"
-                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white shadow-sm">
-                📖 Read Newspaper
-              </button>
-              <button type="button" data-dp-scan="${escHtml(p.id)}"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">
-                🔊 Read Aloud
-              </button>
-              ${p.url ? `<a data-ui-label translate="no" lang="en" href="${escHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm">📄 Link ↗</a>` : ""}
-              ${p.hasLocalFile || p.fileData || p.cloudFileUrl || p.url || (Array.isArray(p.backupFileUrls) && p.backupFileUrls.length) ? `<button type="button" data-dp-download="${escHtml(p.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white shadow-sm">⬇️ Download</button>` : ""}
-            </div>
+            ${isSelected ? `
+              <div class="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <button translate="no" lang="en" type="button" data-dp-open="${escHtml(p.id)}"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:brightness-110 text-white shadow">
+                  📖 Open
+                </button>
+              </div>` : `<span class="text-[11px] font-semibold text-slate-400 shrink-0">Tap to select</span>`}
           </article>`;
       };
-      const focusedPaper = (dpUserSelectedPaperId && list.find((p) => p.id === dpUserSelectedPaperId))
-        || (activeDpPaper && list.find((p) => p.id === activeDpPaper.id))
-        || pickBestDefaultPaper(list, filterSrc)
-        || list[0];
-      if (dpEditionSelect && focusedPaper && dpEditionSelect.value !== focusedPaper.id) {
-        dpEditionSelect.value = focusedPaper.id;
-      }
-      const otherPapers = list.filter((p) => p.id !== focusedPaper.id);
-      dpListEl.innerHTML = buildPaperCardHtml(focusedPaper, true) + (otherPapers.length
-        ? `<details class="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs"><summary class="cursor-pointer font-bold text-slate-700 hover:text-indigo-700">📚 Other Uploaded Editions (${otherPapers.length}) — or switch using the dropdown above</summary><div class="mt-2.5 space-y-2">${otherPapers.map((op) => buildPaperCardHtml(op, false)).join("")}</div></details>`
-        : "");
 
-      // Auto-open today's The Hindu PDF (or the selected paper's PDF) when on Daily Paper tab (unless user closed it)!
-      const isViewingDailyPaper = typeof state !== "undefined" && state.activeNav === "dailypaper";
-      if (!dpUserClosedReader && (autoOpenDefault || isViewingDailyPaper) && list.length) {
-        const targetPaper = (dpUserSelectedPaperId && list.find((p) => p.id === dpUserSelectedPaperId))
-          || (activeDpPaper && list.find(p=>p.id===activeDpPaper.id))
-          || pickBestDefaultPaper(list, filterSrc);
-        if (targetPaper && (!activeDpPaper || activeDpPaper.id !== targetPaper.id || (dpInlinePdfPanel && dpInlinePdfPanel.classList.contains("hidden")))) {
-          openDailyPaperReader(targetPaper.id, false);
-        }
-      }
+      dpListEl.innerHTML = Array.from(byDate.entries()).map(([dateStr, items]) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">📅 ${escHtml(dateStr)}</span>
+            <span class="text-[11px] font-semibold text-slate-500">${items.length} Newspaper${items.length > 1 ? "s" : ""}</span>
+          </div>
+          <div class="space-y-2">
+            ${items.map(buildNewspaperRowHtml).join("")}
+          </div>
+        </div>
+      `).join("");
     }
+
+    window.__upscmonOpenDailyPaperSmooth = function (paperId) {
+      const p = getDailyPapersRegistry().find((x) => x && x.id === paperId);
+      if (!p) return;
+      dpUserClosedReader = false;
+      dpUserSelectedPaperId = p.id;
+      activeDpPaper = p;
+      const title = p.fileName || ((p.source || "Newspaper") + (p.title ? " — " + p.title : ""));
+      const key = p.id || title;
+      const isTemp = (u) => /tmpfiles\.org|litterbox\.catbox\.moe|ntfy\.sh\/file\//i.test(String(u || ""));
+      const permUrl = [p.cloudFileUrl, p.url, ...(Array.isArray(p.backupFileUrls) ? p.backupFileUrls : [])]
+        .map((u) => String(u || "").trim())
+        .find((u) => /^https:\/\//i.test(u) && !isTemp(u)) || "";
+
+      if (window.UpscPdfViewer && typeof window.UpscPdfViewer.open === "function") {
+        window.UpscPdfViewer.open({
+          title,
+          key,
+          dailyPaper: p,
+          url: permUrl,
+          loader: async () => {
+            if (typeof loadPaperBinaryBlob === "function") {
+              const b = await Promise.race([
+                loadPaperBinaryBlob(p).catch(() => null),
+                new Promise((resolve) => setTimeout(() => resolve(null), 45000))
+              ]);
+              if (b && b.size > 0) {
+                console.info("[DailyPaper]", { source: p._resolvedPdfSource || "indexeddb", mode: "smooth_view", id: p.id, bytes: b.size });
+                return { blob: b, url: permUrl };
+              }
+            }
+            if (permUrl) {
+              console.info("[DailyPaper]", { source: "url", mode: "smooth_view", id: p.id, url: permUrl });
+              return { url: permUrl };
+            }
+            console.info("[DailyPaper]", { source: "missing", mode: "smooth_view", id: p.id });
+            return { missing: true };
+          }
+        });
+      } else {
+        openDailyPaperReader(p.id, false);
+      }
+    };
 
     if (dpListEl) {
       dpListEl.addEventListener("click", async (e) => {
         const openBtn = e.target.closest("[data-dp-open]");
         if (openBtn) {
+          e.preventDefault();
+          e.stopPropagation();
           const pid = openBtn.getAttribute("data-dp-open");
-          dpUserSelectedPaperId = pid;
-          openDailyPaperReader(pid, false);
-          if (dpInlinePdfPanel) try { dpInlinePdfPanel.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (er) {}
+          window.__upscmonOpenDailyPaperSmooth(pid);
           return;
         }
         const scanBtn = e.target.closest("[data-dp-scan]");
         if (scanBtn) {
+          e.preventDefault();
+          e.stopPropagation();
           const pid = scanBtn.getAttribute("data-dp-scan");
-          dpUserSelectedPaperId = pid;
-          openDailyPaperReader(pid, true);
-          if (dpInlinePdfPanel) try { dpInlinePdfPanel.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (er) {}
+          window.__upscmonOpenDailyPaperSmooth(pid);
           return;
         }
         const dlBtn = e.target.closest("[data-dp-download]");
         if (dlBtn) {
+          e.preventDefault();
+          e.stopPropagation();
           const pid = dlBtn.getAttribute("data-dp-download");
           const p = getDailyPapersRegistry().find((x) => x && x.id === pid);
           await downloadDailyPaperFile(p, "");
+          return;
+        }
+        const card = e.target.closest("[data-dp-select]");
+        if (card) {
+          const pid = card.getAttribute("data-dp-select");
+          if (pid && dpUserSelectedPaperId !== pid) {
+            dpUserSelectedPaperId = pid;
+            renderDailyPapers(false);
+          }
+        }
+      });
+      dpListEl.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        const card = e.target.closest("[data-dp-select]");
+        if (!card || e.target.closest("button,a")) return;
+        e.preventDefault();
+        const pid = card.getAttribute("data-dp-select");
+        if (pid) {
+          dpUserSelectedPaperId = pid;
+          renderDailyPapers(false);
         }
       });
     }
@@ -34600,6 +34673,20 @@ function injectCss() {
 ".upv-page .upv-err{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;color:#b91c1c;font:700 13px system-ui,sans-serif;background:#fff}" +
 "#upv-root.upv-night .upv-page canvas{filter:invert(1) hue-rotate(180deg)}#upv-root.upv-night .upv-page{background:#111}" +
 "#upv-badge{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.88);font:700 13px system-ui,sans-serif;pointer-events:none;transition:opacity .3s}" +
+"#upv-dp-bar{display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;background:#111827;border-top:1px solid rgba(148,163,184,.2);flex:none}" +
+"#upv-root.upv-has-dp #upv-dp-bar{display:flex}" +
+"#upv-dp-bar button,#upv-dp-bar select{height:34px;padding:0 10px;border:0;border-radius:8px;font:700 12px system-ui,sans-serif;cursor:pointer;color:#fff}" +
+"#upv-dp-bar .upv-dp-scan{background:#f59e0b;color:#0f172a}#upv-dp-bar .upv-dp-read{background:#10b981;color:#fff}#upv-dp-bar .upv-dp-pause{background:#eab308;color:#0f172a}#upv-dp-bar .upv-dp-stop{background:#be123c;color:#fff}#upv-dp-bar .upv-dp-fs{background:#4f46e5;color:#fff}#upv-dp-bar select{background:#1e293b;color:#f8fafc;border:1px solid rgba(148,163,184,.35)}#upv-dp-bar button:disabled{opacity:.42;cursor:not-allowed}" +
+"#upv-dp-drawer{display:none;flex-direction:column;max-height:42dvh;background:#fffbeb;color:#1e293b;border-top:2px solid #f59e0b;flex:none;z-index:10}" +
+"#upv-dp-drawer.open{display:flex}" +
+"#upv-dp-drawer-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#fef3c7;border-bottom:1px solid #fde68a;font:800 12px system-ui,sans-serif;color:#78350f}" +
+"#upv-dp-drawer-hd button{padding:4px 9px;border:0;border-radius:7px;background:#92400e;color:#fff;font:700 11px system-ui,sans-serif;cursor:pointer}" +
+"#upv-dp-drawer-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;font:500 12.5px/1.55 system-ui,sans-serif;color:#1e293b}" +
+"#upv-dp-drawer-body .upv-sent{padding:4px 6px;border-radius:6px;margin-bottom:4px;cursor:pointer}" +
+"#upv-dp-drawer-body .upv-sent.active{background:#d1fae5;color:#064e3b;font-weight:700}" +
+"#upv-exit-immersive{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:99600;padding:8px 13px;border:0;border-radius:999px;background:rgba(15,23,42,.88);color:#fff;font:800 12px system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}" +
+"#upv-root.upv-immersive #upv-bar,#upv-root.upv-immersive #upv-dp-bar{display:none!important}" +
+"#upv-root.upv-immersive #upv-exit-immersive{display:block}" +
 "#upv-state{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#334155}" +
 "#upv-state button{height:40px;padding:0 16px;border:0;border-radius:10px;background:#4338ca;color:#fff;font:700 14px system-ui,sans-serif;cursor:pointer}" +
 "@media (max-width:640px){#upv-zoom-pct,.upv-desk{display:none}#upv-title{flex-basis:100%;order:-1}}";
@@ -34627,11 +34714,25 @@ function buildUI() {
  '<button type="button" data-a="dl" title="Download" aria-label="Download">⬇</button>' +
  '<button type="button" data-a="fs" class="upv-desk" title="Full screen" aria-label="Full screen">⤢</button>' +
 '</div>' +
-'<div id="upv-scroll" tabindex="0"><div id="upv-pages"></div><div id="upv-state"></div><div id="upv-badge" style="opacity:0"></div></div>';
+'<div id="upv-dp-bar">' +
+ '<button type="button" class="upv-dp-scan" data-a="dp-scan" title="Scan current page">🔍 Scan Page</button>' +
+ '<button type="button" class="upv-dp-read" data-a="dp-read" title="Read full newspaper aloud">🔊 Read Full Paper</button>' +
+ '<button type="button" class="upv-dp-pause" data-a="dp-pause" style="display:none" title="Pause / Resume reading">⏸️ Pause</button>' +
+ '<button type="button" class="upv-dp-stop" data-a="dp-stop" disabled title="Stop reading">⏹️ Stop</button>' +
+ '<select id="upv-dp-speed" aria-label="Reading speed"><option value="0.85">0.85x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select>' +
+ '<button type="button" class="upv-dp-fs" data-a="dp-fs" title="Toggle full screen">⛶ Full Screen</button>' +
+'</div>' +
+'<button type="button" id="upv-exit-immersive" data-a="dp-fs">✕ Exit Full Screen</button>' +
+'<div id="upv-scroll" tabindex="0"><div id="upv-pages"></div><div id="upv-state"></div><div id="upv-badge" style="opacity:0"></div></div>' +
+'<div id="upv-dp-drawer"><div id="upv-dp-drawer-hd"><span id="upv-dp-drawer-title">🔍 Page Scan &amp; Live Reader</span><button type="button" data-a="dp-drawer-close">✕ Hide</button></div><div id="upv-dp-drawer-body"></div></div>';
   document.body.appendChild(root);
-  ui = { root: root, bar: root.querySelector("#upv-bar"), title: root.querySelector("#upv-title"), pageIn: root.querySelector("#upv-page-in"),
+  ui = { root: root, bar: root.querySelector("#upv-bar"), dpBar: root.querySelector("#upv-dp-bar"), title: root.querySelector("#upv-title"), pageIn: root.querySelector("#upv-page-in"),
     total: root.querySelector("#upv-total"), pct: root.querySelector("#upv-zoom-pct"), scroll: root.querySelector("#upv-scroll"),
-    pages: root.querySelector("#upv-pages"), state: root.querySelector("#upv-state"), badge: root.querySelector("#upv-badge") };
+    pages: root.querySelector("#upv-pages"), state: root.querySelector("#upv-state"), badge: root.querySelector("#upv-badge"),
+    dpDrawer: root.querySelector("#upv-dp-drawer"), dpDrawerTitle: root.querySelector("#upv-dp-drawer-title"), dpDrawerBody: root.querySelector("#upv-dp-drawer-body"),
+    dpScanBtn: root.querySelector('[data-a="dp-scan"]'), dpReadBtn: root.querySelector('[data-a="dp-read"]'),
+    dpPauseBtn: root.querySelector('[data-a="dp-pause"]'), dpStopBtn: root.querySelector('[data-a="dp-stop"]'),
+    dpFsBtn: root.querySelector('[data-a="dp-fs"]'), dpSpeed: root.querySelector("#upv-dp-speed") };
   if (lsGet(PREF_NIGHT) === "1") root.classList.add("upv-night");
   if (!root.requestFullscreen) { var fs = root.querySelector('[data-a="fs"]'); if (fs) fs.remove(); }
   bindUI();
@@ -34843,16 +34944,182 @@ function savePos() {
 
 /* ---------- interaction ---------- */
 function bindUI() {
+  var upvSpeech = { active: false, paused: false, sid: 0 };
+  function stopUpvSpeech() {
+    upvSpeech.sid++;
+    upvSpeech.active = false;
+    upvSpeech.paused = false;
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+    if (ui) {
+      if (ui.dpReadBtn) { ui.dpReadBtn.disabled = false; ui.dpReadBtn.textContent = "🔊 Read Full Paper"; }
+      if (ui.dpPauseBtn) { ui.dpPauseBtn.style.display = "none"; ui.dpPauseBtn.textContent = "⏸️ Pause"; }
+      if (ui.dpStopBtn) ui.dpStopBtn.disabled = true;
+    }
+  }
+  ui.stopSpeech = stopUpvSpeech;
+
+  async function extractUpvPageText(pNum) {
+    if (!V || !V.doc) return "";
+    var txt = "";
+    try {
+      var pg = await V.doc.getPage(pNum);
+      if (typeof extractStructuredPdfPageText === "function") {
+        txt = await extractStructuredPdfPageText(pg);
+      } else {
+        var tc = await pg.getTextContent();
+        txt = (tc.items || []).map(function (it) { return it.str || ""; }).join(" ").replace(/\s+/g, " ").trim();
+      }
+    } catch (e) {}
+    var badGlyphs = (txt.match(/[\uFFFD\uE000-\uF8FF]/g) || []).length;
+    var readable = (txt.match(/[A-Za-z\u0900-\u097F\u0980-\u09FF]/g) || []).length;
+    var needsOcr = txt.replace(/\s+/g, "").length < 40 || badGlyphs > 3 || (txt.length > 25 && readable < txt.replace(/\s+/g, "").length * 0.45);
+    if (needsOcr && typeof fastOcrRecognize === "function") {
+      try {
+        var st = V.ps[pNum - 1];
+        var cv = st && st.canvas;
+        if (cv && cv.width > 0 && cv.height > 0) {
+          var ocrRes = await fastOcrRecognize(cv, "eng");
+          var ocrTxt = String(ocrRes && ocrRes.data && ocrRes.data.text || "").trim();
+          if (ocrTxt.length > 20) txt = ocrTxt;
+        }
+      } catch (e) {}
+    }
+    if (!txt && V.dailyPaper) {
+      txt = [V.dailyPaper.notes, V.dailyPaper.extractedText].filter(Boolean).join("\n\n").trim();
+    }
+    var clean = typeof cleanNewspaperTextForReading === "function" ? cleanNewspaperTextForReading(txt) : txt;
+    return (typeof cleanHumanPdfText === "function" ? cleanHumanPdfText(clean) : clean).trim();
+  }
+
+  async function runUpvScanPage() {
+    if (!V || !ui || !ui.dpDrawer) return;
+    var pNum = V.cur || 1;
+    ui.dpDrawer.classList.add("open");
+    if (ui.dpDrawerTitle) ui.dpDrawerTitle.textContent = "🔍 Page " + pNum + " Scan";
+    if (ui.dpScanBtn) { ui.dpScanBtn.disabled = true; ui.dpScanBtn.textContent = "⏳ Scanning..."; }
+    if (ui.dpDrawerBody) ui.dpDrawerBody.innerHTML = "<p style=\"color:#4338ca;font-weight:700\">🔍 Scanning Page " + pNum + " (extracting UPSC points &amp; key terms)...</p>";
+    try {
+      var text = await extractUpvPageText(pNum);
+      if (!ui || !V) return;
+      if (!text) {
+        ui.dpDrawerBody.innerHTML = "<p style=\"color:#92400e;font-weight:600\">Page " + pNum + " par readable text nahi mila. Kisi text/editorial page par try karein.</p>";
+        return;
+      }
+      var stopW = { their:1, there:1, these:1, those:1, about:1, which:1, would:1, could:1, should:1, after:1, before:1, under:1, between:1, through:1, against:1, during:1, while:1, where:1 };
+      var words = text.split(/\s+/).map(function (w) { return w.replace(/[^A-Za-z0-9\u0900-\u097F\u0980-\u09FF-]/g, ""); }).filter(function (w) { return w.length > 5 && !stopW[w.toLowerCase()]; });
+      var terms = Array.from(new Set(words)).slice(0, 8);
+      var esc = function (s) { return String(s || "").replace(/[&<>"]/g, function (c) { return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]; }); };
+      var tags = terms.length ? "<div style=\"display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px\">" + terms.map(function (t) { return "<span style=\"background:#fde68a;color:#78350f;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700\">" + esc(t) + "</span>"; }).join("") + "</div>" : "";
+      var paras = text.split(/\n+/).filter(Boolean).slice(0, 18).map(function (pr) { return "<p style=\"margin:0 0 8px\">" + esc(pr) + "</p>"; }).join("");
+      ui.dpDrawerBody.innerHTML = "<div style=\"display:flex;gap:8px;margin-bottom:8px\"><button type=\"button\" id=\"upv-scan-copy\" style=\"padding:4px 10px;border:1px solid #d97706;border-radius:6px;background:#fff;color:#78350f;font-weight:700;font-size:11px;cursor:pointer\">📋 Copy Text</button><button type=\"button\" id=\"upv-scan-listen\" style=\"padding:4px 10px;border:0;border-radius:6px;background:#4f46e5;color:#fff;font-weight:700;font-size:11px;cursor:pointer\">🔊 Listen Page</button></div>" + tags + paras;
+      var cpB = ui.dpDrawerBody.querySelector("#upv-scan-copy");
+      if (cpB) cpB.onclick = function () { try { navigator.clipboard.writeText(text); cpB.textContent = "✓ Copied"; setTimeout(function () { cpB.textContent = "📋 Copy Text"; }, 1500); } catch (e) {} };
+      var lsB = ui.dpDrawerBody.querySelector("#upv-scan-listen");
+      if (lsB) lsB.onclick = function () { runUpvReadFullPaper(true); };
+    } finally {
+      if (ui && ui.dpScanBtn) { ui.dpScanBtn.disabled = false; ui.dpScanBtn.textContent = "🔍 Scan Page"; }
+    }
+  }
+
+  async function runUpvReadFullPaper(singlePageOnly) {
+    if (!V || !ui) return;
+    if (upvSpeech.active) { stopUpvSpeech(); return; }
+    if (!("speechSynthesis" in window)) {
+      if (ui.dpDrawer && ui.dpDrawerBody) {
+        ui.dpDrawer.classList.add("open");
+        ui.dpDrawerBody.innerHTML = "<p style=\"color:#b91c1c;font-weight:700\">Voice reading is not supported in this browser.</p>";
+      }
+      return;
+    }
+    stopUpvSpeech();
+    var mySid = upvSpeech.sid;
+    upvSpeech.active = true;
+    upvSpeech.paused = false;
+    if (ui.dpDrawer) ui.dpDrawer.classList.add("open");
+    if (ui.dpReadBtn) ui.dpReadBtn.textContent = "🔊 Reading...";
+    if (ui.dpPauseBtn) { ui.dpPauseBtn.style.display = "inline-block"; ui.dpPauseBtn.textContent = "⏸️ Pause"; }
+    if (ui.dpStopBtn) ui.dpStopBtn.disabled = false;
+
+    var startP = V.cur || 1;
+    var endP = singlePageOnly ? startP : V.n;
+    var esc = function (s) { return String(s || "").replace(/[&<>"]/g, function (c) { return ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]; }); };
+
+    for (var pNum = startP; pNum <= endP; pNum++) {
+      if (!upvSpeech.active || mySid !== upvSpeech.sid || !V || !ui) break;
+      if (pNum !== V.cur) goTo(pNum, true);
+      if (ui.dpDrawerTitle) ui.dpDrawerTitle.textContent = "🔊 Reading Page " + pNum + " / " + V.n;
+      var txt = await extractUpvPageText(pNum);
+      if (!upvSpeech.active || mySid !== upvSpeech.sid || !V || !ui) break;
+      var sents = txt ? txt.split(/(?<=[.!?।])\s+|\n+/).map(function (s) { return s.trim(); }).filter(function (s) { return s.length >= 4; }) : [];
+      if (!sents.length) continue;
+      if (ui.dpDrawerBody) {
+        ui.dpDrawerBody.innerHTML = sents.map(function (s, idx) { return "<div class=\"upv-sent\" data-us=\"" + idx + "\">" + esc(s) + "</div>"; }).join("");
+      }
+      for (var si = 0; si < sents.length; si++) {
+        if (!upvSpeech.active || mySid !== upvSpeech.sid || !V || !ui) break;
+        while (upvSpeech.paused && upvSpeech.active && mySid === upvSpeech.sid) {
+          await new Promise(function (r) { setTimeout(r, 250); });
+        }
+        if (!upvSpeech.active || mySid !== upvSpeech.sid || !V || !ui) break;
+        if (ui.dpDrawerBody) {
+          ui.dpDrawerBody.querySelectorAll(".upv-sent.active").forEach(function (el) { el.classList.remove("active"); });
+          var curEl = ui.dpDrawerBody.querySelector('[data-us="' + si + '"]');
+          if (curEl) { curEl.classList.add("active"); try { curEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
+        }
+        await new Promise(function (resolve) {
+          try {
+            var u = new SpeechSynthesisUtterance(sents[si]);
+            u.lang = "en-IN";
+            u.rate = Number(ui && ui.dpSpeed ? ui.dpSpeed.value : 1) || 1;
+            u.onend = resolve;
+            u.onerror = resolve;
+            window.speechSynthesis.speak(u);
+          } catch (e) { resolve(); }
+        });
+      }
+    }
+    if (mySid === upvSpeech.sid) stopUpvSpeech();
+  }
+
+  function toggleUpvFullscreen() {
+    if (!ui) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(function () {});
+      ui.root.classList.remove("upv-immersive");
+      if (ui.dpFsBtn) ui.dpFsBtn.textContent = "⛶ Full Screen";
+      return;
+    }
+    var enteringImmersive = !ui.root.classList.contains("upv-immersive");
+    ui.root.classList.toggle("upv-immersive", enteringImmersive);
+    if (ui.dpFsBtn) ui.dpFsBtn.textContent = enteringImmersive ? "✕ Exit Full" : "⛶ Full Screen";
+    if (enteringImmersive && ui.root.requestFullscreen) {
+      ui.root.requestFullscreen().catch(function () {});
+    }
+    setTimeout(function () { if (V) { applyLayout(); updateVisible(); } }, 120);
+  }
+
   ui.root.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-a]"); if (!b || !V) return; var a = b.getAttribute("data-a");
-    if (a === "close") close();
-    else if (a === "prev") goTo(V.cur - 1, true); else if (a === "next") goTo(V.cur + 1, true);
+    var b = e.target.closest("[data-a]"); if (!b) return; var a = b.getAttribute("data-a");
+    if (a === "close") { close(); return; }
+    if (a === "dp-drawer-close") { if (ui && ui.dpDrawer) ui.dpDrawer.classList.remove("open"); return; }
+    if (a === "dp-fs") { toggleUpvFullscreen(); return; }
+    if (!V) return;
+    if (a === "prev") goTo(V.cur - 1, true); else if (a === "next") goTo(V.cur + 1, true);
     else if (a === "zin") setZoom(V.zoom * 1.25); else if (a === "zout") setZoom(V.zoom / 1.25);
     else if (a === "fitw") { setZoom(1); flashBadge("Fit width"); }
     else if (a === "fitp") { setZoom(fitPageZoom()); flashBadge("Fit page"); }
     else if (a === "night") { ui.root.classList.toggle("upv-night"); lsSet(PREF_NIGHT, ui.root.classList.contains("upv-night") ? "1" : "0"); }
     else if (a === "dl") download();
-    else if (a === "fs") { if (document.fullscreenElement) document.exitFullscreen(); else ui.root.requestFullscreen().catch(function () {}); }
+    else if (a === "fs") toggleUpvFullscreen();
+    else if (a === "dp-scan") runUpvScanPage();
+    else if (a === "dp-read") runUpvReadFullPaper(false);
+    else if (a === "dp-pause") {
+      if (!upvSpeech.active) return;
+      upvSpeech.paused = !upvSpeech.paused;
+      try { if (upvSpeech.paused) window.speechSynthesis.pause(); else window.speechSynthesis.resume(); } catch (e) {}
+      if (ui.dpPauseBtn) ui.dpPauseBtn.textContent = upvSpeech.paused ? "▶ Resume" : "⏸️ Pause";
+    }
+    else if (a === "dp-stop") stopUpvSpeech();
   });
   ui.pageIn.addEventListener("keydown", function (e) { if (e.key === "Enter") { goTo(+ui.pageIn.value); ui.scroll.focus(); } e.stopPropagation(); });
   ui.pageIn.addEventListener("change", function () { if (V) goTo(+ui.pageIn.value); });
@@ -34943,16 +35210,48 @@ async function open(o) {
   try { if (typeof window.__upscmonDailyPaperScroll === "function") window.__upscmonDailyPaperScroll("open", "smooth_view", ui.scroll); } catch (e) {}
   document.addEventListener("keydown", onKey); window.addEventListener("resize", onResize); window.addEventListener("orientationchange", onResize); window.addEventListener("popstate", onPop);
   ui.title.textContent = o.title || "PDF";
+  if (o.dailyPaper && ui.root) ui.root.classList.add("upv-has-dp");
   if (o.message) { showState(o.message, (Array.isArray(o.actions) && o.actions.length) ? o.actions : [{ label: "Theek hai", fn: function () { close(); } }]); return; }
   var token = {}; open._tok = token; var mine = ui;
-  var fallbacks = [];
-  if (o.url) fallbacks.push({ label: "Browser mein kholein", fn: function () { window.open(o.url, "_blank", "noopener"); } });
-  fallbacks.push({ label: "Band karein", fn: function () { close(); } });
+  var buildDpFallbacks = function (urlOpt) {
+    var fb = [];
+    if (o.dailyPaper) {
+      fb.push({ label: "🔄 Retry", fn: function () { open(o); } });
+      fb.push({ label: "☁️ Sync Papers", fn: function () { close(); var sb = document.getElementById("dp-sync-btn"); if (sb) sb.click(); } });
+      try {
+        if (typeof getActiveSession === "function" && getActiveSession()?.role === "developer") {
+          fb.push({ label: "📤 Re-upload PDF", fn: function () { close(); if (typeof openDevControlPage === "function") openDevControlPage({ explicitReturn: true }); setTimeout(function () { document.getElementById("dev-paper-file")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, 250); } });
+        }
+      } catch (_) {}
+    } else if (urlOpt && !/tmpfiles\.org|litterbox\.catbox\.moe/i.test(urlOpt)) {
+      fb.push({ label: "Browser mein kholein", fn: function () { window.open(urlOpt, "_blank", "noopener"); } });
+    }
+    fb.push({ label: "Band karein", fn: function () { close(); } });
+    return fb;
+  };
+  var fallbacks = buildDpFallbacks(o.url);
   showState("PDF khul rahi hai…");
   try { if (!window.__upscmonAndroidNav?.managed() && !mine.pushed) { history.pushState({ upv: 1 }, ""); mine.pushed = true; } } catch (e) {}
+  var loadOpts = o;
+  if (typeof o.loader === "function") {
+    try {
+      var resolved = await o.loader();
+      if (open._tok !== token || ui !== mine) return;
+      if (!resolved || resolved.missing) {
+        showState("Is edition ki PDF local IndexedDB ya permanent Google Drive par nahi mili. Retry ya Sync Papers dabayein.", buildDpFallbacks(""));
+        return;
+      }
+      loadOpts = Object.assign({}, o, resolved);
+      fallbacks = buildDpFallbacks(loadOpts.url);
+    } catch (eL) {
+      if (open._tok !== token || ui !== mine) return;
+      showState("PDF load nahi ho saki: " + ((eL && eL.message) || "unknown error"), buildDpFallbacks(""));
+      return;
+    }
+  }
   var src;
   try {
-    src = await loadSource(o, function (p) { if (p && p.total && open._tok === token && ui === mine) { var pc = Math.min(99, Math.round(p.loaded / p.total * 100)); var s = ui.state.firstChild; if (s) s.textContent = "PDF khul rahi hai… " + pc + "%"; } });
+    src = await loadSource(loadOpts, function (p) { if (p && p.total && open._tok === token && ui === mine) { var pc = Math.min(99, Math.round(p.loaded / p.total * 100)); var s = ui.state.firstChild; if (s) s.textContent = "PDF khul rahi hai… " + pc + "%"; } });
   } catch (e) {
     if (open._tok !== token || ui !== mine) return;
     showState("PDF nahi khul saki: " + ((e && e.message) || "unknown error"), fallbacks); return;
@@ -34963,7 +35262,7 @@ async function open(o) {
   var first; try { first = (await doc.getPage(1)).getViewport({ scale: 1 }); } catch (e) { if (src.own) try { doc.destroy(); } catch (_) {} if (open._tok === token && ui === mine) showState("PDF ka pehla page nahi padha ja saka: " + ((e && e.message) || ""), fallbacks); return; }
   if (open._tok !== token || ui !== mine) { if (src.own) try { doc.destroy(); } catch(e) {} return; }
   var dims = []; for (var i = 0; i < n; i++) dims.push({ w: first.width, h: first.height });
-  V = { doc: doc, own: src.own, blob: src.blob || o.blob || null, url: src.url || o.url || "", title: o.title || "PDF", n: n, dims: dims,
+  V = { doc: doc, own: src.own, blob: src.blob || loadOpts.blob || null, url: src.url || loadOpts.url || "", title: o.title || "PDF", dailyPaper: o.dailyPaper || null, n: n, dims: dims,
     tops: new Array(n), heights: new Array(n), ps: [], zoom: 1, cssW: 0, cur: 1, queue: [], running: 0, upd: 0, posKey: POS_PREFIX + hashStr((o.key || o.title || "") + "|" + n) };
   ui.pages.innerHTML = "";
   for (var j = 0; j < n; j++) {
@@ -34980,6 +35279,7 @@ async function open(o) {
 }
 function close(silent) {
   var v = V, u = ui; if (!u) return;
+  try { if (typeof u.stopSpeech === "function") u.stopSpeech(); } catch (e) {}
   if (v) v.closing = true;
   document.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); window.removeEventListener("orientationchange", onResize); window.removeEventListener("popstate", onPop);
   if (v) {
@@ -35079,7 +35379,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:223, build=recovery?'':"upscmon-20261225-v223";
+const version=recovery?0:224, build=recovery?'':"upscmon-20261225-v224";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

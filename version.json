@@ -1,11 +1,11 @@
 {
-  "versionNum": 223,
-  "versionLabel": "v22.3",
-  "buildSig": "upscmon-20261225-v223",
-  "note": "Persist Admin User-App preview mode so Admin never gets auto-redirected back to Developer Section until explicitly clicking Back to Developer, and upgrade AI Global Auto-Fix to run 2 continuous passes with a 5-second interval.",
-  "publishedAt": "2026-12-25T21:55:00+05:30",
+  "versionNum": 224,
+  "versionLabel": "v22.4",
+  "buildSig": "upscmon-20261225-v224",
+  "note": "Daily Paper now lists only each day's newspaper names first (no auto-open); selecting a newspaper reveals an Open button that launches Smooth View with integrated Scan Page, Read Full Paper (Pause/Stop/Speed), and Full Screen controls.",
+  "publishedAt": "2026-12-25T22:15:00+05:30",
   "shellHashes": {
-    "./index.html": "59356db650bb3860fb9ad63f7df2fa885eec8e06dfccd17d8327b2883fa548c2",
+    "./index.html": "3566ae0e35584514c913e95229429f6d3d3f58e24a92718b7f0ad05a8afcd108",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
