@@ -1,11 +1,11 @@
 {
-  "versionNum": 226,
-  "versionLabel": "v22.6",
-  "buildSig": "upscmon-20261225-v226",
-  "note": "Rename Scan Page to Scan Paper and route it directly to AI Faculty for full-newspaper page extraction, OCR scan, and UPSC CSE important topic analysis with Android worker fallback.",
-  "publishedAt": "2026-12-25T22:32:00+05:30",
+  "versionNum": 227,
+  "versionLabel": "v22.7",
+  "buildSig": "upscmon-20261225-v227",
+  "note": "Fix horizontal left/right panning when zoomed in Smooth View and Full Screen (restore touch-action: pan-x pan-y on #upv-scroll and expand #upv-pages width explicitly in applyLayout).",
+  "publishedAt": "2026-12-25T23:05:00+05:30",
   "shellHashes": {
-    "./index.html": "cca6bdbb3a2443e6957a2409647097396844ce8f775dbba46bf939520fb78cbd",
+    "./index.html": "f5411393b5dee844d662ab32f31fa2b1051558283adb20a871c4a953ca8142a5",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

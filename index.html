@@ -767,12 +767,24 @@
     #dp-inline-pdf-panel:not(.fixed) #dp-inline-img {
       touch-action: pan-x pan-y pinch-zoom !important;
     }
-    #dp-reader-modal,
-    #upv-root #upv-scroll {
+    #dp-reader-modal {
       overflow-y: auto !important;
       -webkit-overflow-scrolling: touch !important;
       overscroll-behavior: contain !important;
-      touch-action: pan-y pinch-zoom !important;
+      touch-action: pan-x pan-y pinch-zoom !important;
+    }
+    #upv-root #upv-scroll,
+    #upv-root #upv-scroll.daily-paper-scroll-active {
+      overflow-x: auto !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior: contain !important;
+      touch-action: pan-x pan-y !important;
+    }
+    #upv-root #upv-pages,
+    #upv-root .upv-page,
+    #upv-root .upv-page canvas {
+      touch-action: pan-x pan-y !important;
     }
     html.daily-paper-scroll-active,
     body.daily-paper-scroll-active {
@@ -796,9 +808,9 @@
     #dp-inline-pdf-panel.fixed.daily-paper-scroll-active,
     #dp-inline-pdf-panel.fixed {
       overflow-y: auto !important;
-      overflow-x: hidden !important;
+      overflow-x: auto !important;
       -webkit-overflow-scrolling: touch !important;
-      touch-action: pan-y pinch-zoom !important;
+      touch-action: pan-x pan-y pinch-zoom !important;
       max-height: 100dvh !important;
       height: 100dvh !important;
     }
@@ -7801,7 +7813,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v226";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261225-v227";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -26744,8 +26756,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 226;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v226";
+    const APP_RUNNING_VERSION_NUM = 227;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261225-v227";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -34601,7 +34613,7 @@ function injectCss() {
 "#upv-title{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}" +
 "#upv-page-in{width:56px;height:40px;border-radius:10px;border:0;background:#1e293b;color:#fff;text-align:center;font:700 14px system-ui,sans-serif}" +
 "#upv-zoom-pct{min-width:48px;text-align:center;color:#fcd34d;font:700 12px ui-monospace,Consolas,monospace}" +
-"#upv-scroll{position:relative;flex:1 1 auto;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;background:#334155;cursor:grab}" +
+"#upv-scroll{position:relative;flex:1 1 auto;overflow-y:auto;overflow-x:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#334155;cursor:grab}" +
 "#upv-scroll.upv-grabbing{cursor:grabbing;user-select:none}" +
 "#upv-pages{width:max-content;min-width:100%;display:flex;flex-direction:column;align-items:center;box-sizing:border-box;padding:" + PAD + "px}" +
 ".upv-page{position:relative;flex:none;background:#fff;box-shadow:0 3px 14px rgba(0,0,0,.45);margin-bottom:" + GAP + "px;overflow:hidden}" +
@@ -34777,6 +34789,11 @@ function pageAt(y) {
 }
 function applyLayout() {
   var cssW = baseWidth() * V.zoom; V.cssW = cssW; var y = PAD;
+  if (ui && ui.pages) {
+    var contentW = Math.max(ui.scroll ? ui.scroll.clientWidth : 0, Math.ceil(cssW + PAD * 2));
+    ui.pages.style.width = contentW + "px";
+    ui.pages.style.minWidth = contentW + "px";
+  }
   for (var i = 0; i < V.n; i++) {
     var d = V.dims[i], h = cssW * d.h / d.w, st = V.ps[i];
     st.div.style.width = cssW + "px"; st.div.style.height = h + "px";
@@ -34794,8 +34811,9 @@ function setZoom(z, fx, fy) {
   var y = sc.scrollTop + fy, idx = pageAt(y), off = (y - V.tops[idx]) / Math.max(1, V.heights[idx]);
   var xr = (sc.scrollLeft + fx) / Math.max(1, sc.scrollWidth);
   V.zoom = z; applyLayout();
-  sc.scrollTop = V.tops[idx] + off * V.heights[idx] - fy;
-  sc.scrollLeft = xr * sc.scrollWidth - fx;
+  sc.scrollTop = Math.max(0, V.tops[idx] + off * V.heights[idx] - fy);
+  var maxScrollL = Math.max(0, sc.scrollWidth - sc.clientWidth);
+  sc.scrollLeft = clamp(xr * sc.scrollWidth - fx, 0, maxScrollL);
   cancelStale(); scheduleUpdate(true);
 }
 function fitPageZoom() {
@@ -35335,7 +35353,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:226, build=recovery?'':"upscmon-20261225-v226";
+const version=recovery?0:227, build=recovery?'':"upscmon-20261225-v227";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
