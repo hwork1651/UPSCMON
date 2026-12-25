@@ -4164,16 +4164,17 @@ function doPost(e) {
   <!-- ==================== CHAPTER-WISE AI FACULTY PRACTICE STUDIO MODAL (PRELIMS MCQ / MAINS / ESSAY / ETHICS) ==================== -->
   
   <!-- ==================== AI FACULTY LIVE VOICE TALK OVERLAY (HUMAN VOICE + INTERRUPT) ==================== -->
-  <div id="faculty-live-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[120] bg-slate-950/92 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 text-white">
+  <div id="faculty-live-modal" data-no-translate="true" translate="no" style="background:rgba(2,6,23,0.94)" class="hidden fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-between p-4 sm:p-6 text-white">
     <div class="w-full max-w-md flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
         <span class="text-sm font-bold tracking-wide truncate">AI Faculty Live</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none">
-          <option value="Aoede">Aoede (Warm)</option>
-          <option value="Kore">Kore (Clear)</option>
+        <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[190px] truncate">
+          <option value="priya_in" selected>Priya · Indian Friendly (Female)</option>
+          <option value="Aoede">Aoede (Warm Female)</option>
+          <option value="Kore">Kore (Clear Female)</option>
           <option value="Puck">Puck (Male)</option>
         </select>
         <button id="flv-close-btn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white">End</button>
@@ -7853,7 +7854,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v233";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v236";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -14782,7 +14783,7 @@ STRICT RULES:
     }
 
     function practiceProviderMode(){return safeLSGet('upscmon_practice_provider')||'auto';}
-    function getFeatureAIKey(feature) { return feature === "developer" ? getActiveGeminiKey() : ""; }
+    function getFeatureAIKey(feature) { return (feature === "developer" || ((feature === "faculty" || feature === "lens") && getActiveSession()?.role === "developer" && isCurrentSessionStrictlyValid())) ? getActiveGeminiKey() : ""; }
     function callFeatureGemini(feature, parts, model="") { return callGeminiWithFallback(parts, model, feature); }
     function callFeatureAutonomous(feature, system, user, history) { return callAutonomousLiveAI(system,user,history,feature); }
     function getActiveGeminiKey() { return getActiveSession()?.role === "developer" ? sanitizeGeminiApiKey(safeLSGet(DEV_GEMINI_API_KEY) || state.geminiApiKey || "") : ""; }
@@ -14986,17 +14987,24 @@ STRICT RULES:
           else if(adminToken) reqPayload.adminToken = adminToken;
           const r = await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(reqPayload),signal:controller.signal});
           const j = await r.json(); const c = j.data?.candidates?.[0];
-          if(j.status!==200) { console.warn('Faculty gateway status',j.status,j.error); return {ok:false,reason:'gateway_'+j.status,text:''}; }
-          const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
-          if(r.ok && j.status===200 && text && (!c.finishReason||['STOP'].includes(c.finishReason))) {
-            if (_gwCacheKey) {
-              if (_geminiRespCache.size >= 40) { const firstK = _geminiRespCache.keys().next().value; if (firstK) _geminiRespCache.delete(firstK); }
-              _geminiRespCache.set(_gwCacheKey, { text, model: 'shared-gemini', grounding: c.groundingMetadata, ts: Date.now() });
+          if(j.status!==200) {
+            console.warn('Faculty gateway status',j.status,j.error);
+            if (!(isDevAdmin && getActiveGeminiKey())) {
+              return {ok:false,reason:'gateway_'+j.status,gatewayError:String(j.error||''),text:''};
             }
-            return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+          } else {
+            const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('\n').trim();
+            if(r.ok && j.status===200 && text && (!c.finishReason||['STOP','MAX_TOKENS'].includes(c.finishReason))) {
+              if (_gwCacheKey) {
+                if (_geminiRespCache.size >= 40) { const firstK = _geminiRespCache.keys().next().value; if (firstK) _geminiRespCache.delete(firstK); }
+                _geminiRespCache.set(_gwCacheKey, { text, model: 'shared-gemini', grounding: c.groundingMetadata, ts: Date.now() });
+              }
+              return {ok:true,text,model:'shared-gemini',grounding:c.groundingMetadata};
+            }
           }
-        } catch(e) { console.warn('Faculty gateway unavailable'); } finally {clearTimeout(timer);}
-        return {ok:false,reason:'service_unavailable',text:''};
+        } catch(e) { console.warn('Faculty gateway unavailable', e?.message||e); } finally {clearTimeout(timer);}
+        const devFallbackKey = (getActiveSession()?.role === 'developer' && isCurrentSessionStrictlyValid()) ? getActiveGeminiKey() : '';
+        if (!devFallbackKey) return {ok:false,reason:'service_unavailable',text:''};
       }
       if (!apiKey) return { ok: false, reason: "no_key", text: "" };
       if (callGeminiWithFallback.activeKey !== apiKey) { _geminiRespCache.clear(); _cachedDiscoveredGeminiModels = null; _lastWorkingGeminiModel = ""; callGeminiWithFallback.activeKey = apiKey; }
@@ -16711,7 +16719,7 @@ ${history}`;
       }
 
       if (!deepNote && !(wiki && wiki.extract)) {
-        const msg=gem.reason==='admin_token_missing'?'Backend Admin Token missing. Click Back to Developer → Backend Admin Token, save your token once, then retry.':gem.reason==='gateway_401'?'Verified session missing or expired. Sign out and sign in with OTP once.':gem.reason==='gateway_503'?'AI or session verification service unavailable. Contact the administrator.':gem.reason==='gateway_429'?'AI quota or rate limit reached. Try again after the limit resets.':'The live AI could not return an answer and no reliable local explanation was found. Please try again later.';
+        const msg=gem.reason==='admin_token_missing'?'Backend Admin Token missing. Click Back to Developer → Backend Admin Token, save your token once, then retry.':gem.reason==='gateway_401'?'Verified session missing or expired. Sign out and sign in with OTP once.':gem.reason==='gateway_503'?'AI or session verification service unavailable. Contact the administrator.':gem.reason==='gateway_429'?'AI quota or rate limit reached. Try again after the limit resets.':'The live AI could not return an answer and no reliable local explanation was found. Please try again later.'+(getActiveSession()?.role==='developer'&&gem.gatewayError?' ['+gem.gatewayError+']':'');
         return {badge:'UPSC Faculty · Answer unavailable',html:'<p>'+escHtml(msg)+'</p>'};
       }
       // Now synthesize a UNIQUE, Mode-Specific Pro Faculty response anchored directly to coreTopicLabel + evidenceParts!
@@ -20316,7 +20324,7 @@ ${history}`;
         const body = {
           path: "/faculty/tts",
           text: String(text || "").slice(0, 1100),
-          voiceName: (voiceSel && voiceSel.value) || "Aoede"
+          voiceName: (voiceSel && voiceSel.value) || "priya_in"
         };
         if (sessionToken) body.sessionToken = sessionToken;
         else body.adminToken = adminToken;
@@ -20377,7 +20385,12 @@ Aspirant said: ${spokenText}`;
           const gem = await callFeatureGemini("faculty", [{ text: livePrompt }]);
           if (!active || ctrl.signal.aborted) return;
           if (!gem || !gem.ok || !gem.text) {
-            setUi("idle", "AI Faculty unavailable right now. Tap orb to retry.");
+            const detErr = gem?.reason === "admin_token_missing"
+              ? "Save Backend Admin Token in Developer Console first."
+              : gem?.reason === "gateway_401"
+                ? "Verified session expired — sign out and sign in with OTP."
+                : (gem?.gatewayError ? "AI Faculty unavailable (" + gem.gatewayError.slice(0, 90) + "). Tap orb to retry." : "AI Faculty unavailable right now. Tap orb to retry.");
+            setUi("idle", detErr);
             return;
           }
           const cleanReply = toEnglishDigits(String(gem.text).replace(/[*#_`~]+/g, "").replace(/\s+/g, " ").trim());
@@ -27396,8 +27409,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 233;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v233";
+    const APP_RUNNING_VERSION_NUM = 236;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v236";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -35993,7 +36006,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:233, build=recovery?'':"upscmon-20261226-v233";
+const version=recovery?0:236, build=recovery?'':"upscmon-20261226-v236";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
