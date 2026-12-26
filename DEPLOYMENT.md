@@ -1,3 +1,23 @@
+# UPSCMON v25.8
+
+From v25.6 or v25.7 publish index.html, sw.js, version.json and update-recovery.html together. Keep the existing v25.6 Faculty backend and settings.
+
+On Android tap the microphone and choose Gemini to record up to 45 seconds. Tap Finish Mic to send audio for transcription, check the text, then tap Search. Discard stops recording without sending. Live Talk sends each turn automatically after a pause or when you tap the orb. Gemini input needs a signed-in session, a model with WAV input support and one extra Faculty request per transcription. Audio is held in memory and excluded from the app’s playback cache. Browser mode uses the existing speech recognition service instead. Change input under AI Faculty Settings. Windows continues to use browser speech recognition.
+
+# UPSCMON v25.6
+
+Replace Code.gs in the existing AI Faculty Apps Script project with backend/Code.gs. Save and use Deploy → Manage deployments → Edit → New version → Deploy. Keep the existing URL, Script Properties, OTP and Study projects. Publish index.html, sw.js, version.json and update-recovery.html together at the GitHub Pages root.
+
+On Android open the HTTPS site in Chrome. Choose Hindi or Hinglish for Hindi speech. Tap the mic and allow access if prompted. Wait for Listening, dictate one question, check the text and tap Search. A blocked permission requires enabling microphone access in Android and site settings. If browser speech recognition is unavailable, use keyboard dictation. Auto playback can use an installed voice if online speech is rejected. For persistent HTTP 400 check the deployed version and optional custom voice IDs.
+
+# UPSCMON v25.5
+
+From v25.4 publish index.html, sw.js, update-recovery.html and version.json together at the site root. The Faculty backend is unchanged from v25.4. For older installations also follow the backend instructions below and publish the current shell files.
+
+Auto uses an installed matching voice first. If online speech is limited, Auto can continue with another installed voice in the same language. Online mode stays online only. With Auto-Speak off, Listen or Preview starts synthesis on demand.
+
+Generated online clips for normal chat playback and previews are cached per account and chat in this browser for up to seven days, with a shared 48 MiB target. Storage is best effort and local to this browser profile. Clear audio removes the current account’s saved clips. Clear before signing out on a shared device. Live Talk clips are excluded from disk storage.
+
 # UPSCMON v25.4 · Upgrade from v25.3
 
 ## 1. Update the existing AI Faculty web app
