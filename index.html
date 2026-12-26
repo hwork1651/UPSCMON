@@ -4051,6 +4051,7 @@ function doPost(e) {
                 <option value="device">Device only</option>
               </select>
               <button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear this voice in the selected language (Hindi for Auto)">Preview</button>
+              <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
               <button id="faculty-session-picker" type="button" aria-haspopup="dialog" aria-controls="faculty-history-dialog" data-no-translate="true" translate="no">Recent History ▾</button>
               <button id="faculty-clear-btn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700" data-no-translate="true" translate="no">New Chat</button>
             </div>
@@ -7892,7 +7893,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v254";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v255";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -17294,6 +17295,7 @@ ${history}`;
         }
         localStorage.setItem(key+':sessions',JSON.stringify(data));
       }catch(_){facultyHistoryStatus.textContent='Could not save this deletion. Try again.';return;}
+      window.__removeSpeechClips?.(id);
       // Retire the original single-chat copy only after its replacement was committed.
       if(id==='initial')try{localStorage.removeItem(key);}catch(_){}
       if(current){
@@ -18132,7 +18134,7 @@ function facultyVoiceResult_(data, profile, model) {
     }
     refreshSpeechVoices();
     window.speechSynthesis?.addEventListener?.('voiceschanged',refreshSpeechVoices);
-    function facultyDeviceVoice(id, lang) {
+    function facultyDeviceVoice(id, lang, fallback=false) {
       refreshSpeechVoices();
       // Use a real local voice for the requested language. Unknown system defaults
       // cannot establish gender and must never occupy every profile.
@@ -18149,6 +18151,10 @@ function facultyVoiceResult_(data, profile, model) {
         if(lang==='en'&&key==='priya_in') candidates=candidates.filter(v=>/^en[-_]IN/i.test(v.lang));
         const selected=(key==='priya_in'&&candidates.find(v=>/priya/i.test(v.name)))||candidates[0];
         if(selected){used.add(selected.voiceURI||selected.name);choices[key]=selected;}
+      }
+      if(fallback&&!choices[id]){
+        const gender=id==='jarvis_uk'||id==='Puck'?male:female;
+        return rows.find(v=>gender.test(tag(v)))||pool.find(v=>!male.test(tag(v))&&!female.test(tag(v)))||null;
       }
       return choices[id]||null;
     }
@@ -18339,7 +18345,7 @@ function facultyVoiceResult_(data, profile, model) {
         if(!text)throw Error('No readable text');
         await window.__upscmonSpeakHumanChunks(text,persona,mySessionId,activeFacultySpeechCtx.currentChunkIdx,lang,ctrl.signal);
       }catch(e){
-        if(!ctrl.signal.aborted)facultyPlaybackError((e.message||'Audio unavailable')+'. Tap Listen to retry this section.',mySessionId);
+        if(!ctrl.signal.aborted)facultyPlaybackError((e.message||'Audio unavailable')+(/quota reached|^Offline/i.test(e.message)?'.':'. Tap Listen to retry this section.'),mySessionId);
       }finally{
         ctrl.abort();
         if(mySessionId===activeFacultySpeechCtx.sessionId){
@@ -20704,7 +20710,7 @@ Aspirant said: ${spokenText}`;
           const profile=facultyVoiceProfile_(reqVoice);
           const lang=speechLanguage(spokenText,detLang.code);
           const local=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,lang);
-          const textOnly=!!local||facultyEngine.value==='device';
+          const textOnly=!!local||facultyEngine.value==='device'||Date.now()<limitedUntil;
           let fastData=null;
           if(/^https:\/\//i.test(gateway)&&(sessionToken||adminToken)){
             const liveBody={path:'/faculty/live',prompt:livePrompt,personaId:reqVoice,voiceName:profile.name,lang,textOnly};
@@ -20714,7 +20720,7 @@ Aspirant said: ${spokenText}`;
               const lr=await fetch(gateway,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(liveBody),signal:ctrl.signal});
               const lj=await lr.json().catch(()=>null);
               if(lj?.status===200&&lj.data?.text)fastData=lj.data;
-              if(lj?.status===429){if(active&&!ctrl.signal.aborted)setUi('idle','Voice quota reached. Try later.');return;}
+              if(lj?.status===429){if(active&&!ctrl.signal.aborted)setUi('idle','Live reply limit reached. Try later.');return;}
             }finally{clearTimeout(timeout);}
           }
           if(!active||ctrl.signal.aborted)return;
@@ -20726,7 +20732,9 @@ Aspirant said: ${spokenText}`;
           liveHistory=liveHistory.slice(-12);
           addLog('faculty',cleanReply);
           const spokenLang=speechLanguage(cleanReply);
-          const device=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,spokenLang);
+          if(+fastData?.audioError===429)limitedUntil=Date.now()+60000;
+          const limited=Date.now()<limitedUntil;
+          const device=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,spokenLang,limited||facultyEngine.value==='device');
           if(device){
             setUi('speaking','Device · '+device.name+' · Tap to interrupt');
             for(const part of splitLiveTtsChunks(cleanReply)){
@@ -20735,10 +20743,11 @@ Aspirant said: ${spokenText}`;
             }
           }else{
             if(facultyEngine.value==='device'){setUi('idle','No matching installed voice. Choose Auto or Online in AI Faculty.');return;}
+            if(limited&&!verifiedAudio(fastData,reqVoice)){setUi('idle','Online voice limit. Use Auto with an installed voice or try later.');return;}
             if(fastData?.audioError){setUi('idle','Voice service HTTP '+fastData.audioError+'. Reply shown above.');return;}
             const bundled=verifiedAudio(fastData,reqVoice);
             const parts=splitLiveTtsChunks(bundled?fastData.restText:cleanReply);
-            const get=i=>i<parts.length?fetchCachedNeuralChunk(parts[i],reqVoice,spokenLang,ctrl.signal):null;
+            const get=i=>i<parts.length?fetchCachedNeuralChunk(parts[i],reqVoice,spokenLang,ctrl.signal,false):null;
             let pending=get(0);
             if(bundled){
               setUi('speaking','Online · '+profile.label+' · Tap to interrupt');
@@ -20747,6 +20756,17 @@ Aspirant said: ${spokenText}`;
             for(let i=0;i<parts.length;i++){
               const result=await pending;
               if(!active||ctrl.signal.aborted)return;
+              if(result.quota&&facultyEngine.value==='auto'){
+                const alt=facultyDeviceVoice(reqVoice,spokenLang,true);
+                if(alt){
+                  setUi('speaking','Device fallback · '+alt.name);
+                  for(const part of parts.slice(i)){
+                    if(!active||ctrl.signal.aborted)return;
+                    await speakLocalPart(spokenLang==='hi'?phoneticHinglish(part):part,alt,ctrl.signal);
+                  }
+                  break;
+                }
+              }
               if(!result.data){setUi('idle',result.error+'. Reply shown above.');return;}
               pending=get(i+1);
               setUi('speaking','Online · '+profile.label+' · Tap to interrupt');
@@ -20760,13 +20780,84 @@ Aspirant said: ${spokenText}`;
         }
       }
 
-      // Cache only in RAM. A shared in-flight request always has exactly one
+      let limitedUntil=0, writes=Promise.resolve();
+      const chatId=()=>typeof facultySessionId==='undefined'?'':facultySessionId;
+      const queueWrite=fn=>writes=writes.then(fn).catch(()=>false);
+      const ttl=7*86400000;
+      async function digest(x){
+        const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(x)));
+        return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
+      }
+      async function clipStore(owner,chat){
+        const root=new URL('.',location.href).href;
+        const cache=await caches.open('faculty-clips-v1-'+await digest(root));
+        const prefix=root+'__faculty_audio/'+await digest(owner)+'/'+(chat==null?'':await digest(chat)+'/');
+        return {cache,prefix};
+      }
+      async function trimClips(cache){
+        const rows=[];
+        for(const key of await cache.keys()){
+          const meta=(await cache.match(key))?.headers;
+          const time=Number(meta?.get('x-created')),size=Number(meta?.get('x-bytes'));
+          if(!time||!size||Date.now()-time>=ttl)await cache.delete(key);
+          else rows.push({key,time,size});
+        }
+        let total=0;
+        for(const row of rows.sort((a,b)=>b.time-a.time)){
+          total+=row.size;
+          if(total>48*1024*1024)await cache.delete(row.key);
+        }
+      }
+      if(window.caches&&window.crypto?.subtle)queueWrite(async()=>trimClips((await clipStore('',null)).cache));
+      window.__removeSpeechClips=chat=>{
+        const owner=facultyAccountKey();
+        if(chat==null||chat===chatId())window.__facultyClearAudio();
+        if(!owner||!window.caches)return Promise.resolve(true);
+        return queueWrite(async()=>{
+          const {cache,prefix}=await clipStore(owner,chat);
+          for(const k of await cache.keys())if(k.url.startsWith(prefix))await cache.delete(k);
+          return true;
+        });
+      };
+      document.getElementById('faculty-clear-audio')?.addEventListener('click',async e=>{
+        const btn=e.currentTarget;
+        stopFacultySpeech();
+        btn.textContent=await window.__removeSpeechClips(null)?'Audio cleared':'Clear failed';
+        setTimeout(()=>btn.textContent='Clear audio',2000);
+      });
+      async function loadSpeech(text,id,lang,signal,persist){
+        let store,url;
+        const owner=facultyAccountKey(),chat=chatId();
+        if(persist&&owner&&chat&&window.caches&&window.crypto?.subtle){
+          try{
+            store=await clipStore(owner,chat);
+            url=store.prefix+await digest([window.UPSCMON_AI_PROXY,id,facultyVoiceProfile_(id)?.name,lang,text]);
+            const hit=await store.cache.match(url);
+            if(hit&&Date.now()-Number(hit.headers.get('x-created'))<ttl){
+              const data=await hit.json();
+              if(verifiedAudio(data,id))return {data,saved:true};
+            }
+          }catch(_){}
+        }
+        if(signal.aborted)throw Error('cancelled');
+        if(Date.now()<limitedUntil)throw Error('Voice quota reached');
+        if(!navigator.onLine)throw Error('Offline. No saved audio or compatible installed voice');
+        const data=await fetchHumanVoiceAudio(text,signal,id,lang);
+        if(data&&url&&!signal.aborted&&owner===facultyAccountKey()&&chat===chatId())queueWrite(async()=>{
+          const body=JSON.stringify(data);
+          if(body.length>48*1024*1024)return;
+          await store.cache.put(url,new Response(body,{headers:{'x-created':String(Date.now()),'x-bytes':String(body.length)}}));
+          await trimClips(store.cache);
+        });
+        return {data,saved:false};
+      }
+      // A shared in-flight request always has exactly one
       // owner after the Listen action claims a background warm-up.
       const readyAudio=new Map(), requests=new Map();
       let warmKey='', cacheBytes=0;
       function cacheKey(text,id,lang){
         const cur=getActiveSession();
-        return JSON.stringify([cur?.id,cur?.email,window.UPSCMON_AI_PROXY,id,lang,text]);
+        return JSON.stringify([cur?.id,cur?.email,chatId(),window.UPSCMON_AI_PROXY,id,lang,text]);
       }
       function forget(key){
         const item=readyAudio.get(key);
@@ -20785,25 +20876,29 @@ Aspirant said: ${spokenText}`;
         readyAudio.clear();cacheBytes=0;warmKey='';
       };
       window.addEventListener('pagehide',()=>{stopFacultySpeech();if(active)closeLive();window.__facultyClearAudio();});
-      function fetchCachedNeuralChunk(text,id,lang,signal){
-        const k=cacheKey(text,id,lang);
+      function fetchCachedNeuralChunk(text,id,lang,signal,persist=true){
+        const k=(persist?'':'live:')+cacheKey(text,id,lang);
         if(signal?.aborted)return Promise.resolve({error:'cancelled'});
         const hit=readyAudio.get(k);
         if(hit&&Date.now()-hit.ts<10*60*1000)return Promise.resolve(hit);
         forget(k);
         let task=requests.get(k);
         if(!task){
-          if(!navigator.onLine)return Promise.resolve({error:'No compatible installed voice. Connect for online speech'});
+
           const controller=new AbortController();
           task={controller,warm:!signal};
           const timer=setTimeout(()=>controller.abort(),20000);
-          task.promise=fetchHumanVoiceAudio(text,controller.signal,id,lang).then(data=>{
+          task.promise=loadSpeech(text,id,lang,controller.signal,persist).then(({data,saved})=>{
             if(!data||controller.signal.aborted)return {error:'Voice timed out'};
-            const item={data,ts:Date.now()};
+            const item={data,saved,ts:Date.now()};
             forget(k);readyAudio.set(k,item);cacheBytes+=data.audioBase64.length*2;
             while(cacheBytes>18*1024*1024||readyAudio.size>24)forget(readyAudio.keys().next().value);
             return item;
-          }).catch(e=>({error:controller.signal.aborted?'Voice timed out':e.message||'Network unavailable'})).finally(()=>{
+          }).catch(e=>{
+            const quota=/Voice quota reached|HTTP 429/i.test(e.message);
+            if(quota&&Date.now()>=limitedUntil)limitedUntil=Date.now()+60000;
+            return {quota,error:controller.signal.aborted?'Voice timed out':e.message||'Network unavailable'};
+          }).finally(()=>{
             clearTimeout(timer);
             if(requests.get(k)===task)requests.delete(k);
           });
@@ -20817,7 +20912,7 @@ Aspirant said: ${spokenText}`;
       }
       window.__upscmonPrefetchVoiceFirstChunk=function(source){
         const id=facultyTone.value;
-        if(!source||!id||!navigator.onLine||facultyEngine.value==='device'||active)return;
+        if(typeof facultyAutoSpeak==='undefined'||!facultyAutoSpeak||Date.now()<limitedUntil||!source||!id||!navigator.onLine||facultyEngine.value==='device'||active)return;
         try{
           const lang=speechLanguage(source);
           if(facultyEngine.value==='auto'&&facultyDeviceVoice(id,lang))return;
@@ -20848,30 +20943,39 @@ Aspirant said: ${spokenText}`;
         const chunks=splitLiveTtsChunks(fullText);
         if(!profile||!chunks.length)throw Error('No readable text');
         const first=Math.min(chunks.length-1,startIdx);
-        let local=facultyEngine.value==='cloud'?null:facultyDeviceVoice(id,lang);
+        let fallback=false;
+        let local=facultyEngine.value==='cloud'?null:facultyDeviceVoice(id,lang,facultyEngine.value==='device');
         if(!local&&facultyEngine.value==='device')throw Error('No matching installed voice. Choose Auto or Online');
         let next=null;
         for(let i=first;i<chunks.length;i++){
           if(signal.aborted||sessionId!==activeFacultySpeechCtx.sessionId)return;
           activeFacultySpeechCtx.currentChunkIdx=i;
           if(local){
-            playbackStatus('Device · '+local.name);
+            playbackStatus((fallback?'Device fallback · ':'Device · ')+local.name);
             try{
               const line=lang==='hi'?phoneticHinglish(chunks[i]):chunks[i];
               await speakLocalPart(line,local,signal,facultyVoiceSpeed);
               continue;
             }catch(e){
               if(signal.aborted)return;
-              if(i>first||e.started||facultyEngine.value==='device')throw e;
+              if(fallback||i>first||e.started||facultyEngine.value==='device')throw e;
               local=null; // A device that never started may hand off to the selected online profile.
             }
           }
           playbackStatus('Preparing · '+profile.label);
           const result=await (next||fetchCachedNeuralChunk(chunks[i],id,lang,signal));
           if(signal.aborted||sessionId!==activeFacultySpeechCtx.sessionId)return;
+          if(!result.data&&(result.quota||!navigator.onLine)){
+            if(facultyEngine.value==='auto'){
+              local=facultyDeviceVoice(id,lang,true);
+              if(local){fallback=true;next=null;i--;continue;}
+              throw Error((result.quota?'Voice quota reached':'Offline')+'. Install a '+({hi:'Hindi',bn:'Bengali',en:'English'}[lang]||lang)+' text-to-speech voice on this device or try later');
+            }
+            throw Error((result.quota?'Voice quota reached':'Offline')+'. Choose Auto for device playback or try later');
+          }
           if(!result.data)throw Error(result.error||'Voice unavailable');
           const pcm=pcmBytes(result.data);
-          playbackStatus('Online · '+profile.label+' · '+result.data.voiceName);
+          playbackStatus((result.saved?'Saved · ':'Online · ')+profile.label+' · '+result.data.voiceName);
           next=i+1<chunks.length?fetchCachedNeuralChunk(chunks[i+1],id,lang,signal):null;
           try{await playPcmViaWebAudio(pcm,24000,sessionId,signal);}
           catch(e){
@@ -28126,8 +28230,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 254;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v254";
+    const APP_RUNNING_VERSION_NUM = 255;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v255";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36776,7 +36880,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:254, build=recovery?'':"upscmon-20261226-v254";
+const version=recovery?0:255, build=recovery?'':"upscmon-20261226-v255";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
