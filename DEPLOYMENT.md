@@ -1,3 +1,32 @@
+# UPSCMON v25.4 · Upgrade from v25.3
+
+## 1. Update the existing AI Faculty web app
+
+1. Open the **AI Faculty** Apps Script project used by your current Faculty URL. Back up its current Code.gs. Leave the OTP and Study projects unchanged.
+2. Replace the contents of **Code.gs** with **backend/Code.gs** from this ZIP and save. Keep the existing Script Properties, including MASTER_AI_KEY. No new key is required if the existing key has text-to-speech access.
+3. Choose **Deploy → Manage deployments → Edit → New version → Deploy**. Keep the same web app URL. The updated service identifies the requested profile in each voice response. Update it before publishing the web files.
+
+## 2. Publish the web files
+
+For an unchanged v25.3 installation, extract the ZIP and replace **index.html**, **sw.js**, **version.json** and **update-recovery.html** together in the existing GitHub Pages publishing folder. Keep all existing icons, manifests and ai-config.js in place. Do not publish the backend folder or private keys.
+
+If your hosted ai-config.js, manifests or icons differ from the v25.3 ZIP, copy your deployed versions into the extracted folder first. Run **python refresh_hashes.py** from that folder and publish the resulting version.json with the other files. The worker verifies all eight web assets as one release. If a custom endpoint fails the contract check, retain your current deployment until you resolve that mismatch.
+
+## 3. Check the voices
+
+- Reopen the updated app, sign in if needed and open AI Faculty. Choose Hindi and **Online · Gemini**. Pick **Indian Female · Priya style** and press **Preview**. Repeat with **British Male · JARVIS style**. The online defaults are Leda and Charon. Warm Female uses Aoede, Clear Female uses Kore and Neutral Male uses Puck.
+- For quickest startup choose **Auto · Fast**. It starts a matching installed voice directly when the device exposes its language and a recognizable name. Otherwise it prepares the first online phrase in advance. The status line shows which voice is being used. Choose **Online · Gemini** to keep the same cloud profile across devices.
+- A preview or an online warm-up can use provider quota. Only the first phrase is preloaded. Completed clips are kept temporarily in memory. First-time cloud synthesis can take time. Device only requires an appropriate installed offline voice.
+- During a long answer, try Stop, change the voice and listen again. A failed section can be retried with Listen. Live Talk uses the same profile. The voice style controls delivery. Select Hindi to request an answer in Hindi.
+- These are distinct assistant styles. The ZIP includes no actor recordings. Optional Gemini voice IDs from your own account can be configured in the Faculty project's Script Properties as FACULTY_PRIYA_VOICE_ID and FACULTY_BRITISH_VOICE_ID. Leave both unset for the defaults.
+- If the application asks to update the Faculty backend, check the deployed version and any Developer URL override. If voice access is rate-limited, use Auto with a compatible installed voice or try again when the quota resets.
+
+---
+
+## Historical notes for earlier releases
+
+The remaining material documents older versions. Follow the v25.4 steps above for this update.
+
 # UPSCMON v19.3 | Android full-screen, Back and Exit
 
 ## Install the app update (no Apps Script redeploy for this release)

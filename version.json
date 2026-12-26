@@ -1,11 +1,11 @@
 {
-  "versionNum": 253,
-  "versionLabel": "v25.3",
-  "buildSig": "upscmon-20261226-v253",
-  "note": "Fix 'signal is aborted without reason' TTS error (raise 5.5s abort to 18s), add background chunk-0 prefetch + in-flight promise deduplication for 0ms instant Listen playback, remove 350ms device-voice delay before neural TTS, and use direct Gemini TTS fast-path for Developer key.",
-  "publishedAt": "2026-12-26T18:12:00+05:30",
+  "versionNum": 254,
+  "versionLabel": "v25.4",
+  "buildSig": "upscmon-20261226-v254",
+  "note": "AI Faculty voice selection, fast local playback, preloaded online speech, Live Talk and audio recovery. Repairs question navigation, imported PYQs and document evaluation.",
+  "publishedAt": "2026-12-26T18:44:55+05:30",
   "shellHashes": {
-    "./index.html": "05c9cef4a5be133821d8416aa5127fc98a927ae120d31197ffbf73f6c6beaf54",
+    "./index.html": "c688699f93978ccead316011b27227605f11ef67517dec92e24040d84f351988",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
