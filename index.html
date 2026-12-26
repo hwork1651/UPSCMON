@@ -1705,6 +1705,11 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
         </div>
       </div>
 
+      <section id="dev-voices" hidden data-no-translate="true" translate="no" class="rounded-2xl bg-slate-900 border border-indigo-500/40 p-4 space-y-3 text-sm text-slate-200">
+        <h2 class="font-bold text-lg text-indigo-200">Global voice modules</h2>
+        <p>Publish Core, Priya, JARVIS or another compatible Hindi speaker. Users download voices in AI Faculty Settings.</p>
+        <a style="display:inline-block;background:#4338ca;color:white;padding:10px 14px;border-radius:10px" target="_blank" rel="noopener noreferrer" href="./voice-publish.html">Upload voice modules ↗</a>
+      </section>
       <section id="dev-brain" hidden data-no-translate="true" translate="no" lang="en" class="rounded-2xl bg-slate-900 border border-indigo-500/40 p-4 space-y-3 text-sm text-slate-200"></section>
       <!-- Section A: Logged-In Users & Device Control Panel -->
       <div id="dev-sec-telemetry" data-no-translate="true" translate="no" lang="en" class="rounded-2xl bg-slate-900 border border-slate-800 p-4 sm:p-5 space-y-4">
@@ -4100,6 +4105,7 @@ function doPost(e) {
           <!-- Live Voice Assistant Status Banner -->
           <div id="faculty-voice-status" role="status" aria-live="polite" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
             <span id="faculty-voice-status-text">🔴 Listening... Speak your UPSC doubt clearly</span>
+            <button hidden type="button" id="mic-retry-264" data-no-translate="true">Switch mic</button>
             <button hidden type="button" id="mic-discard-258" class="text-xs font-bold text-rose-800" data-no-translate="true">Discard</button>
             <button id="faculty-voice-cancel-btn" type="button" class="text-[11px] font-bold underline text-rose-700 hover:text-rose-900" data-no-translate="true" translate="no">Stop Mic</button>
           </div>
@@ -4299,7 +4305,7 @@ function doPost(e) {
         <strong>Offline Hindi voice</strong>
         <button type="button" id="voice-download" disabled>Checking storage…</button>
         <div id="pack-status" role="status"></div>
-        <a href="./voice/NOTICE.txt" target="_blank" rel="noopener">Voice credits and licenses</a>
+        <a id="voice-license" href="./voice-NOTICE.txt" target="_blank" rel="noopener">Voice credits and licenses</a>
       </div>
       <button hidden type="button" id="mic-mode-258">Microphone · Choose input</button>
       <p id="faculty-settings-status" role="status"></p>
@@ -4381,11 +4387,83 @@ onmessage=({data})=>{
   const tone=document.getElementById('faculty-voice-tone'),engine=document.getElementById('faculty-voice-engine');
   const button=document.getElementById('voice-download'),status=document.getElementById('pack-status');
   const available=new Set(),cached=new Set();
+  const parts={"priyamvada": ["dc1a0d1ed35768f825ef650e3ef8eea10db4792761607be75cfeb9181dc7964e", "4aa774d77f51ff3f14bf7b2bf17ace1ca939ed28cf69cde48626c79a1762fb4b", "97e2834d377340fbc72682b91f4bb1e8afcf7982534854d8abf090e7946115dc", "919be94ac9dd408f865c7f8feb3019ef617527b2e3016fe0ee5fd63ab24d7e04", "74c35941fb521ccdc848afa174ff436955f623862a736437bdddb7f54399e7bf", "758fd622b60fbc596f3acf7933f476dd5f9307efcbba5e21467e447a0d04dee9", "2a95ba949aefc30f36513576ccc27b4984f5f559aaf4d0062387485c7caf9b53", "d13cdbb480363dca01b7d2e9edbf0f89b027dcbc80adbc2c0915d195ed473569"], "pratham": ["779589c7ff0e71a322ba188e41b7b6e06a7fd9b96d6e3df27f773931c16af9e4", "a90eb85e351651a2f512419b7c9585a1f7a004c334db7046ba0895dd16967f65", "ec343de03dfaad0d5b86b02f7f58055c6188d297f3b700cde9d43c968613fbbe", "cdb778e8e0fe61a2f502cb459f3b97a99b2c516c9ac84fb4b21077d80d7e6549", "44764d84222147f3ec8533b3327cd70a7182b348a0ebf5d2032e08952ae71001", "e67593edab2304d95147158d4e6860e60b1fe3592277b303b24e621ca15260c9", "a0c35345ee6dc954a278bbd5b456270ed4ec09c02615d457df3b059f308aee0f", "aec11e01533178e815398ee3ddef9d690e8adbac5c99edec34066192f3375c0c"], "ort": ["cca330be02c63fac3fe3aa06d11142fd31a16380095ce5da7e0de03b4412c330"], "simd": ["2388b20f4fe643797f61eab8596cc10a4a79d1c99421295e130a5f14cb1b3a10", "b25207bb1e3a98ba136e24d14f2f5f8cd76535d71c818e17c5b4b19b60be0a8f"], "speech": ["54651dcdf87c62deeeb0ee1db6d096099eb9d4adafab86b1bd73f450a51250a4"], "data": ["307994408c5f2076a30ada52bbf668445343d9575ccccb121b1404049fe07b54", "a1901d889d50552f33a6ade40cb0ffeca5e7bd20fce908acc67b1142ee2d77de", "1685404afd89b9e6ca26794c8c63592988ce71cc6f43dfc5810ce827c8d38359", "6527666aad6a67f11114177cc485cc2667c24d0f0e5bcbf2637ce9d006d6fab6", "2e852dff225cda2a4a0c0acd2909e7b617f2ebd26a2aad02f467d9c9617d3ff8", "3d61f8942c71f45655b1f9840aa019afecb5132524701512ff53b83983228ed5", "dfc2ed1ec3bbf78e75547435a2c5c4841779f4ebd5795680ec08bd7f87018161"]};
+  const home=new URL('./',location.href);
+  const catalogKey='voice-list-265:'+home.pathname;
+  const partName=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
+  function applyList(list){
+    if(!Array.isArray(list))return;
+    for(const v of list.slice(0,25)){
+      if(!v||!/^v[a-f0-9]{64}$/.test(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>40||!Number.isSafeInteger(v.size)||v.size<1||v.size>100000000||!Array.isArray(v.parts)||v.parts.length!==Math.ceil(v.size/2000000)||!v.parts.every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))continue;
+      const id=v.id;
+      voice[id]=id;labels[id]=v.name;meta[id]=[v.size,id.slice(1)];parts[id]=v.parts;
+      for(const select of [tone,document.getElementById('flv-voice-select')]){
+        if(select&&!Array.from(select.options).some(o=>o.value===id))select.add(new Option(v.name+' · Offline Hindi',id));
+      }
+    }
+  }
+  try{applyList(JSON.parse(localStorage.getItem(catalogKey)||'[]'));}catch(_){}
+  let fetchingList=false;
+  async function syncList(){
+    if(fetchingList||navigator.onLine===false||document.hidden)return;
+    fetchingList=true;
+    try{
+      const r=await fetch(new URL('voice-catalog.json',home),{cache:'no-store',signal:AbortSignal.timeout(12000)});
+      if(!r.ok)return;
+      const list=await r.json();
+      if(!Array.isArray(list))return;
+      applyList(list);try{localStorage.setItem(catalogKey,JSON.stringify(list.slice(0,25)));}catch(_){}
+      if(!installing)await refresh();
+    }catch(_){}finally{fetchingList=false;}
+  }
+  async function download(c,k,signal,progress){
+    const bytes=new Uint8Array(meta[k][0]),temp=[];
+    for(let i=0;i<parts[k].length;i++){
+      const name=partName(k,i),sha=parts[k][i],url=new URL(name+'?v='+sha,home).href;
+      const offset=i*2000000,len=Math.min(2000000,bytes.length-offset);
+      if(signal.aborted)throw Error('Stopped');
+      let b=await (await c.match(url))?.arrayBuffer();
+      if(!b||b.byteLength!==len||await digest(b)!==sha){
+        let last;
+        for(let attempt=0;attempt<3;attempt++){
+          if(signal.aborted)throw Error('Stopped');
+          try{
+            const resp=await fetch(url+(attempt?'&retry='+Date.now():''),{signal,cache:'no-store'});
+            if(!resp.ok){
+              if(resp.status===404&&i===0&&k.length<40){
+                const old=await fetch(asset(k),{signal,cache:'no-store'});
+                if(old.ok){
+                  const full=await old.arrayBuffer();
+                  if(full.byteLength===bytes.length&&await digest(full)===meta[k][1]){
+                    await c.put(asset(k),new Response(full));progress(bytes.length);return;
+                  }
+                }
+              }
+              throw Error('HTTP '+resp.status+' · '+name);
+            }
+            b=await resp.arrayBuffer();
+            if(b.byteLength!==len||await digest(b)!==sha)throw Error('Invalid voice file · '+name);
+            last=null;break;
+          }catch(e){last=e;if(String(e.message).includes('404'))break;if(attempt<2&&!signal.aborted)await new Promise(r=>setTimeout(r,500*(attempt+1)));}
+        }
+        if(last)throw last;
+        if(signal.aborted)throw Error('Stopped');
+        await c.put(url,new Response(b));
+      }
+      temp.push(url);bytes.set(new Uint8Array(b),offset);progress(len);
+    }
+    if(signal.aborted)throw Error('Stopped');
+    if(await digest(bytes)!==meta[k][1])throw Error('Model verification failed');
+    await c.put(asset(k),new Response(bytes));
+    for(const url of temp)await c.delete(url).catch(()=>{});
+  }
+
   let installing=null,worker=null,loaded='',serial=0,releaseTimer=null,loading=null;
   const waiting=new Map();
   const support=!!(window.caches&&window.crypto?.subtle&&window.Worker&&window.WebAssembly&&window.DecompressionStream);
   function render(){
     const id=tone.value;
+    document.getElementById('voice-license').href=/^v[a-f0-9]{64}$/.test(id)?'./voice-'+id+'.txt':'./voice-NOTICE.txt';
     button.hidden=!voice[id];status.hidden=button.hidden;
     if(button.hidden||installing)return;
     const have=available.has(id);
@@ -4423,23 +4501,20 @@ onmessage=({data})=>{
     let message='';
     try{
       const c=await caches.open(cacheName);
+      const total=keys(id).reduce((sum,k)=>sum+meta[k][0],0);
+      let done=0;
+      function mark(n){done+=n;status.textContent='Downloading '+labels[id]+' · '+Math.min(99,Math.floor(100*done/total))+'%';}
+      mark(0);
       for(const k of keys(id)){
         if(controller.signal.aborted)throw Error('Cancelled');
-        if(await read(c,k))continue;
-        const timeout=setTimeout(()=>controller.abort(),180000);
-        try{
-          status.textContent='Downloading '+labels[id]+' · '+(keys(id).indexOf(k)+1)+' / 5';
-          const r=await fetch(asset(k),{signal:controller.signal,cache:'no-store'});
-          if(!r.ok)throw Error('HTTP '+r.status);
-          const bytes=await r.arrayBuffer();
-          if(controller.signal.aborted)throw Error('Cancelled');
-          if(bytes.byteLength!==meta[k][0]||await digest(bytes)!==meta[k][1])throw Error('Pack verification failed');
-          await c.put(asset(k),new Response(bytes));
-        }finally{clearTimeout(timeout);}
+        if(await read(c,k)){mark(meta[k][0]);continue;}
+        const timeout=setTimeout(()=>controller.abort(),300000);
+        try{await download(c,k,controller.signal,mark);}finally{clearTimeout(timeout);}
       }
+      if(controller.signal.aborted)throw Error('Cancelled');
       engine.value='auto';engine.dispatchEvent(new Event('change'));
     }catch(e){
-      message=controller.signal.aborted?'Stopped. Tap Download to resume.':e.name==='QuotaExceededError'?'Storage full. Free space and retry.':'Check your connection or hosted voice files and retry. '+e.message;
+      message=controller.signal.aborted?'Stopped. Tap Download to resume.':e.name==='QuotaExceededError'?'Storage full. Free space and retry.':String(e.message).includes('404')?'Voice file not published yet. Ask the admin to publish Core and this speaker. '+e.message:'Retry to resume. '+e.message;
     }finally{
       installing=null;tone.disabled=false;await refresh();
       if(message&&!available.has(id))status.textContent=message;
@@ -4512,6 +4587,8 @@ onmessage=({data})=>{
   }
   const ready=refresh();
   window.facultyPacks={has,play,ready,dispose,labels};
+  document.getElementById('faculty-settings-btn').addEventListener('click',syncList);
+  setTimeout(syncList,2300);setInterval(syncList,90000);window.addEventListener('online',syncList);
   tone.addEventListener('change',render);
   document.getElementById('faculty-settings-btn').addEventListener('click',refresh);
   window.addEventListener('pagehide',dispose);
@@ -8172,7 +8249,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v263";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -10232,6 +10309,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v263";
       }
       function render(){
         if(!box||!api())return;
+        document.getElementById('dev-voices').hidden=!dev()||document.getElementById('dev-control-page').classList.contains('hidden');
         if(!dev()||document.getElementById('dev-control-page').classList.contains('hidden')){
           box.hidden=true;if(box.childElementCount)box.replaceChildren();return;
         }
@@ -18758,7 +18836,7 @@ function facultyVoiceResult_(data, profile, model) {
     facultyPreview.addEventListener('click',()=>{
       if(!facultyTone.value){playbackStatus('Voice is off. Select a voice to preview it.');return;}
       const val=facultyVoiceLang.value;
-      const lang=val==='bn-IN'?'bn':val==='en-IN'?'en':val==='auto'&&state.lang==='bn'?'bn':'hi';
+      const lang=facultyTone.value.startsWith('v')?'hi':val==='bn-IN'?'bn':val==='en-IN'?'en':val==='auto'&&state.lang==='bn'?'bn':'hi';
       const line=lang==='hi'?'नमस्कार। आज हम भारतीय संविधान को एक आसान उदाहरण से समझेंगे।':lang==='bn'?'নমস্কার। আজ আমরা একটি সহজ উদাহরণ দিয়ে ভারতের সংবিধান বুঝব।':'Welcome. Let’s explore the Indian Constitution with a simple example.';
       speakFacultyText(line,lang);
     });
@@ -19008,9 +19086,9 @@ function facultyVoiceResult_(data, profile, model) {
       function refresh(){
         if(modeBtn)modeBtn.textContent='Microphone · '+({audio:'Gemini',browser:'Browser'}[mode()]||'Choose input');
       }
-      function ask(callback){
+      function ask(callback,force=false){
         if(!enabled||!dlg||!dlg.showModal)return false;
-        if(mode()&&callback)return false;
+        if(!force&&mode()&&callback)return false;
         next=callback;
         const account=getActiveSession()?.id;
         function select(value){
@@ -19044,7 +19122,7 @@ function facultyVoiceResult_(data, profile, model) {
         tag(36,'data');view.setUint32(40,count*2,true);
         let peak=0;
         for(const x of samples)peak=Math.max(peak,Math.abs(x));
-        const gain=Math.min(10,0.94/Math.max(peak,0.001));
+        const gain=Math.min(80,0.94/Math.max(peak,0.001));
         for(let i=0;i<count;i++){
           const start=Math.floor(i*rate/16000),end=Math.max(start+1,Math.floor((i+1)*rate/16000));
           let sum=0;
@@ -19074,15 +19152,54 @@ function facultyVoiceResult_(data, profile, model) {
         const raw=(obj.data?.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('').trim();
         let result;
         try{result=JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gi,''));}catch(_){}
+        if(!result&&raw.includes('{"text"')){try{result=JSON.parse(raw.slice(raw.indexOf('{"text"'),raw.lastIndexOf('}')+1));}catch(_){}}
         if(typeof result?.text!=='string'||!result.text.trim())throw Error('No clear words detected. Speak closer to the microphone and try again.');
         return result.text.trim();
       }
       function capture(live,valid,update,done,fail){
+        let backup=null,pieces=[],watchdog;
+        function stopBackup(){
+          if(!backup)return;
+          backup.ondataavailable=backup.onstop=backup.onerror=null;
+          try{if(backup.state!=='inactive')backup.stop();}catch(_){}
+          backup=null;pieces=[];
+        }
+        function startBackup(){
+          try{
+            if(!window.MediaRecorder||!ctx.decodeAudioData)return;
+            backup=new MediaRecorder(stream);
+            backup.ondataavailable=e=>{if(e.data?.size)pieces.push(e.data);};
+            backup.onerror=()=>stopBackup();
+            backup.start();
+          }catch(_){stopBackup();}
+        }
+        async function recoverAudio(){
+          const recorder=backup;
+          if(!recorder||recorder.state==='inactive')return;
+          await new Promise((resolve,reject)=>{
+            recorder.onstop=resolve;
+            recorder.onerror=reject;
+            ctrl.signal.addEventListener('abort',resolve,{once:true});
+            recorder.stop();
+          });
+          if(!current()||!pieces.length)return;
+          const decoded=await ctx.decodeAudioData(await new Blob(pieces,{type:recorder.mimeType}).arrayBuffer());
+          if(!current())return;
+          rate=decoded.sampleRate;
+          buffer=decoded.getChannelData(0).subarray(0,rate*45);
+          used=buffer.length;heard=0;
+          for(let i=0;i<used;i+=1024){
+            let power=0,n=Math.min(1024,used-i);
+            for(let j=i;j<i+n;j++)power+=buffer[j]*buffer[j];
+            if(Math.sqrt(power/n)>0.00035)heard+=n/rate;
+          }
+        }
         let ctx,stream,source,processor,buffer,rate,used=0,heard=0,lastSound=0,lastTick=-1,timer;
         let phase='starting';
         const ctrl=new AbortController(),locale=facultyVoiceLang?.value||'auto';
         function release(){
           clearTimeout(timer);
+          clearTimeout(watchdog);stopBackup();
           if(processor)processor.onaudioprocess=null;
           try{processor?.disconnect();source?.disconnect();}catch(_){}
           mediaAccess168.release(stream);stream=null;
@@ -19098,7 +19215,14 @@ function facultyVoiceResult_(data, profile, model) {
           if(!current()){abort();return;}
           if(phase!=='recording')return;
           phase='sending';
-          if(heard<0.10||used<rate*0.24){
+          clearTimeout(timer);clearTimeout(watchdog);
+          if(backup&&(heard<0.08||used<rate*0.20||ctx?.state==='suspended')){
+            update('Checking recorded audio…','sending');
+            timer=setTimeout(()=>error('Audio decoding timed out. Try Browser mode.'),8000);
+            try{await recoverAudio();}catch(_){}
+            if(!current())return;
+          }
+          if(heard<0.08||used<rate*0.20){
             error('No audible input. Check Android microphone access, Bluetooth and other recording apps.');return;
           }
           const audio=buffer.subarray(0,used);
@@ -19123,9 +19247,16 @@ function facultyVoiceResult_(data, profile, model) {
             const track=stream.getAudioTracks().find(t=>t.readyState==='live'&&t.enabled!==false);
             if(!track)throw mediaAccess168.err('audio-capture');
             track.onended=()=>{if(phase==='recording')error('Mic disconnected. Check Android microphone access.');};
+            startBackup();
+            if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});
             rate=ctx.sampleRate;
             buffer=new Float32Array(rate*45);
             source=ctx.createMediaStreamSource(stream);
+            if(!ctx.createScriptProcessor&&backup){
+              phase='recording';
+              update('Backup recording · Speak, then tap '+(live?'the orb':'Finish Mic'),'recording');
+              timer=setTimeout(finish,45000);return;
+            }
             processor=ctx.createScriptProcessor(2048,1,1);
             processor.onaudioprocess=e=>{
               if(phase!=='recording')return;
@@ -19135,20 +19266,24 @@ function facultyVoiceResult_(data, profile, model) {
               let power=0;
               for(let i=0;i<n;i++)power+=input[i]*input[i];
               const rms=Math.sqrt(power/Math.max(1,n)),sec=used/rate;
-              if(rms>0.002){heard+=n/rate;lastSound=sec;}
+              if(rms>0.00035){heard+=n/rate;lastSound=sec;}
               if(Math.floor(sec*4)!==lastTick){
                 lastTick=Math.floor(sec*4);
                 const bars=Math.min(8,Math.round(Math.sqrt(rms)*26));
                 update('Mic '+('▮'.repeat(bars)+'▯'.repeat(8-bars))+' · '+Math.floor(sec)+'s · '+(live?'Tap orb to finish':'Tap Finish Mic'),'recording');
               }
               if(used===buffer.length||(live&&heard>0.25&&sec-lastSound>1.7)){finish();return;}
-              if(sec>10&&!heard)error('Mic allowed but no sound detected. Check the Android mic switch and Bluetooth input.');
+              if(sec>10&&!heard&&!backup)error('Mic allowed but no sound detected. Check the Android mic switch and Bluetooth input.');
             };
             phase='recording';
             update('Mic allowed · Speak now','recording');
             source.connect(processor);processor.connect(ctx.destination);
-            timer=setTimeout(()=>{if(used)finish();else error('No audio frames. Open in Chrome or switch to Browser in Settings.');},46000);
-            const watchdog=setTimeout(()=>{if(phase==='recording'&&!used)error('Audio did not start. Tap the mic again or select Browser in Settings.');},4500);
+            timer=setTimeout(()=>{if(used||backup)finish();else error('No audio frames. Open in Chrome or switch to Browser in Settings.');},46000);
+            watchdog=setTimeout(()=>{
+              if(phase!=='recording'||heard)return;
+              if(backup)update('Backup recording · Speak, then tap '+(live?'the orb':'Finish Mic'),'recording');
+              else if(!used)error('Audio did not start. Tap the mic again or select Browser in Settings.');
+            },4500);
             ctrl.signal.addEventListener('abort',()=>clearTimeout(watchdog),{once:true});
             await resume;
           }catch(e){error(mediaAccess168.message('microphone',e));}
@@ -19160,11 +19295,14 @@ function facultyVoiceResult_(data, profile, model) {
     })();
     let androidDictation258=null;
 
+    const micRetry264=document.getElementById('mic-retry-264');
+    if(micRetry264)micRetry264.onclick=()=>{stopFacultyMic();androidInput258.ask(startFacultyMic,true);};
     const micDiscard258=document.getElementById('mic-discard-258');
     if(micDiscard258)micDiscard258.onclick=()=>stopFacultyMic();
     function stopFacultyMic() {
       androidDictation258?.abort();androidDictation258=null;
       if(micDiscard258)micDiscard258.hidden=true;
+      if(micRetry264)micRetry264.hidden=true;
       facultyMicEpoch++;mediaAccess168.hide("microphone");clearTimeout(facultyMicNoResultTimer);facultyMicNoResultTimer=null;
       clearTimeout(facultyMicFinishTimer); facultyMicFinishTimer = null;
       isFacultyListening = false;
@@ -19194,6 +19332,7 @@ function facultyVoiceResult_(data, profile, model) {
 
     async function startFacultyMic() {
       if(isFacultyListening||facultyRecognition)return;
+      if(micRetry264)micRetry264.hidden=true;
       if(androidInput258.ask(startFacultyMic))return;
       mediaAccess168.hide("microphone");
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -19227,15 +19366,16 @@ function facultyVoiceResult_(data, profile, model) {
             stopFacultyMic();
             facultyVoiceStatusText.textContent=msg.replace(/tap Retry/gi,'tap Mic');
             facultyVoiceCancelBtn.textContent='Dismiss';
+            if(micRetry264)micRetry264.hidden=false;
             facultyVoiceStatus.classList.remove('hidden');
           });
           return;
         }
-        const isAndroidMic = /Android/i.test(navigator.userAgent || "");
+        const isAndroidMic = /Android/i.test(navigator.userAgent || "")||navigator.userAgentData?.platform==="Android";
         if(window.isSecureContext===false)throw mediaAccess168.err('NotSupportedError');
-        // Ask on a mic tap. Release the permission probe before starting Android's speech service.
+        // Android speech recognition requests the microphone itself on the initiating tap.
         let allowed=false;
-        if(mediaAccess168.supported()){
+        if(!isAndroidMic&&mediaAccess168.supported()){
           const probe=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
           const usable=probe.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled!==false);
           mediaAccess168.release(probe);
@@ -19243,7 +19383,7 @@ function facultyVoiceResult_(data, profile, model) {
           if(!usable)throw mediaAccess168.err('audio-capture');
           allowed=true;
           facultyVoiceStatusText.textContent='Mic allowed · Starting speech recognition…';
-          if(isAndroidMic)await new Promise(r=>setTimeout(r,220));
+
           if(!valid())return;
         }
         if(!SpeechRec)throw mediaAccess168.err('SpeechUnavailable');
@@ -19260,10 +19400,14 @@ function facultyVoiceResult_(data, profile, model) {
         facultyRecognition.maxAlternatives = 1;
         const initialDraft=facultyInput.value.trim();
         let gotResult=false;
+        const retryMic=()=>{
+          if(isAndroidMic&&androidInput258.ask(startFacultyMic,true))return;
+          startFacultyMic();
+        };
         const noResultTimer=facultyMicNoResultTimer=setTimeout(()=>{
           if(facultyRecognition!==recognition||gotResult)return;
           stopFacultyMic();
-          mediaAccess168.recovery("microphone",{name:"SpeechTimeout"},startFacultyMic);
+          mediaAccess168.recovery("microphone",{name:"SpeechTimeout"},retryMic);
         },15000);
         recognition.onspeechstart=()=>{if(facultyRecognition===recognition)facultyVoiceStatusText.textContent="Speech detected — transcribing…";};
 
@@ -19307,7 +19451,7 @@ function facultyVoiceResult_(data, profile, model) {
           clearTimeout(noResultTimer);
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
-          if (reason !== "aborted"&&!(reason==="no-speech"&&gotResult))mediaAccess168.recovery("microphone",{name:reason},startFacultyMic);
+          if (reason !== "aborted"&&!(reason==="no-speech"&&gotResult))mediaAccess168.recovery("microphone",{name:reason},retryMic);
         };
 
         facultyRecognition.onend = () => {
@@ -19315,13 +19459,13 @@ function facultyVoiceResult_(data, profile, model) {
           stopFacultyMic();
           clearTimeout(noResultTimer);
           if (!recognitionFailed && latestTranscript) facultyInput.value = latestTranscript;
-          else if(!recognitionFailed)mediaAccess168.recovery("microphone",{name:"no-speech"},startFacultyMic);
+          else if(!recognitionFailed)mediaAccess168.recovery("microphone",{name:"no-speech"},retryMic);
         };
 
         facultyRecognition.start();
       } catch (e) {
         if(token!==facultyMicEpoch)return;
-        stopFacultyMic();if(validAfterMicFailure())mediaAccess168.recovery("microphone",e,startFacultyMic);
+        stopFacultyMic();if(validAfterMicFailure())mediaAccess168.recovery("microphone",e,()=>{if(!androidInput258.ask(startFacultyMic,true))startFacultyMic();});
       }
     }
 
@@ -19498,14 +19642,23 @@ function facultyVoiceResult_(data, profile, model) {
       const qbOwner=window.quantumBrain?.report().k;
       appendFacultyBubble("user", safeQ);
       const thinkingEl = appendFacultyBubble("faculty", `<p class="text-xs italic text-slate-500">Preparing your response…</p>`, "Mentor Analyzing");
+      const cancel=document.createElement('button');
+      cancel.type='button';cancel.textContent='Stop waiting';cancel.style.cssText='color:#4338ca;padding:6px;font-weight:600';
+      cancel.onclick=()=>{
+        thinkingEl.remove();clearReplyWait264();
+        if(!facultyInput.value.trim())facultyInput.value=rawQ;
+      };
+      thinkingEl.lastElementChild.appendChild(cancel);
 
       try {
         const res = await buildFacultyOrConceptAnswer(cleanQ, true);
+        if(!thinkingEl.isConnected)return;
         if(qbOwner&&qbOwner===window.quantumBrain?.report().k&&thinkingEl.isConnected&&res.rawText&&!res.isQuestionGenRedirect&&facultyMode!=='evaluator')window.quantumBrain.noteRequest(cleanQ);
         const targetLang = getSelectedFacultyAnswerLang(cleanQ, true).code;
         if (!res.isQuestionGenRedirect) {
           res.html = await facultyFinalizeLanguage(res.html, targetLang);
         }
+        if(!thinkingEl.isConnected)return;
         facultyDocReplyShell(thinkingEl, res.badge, res.html, true, {
           query: cleanQ,
           rawText: res.rawText || "",
@@ -20211,7 +20364,25 @@ function facultyVoiceResult_(data, profile, model) {
     let facultyDocFiles=[],facultyDocJob=null;
     const facultyFileStatus=new WeakMap();
     const docEl=id=>document.getElementById(id);
-    const docNotice=(s)=>{const el=docEl("faculty-doc-notice");if(el){el.textContent=s;el.classList.toggle("hidden",!s)}};
+    let waitNoticeTimer264;
+    const docNotice=(s)=>{
+      const el=docEl('faculty-doc-notice');if(!el)return;
+      clearTimeout(waitNoticeTimer264);
+      el.textContent=s;el.classList.toggle('hidden',!s);
+      if(s.startsWith('Wait for the current reply')){
+        const close=document.createElement('button');close.type='button';close.textContent='Dismiss';
+        close.style.cssText='margin-left:8px;text-decoration:underline';close.onclick=()=>docNotice('');
+        el.appendChild(close);
+        waitNoticeTimer264=setTimeout(()=>docNotice(''),3500);
+      }
+    };
+    function clearReplyWait264(){
+      if(docEl('faculty-doc-notice')?.textContent.startsWith('Wait for the current reply'))docNotice('');
+    }
+    new MutationObserver(()=>{if(!facultyChatPending())clearReplyWait264();}).observe(facultyChatFeed,{childList:true,subtree:true});
+    facultyInput.addEventListener('input',clearReplyWait264);
+    facultyMicBtn?.addEventListener('click',clearReplyWait264);
+    facultyAskForm.addEventListener('submit',clearReplyWait264,true);
     function facultyTotalAttachmentCount(){return facultyDocFiles.length+pendingFacultyImages.length;}
     function facultyTotalAttachmentBytes(){return facultyDocFiles.reduce((n,x)=>n+(x.size||0),0)+pendingFacultyImages.reduce((n,x)=>n+(x.size||0),0);}
     function renderFacultyDocuments(){
@@ -21045,7 +21216,7 @@ function facultyVoiceResult_(data, profile, model) {
       const interruptBtn = document.getElementById("flv-interrupt-btn");
       const muteBtn = document.getElementById("flv-mute-btn");
       const voiceSel = document.getElementById("flv-voice-select");
-      const isAndroidDevice = /Android/i.test(navigator.userAgent || "");
+      const isAndroidDevice = /Android/i.test(navigator.userAgent || "") || navigator.userAgentData?.platform==="Android";
       if (!liveBtn || !modal) return;
 
       let active = false;
@@ -21475,10 +21646,11 @@ Aspirant said: ${spokenText}`;
           const local=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,lang);
           if(window.facultyPacks)await window.facultyPacks.ready;
           if(ctrl.signal.aborted||!active)return;
+          if(!profile&&!window.facultyPacks?.has(reqVoice,lang))throw Error('Choose a downloaded Hindi voice.');
           const textOnly=!!window.facultyPacks?.has(reqVoice,lang)||!!local||facultyEngine.value==='device'||Date.now()<limitedUntil;
           let fastData=null;
           if(/^https:\/\//i.test(gateway)&&(sessionToken||adminToken)){
-            const liveBody={path:'/faculty/live',prompt:livePrompt,personaId:reqVoice,voiceName:profile.name,lang,textOnly};
+            const liveBody={path:'/faculty/live',prompt:livePrompt,personaId:profile?reqVoice:'priya_in',voiceName:profile?.name||'Leda',lang,textOnly};
             if(sessionToken)liveBody.sessionToken=sessionToken;else liveBody.adminToken=adminToken;
             const timeout=setTimeout(()=>{if(liveAbort===ctrl&&active){ctrl.abort();setUi('idle','Request timed out. Tap the orb to retry.');}},45000);
             try{
@@ -21501,6 +21673,7 @@ Aspirant said: ${spokenText}`;
           if(+fastData?.audioError===429)limitedUntil=Date.now()+60000;
           const limited=Date.now()<limitedUntil;
           const device=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,spokenLang,limited||+fastData?.audioError===400||facultyEngine.value==='device');
+          if(!profile&&!window.facultyPacks?.has(reqVoice,spokenLang))throw Error('This speaker supports Hindi only.');
           if(window.facultyPacks?.has(reqVoice,spokenLang)){
             setUi('speaking','Offline Hindi · '+window.facultyPacks.labels[reqVoice]);
             const parts=splitLiveTtsChunks(clearHindiVoice259(phoneticHinglish(stripForSpeech(cleanReply,'hi'))),0,135);
@@ -21686,7 +21859,7 @@ Aspirant said: ${spokenText}`;
         if(typeof facultyAutoSpeak==='undefined'||!facultyAutoSpeak||Date.now()<limitedUntil||!source||!id||!navigator.onLine||facultyEngine.value==='device'||active)return;
         try{
           const lang=speechLanguage(source);
-          if(window.facultyPacks?.has(id,lang)||facultyEngine.value==='auto'&&facultyDeviceVoice(id,lang))return;
+          if(id.startsWith('v')||window.facultyPacks?.has(id,lang)||facultyEngine.value==='auto'&&facultyDeviceVoice(id,lang))return;
           const first=splitLiveTtsChunks(stripForSpeech(source,lang))[0];
           if(!first)return;
           const k=cacheKey(first,id,lang);
@@ -21715,7 +21888,8 @@ Aspirant said: ${spokenText}`;
         if(signal.aborted)return;
         const offline=window.facultyPacks?.has(id,lang);
         const chunks=splitLiveTtsChunks(fullText,0,offline?135:250);
-        if(!profile||!chunks.length)throw Error('No readable text');
+        if(!profile&&!offline)throw Error('Download this Hindi speaker and select Hindi with Auto or Device playback.');
+        if(!chunks.length)throw Error('No readable text');
         const first=Math.min(chunks.length-1,startIdx);
         if(offline){
           const label=window.facultyPacks.labels[id];
@@ -21784,7 +21958,7 @@ Aspirant said: ${spokenText}`;
         muted = false;
         if (muteBtn) muteBtn.textContent = "🎤 Mic: ON";
         modal.classList.remove("hidden");
-        if(audioMode258()){
+        if(audioMode258()||isAndroidDevice){
           allowMicBtn?.classList.add("hidden");
           startListening();return;
         }
@@ -21802,14 +21976,7 @@ Aspirant said: ${spokenText}`;
           return;
         }
         if (allowMicBtn) allowMicBtn.classList.add("hidden");
-        // CRITICAL ANDROID FIX: Release probe and wait 220ms so Android mic hands off cleanly to SpeechRecognition
-        if (isAndroidDevice) {
-          if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-          setUi('idle','Mic allowed · Starting speech recognition…');
-          await new Promise((r) => setTimeout(r, 220));
-          if (active&&opening===liveOpenGeneration) startListening();
-          return;
-        }
+
         if (perm.stream && !vadStream) {
           vadStream = perm.stream;
           try {
@@ -21947,6 +22114,7 @@ Aspirant said: ${spokenText}`;
       liveBtn.addEventListener("click", openLive);
       if (allowMicBtn) {
         allowMicBtn.addEventListener("click", async () => {
+          if(isAndroidDevice&&active){allowMicBtn.classList.add("hidden");startListening();return;}
           setUi("listening", "Requesting microphone permission…");
           const opening=liveOpenGeneration;
           const perm = await requestMicPermissionExplicit();
@@ -21956,7 +22124,7 @@ Aspirant said: ${spokenText}`;
           if (perm.ok) {
             allowMicBtn.classList.add("hidden");
             if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-            if(isAndroidDevice)await new Promise(r=>setTimeout(r,220));
+
             if(active&&opening===liveOpenGeneration)startListening();
           } else {
             setUi("idle", "Browser blocked mic. Open Chrome ⋮ -> Settings -> Site settings -> Microphone -> Allow for this site, then tap orb.");
@@ -29006,8 +29174,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 263;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v263";
+    const APP_RUNNING_VERSION_NUM = 265;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v265";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -37656,7 +37824,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:263, build=recovery?'':"upscmon-20261227-v263";
+const version=recovery?0:265, build=recovery?'':"upscmon-20261227-v265";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

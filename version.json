@@ -1,11 +1,11 @@
 {
-  "versionNum": 263,
-  "versionLabel": "v26.3",
-  "buildSig": "upscmon-20261227-v263",
-  "note": "Developer-managed Brain connection and server-side Gemini key verification.",
-  "publishedAt": "2026-12-27T01:00:00+05:30",
+  "versionNum": 265,
+  "versionLabel": "v26.5",
+  "buildSig": "upscmon-20261227-v265",
+  "note": "Resumable Hindi voice downloads and global speaker publishing.",
+  "publishedAt": "2026-12-27T02:00:00+05:30",
   "shellHashes": {
-    "./index.html": "7b82f40a3c5f4f3eb5221e6e96553ef390c12fcf66d1d2f96dc3646edebdc59d",
+    "./index.html": "aee423768f2bf3a0ecff3ff32aaa818971c01bdb8f79d1653639c920cfcc038e",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
