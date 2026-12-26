@@ -1421,7 +1421,31 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
           </div>
         </div>
 
-        <p class="px-3 py-2 text-xs text-slate-600">Camera and Microphone access is requested only when you open a camera or voice-input feature. Neither is required to continue.</p>
+        <!-- 3. Microphone (App-wide Voice & Live Talk Permission) -->
+        <div class="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-50 text-base shrink-0 mt-0.5">🎙️</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <p class="text-xs sm:text-sm font-bold text-slate-900">Microphone <span class="ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Voice &amp; AI</span></p>
+                <span id="perm-mic-status" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Optional</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">Enables AI Faculty voice questions &amp; Live Voice Talk across the app.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pl-11">
+            <button translate="no" lang="en" id="perm-mic-allow-btn" type="button" data-perm-scope="always"
+              class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors">
+              While using the app
+            </button>
+            <button translate="no" lang="en" id="perm-mic-once-btn" type="button" data-perm-scope="once"
+              class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors">
+              Only this time
+            </button>
+          </div>
+        </div>
+
+        <p class="px-3 py-2 text-xs text-slate-600">Camera access is requested when you open Lens Scan. You can also grant Microphone access above or whenever you tap a mic feature.</p>
       </div>
 
       <div class="space-y-2 pt-1">
@@ -4013,10 +4037,6 @@ function doPost(e) {
                 <option value="Puck">🔊 Select Voice: Neutral Male</option>
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
-              <button id="faculty-allow-mic-hdr-btn" type="button" title="Grant Microphone Permission for Voice Chat & Mic"
-                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors" data-no-translate="true" translate="no">
-                🎤 Allow Mic
-              </button>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" data-no-translate="true" translate="no">
                 🔇 Auto-Speak: OFF
@@ -7861,7 +7881,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v246";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v247";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18451,11 +18471,22 @@ ${history}`;
       if(facultyVoiceStatusText)facultyVoiceStatusText.textContent="Checking microphone access… Allow access if prompted.";
       if(facultyVoiceStatus)facultyVoiceStatus.classList.remove("hidden");
       try {
-        const probe=await mediaAccess168.acquire("microphone",{audio:true,video:false},valid,{skipWhenGranted:true,allowNativeSpeech:true});
-        if(!valid()){mediaAccess168.release(probe);return;}
-        facultyMicProbe=probe;
-        // SpeechRecognition owns its capture. Release the temporary permission probe first.
-        mediaAccess168.release(facultyMicProbe);facultyMicProbe=null;
+        const isAndroidMic = /Android/i.test(navigator.userAgent || "");
+        let micAlreadyGranted = false;
+        try {
+          if (navigator.permissions && navigator.permissions.query) {
+            const ps = await navigator.permissions.query({ name: "microphone" });
+            micAlreadyGranted = (ps && ps.state === "granted");
+          }
+        } catch (_) {}
+        if (!micAlreadyGranted) {
+          const probe = await mediaAccess168.acquire("microphone", { audio: true, video: false }, valid, { skipWhenGranted: true, allowNativeSpeech: true });
+          if (!valid()) { mediaAccess168.release(probe); return; }
+          facultyMicProbe = probe;
+          mediaAccess168.release(facultyMicProbe); facultyMicProbe = null;
+          if (isAndroidMic) await new Promise((r) => setTimeout(r, 220));
+          if (!valid()) return;
+        }
         facultyRecognition = new SpeechRec();
         const recognition = facultyRecognition; isFacultyListening = true;
         if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
@@ -18464,7 +18495,8 @@ ${history}`;
           ? (rawMicVal === "hinglish" ? "hi-IN" : state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
           : rawMicVal;
         facultyRecognition.interimResults = true;
-        facultyRecognition.continuous = true;
+        // CRITICAL ANDROID FIX: Android Chrome stalls with continuous=true; use false on Android for reliable full-sentence capture
+        facultyRecognition.continuous = !isAndroidMic;
         facultyRecognition.maxAlternatives = 1;
         const initialDraft=facultyInput.value.trim();
         let gotResult=false;
@@ -20472,7 +20504,7 @@ ${history}`;
         rec = new SR();
         rec.lang = resolveSpeechLocale();
         rec.interimResults = true;
-        rec.continuous = true;
+        rec.continuous = !isAndroidDevice;
         try { rec.maxAlternatives = 3; } catch (_) {}
         setUi("listening", "Listening… speak naturally");
 
@@ -20799,6 +20831,20 @@ Aspirant said: ${spokenText}`;
         if (muteBtn) muteBtn.textContent = "🎤 Mic: ON";
         modal.classList.remove("hidden");
         setUi("listening", "Requesting microphone permission…");
+        let alreadyGrantedAndroid = false;
+        if (isAndroidDevice) {
+          try {
+            if (navigator.permissions && navigator.permissions.query) {
+              const ps = await navigator.permissions.query({ name: "microphone" });
+              alreadyGrantedAndroid = (ps && ps.state === "granted");
+            }
+          } catch (_) {}
+        }
+        if (alreadyGrantedAndroid) {
+          if (allowMicBtn) allowMicBtn.classList.add("hidden");
+          startListening();
+          return;
+        }
         const perm = await requestMicPermissionExplicit();
         if (!active) {
           if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
@@ -20812,11 +20858,11 @@ Aspirant said: ${spokenText}`;
           return;
         }
         if (allowMicBtn) allowMicBtn.classList.add("hidden");
-        // CRITICAL ANDROID FIX: On Android, holding getUserMedia open blocks SpeechRecognition!
-        // Release the permission probe immediately on Android so SpeechRecognition gets exclusive mic access.
+        // CRITICAL ANDROID FIX: Release probe and wait 220ms so Android mic hands off cleanly to SpeechRecognition
         if (isAndroidDevice) {
           if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-          startListening();
+          await new Promise((r) => setTimeout(r, 220));
+          if (active) startListening();
           return;
         }
         if (perm.stream && !vadStream) {
@@ -20875,22 +20921,6 @@ Aspirant said: ${spokenText}`;
       document.addEventListener("touchstart", unlockAndroidHtmlAudio, { passive: true, once: true });
       document.addEventListener("click", unlockAndroidHtmlAudio, { passive: true, once: true });
 
-      const hdrMicBtn = document.getElementById("faculty-allow-mic-hdr-btn");
-      if (hdrMicBtn) {
-        hdrMicBtn.addEventListener("click", async () => {
-          hdrMicBtn.textContent = "⏳ Checking Mic…";
-          const perm = await requestMicPermissionExplicit();
-          if (perm.ok) {
-            if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-            hdrMicBtn.textContent = "✅ Mic Ready";
-            hdrMicBtn.classList.remove("bg-slate-100", "text-slate-700");
-            hdrMicBtn.classList.add("bg-emerald-50", "text-emerald-700", "border-emerald-200");
-          } else {
-            hdrMicBtn.textContent = "🎤 Allow Mic";
-            alert("Microphone permission is blocked by your browser/Android app. Open Chrome ⋮ -> Settings -> Site settings -> Microphone -> Allow for this site, then tap Allow Mic again.");
-          }
-        });
-      }
       liveBtn.addEventListener("click", openLive);
       if (allowMicBtn) {
         allowMicBtn.addEventListener("click", async () => {
@@ -24324,7 +24354,53 @@ ${qText}`, []);
     const permLocOnceBtn = document.getElementById("perm-loc-once-btn");
     const permAllowAllBtn = document.getElementById("perm-allow-all-btn");
     const permContinueBtn = document.getElementById("perm-continue-btn");
+    const permMicStatus = document.getElementById("perm-mic-status");
+    const permMicAllowBtn = document.getElementById("perm-mic-allow-btn");
+    const permMicOnceBtn = document.getElementById("perm-mic-once-btn");
     const DEVICE_LOC_PERM_KEY = "upscmon_device_loc_perm_v1";
+    const DEVICE_MIC_PERM_KEY = "upscmon_device_mic_perm_v1";
+
+    async function requestAppWideMicPermission(scope = "always") {
+      if (permMicStatus) {
+        permMicStatus.textContent = "Requesting…";
+        permMicStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800";
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (permMicStatus) permMicStatus.textContent = "Unsupported";
+        return false;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+        const rec = { granted: true, scope, ts: Date.now() };
+        try { safeSSSet(DEVICE_MIC_PERM_KEY, JSON.stringify(rec)); } catch (_) {}
+        if (scope !== "once") { try { writeJsonLS(DEVICE_MIC_PERM_KEY, rec); } catch (_) {} }
+        if (typeof appPermState === "object" && appPermState) appPermState.mic = scope;
+        if (permMicStatus) {
+          permMicStatus.textContent = scope === "once" ? "✓ Only this time" : "✓ While using app";
+          permMicStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800";
+        }
+        if (permMicAllowBtn) {
+          permMicAllowBtn.className = scope === "always"
+            ? "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-600 text-white ring-2 ring-emerald-300 transition-colors"
+            : "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors";
+        }
+        return true;
+      } catch (err) {
+        if (permMicStatus) {
+          permMicStatus.textContent = "Blocked";
+          permMicStatus.className = "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700";
+        }
+        if (permModalMsg) {
+          permModalMsg.textContent = "Microphone permission was denied. Tap 'Allow while visiting the site' when prompted, or enable Microphone in Chrome Site Settings.";
+          permModalMsg.className = "text-xs font-semibold rounded-xl px-3 py-2 border bg-amber-50 text-amber-800 border-amber-200";
+          permModalMsg.classList.remove("hidden");
+        }
+        return false;
+      }
+    }
+    if (permMicAllowBtn) permMicAllowBtn.addEventListener("click", () => requestAppWideMicPermission("always"));
+    if (permMicOnceBtn) permMicOnceBtn.addEventListener("click", () => requestAppWideMicPermission("once"));
 
     function isDeviceStorageGranted() {
       if (typeof appPermState !== "undefined" && appPermState && appPermState.storageGranted) return true;
@@ -24620,6 +24696,19 @@ ${qText}`, []);
         permLocOnceBtn.className = "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors";
       }
       if (permAllowAllBtn) { permAllowAllBtn.disabled = false; permAllowAllBtn.textContent = "Grant Required Permissions →"; }
+      if (permMicStatus) {
+        const savedMic = readAnyPermRec(DEVICE_MIC_PERM_KEY);
+        const alreadyMic = Boolean(savedMic && savedMic.granted);
+        permMicStatus.textContent = alreadyMic ? (savedMic.scope === "once" ? "✓ Only this time" : "✓ While using app") : "Optional";
+        permMicStatus.className = alreadyMic
+          ? "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+          : "text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700";
+        if (permMicAllowBtn) {
+          permMicAllowBtn.className = alreadyMic && savedMic.scope !== "once"
+            ? "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-emerald-600 text-white ring-2 ring-emerald-300 transition-colors"
+            : "px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors";
+        }
+      }
       updatePermContinueBtn();
       // Lock background scroll & hide splash screen so scrolling down can NEVER bypass the Permissions gate!
       const spEl = document.getElementById("splash-screen");
@@ -27881,8 +27970,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 246;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v246";
+    const APP_RUNNING_VERSION_NUM = 247;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v247";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36513,7 +36602,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:246, build=recovery?'':"upscmon-20261226-v246";
+const version=recovery?0:247, build=recovery?'':"upscmon-20261226-v247";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
