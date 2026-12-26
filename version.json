@@ -1,11 +1,11 @@
 {
-  "versionNum": 245,
-  "versionLabel": "v24.5",
-  "buildSig": "upscmon-20261226-v245",
-  "note": "Fix Android microphone permission conflict (release getUserMedia probe before SpeechRecognition + add explicit Allow Mic Permission button) and cut Live Voice latency in half with single-round-trip /faculty/live endpoint + faster silence detection.",
-  "publishedAt": "2026-12-26T02:48:00+05:30",
+  "versionNum": 246,
+  "versionLabel": "v24.6",
+  "buildSig": "upscmon-20261226-v246",
+  "note": "Fix global newspaper + notification broadcast with step-by-step Developer loading status, enable global Gemini AI live code patch publishing (ContentSync.gs + all-user patch sync), unlock Android HTML5 audio for real Priya neural voice, and add dedicated Allow Mic button for all users.",
+  "publishedAt": "2026-12-26T09:58:00+05:30",
   "shellHashes": {
-    "./index.html": "1bcc13d29d25538df3f8bffef4cf9b3a07f34b0f490315ff12bc571e7556a68a",
+    "./index.html": "774938063061ea3b4cd9ce45178dc9195015fcd0eeb8493acdd3ae737f2c5fd1",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",

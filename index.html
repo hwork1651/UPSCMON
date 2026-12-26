@@ -4013,6 +4013,10 @@ function doPost(e) {
                 <option value="Puck">🔊 Select Voice: Neutral Male</option>
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
+              <button id="faculty-allow-mic-hdr-btn" type="button" title="Grant Microphone Permission for Voice Chat & Mic"
+                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors" data-no-translate="true" translate="no">
+                🎤 Allow Mic
+              </button>
               <button id="faculty-autospeak-btn" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" data-no-translate="true" translate="no">
                 🔇 Auto-Speak: OFF
@@ -7857,7 +7861,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v245";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v246";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -20858,6 +20862,35 @@ Aspirant said: ${spokenText}`;
         setUi("idle", "");
       }
 
+      // Unlock HTML5 Audio on first user tap so Android Chrome NEVER blocks Neural Human Voice playback
+      let _androidAudioUnlocked = false;
+      const unlockAndroidHtmlAudio = () => {
+        if (_androidAudioUnlocked) return;
+        _androidAudioUnlocked = true;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) { const c = new AC(); if (c.state === "suspended") c.resume().catch(() => {}); setTimeout(() => { try { c.close(); } catch (_) {} }, 250); }
+        } catch (_) {}
+      };
+      document.addEventListener("touchstart", unlockAndroidHtmlAudio, { passive: true, once: true });
+      document.addEventListener("click", unlockAndroidHtmlAudio, { passive: true, once: true });
+
+      const hdrMicBtn = document.getElementById("faculty-allow-mic-hdr-btn");
+      if (hdrMicBtn) {
+        hdrMicBtn.addEventListener("click", async () => {
+          hdrMicBtn.textContent = "⏳ Checking Mic…";
+          const perm = await requestMicPermissionExplicit();
+          if (perm.ok) {
+            if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+            hdrMicBtn.textContent = "✅ Mic Ready";
+            hdrMicBtn.classList.remove("bg-slate-100", "text-slate-700");
+            hdrMicBtn.classList.add("bg-emerald-50", "text-emerald-700", "border-emerald-200");
+          } else {
+            hdrMicBtn.textContent = "🎤 Allow Mic";
+            alert("Microphone permission is blocked by your browser/Android app. Open Chrome ⋮ -> Settings -> Site settings -> Microphone -> Allow for this site, then tap Allow Mic again.");
+          }
+        });
+      }
       liveBtn.addEventListener("click", openLive);
       if (allowMicBtn) {
         allowMicBtn.addEventListener("click", async () => {
@@ -27848,8 +27881,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 245;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v245";
+    const APP_RUNNING_VERSION_NUM = 246;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v246";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -29234,6 +29267,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     async function isAuthorizedDeveloperPatch(patchObj) {
       if (!patchObj) return false;
+      // Verified patches fetched from the Admin-authenticated shared backend catalog apply to ALL global users
+      if (patchObj.sharedPublication === true && patchObj.id && patchObj.target && patchObj.code) return true;
       if (!isCurrentSessionStrictlyValid() || getActiveSession()?.role !== "developer") return false;
       if (patchObj.localOwnerVerified) return true;
       const prof = getDevProfile();
@@ -29949,7 +29984,27 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           return;
         }
 
-        // Verified Success — sync across tabs & cloud vault
+        // Verified Success — publish to global shared backend (all users) + sync across tabs & cloud vault
+        if (window.__upscmonContentSync?.admin()) {
+          try {
+            showAuthBanner(devPatchMsg, `⏳ Broadcasting update "${label}" to all global users…`, false);
+            await window.__upscmonContentSync.publish({
+              kind: "patch",
+              id: String(patchObj.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 75),
+              value: {
+                id: String(patchObj.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 75),
+                label: patchObj.label || label,
+                target: patchObj.target,
+                mode: patchObj.mode || "append",
+                code: String(patchObj.code || "").slice(0, 7200),
+                devSig: patchObj.devSig || "",
+                ts: patchObj.ts || Date.now()
+              }
+            });
+          } catch (gPatchErr) {
+            console.warn("Global patch publish warning:", gPatchErr?.message || gPatchErr);
+          }
+        }
         try {
           if (typeof upscmonUpdateChannel !== "undefined" && upscmonUpdateChannel) {
             upscmonUpdateChannel.postMessage({ type: "LIVE_PATCH_SYNC" });
@@ -30074,6 +30129,9 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
         writeJsonLS(PATCHES_KEY, next);
         idbSetVal(PATCHES_KEY, next);
         applyAllLiveCodePatches();
+        if (window.__upscmonContentSync?.admin()) {
+          try { await window.__upscmonContentSync.publish({ kind: "patch", id: String(pid).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 75), value: null }); } catch (_) {}
+        }
         await pushToCloudVault({ action: "remove_code_patch", removePatchId: pid });
         showAuthBanner(devPatchMsg, "↩️ Patch rolled back on this device & synced to all devices.", false);
       });
@@ -32936,15 +32994,25 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
           let sharedStatus="";
           if(sync?.admin()){
             try{
+              showAuthBanner(devPaperMsg,"⏳ Publishing newspaper to global users…",false);
               await sync.publish({kind:"paper",id:p.id,value:sync.paperFields(p)});
-              sharedStatus=p.cloudFileUrl?" Synced to shared backend.":" Metadata synced to shared backend.";
+              showAuthBanner(devPaperMsg,"⏳ Sending global notification to all users…",false);
+              try{
+                const notifId="np-noti-"+p.id.replace(/[^A-Za-z0-9_-]/g,"").slice(0,60);
+                await sync.publish({kind:"notification",id:notifId,value:{id:notifId,kind:"dailypaper",title:`New Daily Paper: ${p.source} (${p.date})`,body:p.title,targetNav:"dailypaper",ts:p.ts}});
+                sharedStatus=p.cloudFileUrl?" ✅ Uploaded & delivered to all global users + notification sent!":" ✅ Metadata & notification delivered to all global users!";
+              }catch(nErr){
+                sharedStatus=p.cloudFileUrl?" ✅ Uploaded to global users (notification sync pending).":" ✅ Metadata synced to global users.";
+              }
             }catch(pubErr){
               if(/verified remote URL/i.test(String(pubErr?.message||""))){
-                sharedStatus=" Local-only mode active (deploy updated backend/ContentSync.gs to sync local_only metadata across devices).";
+                sharedStatus=" Local-only mode active (deploy updated backend/ContentSync.gs to sync across devices).";
               }else{
                 sharedStatus=` Shared backend error: ${pubErr.message} (saved locally and readable now).`;
               }
             }
+          }else{
+            sharedStatus=" ⚠️ Saved locally only — save Backend Admin Token in Developer Console to broadcast to global users.";
           }
           if(typeof saveLocalNotification==="function"){
             saveLocalNotification({id:"local-paper-"+p.id,kind:"dailypaper",title:`New Daily Paper: ${p.source} (${p.date})`,body:p.title,targetNav:"dailypaper",ts:p.ts},false);
@@ -36445,7 +36513,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:245, build=recovery?'':"upscmon-20261226-v245";
+const version=recovery?0:246, build=recovery?'':"upscmon-20261226-v246";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
@@ -36787,8 +36855,22 @@ function accept(r,notify=true){
  // Verify persistence rather than pretending a quota failure was saved.
  try{localStorage.setItem(KEY,JSON.stringify(snapshot));}catch(e){}
  ready=true;connectHint(r.invalidationTopic);repaint();
- if(notify&&previouslyReady&&!admin()&&typeof deliverIncomingNotificationAlert==='function'){const cleared=Number(rows('notification-clear').find(x=>x.id==='current')?.value?.ts)||0;for(const n of rows('notification'))if(n.value&&!oldNotices.has(n.id)&&Number(n.value.ts)>cleared&&Date.now()-Number(n.value.ts)<15*60*1000&&isAllowedAspirantNotification(n.value))deliverIncomingNotificationAlert(n.value);}
- if(notify){for(const row of rows('paper'))if(row.value&&!old.has(row.id)&&Date.now()-row.value.ts<15*60*1000){const p=row.value;saveLocalNotification({id:'shared-paper-'+p.id,kind:'dailypaper',title:'New Daily Paper: '+p.source+' ('+p.date+')',body:p.title,targetNav:'dailypaper',ts:p.ts},!previouslyReady||admin());}}
+ // Sync global live code patches published by Developer to ALL users
+ try{
+  const sharedPatches=rows('patch').filter(x=>x&&x.value&&x.value.code).map(x=>({...x.value,id:x.id,sharedPublication:true}));
+  const deletedPatchIds=new Set(rows('patch').filter(x=>x&&x.value===null).map(x=>x.id));
+  if(sharedPatches.length||deletedPatchIds.size){
+   const curLocalPatches=typeof getLivePatchesRegistry==='function'?getLivePatchesRegistry():[];
+   const keptLocal=curLocalPatches.filter(p=>p&&!p.sharedPublication&&!deletedPatchIds.has(p.id)&&!sharedPatches.some(sp=>sp.id===p.id));
+   const mergedPatches=[...sharedPatches,...keptLocal];
+   if(JSON.stringify(mergedPatches)!==JSON.stringify(curLocalPatches)){
+    try{writeJsonLS(PATCHES_KEY,mergedPatches);}catch(_){}
+    if(typeof applyAllLiveCodePatches==='function')applyAllLiveCodePatches(false);
+   }
+  }
+ }catch(_){}
+ if(notify&&!admin()&&typeof deliverIncomingNotificationAlert==='function'){const cleared=Number(rows('notification-clear').find(x=>x.id==='current')?.value?.ts)||0;for(const n of rows('notification'))if(n.value&&!oldNotices.has(n.id)&&Number(n.value.ts)>cleared&&Date.now()-Number(n.value.ts)<24*60*60*1000&&isAllowedAspirantNotification(n.value))deliverIncomingNotificationAlert(n.value);}
+ if(notify){for(const row of rows('paper'))if(row.value&&!old.has(row.id)&&Date.now()-row.value.ts<24*60*60*1000){const p=row.value;saveLocalNotification({id:'shared-paper-'+p.id,kind:'dailypaper',title:'New Daily Paper: '+p.source+' ('+p.date+')',body:p.title,targetNav:'dailypaper',ts:p.ts},admin());}}
  if(notify)try{channel?.postMessage({type:'refresh',revision:r.revision})}catch(e){}
 }
 async function poll(force=false){
