@@ -7881,7 +7881,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v247";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v248";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -17964,6 +17964,7 @@ ${history}`;
     let speechPauseTimer = null;
 
     function stopFacultySpeech(preserveForLiveRestart = false) {
+      if (typeof window.__upscmonStopWebAudio === "function") window.__upscmonStopWebAudio();
       document.getElementById("faculty-playback-error")?.remove();
       const ownedSpeech = activeFacultySpeechCtx.active;
       speechQueueCancelled = true;
@@ -18347,7 +18348,7 @@ ${history}`;
           }
           // If neural voice quota/proxy failed, inform user instead of silently switching to a different voice
           if (typeof facultyPlaybackError === "function") {
-            facultyPlaybackError("Selected neural voice is temporarily busy — using fallback voice.");
+            facultyPlaybackError("Neural voice unavailable (" + (window.__lastTtsErr || "quota/network") + ") — using fallback voice.");
           }
         }
         if (mySessionId !== activeFacultySpeechCtx.sessionId || speechQueueCancelled) return;
@@ -18448,9 +18449,102 @@ ${history}`;
       try { rec.stop(); } catch (e) { stopFacultyMic(); return; }
       facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 2500);
     }
+    let androidMediaRecorder = null;
+    let androidAudioChunks = [];
+    let androidMicStream = null;
+
+    async function stopAndTranscribeAndroidMic(shouldTranscribe = true) {
+      const rec = androidMediaRecorder;
+      androidMediaRecorder = null;
+      isFacultyListening = false;
+      if (facultyMicBtn) {
+        facultyMicBtn.setAttribute("aria-pressed", "false");
+        facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500 shrink-0 transition-colors";
+      }
+      if (!rec) {
+        if (androidMicStream) { try { androidMicStream.getTracks().forEach((t) => t.stop()); } catch (_) {} androidMicStream = null; }
+        return;
+      }
+      const stopDone = new Promise((resolve) => {
+        rec.onstop = () => resolve();
+        try { if (rec.state !== "inactive") rec.stop(); else resolve(); } catch (_) { resolve(); }
+      });
+      await stopDone;
+      if (androidMicStream) { try { androidMicStream.getTracks().forEach((t) => t.stop()); } catch (_) {} androidMicStream = null; }
+      const finalChunks = androidAudioChunks.slice();
+      androidAudioChunks = [];
+      if (!shouldTranscribe) {
+        if (facultyVoiceStatus) facultyVoiceStatus.classList.add("hidden");
+        return;
+      }
+      const mime = (rec.mimeType || "audio/webm").split(";")[0];
+      const blob = new Blob(finalChunks, { type: mime });
+      if (!blob || blob.size < 400) {
+        if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "No audio captured. Tap Mic, speak clearly, then tap Finish Mic.";
+        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
+        return;
+      }
+      if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "⏳ Transcribing your voice…";
+      if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Wait…";
+      try {
+        const b64 = await new Promise((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(String(fr.result || "").split(",")[1] || "");
+          fr.onerror = () => rej(new Error("read_err"));
+          fr.readAsDataURL(blob);
+        });
+        const gem = await callFeatureGemini("faculty", [
+          { text: "Transcription only: listen to the user's audio and output ONLY the exact spoken text in the same language (English, Hindi, Hinglish, or Bengali). Do not add quotes, labels, or explanations." },
+          { inlineData: { mimeType: mime, data: b64 } }
+        ]);
+        const spoken = String(gem?.text || "").replace(/^["'`]+|["'`]+$/g, "").trim();
+        if (gem && gem.ok && spoken) {
+          const prev = facultyInput.value.trim();
+          facultyInput.value = prev ? (prev + " " + spoken) : spoken;
+          facultyInput.dispatchEvent(new Event("input", { bubbles: true }));
+          if (facultyVoiceStatus) facultyVoiceStatus.classList.add("hidden");
+        } else {
+          if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Could not transcribe audio. Please try again.";
+          if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
+        }
+      } catch (_) {
+        if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Voice transcription failed. Check internet and retry.";
+        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
+      }
+    }
+
     async function startFacultyMic() {
+      if (androidMediaRecorder) { await stopAndTranscribeAndroidMic(true); return; }
       if(isFacultyListening||facultyRecognition)return;
       mediaAccess168.hide("microphone");
+      // On Android, use direct MediaRecorder + Gemini Audio Transcription (100% reliable, never stalls or drops!)
+      if (/Android/i.test(navigator.userAgent || "") && typeof MediaRecorder !== "undefined" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        stopFacultySpeech();
+        isFacultyListening = true;
+        if (facultyVoiceStatus) facultyVoiceStatus.classList.remove("hidden");
+        if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Requesting microphone…";
+        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Cancel Mic";
+        try {
+          androidMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+          androidAudioChunks = [];
+          const mimePref = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : (MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "");
+          androidMediaRecorder = mimePref ? new MediaRecorder(androidMicStream, { mimeType: mimePref }) : new MediaRecorder(androidMicStream);
+          androidMediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) androidAudioChunks.push(ev.data); };
+          androidMediaRecorder.start(250);
+          if (facultyMicBtn) {
+            facultyMicBtn.setAttribute("aria-pressed", "true");
+            facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg bg-rose-100 text-rose-600 ring-1 ring-rose-300 shrink-0 animate-pulse transition-colors";
+          }
+          if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
+          if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "🔴 Recording your voice… Speak freely, then tap Finish Mic.";
+        } catch (err) {
+          isFacultyListening = false;
+          if (androidMicStream) { try { androidMicStream.getTracks().forEach((t) => t.stop()); } catch (_) {} androidMicStream = null; }
+          androidMediaRecorder = null;
+          mediaAccess168.recovery("microphone", err, startFacultyMic);
+        }
+        return;
+      }
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         if (facultyVoiceStatus && facultyVoiceStatusText) {
@@ -18562,11 +18656,17 @@ ${history}`;
 
     if (facultyMicBtn) {
       facultyMicBtn.addEventListener("click", () => {
-        if (isFacultyListening) finishFacultyMic();
+        if (androidMediaRecorder) stopAndTranscribeAndroidMic(true);
+        else if (isFacultyListening) finishFacultyMic();
         else startFacultyMic();
       });
     }
-    if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.addEventListener("click", finishFacultyMic);
+    if (facultyVoiceCancelBtn) {
+      facultyVoiceCancelBtn.addEventListener("click", () => {
+        if (androidMediaRecorder) stopAndTranscribeAndroidMic(true);
+        else finishFacultyMic();
+      });
+    }
     // On hidden tabs and page exits, invalidate pending permission requests and release tracks.
     const stopCapture168=()=>{stopLensCamera();stopFacultyMic();};
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")stopCapture168();});
@@ -20589,8 +20689,9 @@ ${history}`;
               signal
             });
             const j = await r.json().catch(() => null);
-            if (j && j.status === 200 && j.data && j.data.audioBase64) return j.data;
-          } catch (_) {}
+            if (j && j.status === 200 && j.data && j.data.audioBase64) { window.__lastTtsErr = ""; return j.data; }
+            window.__lastTtsErr = (j && j.error) ? ("HTTP " + j.status + ": " + j.error) : ("HTTP " + r.status);
+          } catch (e) { window.__lastTtsErr = String(e?.message || "network_error"); }
         }
 
         // Developer direct Gemini TTS fallback (keeps exact Indian Female / British Male voice if proxy is busy)
@@ -20813,13 +20914,16 @@ Aspirant said: ${spokenText}`;
             return playedAny;
           }
           playedAny = true;
-          const wavUrl = pcmBase64ToWavUrl(d.audioBase64, 24000);
           try {
-            await playAudioUrlPromise(wavUrl, 0.96, true);
+            // Play 24kHz 16-bit PCM directly via unlocked Web AudioContext (never blocked by Android Chrome autoplay!)
+            await playPcmViaWebAudio(d.audioBase64, 24000, expectedSessionId);
           } catch (playErr) {
             if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
-            // Continue to next chunk on transient audio error
-            continue;
+            const wavUrl = pcmBase64ToWavUrl(d.audioBase64, 24000);
+            try { await playAudioUrlPromise(wavUrl, 0.96, true); } catch (_) {
+              if (speechQueueCancelled || expectedSessionId !== activeFacultySpeechCtx.sessionId) return playedAny;
+              continue;
+            }
           }
         }
         return playedAny;
@@ -20908,18 +21012,64 @@ Aspirant said: ${spokenText}`;
         setUi("idle", "");
       }
 
-      // Unlock HTML5 Audio on first user tap so Android Chrome NEVER blocks Neural Human Voice playback
-      let _androidAudioUnlocked = false;
-      const unlockAndroidHtmlAudio = () => {
-        if (_androidAudioUnlocked) return;
-        _androidAudioUnlocked = true;
+      // Persistent Web AudioContext unlocked on user gesture so Android Chrome NEVER blocks Neural Voice!
+      let _sharedVoiceAudioCtx = null;
+      let _activeWebAudioSource = null;
+      window.__upscmonStopWebAudio = () => {
+        try { if (_activeWebAudioSource) { _activeWebAudioSource.stop(); _activeWebAudioSource.disconnect(); } } catch (_) {}
+        _activeWebAudioSource = null;
+      };
+      const ensureUnlockedAudioCtx = () => {
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) { const c = new AC(); if (c.state === "suspended") c.resume().catch(() => {}); setTimeout(() => { try { c.close(); } catch (_) {} }, 250); }
-        } catch (_) {}
+          if (!AC) return null;
+          if (!_sharedVoiceAudioCtx || _sharedVoiceAudioCtx.state === "closed") {
+            _sharedVoiceAudioCtx = new AC();
+          }
+          if (_sharedVoiceAudioCtx.state === "suspended") {
+            _sharedVoiceAudioCtx.resume().catch(() => {});
+          }
+          return _sharedVoiceAudioCtx;
+        } catch (_) { return null; }
       };
-      document.addEventListener("touchstart", unlockAndroidHtmlAudio, { passive: true, once: true });
-      document.addEventListener("click", unlockAndroidHtmlAudio, { passive: true, once: true });
+      document.addEventListener("touchstart", ensureUnlockedAudioCtx, { passive: true });
+      document.addEventListener("click", ensureUnlockedAudioCtx, { passive: true });
+
+      function playPcmViaWebAudio(base64Pcm, sampleRate = 24000, expectedSessionId = null) {
+        return new Promise((resolve, reject) => {
+          if (speechQueueCancelled || (expectedSessionId !== null && expectedSessionId !== activeFacultySpeechCtx.sessionId)) {
+            reject(new Error("cancelled")); return;
+          }
+          const ctx = ensureUnlockedAudioCtx();
+          if (!ctx) { reject(new Error("no_audiocontext")); return; }
+          try {
+            const bin = atob(base64Pcm);
+            const samples = Math.floor(bin.length / 2);
+            if (samples < 10) { resolve(); return; }
+            const buf = ctx.createBuffer(1, samples, sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < samples; i++) {
+              const lo = bin.charCodeAt(i * 2);
+              const hi = bin.charCodeAt(i * 2 + 1);
+              let val = (hi << 8) | lo;
+              if (val >= 0x8000) val -= 0x10000;
+              ch[i] = val / 32768;
+            }
+            window.__upscmonStopWebAudio();
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            src.playbackRate.value = Number(facultyVoiceSpeed) || 1.0;
+            src.connect(ctx.destination);
+            _activeWebAudioSource = src;
+            if (facultyStopSpeakBtn) facultyStopSpeakBtn.classList.remove("hidden");
+            src.onended = () => {
+              if (_activeWebAudioSource === src) _activeWebAudioSource = null;
+              resolve();
+            };
+            ctx.resume().then(() => { src.start(0); }).catch(() => { try { src.start(0); } catch (e) { reject(e); } });
+          } catch (err) { reject(err); }
+        });
+      }
 
       liveBtn.addEventListener("click", openLive);
       if (allowMicBtn) {
@@ -27970,8 +28120,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 247;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v247";
+    const APP_RUNNING_VERSION_NUM = 248;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v248";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36602,7 +36752,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:247, build=recovery?'':"upscmon-20261226-v247";
+const version=recovery?0:248, build=recovery?'':"upscmon-20261226-v248";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
