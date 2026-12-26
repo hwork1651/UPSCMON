@@ -1,3 +1,31 @@
+# v26.3
+
+From v26.2 publish index.html, sw.js, update-recovery.html and version.json together. Keep brain-config.json as fallback. Update both sites if hosted separately.
+
+Replace ContentSync.gs in OTP/Control and deploy a new version at its existing URL. Replace Code.gs in the separate Brain project with backend/QuantumBrain.gs. Set BRAIN_ADMIN_KEY in its Script Properties to a unique random secret of 32 or more characters. Deploy the Brain web app running as owner with Anyone access.
+
+In Developer Section open Quantum Brain and use the existing Control admin token to publish the dedicated /exec URL. Check the target belongs to you. Enter the Brain admin key and optional Gemini API key to verify and save the API key on that server. This uses one small Gemini request. Re-enter the Brain admin key for each privileged action. Enable learning and publish. The dedicated Gemini key powers AI settings review only. Global routing overrides the legacy JSON configuration on updated clients. Keep Faculty Code.gs unchanged.
+
+# v26.2
+
+Publish brain-config.json, index.html, sw.js, update-recovery.html and version.json together when upgrading from v26.1. Use the same configuration on both sites if hosting a separate developer copy. The empty endpoint keeps v26.1 Control sync. Preserve your chosen URL across upgrades.
+
+To use a separate Google account, create a new standalone Apps Script project and paste backend/QuantumBrain.gs into Code.gs. In Script Properties set BRAIN_ADMIN_KEY to a unique random secret (32 or more characters). Optional GEMINI_API_KEY enables only the admin AI review of published settings. BRAIN_MODEL is optional. Deploy as a web app running as owner with Anyone access. Paste its public /exec URL into the endpoint field of brain-config.json before upload. Never put credentials in the file. Keep the original OTP and Faculty deployments. Reopen the app, verify the dedicated endpoint in Developer Section, enter the Brain admin key, enable learning and publish. This new backend starts off with a separate revision history. Online visible clients check roughly every minute, retrying more slowly after failures. Local learning stays on each device. Use Refresh to check the latest revision. The panel confirms server publication, not receipt by every device.
+
+# UPSCMON v26.1
+
+Replace ContentSync.gs in the OTP/Control Apps Script project with backend/ContentSync.gs. Save and deploy a new version of the existing web app with the same URL and ADMIN_TOKEN. Keep Faculty Code.gs unchanged. From v26.0 upload index.html, sw.js, update-recovery.html and version.json together.
+
+In Developer Section open Quantum Brain. Enable learning and publish with your saved admin token. Learning starts disabled until published. Updated clients use the last synced policy offline. Reset invalidates old learning on sync and clears stored counters when each profile is next accessed. Test history stays intact. Older clients must update first.
+
+# UPSCMON v25.9
+
+For a non-commercial deployment from v25.8, publish the entire voice folder alongside index.html, sw.js, update-recovery.html and version.json. Keep the paths unchanged. The v25.6 Faculty backend works without redeployment. The bundled Code.gs also removes three unused server-side voice profiles if you update the server. No OTP changes.
+
+In Settings select Priya or JARVIS and download the Hindi pack. The first download includes shared files. The second reuses them. Auto and Device only use the downloaded voice for Hindi. English and Bengali retain device and online options. Clear audio removes cached reply clips only. The app asks for persistent storage. Removing site data or changing device, browser or origin can require another download.
+
+See voice/NOTICE.txt before publication. The voice datasets have non-commercial share-alike terms.
+
 # UPSCMON v25.8
 
 From v25.6 or v25.7 publish index.html, sw.js, version.json and update-recovery.html together. Keep the existing v25.6 Faculty backend and settings.

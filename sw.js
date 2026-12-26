@@ -2,16 +2,16 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v258-release-' + SCOPE_TAG;
+const V = 'upscmon-v263-release-' + SCOPE_TAG;
 const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261226-v258';
+const BUILD = 'upscmon-20261227-v263';
 const SCOPE = new URL(self.registration.scope);
 const scopedVersions=async()=>(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
 async function prune(){const old=(await scopedVersions()).filter(k=>k!==V);await Promise.all(old.slice(2).map(k=>caches.delete(k).catch(()=>false)));}
-async function report(phase,message){
- try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){const u=new URL(c.url);if(u.origin===SCOPE.origin&&u.pathname.startsWith(SCOPE.pathname))c.postMessage({type:'UPSCMON_UPDATE_PROGRESS',build:BUILD,phase,message});}}catch(e){}
+async function report(phase,message,percent){
+ try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){const u=new URL(c.url);if(u.origin===SCOPE.origin&&u.pathname.startsWith(SCOPE.pathname))c.postMessage({type:'UPSCMON_UPDATE_PROGRESS',build:BUILD,phase,message:percent==null?message:percent+"% · "+message,percent});}}catch(e){}
 }
 async function boundedFetch(file,ms=40000){
  const c=new AbortController(), u=new URL(file,SCOPE);u.searchParams.set('_u',Date.now()+'-'+Math.random().toString(36).slice(2));
@@ -20,14 +20,14 @@ async function boundedFetch(file,ms=40000){
 async function hash(r){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
 async function release(){
  const manifest=await boundedFetch('./version.json',15000).then(r=>r.json());
- if(manifest.buildSig!==BUILD||manifest.versionNum!==258||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
+ if(manifest.buildSig!==BUILD||manifest.versionNum!==263||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
  return manifest;
 }
 self.addEventListener('install', e=>{
  e.waitUntil((async()=>{
    let wrote=false,preexisting=false;
    try{
-     await report('downloading','Checking release metadata…');
+     await report('downloading','Checking release metadata…',2);
      const m=await release(),previous=await scopedVersions();preexisting=previous.includes(V);
      let n=0;
      const responses=await Promise.all(SHELL.map(async file=>{
@@ -47,13 +47,17 @@ self.addEventListener('install', e=>{
          const updater=html.match(/const version=recovery\?0:(\d+), build=recovery\?'':"([^"]+)"/);
          if(!version||Number(version[1])!==m.versionNum||!signature||signature[1]!==m.buildSig||!updater||Number(updater[1])!==m.versionNum||updater[2]!==m.buildSig)throw Error('Hosted HTML version mismatch. Publish a consistent release.');
        }
-       await report('verifying','Verified '+(++n)+' of '+SHELL.length+' release files');
+       await report('verifying','Verified '+(++n)+' of '+SHELL.length+' release files',5+Math.floor(n*65/SHELL.length));
        return [file,verified];
      }));
      const latest=await release();if(SHELL.some(f=>latest.shellHashes[f]!==m.shellHashes[f]))throw Error('Hosted files changed during installation. Retry.');
      const c=await caches.open(V);wrote=true;
-     for(const [file,response] of responses)await c.put(file,response.clone());
-     await report('ready','All '+SHELL.length+' release files verified and saved.');
+     let saved=0;
+     for(const [file,response] of responses){
+       await c.put(file,response.clone());
+       await report('verifying','Saved '+(++saved)+' of '+SHELL.length+' files',70+Math.floor(saved*20/SHELL.length));
+     }
+     await report('ready','All '+SHELL.length+' release files verified and saved.',92);
    }catch(err){
      if(wrote&&!preexisting)await caches.delete(V).catch(()=>false);
      await report('error',String(err.message||err).slice(0,240));throw err;
@@ -64,7 +68,9 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{await self.clients.cl
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  if (LIVE.test(u.hostname) || /\/(version\.json|sw\.js|update-recovery\.html)$/i.test(u.pathname)) return;
+  // Optional language packs are verified and managed in a dedicated persistent cache.
+  if(u.origin===SCOPE.origin&&u.pathname.startsWith(SCOPE.pathname+'voice/'))return;
+  if (LIVE.test(u.hostname) || /\/(brain-config\.json|version\.json|sw\.js|update-recovery\.html)$/i.test(u.pathname)) return;
   // Version verification and explicit update downloads must never fall back to stale shell.
   if (u.origin === location.origin && u.searchParams.has("_u")) { e.respondWith(fetch(r, {cache: "no-store"})); return; }
   if (u.origin === location.origin) {

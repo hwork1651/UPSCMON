@@ -1,3 +1,11 @@
+# UPSCMON v25.9
+
+For a non-commercial deployment from v25.8, publish the entire voice folder alongside index.html, sw.js, update-recovery.html and version.json. Keep the paths unchanged. The v25.6 Faculty backend works without redeployment. The bundled Code.gs also removes three unused server-side voice profiles if you update the server. No OTP changes.
+
+In Settings select Priya or JARVIS and download the Hindi pack. The first download includes shared files. The second reuses them. Auto and Device only use the downloaded voice for Hindi. English and Bengali retain device and online options. Clear audio removes cached reply clips only. The app asks for persistent storage. Removing site data or changing device, browser or origin can require another download.
+
+See voice/NOTICE.txt before publication. The voice datasets have non-commercial share-alike terms.
+
 # UPSCMON v25.8
 
 From v25.6 or v25.7 publish index.html, sw.js, version.json and update-recovery.html together. Keep the existing v25.6 Faculty backend and settings.
