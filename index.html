@@ -7881,7 +7881,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v252";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v253";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -18304,7 +18304,6 @@ ${history}`;
 
         if (isFacultyListening || facultyRecognition) stopFacultyMic();
         refreshSpeechVoices();
-        if (!(cachedSpeechVoices||[]).length) { await new Promise(r=>setTimeout(r,350)); refreshSpeechVoices(); }
         let cleanSpeech = stripForSpeech(htmlOrText, googleLang);
         if (!cleanSpeech) return;
         stopFacultySpeech(true);
@@ -18379,6 +18378,7 @@ ${history}`;
           }
         }
         if (mySessionId !== activeFacultySpeechCtx.sessionId || speechQueueCancelled) return;
+        if (!(cachedSpeechVoices||[]).length) { await new Promise(r=>setTimeout(r,250)); refreshSpeechVoices(); }
         let neuralAvailable = false;
 
         // 2. Google Studio Native Female Voice with ZERO-GAP PREFETCH PIPELINE
@@ -18804,8 +18804,20 @@ ${history}`;
       const listenBtn = e.target.closest(".faculty-listen-btn");
       if (!listenBtn) return;
       const bubbleBody = listenBtn.closest(".faculty-reply-card")?.querySelector(".faculty-reply-body");
-      if (bubbleBody) {const src=(window.__upscmonMath?.sourceClone(bubbleBody)||bubbleBody).innerHTML;const idx=document.getElementById("faculty-playback-error")&&activeFacultySpeechCtx.sourceHtml===src?activeFacultySpeechCtx.currentChunkIdx:0;speakFacultyText(src,undefined,idx);}
+      if (bubbleBody) {
+        const src=(window.__upscmonMath?.sourceClone(bubbleBody)||bubbleBody).innerHTML;
+        const idx=document.getElementById("faculty-playback-error")&&activeFacultySpeechCtx.sourceHtml===src?activeFacultySpeechCtx.currentChunkIdx:0;
+        speakFacultyText(src,undefined,idx);
+      }
     });
+    if (facultyChatFeed) {
+      facultyChatFeed.addEventListener("pointerenter", (e) => {
+        const lb = e.target && e.target.closest ? e.target.closest(".faculty-listen-btn") : null;
+        if (!lb || typeof window.__upscmonPrefetchVoiceFirstChunk !== "function") return;
+        const bb = lb.closest(".faculty-reply-card")?.querySelector(".faculty-reply-body");
+        if (bb) window.__upscmonPrefetchVoiceFirstChunk((window.__upscmonMath?.sourceClone(bb) || bb).innerHTML);
+      }, true);
+    }
 
     async function askUpscFaculty(questionText) {
       if(facultyDocJob){docNotice("Wait for the document analysis to finish.");return;}
@@ -18850,6 +18862,10 @@ ${history}`;
         facultyChatFeed.scrollTop = facultyChatFeed.scrollHeight;
         if (facultyAutoSpeak && thinkingEl.isConnected && !isFacultyListening && replySpeechSession === activeFacultySpeechCtx.sessionId) {
           speakFacultyText(res.html);
+        } else if (thinkingEl.isConnected && typeof window.__upscmonPrefetchVoiceFirstChunk === "function") {
+          const renderedBody = thinkingEl.querySelector(".faculty-reply-body");
+          const preSrc = renderedBody ? (window.__upscmonMath?.sourceClone(renderedBody) || renderedBody).innerHTML : res.html;
+          window.__upscmonPrefetchVoiceFirstChunk(preSrc);
         }
       } catch (err) {
         thinkingEl.innerHTML = `
@@ -20692,6 +20708,7 @@ ${history}`;
         if (active) startListening();
       }
 
+      let _directWorkingTtsModel = "";
       async function fetchHumanVoiceAudio(text, signal, overrideVoice) {
         const cleanedText = cleanForNaturalTts(text).slice(0, 900);
         if (!cleanedText) return null;
@@ -20701,8 +20718,70 @@ ${history}`;
         const sessionToken = typeof cloudProfileToken === "function" ? cloudProfileToken(curSess) : "";
         const isDev = Boolean(curSess && curSess.role === "developer" && typeof isCurrentSessionStrictlyValid === "function" && isCurrentSessionStrictlyValid());
         const adminToken = isDev ? String((window.__upscmonRawGet ? window.__upscmonRawGet("upscmon_admin_token") : localStorage.getItem("upscmon_admin_token")) || "").trim() : "";
+        const devKey = isDev && typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
 
-        if (/^https:\/\//i.test(gateway) && (sessionToken || adminToken)) {
+        const tryDirectDevTts = async () => {
+          if (!devKey || (signal && signal.aborted)) return null;
+          const isPriya = reqVoice === "priya_in";
+          const isJarvis = reqVoice === "jarvis_uk";
+          const allowed = ["Aoede", "Kore", "Leda", "Puck", "Charon"];
+          const voiceName = isPriya ? "Aoede" : (isJarvis ? "Charon" : (allowed.includes(reqVoice) ? reqVoice : "Aoede"));
+          const stylePrompt = isPriya
+            ? "Speak as Priya, a natural Indian female mentor with a warm, friendly, empathetic, and conversational Indian accent (multilingual: seamlessly pronounce English, Hindi, Hinglish, and Bengali words naturally). Use human pacing and gentle pauses. Read only the following text:\n\n"
+            : (isJarvis
+              ? "Speak strictly in a posh, refined British Received Pronunciation (RP) London male accent — calm, crisp, composed, polite, and articulate like a classic British gentleman AI assistant (NEVER use an Indian or American accent). Keep a steady, authoritative British tone. Read only the following text:\n\n"
+              : "Speak naturally like a warm, clear Indian UPSC mentor in a real human conversation. Read only the following text:\n\n");
+          const models = [];
+          [_directWorkingTtsModel, "gemini-2.5-flash-preview-tts", "gemini-3.5-flash-lite-preview-tts"].forEach((m) => { if (m && !models.includes(m)) models.push(m); });
+          for (const m of models) {
+            if (signal && signal.aborted) return null;
+            try {
+              const resp = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(devKey)}`,
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    contents: [{ parts: [{ text: stylePrompt + cleanedText }] }],
+                    generationConfig: {
+                      responseModalities: ["AUDIO"],
+                      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
+                    }
+                  }),
+                  signal
+                }
+              );
+              if (resp.ok) {
+                const d = await resp.json().catch(() => null);
+                const part = d?.candidates?.[0]?.content?.parts?.find((x) => x.inlineData || x.inline_data);
+                const inline = part && (part.inlineData || part.inline_data);
+                if (inline && inline.data) {
+                  _directWorkingTtsModel = m;
+                  window.__lastTtsErr = "";
+                  return { audioBase64: inline.data, mimeType: inline.mimeType || "audio/L16;rate=24000", model: m };
+                }
+              } else {
+                window.__lastTtsErr = "HTTP " + resp.status;
+                if (![400, 403, 404, 429, 500, 503].includes(resp.status)) break;
+              }
+            } catch (e) {
+              if (e && (e.name === "AbortError" || (signal && signal.aborted))) {
+                window.__lastTtsErr = "timeout";
+                return null;
+              }
+              window.__lastTtsErr = String(e?.message || "network_error");
+            }
+          }
+          return null;
+        };
+
+        // Fast-path: Developer direct Gemini TTS (~1.2s vs ~6s through Apps Script cold start!)
+        if (devKey) {
+          const directHit = await tryDirectDevTts();
+          if (directHit) return directHit;
+        }
+
+        if (/^https:\/\//i.test(gateway) && (sessionToken || adminToken) && !(signal && signal.aborted)) {
           try {
             const body = { path: "/faculty/tts", text: cleanedText, voiceName: reqVoice };
             if (sessionToken) body.sessionToken = sessionToken;
@@ -20716,44 +20795,9 @@ ${history}`;
             const j = await r.json().catch(() => null);
             if (j && j.status === 200 && j.data && j.data.audioBase64) { window.__lastTtsErr = ""; return j.data; }
             window.__lastTtsErr = (j && j.error) ? ("HTTP " + j.status + ": " + j.error) : ("HTTP " + r.status);
-          } catch (e) { window.__lastTtsErr = String(e?.message || "network_error"); }
-        }
-
-        // Developer direct Gemini TTS fallback (keeps exact Indian Female / British Male voice if proxy is busy)
-        const devKey = isDev && typeof getActiveGeminiKey === "function" ? getActiveGeminiKey() : "";
-        if (devKey && !(signal && signal.aborted)) {
-          try {
-            const isPriya = reqVoice === "priya_in";
-            const isJarvis = reqVoice === "jarvis_uk";
-            const allowed = ["Aoede", "Kore", "Leda", "Puck", "Charon"];
-            const voiceName = isPriya ? "Aoede" : (isJarvis ? "Charon" : (allowed.includes(reqVoice) ? reqVoice : "Aoede"));
-            const stylePrompt = isPriya
-              ? "Speak as Priya, a natural Indian female mentor with a warm, friendly, empathetic, and conversational Indian accent (multilingual: seamlessly pronounce English, Hindi, Hinglish, and Bengali words naturally). Use human pacing and gentle pauses. Read only the following text:\n\n"
-              : (isJarvis
-                ? "Speak strictly in a posh, refined British Received Pronunciation (RP) London male accent — calm, crisp, composed, polite, and articulate like a classic British gentleman AI assistant (NEVER use an Indian or American accent). Keep a steady, authoritative British tone. Read only the following text:\n\n"
-                : "Speak naturally like a warm, clear Indian UPSC mentor in a real human conversation. Read only the following text:\n\n");
-            const resp = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite-preview-tts:generateContent?key=${encodeURIComponent(devKey)}`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: stylePrompt + cleanedText }] }],
-                  generationConfig: {
-                    responseModalities: ["AUDIO"],
-                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-                  }
-                }),
-                signal
-              }
-            );
-            if (resp.ok) {
-              const d = await resp.json().catch(() => null);
-              const part = d?.candidates?.[0]?.content?.parts?.find((x) => x.inlineData || x.inline_data);
-              const inline = part && (part.inlineData || part.inline_data);
-              if (inline && inline.data) return { audioBase64: inline.data, mimeType: inline.mimeType || "audio/L16;rate=24000" };
-            }
-          } catch (_) {}
+          } catch (e) {
+            window.__lastTtsErr = (e && e.name === "AbortError") ? "request timed out" : String(e?.message || "network_error");
+          }
         }
         return null;
       }
@@ -20912,34 +20956,74 @@ Aspirant said: ${spokenText}`;
       }
 
       const _ttsAudioCache = new Map();
+      const _ttsInFlightCache = new Map();
+
+      function fetchCachedNeuralChunk(chunkTxt, voiceId, outerSignal, timeoutMs = 18000) {
+        const cKey = String(voiceId || "priya_in") + "::" + chunkTxt;
+        if (_ttsAudioCache.has(cKey)) return Promise.resolve(_ttsAudioCache.get(cKey));
+        if (_ttsInFlightCache.has(cKey)) return _ttsInFlightCache.get(cKey);
+        const reqCtrl = new AbortController();
+        const timerId = setTimeout(() => { try { reqCtrl.abort("timeout"); } catch (_) {} }, timeoutMs);
+        const onOuterAbort = () => { try { reqCtrl.abort("cancelled"); } catch (_) {} };
+        if (outerSignal) outerSignal.addEventListener("abort", onOuterAbort, { once: true });
+        const p = fetchHumanVoiceAudio(chunkTxt, reqCtrl.signal, voiceId)
+          .catch(() => null)
+          .then((res) => {
+            clearTimeout(timerId);
+            if (outerSignal) outerSignal.removeEventListener("abort", onOuterAbort);
+            _ttsInFlightCache.delete(cKey);
+            if (res && res.audioBase64) {
+              if (_ttsAudioCache.size > 40) _ttsAudioCache.delete(_ttsAudioCache.keys().next().value);
+              _ttsAudioCache.set(cKey, res);
+            }
+            return res;
+          });
+        _ttsInFlightCache.set(cKey, p);
+        return p;
+      }
+
+      // Silently pre-fetch ONLY the 1st ~95-char chunk when an answer renders or user hovers Listen -> 0ms instant Speak!
+      window.__upscmonPrefetchVoiceFirstChunk = function(htmlOrText) {
+        try {
+          if (!navigator.onLine || !htmlOrText) return;
+          const personaEl = document.getElementById("faculty-voice-tone");
+          const persona = personaEl ? personaEl.value : "";
+          const smartHumanVoices = ["priya_in", "jarvis_uk", "Aoede", "Kore", "Puck"];
+          if (!smartHumanVoices.includes(persona)) return;
+          const voiceLangSel = document.getElementById("faculty-voice-lang");
+          const selVal = voiceLangSel ? voiceLangSel.value : "auto";
+          let shortLang = "";
+          if (selVal === "auto") {
+            const rawProbe = String(htmlOrText || "");
+            const hiCnt = (rawProbe.match(/[\u0900-\u097F]/g) || []).length;
+            const bnCnt = (rawProbe.match(/[\u0980-\u09FF]/g) || []).length;
+            const detSpeech = typeof detectMessageLanguage === "function" ? detectMessageLanguage(rawProbe).code : "en";
+            shortLang = (bnCnt > hiCnt && bnCnt > 0) ? "bn" : (hiCnt > 0 ? "hi" : (detSpeech === "banglish" ? "banglish" : (detSpeech === "hinglish" ? "hinglish" : "en")));
+          } else if (selVal === "hi-IN") shortLang = "hi";
+          else if (selVal === "bn-IN") shortLang = "bn";
+          else if (selVal === "hinglish") shortLang = "hinglish";
+          else shortLang = "en";
+          const googleLang = shortLang === "banglish" ? "bn" : shortLang === "hinglish" ? "hi" : shortLang;
+          const cleanSpeech = typeof stripForSpeech === "function" ? stripForSpeech(htmlOrText, googleLang) : "";
+          if (!cleanSpeech) return;
+          const chunks = splitLiveTtsChunks(cleanSpeech, 0, 560);
+          if (chunks.length) fetchCachedNeuralChunk(chunks[0], persona, null, 18000);
+        } catch (_) {}
+      };
+
       window.__upscmonSpeakHumanChunks = async function(fullText, voiceId, expectedSessionId, startIdx = 0) {
-        // Ultra-fast 1st chunk (~95 chars) starts speaking in ~1.2s, while 560-char subsequent chunks prefetch with zero gap
+        // Ultra-fast 1st chunk (~95 chars) uses prefetched cache (0ms instant!) or 18s safe timeout (never aborts at 5.5s!)
         const chunks = splitLiveTtsChunks(fullText, 0, 560);
         if (!chunks.length) return false;
         const firstIdx = Math.min(chunks.length - 1, Math.max(0, Number(startIdx) || 0));
         const ctrl = new AbortController();
         const fetchWithRetry = async (chunkTxt, isFirst = false) => {
-          const cKey = String(voiceId || "priya_in") + "::" + chunkTxt;
-          if (_ttsAudioCache.has(cKey)) return _ttsAudioCache.get(cKey);
-          let timerId = null;
-          let reqCtrl = ctrl;
-          if (isFirst) {
-            reqCtrl = new AbortController();
-            ctrl.signal.addEventListener("abort", () => { try { reqCtrl.abort(); } catch (_) {} }, { once: true });
-            timerId = setTimeout(() => { try { reqCtrl.abort(); } catch (_) {} }, 5500);
-          }
-          let res = await fetchHumanVoiceAudio(chunkTxt, reqCtrl.signal, voiceId).catch(() => null);
-          if (timerId) clearTimeout(timerId);
-          // Only retry middle chunks (never stall 1st chunk with an extra 900ms sleep)
+          let res = await fetchCachedNeuralChunk(chunkTxt, voiceId, ctrl.signal, 18000);
           if (!isFirst && (!res || !res.audioBase64) && !speechQueueCancelled && expectedSessionId === activeFacultySpeechCtx.sessionId) {
             await new Promise((r) => setTimeout(r, 500));
             if (!speechQueueCancelled && expectedSessionId === activeFacultySpeechCtx.sessionId) {
-              res = await fetchHumanVoiceAudio(chunkTxt, ctrl.signal, voiceId).catch(() => null);
+              res = await fetchCachedNeuralChunk(chunkTxt, voiceId, ctrl.signal, 18000);
             }
-          }
-          if (res && res.audioBase64) {
-            if (_ttsAudioCache.size > 40) _ttsAudioCache.delete(_ttsAudioCache.keys().next().value);
-            _ttsAudioCache.set(cKey, res);
           }
           return res;
         };
@@ -28193,8 +28277,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 252;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v252";
+    const APP_RUNNING_VERSION_NUM = 253;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v253";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36825,7 +36909,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:252, build=recovery?'':"upscmon-20261226-v252";
+const version=recovery?0:253, build=recovery?'':"upscmon-20261226-v253";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
