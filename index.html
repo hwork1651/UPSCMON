@@ -4078,7 +4078,7 @@ function doPost(e) {
           </div>
           <div id="faculty-playback-status" data-no-translate="true" translate="no" role="status" hidden class="text-xs font-semibold text-indigo-800 rounded bg-indigo-50 px-2 py-1" style="max-height:38px;overflow:auto"></div>
           <!-- Live Voice Assistant Status Banner -->
-          <div id="faculty-voice-status" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+          <div id="faculty-voice-status" role="status" aria-live="polite" class="hidden flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
             <span id="faculty-voice-status-text">🔴 Listening... Speak your UPSC doubt clearly</span>
             <button id="faculty-voice-cancel-btn" type="button" class="text-[11px] font-bold underline text-rose-700 hover:text-rose-900" data-no-translate="true" translate="no">Stop Mic</button>
           </div>
@@ -7893,7 +7893,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v255";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261226-v256";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -16880,6 +16880,14 @@ ${history}`;
       }
       function message(kind,error){
         const label=kind==='camera'?'Camera':'Microphone',name=error?.name||error?.error||'';
+        if(kind==='microphone'){
+          if(name==='network')return 'Speech service connection failed. Check internet access and tap Retry. You can also dictate with the keyboard mic.';
+          if(name==='service-not-allowed'||name==='SpeechUnavailable')return 'Speech recognition is unavailable here. Open the site in Chrome or tap the question box and use the keyboard mic.';
+          if(name==='language-not-supported')return 'Speech language unavailable. Select Hindi, English or Bengali and retry.';
+          if(name==='no-speech'||name==='SpeechTimeout')return 'No words received. Check Android mic access, select Hindi for Hinglish and tap Retry. You can also use the keyboard mic.';
+          if(name==='audio-capture')return 'Microphone capture failed. Close other recording apps and check Android microphone access, then retry.';
+          if(name==='not-allowed')return 'Speech recognition was blocked. Check microphone access in Android Settings and Chrome site permissions, then retry.';
+        }
         if(['NotAllowedError','SecurityError','PermissionDeniedError','not-allowed','service-not-allowed'].includes(name)){
           return label+' access is off. In browser site settings (lock / site information icon), allow '+label+'. For an installed app, open Device Settings → Apps → UPSCMON or your browser → Permissions; on iOS, check Settings → Privacy & Security or Safari website settings. Then tap Retry.';
         }
@@ -18059,7 +18067,7 @@ function facultyVoiceRequest_(model, profile, text, lang) {
     return {url:'https://generativelanguage.googleapis.com/v1beta/interactions', body:{
       model:model,store:false,
       input:[{type:'user_input',content:[{type:'text',text:text,annotations:[{type:'speech_metadata',style:style}]}]}],
-      response_format:{type:'audio',mime_type:'audio/l16'},
+      response_format:{type:'audio',mime_type:'audio/l16',sample_rate:24000},
       generation_config:{speech_config:[{voice:profile.name}]}
     }};
   }
@@ -18069,7 +18077,7 @@ function facultyVoiceRequest_(model, profile, text, lang) {
   }};
 }
 function facultyVoiceResult_(data, profile, model) {
-  var audio = null;
+  var audio = data.output_audio||null;
   (data.steps || []).forEach(function(step) {
     if(step.type==='model_output') (step.content||[]).forEach(function(c){if(c.type==='audio'&&c.data)audio=c;});
   });
@@ -18345,7 +18353,7 @@ function facultyVoiceResult_(data, profile, model) {
         if(!text)throw Error('No readable text');
         await window.__upscmonSpeakHumanChunks(text,persona,mySessionId,activeFacultySpeechCtx.currentChunkIdx,lang,ctrl.signal);
       }catch(e){
-        if(!ctrl.signal.aborted)facultyPlaybackError((e.message||'Audio unavailable')+(/quota reached|^Offline/i.test(e.message)?'.':'. Tap Listen to retry this section.'),mySessionId);
+        if(!ctrl.signal.aborted)facultyPlaybackError((e.message||'Audio unavailable')+(/quota reached|HTTP 400|^Offline/i.test(e.message)?'.':'. Tap Listen to retry this section.'),mySessionId);
       }finally{
         ctrl.abort();
         if(mySessionId===activeFacultySpeechCtx.sessionId){
@@ -18357,9 +18365,9 @@ function facultyVoiceResult_(data, profile, model) {
       }
     }
 
-    let facultyMicEpoch=0,facultyMicProbe=null,facultyMicNoResultTimer=null;
+    let facultyMicEpoch=0,facultyMicNoResultTimer=null;
     function stopFacultyMic() {
-      facultyMicEpoch++;mediaAccess168.hide("microphone");mediaAccess168.release(facultyMicProbe);facultyMicProbe=null;clearTimeout(facultyMicNoResultTimer);facultyMicNoResultTimer=null;
+      facultyMicEpoch++;mediaAccess168.hide("microphone");clearTimeout(facultyMicNoResultTimer);facultyMicNoResultTimer=null;
       clearTimeout(facultyMicFinishTimer); facultyMicFinishTimer = null;
       isFacultyListening = false;
       const old = facultyRecognition; facultyRecognition = null;
@@ -18374,123 +18382,21 @@ function facultyVoiceResult_(data, profile, model) {
     let facultyMicFinishTimer = null;
     function finishFacultyMic() {
       const rec = facultyRecognition;
-      isFacultyListening = false;
-      facultyMicEpoch++;
       if (!rec) { stopFacultyMic(); return; }
       if (facultyMicFinishTimer) return;
       if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Finishing transcription…";
       try { rec.stop(); } catch (e) { stopFacultyMic(); return; }
-      facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 1200);
+      facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 3500);
     }
 
     async function startFacultyMic() {
       if(isFacultyListening||facultyRecognition)return;
       mediaAccess168.hide("microphone");
-      // INSTANT LIVE SPEECH-TO-TEXT FOR ANDROID (synchronous .start() inside tap gesture -> zero delay, live words in search box!)
-      const AndroidSpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (/Android/i.test(navigator.userAgent || "") && AndroidSpeechRec) {
-        stopFacultySpeech();
-        const token = ++facultyMicEpoch;
-        isFacultyListening = true;
-        if (facultyVoiceStatus) facultyVoiceStatus.classList.remove("hidden");
-        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
-        if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "🔴 Listening live… Speak now";
-        if (facultyMicBtn) {
-          facultyMicBtn.setAttribute("aria-pressed", "true");
-          facultyMicBtn.setAttribute("aria-label", "Finish microphone input");
-          facultyMicBtn.title = "Finish microphone input";
-          facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg bg-rose-100 text-rose-600 ring-1 ring-rose-300 shrink-0 animate-pulse transition-colors";
-        }
-        let committedText = facultyInput.value.trim();
-        let quickEmptyStops = 0;
-        const launchAndroidLiveRec = () => {
-          if (!isFacultyListening || token !== facultyMicEpoch) return;
-          const rec = new AndroidSpeechRec();
-          facultyRecognition = rec;
-          const startedAt = Date.now();
-          const rawMicVal = facultyVoiceLang ? facultyVoiceLang.value : "auto";
-          rec.lang = (rawMicVal === "auto" || rawMicVal === "hinglish")
-            ? (rawMicVal === "hinglish" ? "hi-IN" : state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
-            : rawMicVal;
-          rec.interimResults = true;
-          rec.continuous = false;
-          rec.maxAlternatives = 1;
-          let segFinal = "";
-          let segLatest = "";
-          rec.onresult = (ev) => {
-            if (facultyRecognition !== rec || !isFacultyListening) return;
-            quickEmptyStops = 0;
-            let interim = "";
-            segFinal = "";
-            for (let i = 0; i < ev.results.length; i++) {
-              const t = ev.results[i][0].transcript;
-              if (ev.results[i].isFinal) segFinal += t + " ";
-              else interim += t;
-            }
-            segLatest = (segFinal + interim).trim();
-            const liveVal = [committedText, segLatest].filter(Boolean).join(" ");
-            facultyInput.value = liveVal;
-            facultyInput.dispatchEvent(new Event("input", { bubbles: true }));
-            if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = liveVal || "🔴 Listening live…";
-          };
-          rec.onerror = (ev) => {
-            if (facultyRecognition !== rec) return;
-            const errCode = ev && ev.error ? ev.error : "";
-            if (errCode === "no-speech" && isFacultyListening) return;
-            if (errCode === "not-allowed" || errCode === "service-not-allowed" || errCode === "audio-capture") {
-              stopFacultyMic();
-              mediaAccess168.recovery("microphone", { name: errCode }, startFacultyMic);
-            }
-          };
-          rec.onend = () => {
-            if (facultyRecognition !== rec) return;
-            const chunkToCommit = (segFinal.trim() || segLatest.trim());
-            if (chunkToCommit) {
-              committedText = [committedText, chunkToCommit].filter(Boolean).join(" ");
-              facultyInput.value = committedText;
-              facultyInput.dispatchEvent(new Event("input", { bubbles: true }));
-              quickEmptyStops = 0;
-            } else if (Date.now() - startedAt < 400) {
-              quickEmptyStops++;
-            }
-            if (!isFacultyListening || token !== facultyMicEpoch) {
-              stopFacultyMic();
-              return;
-            }
-            if (quickEmptyStops >= 3) {
-              stopFacultyMic();
-              if (facultyVoiceStatus && facultyVoiceStatusText) {
-                facultyVoiceStatusText.textContent = "Android Speech service stopped. Check Google/Speech permission or tap Mic again.";
-                if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
-                facultyVoiceStatus.classList.remove("hidden");
-              }
-              return;
-            }
-            setTimeout(launchAndroidLiveRec, 140);
-          };
-          try {
-            rec.start();
-          } catch (e) {
-            stopFacultyMic();
-            mediaAccess168.recovery("microphone", e, startFacultyMic);
-          }
-        };
-        launchAndroidLiveRec();
-        return;
-      }
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) {
-        if (facultyVoiceStatus && facultyVoiceStatusText) {
-          if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Dismiss";
-          facultyVoiceStatusText.textContent = "ℹ️ Voice mic is not supported in this browser (try Chrome/Edge on desktop or Android). You can still type & listen to AI Voice replies!";
-          facultyVoiceStatus.classList.remove("hidden");
-        }
-        return;
-      }
-
       stopFacultySpeech();
       const token=++facultyMicEpoch,owner=getActiveSession()?.id;
-      const valid=()=>token===facultyMicEpoch&&document.visibilityState!=="hidden"&&state.activeNav==="faculty"&&owner===getActiveSession()?.id;
+      const valid=()=>token===facultyMicEpoch&&validAfterMicFailure();
+      const validAfterMicFailure=()=>document.visibilityState!=="hidden"&&state.activeNav==="faculty"&&owner===getActiveSession()?.id;
       if(!valid())return;
       isFacultyListening=true;
       if(facultyMicBtn){facultyMicBtn.setAttribute("aria-pressed","true");facultyMicBtn.setAttribute("aria-label","Cancel microphone request");facultyMicBtn.title="Cancel microphone request";}
@@ -18499,21 +18405,21 @@ function facultyVoiceResult_(data, profile, model) {
       if(facultyVoiceStatus)facultyVoiceStatus.classList.remove("hidden");
       try {
         const isAndroidMic = /Android/i.test(navigator.userAgent || "");
-        let micAlreadyGranted = false;
-        try {
-          if (navigator.permissions && navigator.permissions.query) {
-            const ps = await navigator.permissions.query({ name: "microphone" });
-            micAlreadyGranted = (ps && ps.state === "granted");
-          }
-        } catch (_) {}
-        if (!micAlreadyGranted) {
-          const probe = await mediaAccess168.acquire("microphone", { audio: true, video: false }, valid, { skipWhenGranted: true, allowNativeSpeech: true });
-          if (!valid()) { mediaAccess168.release(probe); return; }
-          facultyMicProbe = probe;
-          mediaAccess168.release(facultyMicProbe); facultyMicProbe = null;
-          if (isAndroidMic) await new Promise((r) => setTimeout(r, 220));
-          if (!valid()) return;
+        if(window.isSecureContext===false)throw mediaAccess168.err('NotSupportedError');
+        // Ask on a mic tap. Release the permission probe before starting Android's speech service.
+        let allowed=false;
+        if(mediaAccess168.supported()){
+          const probe=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+          const usable=probe.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled!==false);
+          mediaAccess168.release(probe);
+          if(!valid())return;
+          if(!usable)throw mediaAccess168.err('audio-capture');
+          allowed=true;
+          facultyVoiceStatusText.textContent='Mic allowed · Starting speech recognition…';
+          if(isAndroidMic)await new Promise(r=>setTimeout(r,220));
+          if(!valid())return;
         }
+        if(!SpeechRec)throw mediaAccess168.err('SpeechUnavailable');
         facultyRecognition = new SpeechRec();
         const recognition = facultyRecognition; isFacultyListening = true;
         if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
@@ -18527,7 +18433,11 @@ function facultyVoiceResult_(data, profile, model) {
         facultyRecognition.maxAlternatives = 1;
         const initialDraft=facultyInput.value.trim();
         let gotResult=false;
-        const noResultTimer=facultyMicNoResultTimer=setTimeout(()=>{if(facultyRecognition===recognition&&!gotResult)facultyVoiceStatusText.textContent="No speech transcript received yet. Check microphone input or try Chrome; select Hindi for Hinglish.";},9000);
+        const noResultTimer=facultyMicNoResultTimer=setTimeout(()=>{
+          if(facultyRecognition!==recognition||gotResult)return;
+          stopFacultyMic();
+          mediaAccess168.recovery("microphone",{name:"SpeechTimeout"},startFacultyMic);
+        },15000);
         recognition.onspeechstart=()=>{if(facultyRecognition===recognition)facultyVoiceStatusText.textContent="Speech detected — transcribing…";};
 
         let finalTranscript = "";
@@ -18535,14 +18445,14 @@ function facultyVoiceResult_(data, profile, model) {
         let recognitionFailed = false;
 
         facultyRecognition.onstart = () => {
-          if (facultyRecognition !== recognition) return;
+          if (facultyRecognition !== recognition||facultyMicFinishTimer) return;
           isFacultyListening = true;
           if (facultyMicBtn) {
             facultyMicBtn.setAttribute("aria-pressed","true"); facultyMicBtn.setAttribute("aria-label","Finish microphone input"); facultyMicBtn.title=facultyMicBtn.getAttribute("aria-label");
             facultyMicBtn.className = "w-8 h-8 flex items-center justify-center rounded-lg bg-slate-100 text-indigo-600 ring-1 ring-indigo-300 shrink-0 animate-pulse transition-colors";
           }
           if (facultyVoiceStatus && facultyVoiceStatusText) {
-            facultyVoiceStatusText.textContent = `🔴 Listening (${facultyRecognition.lang})... Speak your full question, then tap Finish Mic and Search.`;
+            facultyVoiceStatusText.textContent = `${allowed?'Mic allowed · ':''}Listening (${facultyRecognition.lang}) · Speak now`;
             facultyVoiceStatus.classList.remove("hidden");
           }
         };
@@ -18556,6 +18466,7 @@ function facultyVoiceResult_(data, profile, model) {
             if (event.results[i].isFinal) finalTranscript += tr + " ";
             else interim += tr;
           }
+          if(!(finalTranscript+interim).trim())return;
           gotResult=true; clearTimeout(noResultTimer);
           latestTranscript = [initialDraft,(finalTranscript + interim).trim()].filter(Boolean).join(" ");
           facultyInput.value = latestTranscript;
@@ -18569,7 +18480,7 @@ function facultyVoiceResult_(data, profile, model) {
           clearTimeout(noResultTimer);
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
-          if (reason !== "aborted")mediaAccess168.recovery("microphone",{name:reason},startFacultyMic);
+          if (reason !== "aborted"&&!(reason==="no-speech"&&gotResult))mediaAccess168.recovery("microphone",{name:reason},startFacultyMic);
         };
 
         facultyRecognition.onend = () => {
@@ -18577,13 +18488,13 @@ function facultyVoiceResult_(data, profile, model) {
           stopFacultyMic();
           clearTimeout(noResultTimer);
           if (!recognitionFailed && latestTranscript) facultyInput.value = latestTranscript;
-          else if(!recognitionFailed){facultyVoiceStatusText.textContent="No transcript received. Check microphone and browser speech service; try Hindi or English explicitly.";facultyVoiceCancelBtn.textContent="Dismiss";facultyVoiceStatus.classList.remove("hidden");}
+          else if(!recognitionFailed)mediaAccess168.recovery("microphone",{name:"no-speech"},startFacultyMic);
         };
 
         facultyRecognition.start();
       } catch (e) {
-        if(!valid())return;
-        stopFacultyMic();mediaAccess168.recovery("microphone",e,startFacultyMic);
+        if(token!==facultyMicEpoch)return;
+        stopFacultyMic();if(validAfterMicFailure())mediaAccess168.recovery("microphone",e,startFacultyMic);
       }
     }
 
@@ -20518,6 +20429,9 @@ function facultyVoiceResult_(data, profile, model) {
           const s = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
           });
+          if(!s.getAudioTracks().some(t=>t.readyState==='live'&&t.enabled!==false)){
+            s.getTracks().forEach(t=>t.stop());return {ok:false,error:'audio-capture'};
+          }
           return { ok: true, stream: s };
         } catch (err) {
           const name = String(err?.name || "");
@@ -20537,12 +20451,18 @@ function facultyVoiceResult_(data, profile, model) {
           return;
         }
         pendingTranscript = "";
-        rec = new SR();
+        try{rec=new SR();}catch(_){setUi("idle","Speech service unavailable. Open in Chrome.");return;}
         rec.lang = resolveSpeechLocale();
         rec.interimResults = true;
         rec.continuous = !isAndroidDevice;
         try { rec.maxAlternatives = 3; } catch (_) {}
-        setUi("listening", "Listening… speak naturally");
+        const current=rec;
+        setUi("idle","Starting speech recognition…");
+        rec.onstart=()=>{if(active&&current===rec&&!muted)setUi("listening","Mic active · Listening ("+current.lang+")");};
+        silenceTimer=setTimeout(()=>{
+          if(current!==rec||!active)return;
+          stopRecognition();setUi("idle","No speech received. Check the microphone and tap the orb to retry.");
+        },15000);
 
         rec.onresult = (ev) => {
           let finalParts = [];
@@ -20572,15 +20492,10 @@ function facultyVoiceResult_(data, profile, model) {
 
         rec.onerror = (ev) => {
           if (!active) return;
-          if (ev.error === "no-speech" && stateMode === "listening") {
-            // Let rec.onend handle single clean restart (prevents colliding dual SpeechRecognition on Android!)
-            return;
-          } else if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-            if (allowMicBtn) allowMicBtn.classList.remove("hidden");
-            setUi("idle", "Microphone permission needed. Tap 'Allow Mic Permission' below.");
-          } else if (ev.error !== "aborted") {
-            setUi("idle", "Mic error (" + ev.error + "). Tap orb to retry.");
-          }
+          if(ev.error==="no-speech"&&pendingTranscript)return;
+          stopRecognition();
+          if(ev.error==="not-allowed"&&allowMicBtn)allowMicBtn.classList.remove("hidden");
+          setUi("idle",mediaAccess168.message("microphone",ev).replace(/Retry/g,"the orb"));
         };
 
         rec.onend = () => {
@@ -20590,13 +20505,12 @@ function facultyVoiceResult_(data, profile, model) {
           if (!active) return;
           if (spoken) {
             handleLiveTurn(spoken);
-          } else if (stateMode === "listening") {
-            const ended=rec;
-            setTimeout(() => { if (active && rec===ended && stateMode === "listening") startListening(); }, 350);
+          } else if (!muted) {
+            setUi("idle","No words received. Select Hindi for Hinglish and tap the orb to retry.");
           }
         };
 
-        try { rec.start(); } catch (_) { setUi("idle", "Tap the orb to start speaking."); }
+        try { rec.start(); } catch (_) { stopRecognition();setUi("idle", "Tap the orb to start speaking."); }
       }
 
       function interruptAndListen() {
@@ -20628,11 +20542,16 @@ function facultyVoiceResult_(data, profile, model) {
             if(!verifiedAudio(j.data,id))throw Error('Voice could not be confirmed. Update the Faculty backend');
             return j.data;
           }
-          const status=j?.status||r.status;
+          const status=Number(j?.status||r.status);
+          if(status===400){
+            const reason=['Invalid speech length','Unknown voice profile','Invalid configured voice ID','Configured voice rejected','Unsupported model'].includes(j?.error)?j.error:'Speech request rejected';
+            throw Error(reason+' (HTTP 400)');
+          }
           if(!key||![404,503].includes(status))throw Error(status===429?'Voice quota reached':'Voice service HTTP '+status);
         }
         if(key){
-          const models=new Set([directModel,'gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview']);
+          const models=new Set([directModel,'gemini-3.8-flash-lite-tts','gemini-3.1-flash-tts-preview','gemini-3.8-flash-tts','gemini-2.5-flash-preview-tts']);
+          let rejected=false;
           for(const model of models){
             if(!model||signal.aborted)continue;
             const req=facultyVoiceRequest_(model,profile,text,lang);
@@ -20640,9 +20559,9 @@ function facultyVoiceResult_(data, profile, model) {
             if(resp.ok){
               const result=facultyVoiceResult_(await resp.json(),profile,model);
               if(result){directModel=model;return result;}
-            }else if(![400,404,500,503].includes(resp.status))throw Error('Voice service HTTP '+resp.status);
+            }else if(resp.status===400)rejected=true;else if(![404,500,503].includes(resp.status))throw Error('Voice service HTTP '+resp.status);
           }
-          throw Error('No audio returned');
+          throw Error(rejected?'Speech request rejected (HTTP 400)':'No audio returned');
         }
         throw Error('Online voice requires a verified session');
       }
@@ -20734,7 +20653,7 @@ Aspirant said: ${spokenText}`;
           const spokenLang=speechLanguage(cleanReply);
           if(+fastData?.audioError===429)limitedUntil=Date.now()+60000;
           const limited=Date.now()<limitedUntil;
-          const device=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,spokenLang,limited||facultyEngine.value==='device');
+          const device=facultyEngine.value==='cloud'?null:facultyDeviceVoice(reqVoice,spokenLang,limited||+fastData?.audioError===400||facultyEngine.value==='device');
           if(device){
             setUi('speaking','Device · '+device.name+' · Tap to interrupt');
             for(const part of splitLiveTtsChunks(cleanReply)){
@@ -20744,6 +20663,7 @@ Aspirant said: ${spokenText}`;
           }else{
             if(facultyEngine.value==='device'){setUi('idle','No matching installed voice. Choose Auto or Online in AI Faculty.');return;}
             if(limited&&!verifiedAudio(fastData,reqVoice)){setUi('idle','Online voice limit. Use Auto with an installed voice or try later.');return;}
+            if(+fastData?.audioError===400){setUi('idle','Speech request rejected (HTTP 400). Check Faculty deployment and voice settings. Reply shown above.');return;}
             if(fastData?.audioError){setUi('idle','Voice service HTTP '+fastData.audioError+'. Reply shown above.');return;}
             const bundled=verifiedAudio(fastData,reqVoice);
             const parts=splitLiveTtsChunks(bundled?fastData.restText:cleanReply);
@@ -20756,7 +20676,7 @@ Aspirant said: ${spokenText}`;
             for(let i=0;i<parts.length;i++){
               const result=await pending;
               if(!active||ctrl.signal.aborted)return;
-              if(result.quota&&facultyEngine.value==='auto'){
+              if((result.quota||result.rejected)&&facultyEngine.value==='auto'){
                 const alt=facultyDeviceVoice(reqVoice,spokenLang,true);
                 if(alt){
                   setUi('speaking','Device fallback · '+alt.name);
@@ -20897,7 +20817,7 @@ Aspirant said: ${spokenText}`;
           }).catch(e=>{
             const quota=/Voice quota reached|HTTP 429/i.test(e.message);
             if(quota&&Date.now()>=limitedUntil)limitedUntil=Date.now()+60000;
-            return {quota,error:controller.signal.aborted?'Voice timed out':e.message||'Network unavailable'};
+            return {quota,rejected:/HTTP 400/.test(e.message),error:controller.signal.aborted?'Voice timed out':e.message||'Network unavailable'};
           }).finally(()=>{
             clearTimeout(timer);
             if(requests.get(k)===task)requests.delete(k);
@@ -20965,13 +20885,14 @@ Aspirant said: ${spokenText}`;
           playbackStatus('Preparing · '+profile.label);
           const result=await (next||fetchCachedNeuralChunk(chunks[i],id,lang,signal));
           if(signal.aborted||sessionId!==activeFacultySpeechCtx.sessionId)return;
-          if(!result.data&&(result.quota||!navigator.onLine)){
+          if(!result.data&&(result.quota||result.rejected||!navigator.onLine)){
+            const cause=result.rejected?result.error:result.quota?'Voice quota reached':'Offline';
             if(facultyEngine.value==='auto'){
               local=facultyDeviceVoice(id,lang,true);
               if(local){fallback=true;next=null;i--;continue;}
-              throw Error((result.quota?'Voice quota reached':'Offline')+'. Install a '+({hi:'Hindi',bn:'Bengali',en:'English'}[lang]||lang)+' text-to-speech voice on this device or try later');
+              throw Error(cause+'. Install a '+({hi:'Hindi',bn:'Bengali',en:'English'}[lang]||lang)+' text-to-speech voice on this device or try later');
             }
-            throw Error((result.quota?'Voice quota reached':'Offline')+'. Choose Auto for device playback or try later');
+            throw Error(cause+'. Choose Auto for device playback or try later');
           }
           if(!result.data)throw Error(result.error||'Voice unavailable');
           const pcm=pcmBytes(result.data);
@@ -21000,21 +20921,6 @@ Aspirant said: ${spokenText}`;
         if (muteBtn) muteBtn.textContent = "🎤 Mic: ON";
         modal.classList.remove("hidden");
         setUi("listening", "Requesting microphone permission…");
-        let alreadyGrantedAndroid = false;
-        if (isAndroidDevice) {
-          try {
-            if (navigator.permissions && navigator.permissions.query) {
-              const ps = await navigator.permissions.query({ name: "microphone" });
-              alreadyGrantedAndroid = (ps && ps.state === "granted");
-            }
-          } catch (_) {}
-        }
-        if(!active||opening!==liveOpenGeneration)return;
-        if (alreadyGrantedAndroid) {
-          if (allowMicBtn) allowMicBtn.classList.add("hidden");
-          startListening();
-          return;
-        }
         const perm = await requestMicPermissionExplicit();
         if (!active||opening!==liveOpenGeneration) {
           if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
@@ -21031,6 +20937,7 @@ Aspirant said: ${spokenText}`;
         // CRITICAL ANDROID FIX: Release probe and wait 220ms so Android mic hands off cleanly to SpeechRecognition
         if (isAndroidDevice) {
           if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+          setUi('idle','Mic allowed · Starting speech recognition…');
           await new Promise((r) => setTimeout(r, 220));
           if (active&&opening===liveOpenGeneration) startListening();
           return;
@@ -21181,7 +21088,8 @@ Aspirant said: ${spokenText}`;
           if (perm.ok) {
             allowMicBtn.classList.add("hidden");
             if (perm.stream) { try { perm.stream.getTracks().forEach((t) => t.stop()); } catch (_) {} }
-            startListening();
+            if(isAndroidDevice)await new Promise(r=>setTimeout(r,220));
+            if(active&&opening===liveOpenGeneration)startListening();
           } else {
             setUi("idle", "Browser blocked mic. Open Chrome ⋮ -> Settings -> Site settings -> Microphone -> Allow for this site, then tap orb.");
           }
@@ -28230,8 +28138,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 255;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v255";
+    const APP_RUNNING_VERSION_NUM = 256;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261226-v256";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36880,7 +36788,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:255, build=recovery?'':"upscmon-20261226-v255";
+const version=recovery?0:256, build=recovery?'':"upscmon-20261226-v256";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
