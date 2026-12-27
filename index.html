@@ -4221,9 +4221,7 @@ function doPost(e) {
                   class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-indigo-600 shrink-0 transition-colors" data-no-translate="true" translate="no">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3"/></svg>
                 </button>
-                <select id="faculty-mic-language" aria-label="Spoken language" title="Microphone language" data-no-translate="true" translate="no" style="font-size:12px;border-radius:9px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;font-weight:600;padding:4px;max-width:94px;height:34px">
-                  <option value="">Auto</option><option value="hi-IN">हिन्दी / Hinglish</option><option value="bn-IN">বাংলা</option><option value="en-IN">English</option>
-                </select>
+                
                 <button id="faculty-mic-btn" type="button" title="Speak your UPSC question" aria-label="Speak your UPSC question" aria-pressed="false"
                   class="w-8 h-8 flex items-center justify-center rounded-lg bg-transparent hover:bg-slate-100 text-slate-600 shrink-0 transition-colors" data-no-translate="true" translate="no">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0014 0v-2M12 19v3M8 22h8"/></svg>
@@ -4314,7 +4312,7 @@ function doPost(e) {
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
               
-              <label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
+              <div style="padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
                 <option value="auto">Auto · Fast</option>
                 <option value="cloud">Online · Gemini</option>
@@ -8547,19 +8545,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v276";
-const APP_RUNNING_VERSION_NUM = 276;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v276";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v281";
+const APP_RUNNING_VERSION_NUM = 281;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v281";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-276.js" integrity="sha256-hjuMXHkfVnld75hv8Bfh1ZFONBoPpY3HYJpXF9rHWeE="></script>
+<script src="./upsc-app-281.js" integrity="sha256-s6E9x9/D2JMDrsTqyk9uxFzDVB84Yq16suUIJ2ZtGDk="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-276.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-281.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9843,10 +9841,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:276, build=recovery?'':"upscmon-20261227-v276";
+const version=recovery?0:281, build=recovery?'':"upscmon-20261227-v281";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-276.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-281.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;

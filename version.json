@@ -1,11 +1,11 @@
 {
-  "versionNum": 276,
-  "versionLabel": "v27.6",
-  "buildSig": "upscmon-20261227-v276",
-  "note": "Android mic stall recovery",
-  "publishedAt": "2026-12-27T18:10:00+05:30",
+  "versionNum": 281,
+  "versionLabel": "v28.1",
+  "buildSig": "upscmon-20261227-v281",
+  "note": "Restore v18.8 live microphone",
+  "publishedAt": "2026-12-27T22:00:00+05:30",
   "shellHashes": {
-    "./index.html": "015cc0c4521ad63cd6fefc135a330a8463baad0a2361759d11c0ec386961dbbb",
+    "./index.html": "89498eebc34dac8548219eb88e67a5d124b1fab00fa692435a47e838422441f2",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -15,7 +15,7 @@
     "./manifest-android.webmanifest": "86608b4d46f994d35c3ced18482e8c005d8bf013a497841527c4c239cf86cc0c",
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
-    "./upsc-app-276.js": "863b8c5c791f56795def986ff017e1d5914e341a0fa58dc7609a5717dac759e1",
+    "./upsc-app-281.js": "b3a13dc7dfc3d89303aec4eaca4f6ec45cc3541f3862ad7ab2e50827666d1839",
     "./upsc-app-270.js": "ecfcbbfcdd4acd230c8e7609c4a438df34ea043145395cd66381ae48e81a26e5",
     "./upsc-app-271.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
     "./upsc-app-272.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
@@ -32,6 +32,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-276.js"
+    "./upsc-app-281.js"
   ]
 }
