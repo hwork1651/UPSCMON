@@ -1708,16 +1708,23 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
 <section id="vc-panel" hidden translate="no" data-no-translate="true" class="rounded-2xl bg-slate-900 border border-indigo-500/40 p-4 space-y-3 text-sm text-slate-200">
 <style>#vc-panel button,#vc-panel input,#vc-panel select{padding:10px;border-radius:9px;max-width:100%;background:#334155;color:white;border:1px solid #64748b}#vc-panel button{font-weight:600}#vc-panel button:disabled{opacity:.5}#vc-panel p{overflow-wrap:anywhere}#vc-panel progress{width:100%;accent-color:#34d399}</style>
 <h2 class="font-bold text-lg text-indigo-200">Voice Cloud Manager · Google Drive</h2>
-<p id="vc-host">Checking voice-cloud.json…</p>
+<style>#vc-panel [role=status],#vc-panel #vc-live{background:#0b1224;padding:10px;border-radius:10px;overflow-wrap:anywhere}#vc-panel #vc-host{font-size:12px;color:#b7c7dd}#vc-panel button:disabled{opacity:.5}#vc-panel #vc-verify{background:#047857}#vc-panel #vc-queue button{padding:4px 8px;margin:3px}</style>
+<h3>1 · Voice service</h3>
+<p id="vc-host"></p><p id="vc-connection" role="status">Not checked yet</p>
+<button type="button" id="vc-refresh">Refresh cloud status</button>
 <p id="vc-live">No verified publication yet.</p>
-<button id="vc-refresh" type="button">Refresh cloud status</button>
-<p>Choose the original Core, Priya and JARVIS ZIPs together. No extraction. Core is shared. For later updates, choose only the required module.</p>
+<h3>2 · Verify your voice admin key</h3>
+<p>Save on a trusted browser only. The key stays on this device until forgotten or storage is cleared.</p>
+<input id="vc-key" type="password" placeholder="VOICE_ADMIN_KEY" autocomplete="off">
+<button type="button" id="vc-verify">Save &amp; verify</button> <button type="button" id="vc-forget">Forget saved key</button>
+<p id="vc-auth" role="status">Not verified yet</p>
+<h3>3 · Add modules</h3>
+<p>Add Core, Priya and JARVIS ZIPs one at a time or together. Each new selection stays in the list. Do not extract.</p>
 <input id="vc-files" type="file" multiple accept=".zip,.onnx,.json,.txt">
-<details><summary>Add a compatible Hindi speaker</summary>Choose a single-speaker Hindi Piper model (.onnx), its .onnx.json and a license (.txt). Requires published Core and a compatible 22050 Hz model. <input id="vc-name" placeholder="Speaker name" maxlength="40"></details>
+<button type="button" id="vc-clear">Clear selection</button><div id="vc-queue"></div><details><summary>Add a compatible Hindi speaker</summary>Choose a single-speaker Hindi Piper model (.onnx), its .onnx.json and a license (.txt). Requires published Core and a compatible 22050 Hz model. <input id="vc-name" placeholder="Speaker name" maxlength="40"></details>
 <p><label><input type="checkbox" id="vc-rights"> I have distribution rights. Bundled packs are for non-commercial use only.</label></p>
-<p>Confirm the Voice Apps Script URL above before entering your separate voice key. Never enter an OTP, GitHub or Gemini key.</p>
-<input id="vc-key" type="password" placeholder="Voice admin key" autocomplete="off">
-<button type="button" id="vc-send" style="background:#4338ca">Verify, upload &amp; publish</button>
+<h3>4 · Publish to all updated apps</h3>
+<button type="button" id="vc-send" style="background:#4338ca">Upload &amp; publish</button>
 <progress id="vc-bar" value="0" max="100"></progress><p role="status" id="vc-status">Waiting for files.</p>
 <details><summary>Unpublish a speaker</summary><p>Stops new cloud downloads. Existing offline copies and stored Drive files remain.</p><select id="vc-remove"></select> <button id="vc-hide" type="button">Unpublish</button></details>
 <h3 class="font-bold">Device reports · last 24 hours</h3><p id="vc-reports">No reports yet. Publication does not mean installed.</p>
@@ -4424,7 +4431,7 @@ const nameOf=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 function base64(b){let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s);}
 function check(ok,msg){if(!ok)throw Error(msg);}
-function note(msg,p){$('status').textContent=msg;$('bar').value=p;}
+function note(msg,p){paint('status',msg,p===100?true:msg.startsWith('Not confirmed')?false:null);$('bar').value=p;}
 async function unpack(file,out){
  check(file.size<21000000,'Choose an original module ZIP.');
  const b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer);let at=0;
@@ -4479,14 +4486,12 @@ async function newVoice(files,out){
  let host='',catalog=null,pending=null,failedId='',activeId='',loadedStatus=false;
  const admin=()=>{try{return getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid()}catch{return false}};
  const storageKey='upsc-voice-272:'+home.pathname;
- const address=s=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(s)?s:'';
- function restoreCloud(){
-  try{const old=JSON.parse(localStorage.getItem(storageKey));if(old&&address(old.endpoint)){host=old.endpoint;catalog=old.data;applyList(catalog.list)}}catch{}
- }
- restoreCloud();
+ host='https://script.google.com/macros/s/AKfycbxhM1NxsYdkMXusVML0B6ltvCOxI6jcEuFiOqK1qKHfNiBEVHKt-cO3mw2-LGEXLHD6/exec';
+ $('host').textContent=host;
+ try{const old=JSON.parse(localStorage.getItem(storageKey));if(old?.endpoint===host){catalog=old.data;applyList(catalog.list)}}catch{}
  function cloudPath(name){return host+'?license='+encodeURIComponent(name)}
  async function voiceRPC(payload,signal){
-  check(host,'Upload voice-cloud.json next to index.html first.');
+  
   const r=await fetch(host,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),credentials:'omit',redirect:'follow',cache:'no-store',signal:signal||AbortSignal.timeout(95000)});
   check(r.ok,'Voice service HTTP '+r.status);
   const obj=await r.json().catch(()=>{throw Error('Check the Voice web app URL and Anyone access.')});
@@ -4498,7 +4503,6 @@ async function newVoice(files,out){
   return new Response(b);
  }
  function showCloud(){
-  $('host').textContent=host||'No voice cloud connected. Add the Voice Apps Script’s voice-cloud.json to the app folder.';
   if(!catalog)return;
   const count=k=>parts[k].filter((h,i)=>catalog.files[nameOf(k,i)]===h).length;
   const core=['speech','data','ort','simd'].reduce((n,k)=>n+count(k),0);
@@ -4510,13 +4514,11 @@ async function newVoice(files,out){
  async function syncCloud(){
   if(pending)return pending;
   pending=(async()=>{
-   if(!host||!window.vcHostVerified){
-    const r=await fetch(new URL('voice-cloud.json',home),{cache:'no-store',signal:AbortSignal.timeout(12000)});
-    check(r.ok,'Cloud setup missing. Upload voice-cloud.json next to index.html.');
-    const next=address((await r.json()).endpoint);check(next,'Invalid Voice Apps Script URL');host=next;window.vcHostVerified=true;
-   }
+   paint('connection','Checking Google Drive service…');
    const data=await voiceRPC({op:'catalog'});
    check(data.files&&Array.isArray(data.list)&&Number.isInteger(data.rev),'Invalid cloud catalog');
+   readyURL=host;
+   paint('connection','✓ Connected · '+new Date().toLocaleTimeString()+(data.rev?'':' · No modules published yet'),true);
    catalog=data;
    for(const id of Object.keys(voice))if(/^v[a-f0-9]{64}$/.test(id)&&!data.list.some(x=>x.id===id)&&!available.has(id)&&!activeId){
     for(const select of [tone,document.getElementById('flv-voice-select')])select?.querySelector('option[value="'+id+'"]')?.remove();
@@ -4526,9 +4528,9 @@ async function newVoice(files,out){
    try{localStorage.setItem(storageKey,JSON.stringify({endpoint:host,data}))}catch{}
    showCloud();await refresh();return data;
   })();
-  try{return await pending}finally{pending=null}
+  try{return await pending}catch(e){readyURL='';paint('connection','Connection failed · '+error273(e),false);$('live').textContent='Publication not verified';throw e}finally{pending=null}
  }
- function bgSync(){if(navigator.onLine&&!document.hidden)syncCloud().catch(()=>{showCloud();$('live').textContent='Cloud not verified · check connection or voice-cloud.json.'})}
+ function bgSync(){if(!busy&&navigator.onLine&&!document.hidden)syncCloud().catch(()=>{})}
  function receipt(){return ['priya_in','jarvis_uk'].map(id=>available.has(id)?1:activeId===id?3:failedId===id?2:loadedStatus?0:4)}
  window.voiceReport271=rows=>{
   const devices=new Map();
@@ -4536,27 +4538,111 @@ async function newVoice(files,out){
   const values=[...devices.values()];
   $('reports').textContent=values.length+' reporting devices. '+['Priya','JARVIS'].map((s,i)=>s+': '+['not installed','installed','failed','downloading','unknown'].map((k,n)=>values.filter(x=>x.insight[i+1]===n).length+' '+k).join(', ')).join(' · ');
  };
- $('stats').onclick=async()=>{if(!admin())return;try{
+ $('stats').onclick=async()=>{if(!admin())return;$('stats').disabled=true;$('reports').textContent='Checking reports…';try{
   const r=await window.__upscmonContentSync.request('control_status_v1',{adminToken:localStorage.getItem('upscmon_admin_token')});
   check(r.insights===266,'Device reports require a compatible presence backend.');
   window.quantumBrain.overview266(r);
- }catch(e){$('reports').textContent=e.message}};
+ $('reports').textContent+=' · Checked '+new Date().toLocaleTimeString();}catch(e){$('reports').textContent=e.message}finally{$('stats').disabled=false}};
  let busy=false;
- $('files').onchange=()=>note([...$('files').files].map(f=>f.name).join(' · ')+' · Not uploaded yet',0);
- $('refresh').onclick=bgSync;
+ const queue=new Map();
+ let readyURL='',lastOwner='',didVerify=false;
+ const owner273=()=>admin()?String(getActiveSession().email).toLowerCase():'';
+ const scope273=()=>JSON.stringify([home.pathname,owner273(),host]);
+ const paint=(id,msg,ok)=>{const el=$(id);el.textContent=msg;el.style.color=ok===true?'#86efac':ok===false?'#fda4af':'#fde68a'};
+ const error273=e=>e?.name==='TimeoutError'?'Request timed out. Retry.':e?.message==='Failed to fetch'?'Network error. Check the Voice web app URL and Anyone access.':e.message;
+ function vault(action,key,value){
+  return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('upsc-voice-vault-273',1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('credentials');
+   req.onerror=()=>reject(req.error);
+   req.onblocked=()=>reject(Error('Local storage blocked'));
+   req.onsuccess=()=>{
+    const db=req.result,tx=db.transaction('credentials',action==='get'?'readonly':'readwrite'),store=tx.objectStore('credentials');
+    const op=action==='put'?store.put(value,key):store[action](key);
+    tx.oncomplete=()=>{db.close();resolve(op.result)};
+    tx.onabort=()=>{db.close();reject(tx.error||Error('Local storage failed'))};
+   }
+  })
+ }
+ async function remember273(key,id){
+  const secret=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  const iv=crypto.getRandomValues(new Uint8Array(12)),data=await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,text.encode(key));
+  await vault('put',id,{secret,iv,data});
+  check(await retrieve273(id)===key,'Save failed');
+ }
+ async function retrieve273(id){
+  const row=await vault('get',id);
+  return row?decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv},row.secret,row.data)):'';
+ }
+ async function verify273(auto=false){
+  if(!admin()||busy||!host){if(!auto)paint('auth','Connect to the voice service first.',false);return}
+  const id=scope273(),input=auto?'':$('key').value.trim();
+  busy=true;lock273(true);didVerify=false;
+  paint('auth','Checking key with Voice Drive…');
+  try{
+   if(!readyURL)await syncCloud();
+   const key=input||await retrieve273(id);
+   check(key&&key.length>=32,'Enter VOICE_ADMIN_KEY, then click Save & verify.');
+   check(scope273()===id,'Account changed');
+   const result=await voiceRPC({op:'inventory',key});
+   check(Array.isArray(result.names)&&scope273()===id,'Key verification failed');
+   if(input)await remember273(key,id);
+   didVerify=true;$('key').value='';
+   paint('auth','✓ Verified · Saved on this browser · '+new Date().toLocaleTimeString(),true);
+  }catch(e){paint('auth','Not verified · '+error273(e),false)}
+  finally{busy=false;lock273(false)}
+ }
+ function lock273(flag){
+  for(const k of ['refresh','verify','forget','send','hide','key','files','clear','rights','name','remove'])$(k).disabled=flag;
+ }
+ function queue273(){
+  $('queue').replaceChildren();
+  for(const [k,f] of queue){
+   const row=document.createElement('p'),b=document.createElement('button');
+   row.textContent=f.name+' · '+(f.size/1e6).toFixed(1)+' MB ';
+   b.type='button';b.textContent='Remove';b.onclick=()=>{if(!busy){queue.delete(k);queue273()}};
+   row.append(b);$('queue').append(row);
+  }
+  note(queue.size+' selected · '+(queue.size?'Ready for verification':'Choose files'),0)
+ }
+ $('files').onchange=()=>{
+  for(const f of $('files').files)queue.set(f.name.toLowerCase(),f);
+  $('files').value='';queue273()
+ };
+ $('clear').onclick=()=>{queue.clear();queue273()};
+ $('verify').onclick=()=>verify273();
+ $('key').oninput=()=>{didVerify=false;paint('auth','Key changed · click Save & verify')};
+ $('forget').onclick=async()=>{
+  if(!admin()||busy)return;
+  try{await vault('delete',scope273());$('key').value='';didVerify=false;paint('auth','Removed from this browser.')}
+  catch(e){paint('auth',e.message,false)}
+ };
+ async function connect273(){
+  if(!admin()||busy)return;
+  lock273(true);didVerify=false;
+  try{await syncCloud()}catch(e){paint('auth','Verification paused · reconnect first');return}finally{lock273(false)}
+  if(readyURL&&admin())await verify273(true);
+ }
+ $('refresh').onclick=connect273;
+ window.voicePanel273=visible=>{
+  const owner=visible?owner273():'';
+  if(lastOwner===owner)return;
+  lastOwner=owner;didVerify=false;queue.clear();queue273();$('key').value='';
+  paint('auth','Not verified yet');
+  if(owner)setTimeout(()=>{if(admin()&&!$('panel').hidden)connect273(false)},50);
+ };
  async function publish(remove){
   if(!admin()||busy)return;
-  busy=true;const key=$('key').value.trim(),list=[...$('files').files],id=$('remove').value;
-  $('key').value='';
-  const controls=['send','hide','files','remove','refresh','key','name','rights'];
-  for(const k of controls)$(k).disabled=true;
+  if(!didVerify){await verify273();if(!didVerify)return}
+  if(busy||!admin())return;
+  busy=true;lock273(true);const list=[...queue.values()],id=$('remove').value;
   const owner=getActiveSession().id,guard=()=>check(admin()&&getActiveSession()?.id===owner,'Developer session changed.');
   try{
-   check(key.length>=32,'Enter the separate voice admin key (32+ characters).');
+   const key=await retrieve273(scope273());guard();check(key,'Please save and verify the voice key.');
    note('Checking cloud…',1);
    const verified=host;
    const {rev}=await syncCloud();guard();
-   check(verified===host&&window.vcHostVerified,'Confirm the Voice URL and retry.');
+   check(verified===readyURL,'Confirm the Voice URL and retry.');
    const existing=new Set((await voiceRPC({op:'inventory',key})).names);
    const files={},out=new Map();let row=null;
    if(remove){check(id,'No published speaker selected.');if(!confirm('Unpublish this speaker for new downloads?'))return note('Cancelled',0)}
@@ -4572,6 +4658,7 @@ async function newVoice(files,out){
     let done=0;
     for(const [n,b] of out){
      guard();const h=files[n]=await hash(b);
+     note('Sending '+(done+1)+' / '+out.size+' · '+n,Math.floor(95*done/out.size));
      if(!existing.has(h))await voiceRPC({op:'put',hash:h,data:base64(b),key});
      const percent=5+Math.floor(90*++done/out.size);
      note(percent+'% · Verified '+done+' / '+out.size+' · '+n,percent);
@@ -4582,8 +4669,8 @@ async function newVoice(files,out){
    const live=await syncCloud();
    check(live.rev===result.rev,'Publication changed. Check status.');
    note('100% · '+(remove?'Unpublished':'Published')+' · Cloud revision '+live.rev+' verified. Downloads are user initiated.',100);
-  }catch(e){note('Not confirmed · '+e.message+' Refresh status or retry to resume.',$('bar').value)}
-  finally{busy=false;for(const k of controls)$(k).disabled=false}
+  }catch(e){if(/key rejected/.test(e.message)){didVerify=false;paint('auth','Key rejected · save a valid key.',false)}note('Not confirmed · '+error273(e)+' Refresh status or retry to resume.',$('bar').value)}
+  finally{busy=false;lock273(false)}
  }
  $('send').onclick=()=>publish(false);$('hide').onclick=()=>publish(true);
  document.getElementById('faculty-settings-btn').addEventListener('click',bgSync);
@@ -8424,19 +8511,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v272";
-const APP_RUNNING_VERSION_NUM = 272;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v272";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v273";
+const APP_RUNNING_VERSION_NUM = 273;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v273";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-272.js" integrity="sha256-PnuAl/RdAf7Ryy6TJIxsenL71ltmixWCoFSOgCJCDMA="></script>
+<script src="./upsc-app-273.js" integrity="sha256-IyelqWmZF8oi/gwG1RdJreVbni/oIfn85vzikEZIBpc="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-272.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-273.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9720,10 +9807,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:272, build=recovery?'':"upscmon-20261227-v272";
+const version=recovery?0:273, build=recovery?'':"upscmon-20261227-v273";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-272.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-273.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
