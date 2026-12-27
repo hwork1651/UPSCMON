@@ -4389,10 +4389,47 @@ async function load({speech,data,ort:js,simd,model}){
     session=await self.ort.InferenceSession.create(unpack(model),{executionProviders:['wasm'],enableCpuMemArena:false,graphOptimizationLevel:'basic'});
   }finally{[runtime,es,wasm].forEach(x=>URL.revokeObjectURL(x));}
 }
+function mapForeignIpaToHindi(seg){
+  return seg
+    .replace(/tʃ/g,'\uE001').replace(/dʒ/g,'\uE002')
+    .replace(/eɪ/g,'eː').replace(/[oə]ʊ/g,'oː')
+    .replace(/ɜː?/g,'əɾ').replace(/ɚ/g,'əɾ')
+    .replace(/ɑː/g,'aː').replace(/ɔː/g,'ɔː')
+    .replace(/θ/g,'t̪ʰ').replace(/ð/g,'d̪')
+    .replace(/[ɹɻ]/g,'ɾ').replace(/ɫ/g,'l')
+    .replace(/æ/g,'ɛ').replace(/ɒ/g,'ɔ')
+    .replace(/ʌ/g,'ə').replace(/ᵻ/g,'ɪ')
+    .replace(/w/g,'ʋ').replace(/ʒ/g,'z')
+    .replace(/t(?!̪|ʰ)/g,'ʈ').replace(/d(?!̪|ʰ)/g,'ɖ')
+    .replace(/\uE001/g,'tʃ').replace(/\uE002/g,'dʒ');
+}
+function cleanIpaForHindiPiper(raw){
+  // Remap (en) / foreign phoneme spans into trained Hindi IPA before removing language tags
+  let out='', lang='hi';
+  for(const part of String(raw||'').split(/(\([a-z-]+\))/gi)){
+    const m=part.match(/^\(([a-z-]+)\)$/i);
+    if(m){lang=m[1].toLowerCase();continue;}
+    if(!part)continue;
+    out+=(lang!=='hi'?mapForeignIpaToHindi(part):part);
+  }
+  // Safety pass: map any stray untrained English phonemes so Piper never slurs/lisps
+  return out
+    .replace(/θ/g,'t̪ʰ').replace(/ð/g,'d̪')
+    .replace(/[ɹɻ]/g,'ɾ').replace(/ɫ/g,'l')
+    .replace(/æ/g,'ɛ').replace(/ɒ/g,'ɔ')
+    .replace(/ɜː?/g,'əɾ').replace(/ɚ/g,'əɾ')
+    .replace(/ʌ/g,'ə').replace(/ᵻ/g,'ɪ').replace(/w/g,'ʋ')
+    .replace(/_/g,'').replace(/\n+/g,', ').replace(/\s+/g,' ').trim().normalize('NFD');
+}
 async function say(text){
-  const line=text.normalize("NFC").replace(/[।॥]+/g,". ").replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
-  const ipa=synth.synthesize_and_get_phonemes(line,()=>false)
-    .replace(/\([a-z-]+\)/gi,'').replace(/_/g,'').trim().replace(/\n+/g,', ').normalize('NFD');
+  const line=text.normalize("NFC")
+    .replace(/[।॥]+/g,". ")
+    .replace(/[;:\u2014\u2013]+/g,", ")
+    .replace(/[<>]/g,' ')
+    .replace(/,\s*,+/g,', ')
+    .replace(/\s+/g,' ').trim();
+  const rawIpa=synth.synthesize_and_get_phonemes(line,()=>false);
+  const ipa=cleanIpaForHindiPiper(rawIpa);
   const seq=[...ids['^'],...ids['_']];
   for(const c of ipa)if(ids[c])seq.push(...ids[c],...ids['_']);
   if(seq.length<=2)throw Error('No phonemes');
@@ -4401,7 +4438,7 @@ async function say(text){
   const r=await session.run({
     input:new T('int64',BigInt64Array.from(seq,BigInt),[1,seq.length]),
     input_lengths:new T('int64',BigInt64Array.of(BigInt(seq.length)),[1]),
-    scales:new T('float32',Float32Array.of(0.5,1.04,0.5),[3])
+    scales:new T('float32',Float32Array.of(0.667,1.0,0.8),[3])
   });
   const floats=r.output.data;
   let peak=0;
@@ -8568,19 +8605,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v290";
-const APP_RUNNING_VERSION_NUM = 290;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v290";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v291";
+const APP_RUNNING_VERSION_NUM = 291;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v291";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-290.js" integrity="sha256-Pge7Or+lqEOWR5wSbAFa8ENB5eSpXucKXjCVxeYOjCQ="></script>
+<script src="./upsc-app-291.js" integrity="sha256-fHmNB2H7Q1MOh04J1I3yz6yyuhQkHAzyhIb73N8p9ss="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-290.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-291.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9864,10 +9901,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:290, build=recovery?'':"upscmon-20261228-v290";
+const version=recovery?0:291, build=recovery?'':"upscmon-20261228-v291";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-290.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-291.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
