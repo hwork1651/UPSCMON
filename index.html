@@ -4264,10 +4264,10 @@ function doPost(e) {
 
   <dialog id="mic-choice-258" aria-labelledby="mic-heading-258" data-no-translate="true" translate="no">
     <h3 id="mic-heading-258">Microphone input</h3>
-    <p><strong>Gemini</strong> records up to 45 seconds. Tap Finish Mic to send audio to Gemini for transcription. Live Talk sends each turn after a pause. Each transcription uses one additional AI Faculty request.</p>
-    <button type="button" id="mic-audio-258">Use Gemini microphone</button>
+    <p><strong>Gemini</strong> records up to 45 seconds and sends audio to Gemini automatically after a pause or at the time limit. Tap Discard to cancel before sending. Each transcription uses one additional AI Faculty request.</p>
+    <button type="button" id="mic-audio-258">Use Gemini · Auto-stop</button>
     <p><strong>Browser</strong> shows words as you speak if your Android browser supports speech recognition. It may use an online speech service.</p>
-    <button type="button" id="mic-browser-258">Use browser recognition</button>
+    <button type="button" id="mic-browser-258">Live typing · Browser (default)</button>
     <button type="button" id="mic-cancel-258">Cancel</button>
     <small>Change this choice in Settings at any time.</small>
   </dialog>
@@ -8286,7 +8286,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v266";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v267";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -19170,10 +19170,12 @@ function facultyVoiceResult_(data, profile, model) {
       const dlg=by('mic-choice-258'),modeBtn=by('mic-mode-258');
       let choice='',owner=null,next=null;
       function mode(){
-        return enabled&&owner===getActiveSession()?.id?choice:'';
+        if(!enabled)return '';
+        if(choice&&owner===getActiveSession()?.id)return choice;
+        return (window.SpeechRecognition||window.webkitSpeechRecognition)?'browser':'';
       }
       function refresh(){
-        if(modeBtn)modeBtn.textContent='Microphone · '+({audio:'Gemini',browser:'Browser'}[mode()]||'Choose input');
+        if(modeBtn)modeBtn.textContent='Microphone · '+({audio:'Gemini · Auto-stop',browser:'Live · Browser'}[mode()]||'Choose input');
       }
       function ask(callback,force=false){
         if(!enabled||!dlg||!dlg.showModal)return false;
@@ -19284,11 +19286,18 @@ function facultyVoiceResult_(data, profile, model) {
           }
         }
         let ctx,stream,source,processor,buffer,rate,used=0,heard=0,lastSound=0,lastTick=-1,timer;
-        let phase='starting';
+        let phase='starting',voiceSeconds=0,quietSeconds=0,peakLevel=0,analyser,monitor;
+        function detectPause(rms,dt){
+          peakLevel=Math.max(rms,peakLevel*Math.pow(.90,dt));
+          if(rms>Math.max(.00035,peakLevel*.08)){
+            voiceSeconds+=dt;quietSeconds=0;
+          }else quietSeconds+=dt;
+          return voiceSeconds>=.16&&quietSeconds>=(live?1.7:1.35);
+        }
         const ctrl=new AbortController(),locale=facultyVoiceLang?.value||'auto';
         function release(){
           clearTimeout(timer);
-          clearTimeout(watchdog);stopBackup();
+          clearTimeout(watchdog);clearInterval(monitor);try{analyser?.disconnect();}catch(_){}stopBackup();
           if(processor)processor.onaudioprocess=null;
           try{processor?.disconnect();source?.disconnect();}catch(_){}
           mediaAccess168.release(stream);stream=null;
@@ -19341,9 +19350,19 @@ function facultyVoiceResult_(data, profile, model) {
             rate=ctx.sampleRate;
             buffer=new Float32Array(rate*45);
             source=ctx.createMediaStreamSource(stream);
+            if(backup&&ctx.createAnalyser){
+              analyser=ctx.createAnalyser();analyser.fftSize=2048;source.connect(analyser);
+              const samples=new Float32Array(analyser.fftSize);
+              monitor=setInterval(()=>{
+                if(phase!=='recording'||used>0||!current())return;
+                analyser.getFloatTimeDomainData(samples);
+                let sum=0;for(const x of samples)sum+=x*x;
+                if(detectPause(Math.sqrt(sum/samples.length),.08))finish();
+              },80);
+            }
             if(!ctx.createScriptProcessor&&backup){
               phase='recording';
-              update('Backup recording · Speak, then tap '+(live?'the orb':'Finish Mic'),'recording');
+              update('Backup recording · Pause to finish','recording');
               timer=setTimeout(finish,45000);return;
             }
             processor=ctx.createScriptProcessor(2048,1,1);
@@ -19359,9 +19378,9 @@ function facultyVoiceResult_(data, profile, model) {
               if(Math.floor(sec*4)!==lastTick){
                 lastTick=Math.floor(sec*4);
                 const bars=Math.min(8,Math.round(Math.sqrt(rms)*26));
-                update('Mic '+('▮'.repeat(bars)+'▯'.repeat(8-bars))+' · '+Math.floor(sec)+'s · '+(live?'Tap orb to finish':'Tap Finish Mic'),'recording');
+                update('Mic '+('▮'.repeat(bars)+'▯'.repeat(8-bars))+' · '+Math.floor(sec)+'s · '+'Pause to finish','recording');
               }
-              if(used===buffer.length||(live&&heard>0.25&&sec-lastSound>1.7)){finish();return;}
+              if(used===buffer.length||detectPause(rms,n/rate)){finish();return;}
               if(sec>10&&!heard&&!backup)error('Mic allowed but no sound detected. Check the Android mic switch and Bluetooth input.');
             };
             phase='recording';
@@ -19370,7 +19389,7 @@ function facultyVoiceResult_(data, profile, model) {
             timer=setTimeout(()=>{if(used||backup)finish();else error('No audio frames. Open in Chrome or switch to Browser in Settings.');},46000);
             watchdog=setTimeout(()=>{
               if(phase!=='recording'||heard)return;
-              if(backup)update('Backup recording · Speak, then tap '+(live?'the orb':'Finish Mic'),'recording');
+              if(backup)update('Backup recording · Pause to finish','recording');
               else if(!used)error('Audio did not start. Tap the mic again or select Browser in Settings.');
             },4500);
             ctrl.signal.addEventListener('abort',()=>clearTimeout(watchdog),{once:true});
@@ -19416,6 +19435,7 @@ function facultyVoiceResult_(data, profile, model) {
       if (facultyMicFinishTimer) return;
       if (facultyVoiceStatusText) facultyVoiceStatusText.textContent = "Finishing transcription…";
       try { rec.stop(); } catch (e) { stopFacultyMic(); return; }
+      if(facultyRecognition!==rec)return;
       facultyMicFinishTimer = setTimeout(() => { if (facultyRecognition === rec) stopFacultyMic(); }, 3500);
     }
 
@@ -19478,7 +19498,7 @@ function facultyVoiceResult_(data, profile, model) {
         if(!SpeechRec)throw mediaAccess168.err('SpeechUnavailable');
         facultyRecognition = new SpeechRec();
         const recognition = facultyRecognition; isFacultyListening = true;
-        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = "Finish Mic";
+        if (facultyVoiceCancelBtn) facultyVoiceCancelBtn.textContent = isAndroidMic?'Stop':'Finish Mic';
         const rawMicVal = facultyVoiceLang ? facultyVoiceLang.value : "auto";
         facultyRecognition.lang = (rawMicVal === "auto" || rawMicVal === "hinglish")
           ? (rawMicVal === "hinglish" ? "hi-IN" : state.lang === "bn" ? "bn-IN" : state.lang === "en" ? "en-IN" : "hi-IN")
@@ -19503,6 +19523,17 @@ function facultyVoiceResult_(data, profile, model) {
         let finalTranscript = "";
         let latestTranscript = "";
         let recognitionFailed = false;
+        let endTimer;
+        function endAfter(ms){
+          clearTimeout(endTimer);
+          endTimer=setTimeout(()=>{
+            if(facultyRecognition===recognition&&!facultyMicFinishTimer)finishFacultyMic();
+          },ms);
+        }
+        if(isAndroidMic){
+          recognition.onspeechend=()=>{if(gotResult)endAfter(650);};
+          recognition.onspeechstart=()=>{clearTimeout(endTimer);if(facultyRecognition===recognition)facultyVoiceStatusText.textContent='Listening…';};
+        }
 
         facultyRecognition.onstart = () => {
           if (facultyRecognition !== recognition||facultyMicFinishTimer) return;
@@ -19532,11 +19563,16 @@ function facultyVoiceResult_(data, profile, model) {
           facultyInput.value = latestTranscript;
           facultyInput.dispatchEvent(new Event("input",{bubbles:true}));
           facultyVoiceStatusText.textContent=latestTranscript;
+          if(isAndroidMic){
+            facultyInput.scrollLeft=facultyInput.scrollWidth;
+            if(!interim.trim())endAfter(450);
+            else endAfter(4200);
+          }
         };
 
         facultyRecognition.onerror = (event) => {
           if (facultyRecognition !== recognition) return;
-          recognitionFailed = true;
+          recognitionFailed = true;clearTimeout(endTimer);
           clearTimeout(noResultTimer);
           stopFacultyMic();
           const reason = event && event.error ? event.error : "mic error";
@@ -19545,7 +19581,7 @@ function facultyVoiceResult_(data, profile, model) {
 
         facultyRecognition.onend = () => {
           if (facultyRecognition !== recognition) return;
-          stopFacultyMic();
+          clearTimeout(endTimer);stopFacultyMic();
           clearTimeout(noResultTimer);
           if (!recognitionFailed && latestTranscript) facultyInput.value = latestTranscript;
           else if(!recognitionFailed)mediaAccess168.recovery("microphone",{name:"no-speech"},retryMic);
@@ -29263,8 +29299,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 266;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v266";
+    const APP_RUNNING_VERSION_NUM = 267;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v267";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -37914,7 +37950,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:266, build=recovery?'':"upscmon-20261227-v266";
+const version=recovery?0:267, build=recovery?'':"upscmon-20261227-v267";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];
