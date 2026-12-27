@@ -4,10 +4,11 @@
 <style>
 *{box-sizing:border-box}body{background:#f4f6fc;color:#172342;font:15px/1.5 system-ui;margin:0}main{max-width:690px;margin:auto;padding:24px 16px}section{border:1px solid #dbe2ef;padding:18px;background:white;border-radius:16px;margin:14px 0}h1,h2,p{margin:4px 0 12px}h2{font-size:18px}small{color:#475569}label{font-weight:600;display:block;margin-top:10px}input,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #bac5d8;width:100%;background:white}button{background:#4338ca;color:white;cursor:pointer;font-weight:650}button:disabled{opacity:.55}progress{width:100%;accent-color:#4338ca}#status{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold}input[type=checkbox]{width:auto}
 </style><main>
-<small>UPSCMON / DEVELOPER SECTION</small><h1>Global voice modules</h1>
+<small>UPSCMON / DEVELOPER SECTION</small><h1>Global voice modules</h1><small>Uploader 26.7.1</small>
 <section><h2>Publication status</h2><p id="voice-history" style="overflow-wrap:anywhere"></p><button type="button" id="voice-test" style="background:#4338ca;color:white;padding:10px;border-radius:10px">Verify live files · 46 MB</button><p id="voice-host" style="overflow-wrap:anywhere" role="status">Not checked yet. This verifies hosted files, not device installs.</p></section><section><h2>1. Select Hindi voice files</h2>
-<p>First release: select the original Core, Priya and JARVIS ZIPs together. No extraction needed here. Only non-commercial distribution is permitted for these models.</p>
+<p>First release: add Core, Priya and JARVIS one at a time or together. Earlier selections stay in the list. No extraction needed here. Only non-commercial distribution is permitted for these models.</p>
 <input type=file id=files multiple accept=".zip,.onnx,.json,.txt">
+<p id="picked" style="overflow-wrap:anywhere;white-space:pre-line"></p><button type="button" id="clear" style="background:#e0e7ff;color:#3730a3">Clear selected files</button>
 <details><summary>Add another speaker</summary>
 <p>After Core is live, select one compatible single-speaker Hindi Piper .onnx, its .onnx.json configuration and a .txt file with the redistribution license. Requires 22,050 Hz, the same phoneme IDs and no external weights. Test synthesis runs locally before upload.</p>
 <label for=name>New speaker name</label><input id=name maxlength=40></details>
@@ -18,7 +19,7 @@
 <label for=pat>Fine-grained GitHub token</label><input id=pat type=password autocomplete=off>
 <small>Give Contents read and write permission for this repository only. Used for this upload and sent only to api.github.com. Never use your Gemini key or OTP token here.</small>
 <label><input id=rights type=checkbox> I have permission to distribute these models and their licenses.</label></section>
-<button id=send>Check files &amp; publish</button><progress id=bar max=100 value=0></progress>
+<section><strong>Ready to publish?</strong><p id="todo" style="white-space:pre-line"></p><small>No GitHub token? Extract each ZIP and upload its contents directly to the repository root beside index.html. Commit Core first, then each speaker separately. Do not upload the ZIP itself to GitHub.</small></section><button id=send>Check files &amp; publish</button><progress id=bar max=100 value=0></progress>
 <p id=status role=status>Only verified parts and the voice catalog are committed. No app files will be replaced.</p>
 </main>
 <script type=text/plain id=worker>const ids={" ": [3], "!": [4], "\"": [150], "#": [149], "$": [2], "'": [5], "(": [6], ")": [7], ",": [8], "-": [9], ".": [10], "0": [130], "1": [131], "2": [132], "3": [133], "4": [134], "5": [135], "6": [136], "7": [137], "8": [138], "9": [139], ":": [11], ";": [12], "?": [13], "X": [156], "^": [1], "_": [0], "a": [14], "b": [15], "c": [16], "d": [17], "e": [18], "f": [19], "g": [154], "h": [20], "i": [21], "j": [22], "k": [23], "l": [24], "m": [25], "n": [26], "o": [27], "p": [28], "q": [29], "r": [30], "s": [31], "t": [32], "u": [33], "v": [34], "w": [35], "x": [36], "y": [37], "z": [38], "æ": [39], "ç": [40], "ð": [41], "ø": [42], "ħ": [43], "ŋ": [44], "œ": [45], "ǀ": [46], "ǁ": [47], "ǂ": [48], "ǃ": [49], "ɐ": [50], "ɑ": [51], "ɒ": [52], "ɓ": [53], "ɔ": [54], "ɕ": [55], "ɖ": [56], "ɗ": [57], "ɘ": [58], "ə": [59], "ɚ": [60], "ɛ": [61], "ɜ": [62], "ɞ": [63], "ɟ": [64], "ɠ": [65], "ɡ": [66], "ɢ": [67], "ɣ": [68], "ɤ": [69], "ɥ": [70], "ɦ": [71], "ɧ": [72], "ɨ": [73], "ɪ": [74], "ɫ": [75], "ɬ": [76], "ɭ": [77], "ɮ": [78], "ɯ": [79], "ɰ": [80], "ɱ": [81], "ɲ": [82], "ɳ": [83], "ɴ": [84], "ɵ": [85], "ɶ": [86], "ɸ": [87], "ɹ": [88], "ɺ": [89], "ɻ": [90], "ɽ": [91], "ɾ": [92], "ʀ": [93], "ʁ": [94], "ʂ": [95], "ʃ": [96], "ʄ": [97], "ʈ": [98], "ʉ": [99], "ʊ": [100], "ʋ": [101], "ʌ": [102], "ʍ": [103], "ʎ": [104], "ʏ": [105], "ʐ": [106], "ʑ": [107], "ʒ": [108], "ʔ": [109], "ʕ": [110], "ʘ": [111], "ʙ": [112], "ʛ": [113], "ʜ": [114], "ʝ": [115], "ʟ": [116], "ʡ": [117], "ʢ": [118], "ʦ": [155], "ʰ": [145], "ʲ": [119], "ˈ": [120], "ˌ": [121], "ː": [122], "ˑ": [123], "˞": [124], "ˤ": [146], "̃": [141], "̧": [140], "̩": [144], "̪": [142], "̯": [143], "̺": [152], "̻": [153], "β": [125], "ε": [147], "θ": [126], "χ": [127], "ᵻ": [128], "↑": [151], "↓": [148], "ⱱ": [129]};
@@ -179,10 +180,42 @@ async function newVoice(files,out){
  out.set('voice-'+id+'.txt',new Uint8Array(await license.arrayBuffer()));
  return row;
 }
-$('files').onchange=()=>note('Selected '+$('files').files.length+' files. Not uploaded yet.',0);
+const queue=new Map();
+function checklist(){
+ const names=[...queue.values()].map(f=>f.name);
+ $('picked').textContent=names.length?names.length+' selected · '+names.join('\n'):'No files selected';
+ const built=names.some(n=>/\.zip$/i.test(n));
+ const issues=[];
+ if(!names.length)issues.push('Add the module files.');
+ if(built){
+   const missing=['Core','Priya','JARVIS'].filter(k=>!names.some(n=>n.toLowerCase().includes(k.toLowerCase())));
+   if(missing.length)issues.push('First release still needs: '+missing.join(', ')+'. Skip only if already hosted.');
+ }
+ if(!$('rights').checked)issues.push('Confirm redistribution rights.');
+ if(!$('pat').value.trim())issues.push('Enter a GitHub repository token.');
+ $('todo').textContent=issues.length?issues.join('\n'):'Ready for verification. Click Check files & publish.';
+ $('todo').style.color=issues.length?'#9a3412':'#166534';
+}
+$('files').onchange=()=>{
+ const files=Array.from($('files').files);
+ if(!files.length)return;
+ const zip=f=>/\.zip$/i.test(f.name);
+ if(queue.size&&zip(files[0])!==zip([...queue.values()][0]))queue.clear();
+ for(const f of files){
+  const key=zip(f)?f.name.toLowerCase().replace(/\s*\(\d+\)(?=\.zip$)/,''):f.name.split('.').pop();
+  queue.set(key,f);
+ }
+ $('files').value='';checklist();note('Files selected. Not uploaded yet.',0);
+};
+$('clear').onclick=()=>{queue.clear();checklist();note('Selection cleared.',0);};
+$('rights').onchange=checklist;$('pat').oninput=checklist;checklist();
 $('send').onclick=async()=>{
- const repo=$('repo').value.trim(),branch=$('branch').value.trim(),list=Array.from($('files').files);
- let token=$('pat').value.trim();$('pat').value='';$('send').disabled=true;
+ const repo=$('repo').value.trim(),branch=$('branch').value.trim(),list=Array.from(queue.values());
+ let token=$('pat').value.trim();
+ if(!list.length||!$('rights').checked||!token){checklist();note('Not uploaded. Complete the checklist above.',0);return;}
+ $('pat').value='';$('send').disabled=true;
+ for(const id of ['clear','files','repo','branch','rights','pat','name'])$(id).disabled=true;
+ $('todo').textContent='Verifying files. Keep this tab open.';
  try{
   check(/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+$/.test(repo)&&!repo.includes('..')&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(branch),'Enter owner/repository and a simple branch name.');
   check(list.length,'Not uploaded · select files first.');
@@ -190,7 +223,7 @@ $('send').onclick=async()=>{
   check(token,'Not uploaded · GitHub token missing. Enter a repository token for this attempt.');
   const out=new Map();let row=null;
   note('Verifying selected modules…',1);
-  if(list.every(x=>x.name.endsWith('.zip'))){
+  if(list.every(x=>x.name.toLowerCase().endsWith('.zip'))){
    for(const file of list)await unpack(file,out);
    for(const k in parts){
     const count=parts[k].filter((x,i)=>out.has(nameOf(k,i))).length;
@@ -201,7 +234,10 @@ $('send').onclick=async()=>{
   if(!confirm('Publish '+out.size+' files to '+repo+' on '+branch+'? This will create a GitHub commit.')){note('Cancelled.',0);return;}
   const api=async(path,method='GET',body)=>{
    const r=await fetch('https://api.github.com/repos/'+repo+'/'+path,{method,redirect:'error',cache:'no-store',credentials:'omit',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body&&JSON.stringify(body),signal:AbortSignal.timeout(90000)});
-   if(!r.ok)throw Error('GitHub HTTP '+r.status+'. Check the repository, branch, write permission and branch rules. If the branch changed, retry.');
+   if(!r.ok){
+ const reason=({401:'Invalid or expired GitHub token.',403:'Check repository Contents write access, approval and GitHub limits.',404:'Check repository access and Pages branch.',409:'Branch changed. Retry.',422:'Check branch protection and commit rules.',429:'GitHub rate limit. Wait before retrying.'})[r.status]||'Check connection and GitHub status.';
+ throw Error('GitHub HTTP '+r.status+' · '+method+' '+path.split('/').slice(0,2).join('/')+' · '+reason);
+ }
    return r.json();
   };
   const parent=(await api('git/ref/heads/'+branch)).object.sha,base=(await api('git/commits/'+parent)).tree.sha;
@@ -209,7 +245,7 @@ $('send').onclick=async()=>{
   check(!tree.truncated,'Repository listing is incomplete.');
   const names=new Set(tree.tree.map(x=>x.path));
   for(const k of ['data','ort','speech','simd'])for(let i=0;i<parts[k].length;i++){
-   const file=nameOf(k,i);check(out.has(file)||names.has(file),'Include the Core ZIP first.');
+   const file=nameOf(k,i);check(out.has(file)||names.has(file),'Core missing. Add Core ZIP to the current selection, then re-enter your token.');
   }
   check(out.has('voice-NOTICE.txt')||names.has('voice-NOTICE.txt'),'Include Core with the voice license.');
   if(row){
@@ -221,7 +257,11 @@ $('send').onclick=async()=>{
   const updates=[];
   for(const [path,b] of out){
     note('Uploading '+(updates.length+1)+' / '+out.size+' · '+path,5+Math.floor(88*updates.length/out.size));
-    const sha=(await api('git/blobs','POST',{content:base64(b),encoding:'base64'})).sha;
+    let sha;
+    for(let attempt=0;attempt<3;attempt++){
+      try{sha=(await api('git/blobs','POST',{content:base64(b),encoding:'base64'})).sha;break;}
+      catch(e){if(attempt===2||/HTTP 4/.test(e.message))throw e;await new Promise(resolve=>setTimeout(resolve,1200*(attempt+1)));}
+    }
     updates.push({path,mode:'100644',type:'blob',sha});
   }
   note('Committing verified files…',95);
@@ -232,6 +272,9 @@ $('send').onclick=async()=>{
   try{localStorage.setItem('voice-commit266',JSON.stringify({repo,branch,sha:commit,files:updates.length,at:Date.now()}));window.dispatchEvent(new Event('voice-committed'));}catch(_){}
   note('Committed '+commit.slice(0,8)+'. Wait for Pages deployment, then test Download in AI Faculty Settings.',100);
  }catch(e){note('Commit not confirmed · '+e.message,0);}
- finally{token='';$('send').disabled=false;}
+ finally{token='';$('send').disabled=false;
+ for(const id of ['clear','files','repo','branch','rights','pat','name'])$(id).disabled=false;
+ checklist();
+ if($('bar').value===100)$('todo').textContent='GitHub commit confirmed. Check live files after deployment.';}
 };
 </script></html>
