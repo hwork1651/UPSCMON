@@ -1250,11 +1250,16 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
 @media(max-width:767px),(max-width:1024px) and (pointer:coarse) {
  body.mobile-feature-focus #daily-smart-target{display:none!important}
  body.mobile-feature-focus main>section[id^="view-"]{margin-top:0!important}
+ body #header-nav-scroll-wrap{
+ display:grid!important;grid-template-columns:32px minmax(0,1fr) 32px;align-items:center;gap:4px;
+ box-sizing:border-box;min-width:0;min-height:54px;padding:7px 4px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:13px}
  body #header-nav-scroll-wrap #main-header-nav,body.faculty-compact #header-nav-scroll-wrap #main-header-nav{
- display:flex!important;flex-wrap:wrap!important;gap:6px!important;overflow:visible!important;
- background:transparent!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;max-height:none!important}
- body #header-nav-scroll-wrap #nav-scroll-left-btn,body #header-nav-scroll-wrap #nav-scroll-right-btn{display:none!important}
- #main-header-nav>button{flex:0 0 auto!important;white-space:nowrap!important;min-height:34px}
+ display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto!important;min-width:0;
+ background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;scrollbar-width:none}
+ #main-header-nav::-webkit-scrollbar{display:none}
+ body #header-nav-scroll-wrap #nav-scroll-left-btn,body #header-nav-scroll-wrap #nav-scroll-right-btn{
+ display:flex!important;position:static!important;transform:none!important;translate:none!important;width:32px;height:32px}
+ #main-header-nav>*{flex:0 0 auto!important;white-space:nowrap!important;min-height:36px}
  body #app-header-bar>div.max-w-6xl{padding:6px 9px!important;gap:6px!important}
  body #mobile-focus-back-btn{background:transparent!important;box-shadow:none!important;border:0!important;min-width:42px}
  body.mobile-feature-focus #mobile-focus-bar{box-sizing:border-box!important;height:calc(44px + env(safe-area-inset-top,0px))!important;padding:env(safe-area-inset-top,0px) 8px 0!important}
@@ -8563,19 +8568,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v284";
-const APP_RUNNING_VERSION_NUM = 284;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v284";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v285";
+const APP_RUNNING_VERSION_NUM = 285;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v285";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-284.js" integrity="sha256-8KYSQL6wt5elhrAefMdWsc8qg/OIMtgth8IN622KDsg="></script>
+<script src="./upsc-app-285.js" integrity="sha256-r78Rcia/O7uz1/jyOsiDUsihIw9/KKfl5wBB8/2v+0Q="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-284.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-285.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9859,10 +9864,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:284, build=recovery?'':"upscmon-20261227-v284";
+const version=recovery?0:285, build=recovery?'':"upscmon-20261227-v285";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-284.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-285.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
