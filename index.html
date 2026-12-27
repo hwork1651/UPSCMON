@@ -3007,7 +3007,7 @@ function doPost(e) {
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
         </button>
-        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v6.0</button>
+        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v29.2</button>
         <button translate="no" lang="en" id="header-refresh-app-btn" type="button" title="Refresh App View &amp; Sync State" aria-label="Refresh App"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Refresh
@@ -3322,7 +3322,7 @@ function doPost(e) {
     </section>
 
     <!-- Live Sync Status Banner -->
-    <div id="sync-banner" class="hidden rounded-lg px-4 py-2 text-xs font-medium bg-indigo-50 border border-indigo-200 text-indigo-900 flex items-center justify-between gap-2">
+    <div id="sync-banner" data-no-translate="true" translate="no" class="hidden rounded-lg px-4 py-2 text-xs font-medium bg-indigo-50 border border-indigo-200 text-indigo-900 flex items-center justify-between gap-2">
       <span id="sync-banner-text"></span>
       <button translate="no" lang="en" id="sync-banner-close" type="button" class="text-indigo-600 hover:text-indigo-900 font-bold">×</button>
     </div>
@@ -4915,7 +4915,7 @@ async function newVoice(files,out){
       if(!ids.length||!support){playNow();return}
       if(installing){playNow();return}
       const dlg=document.createElement('dialog');
-      dlg.id='voice-install-275';
+      dlg.id='voice-install-275';dlg.setAttribute('data-no-translate','true');dlg.setAttribute('translate','no');
       dlg.style.cssText='margin:auto;width:min(92vw,400px);padding:22px;border:1px solid #ccd1ef;border-radius:20px;background:white;color:#192242;box-shadow:0 8px 60px #0004;line-height:1.55';
       dlg.innerHTML='<h2 style="font-size:19px;font-weight:bold">Priya &amp; JARVIS</h2><p style="margin:12px 0" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#4f46e5;color:white;border-radius:12px;padding:12px">Download Now</button><button type="button" style="background:#eef2ff;color:#343895;border-radius:12px;padding:12px">Download Later</button></div>';
       const [now,later]=dlg.querySelectorAll('button'),msg=dlg.querySelector('p');
@@ -4999,7 +4999,7 @@ async function newVoice(files,out){
   </div>
 
   <!-- ==================== BACKUP & RESTORE MY DATA MODAL ==================== -->
-  <div id="backup-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="backup-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -5031,7 +5031,7 @@ async function newVoice(files,out){
   </div>
 
   <!-- ==================== GEMINI AI UPSC ASSISTANT MODAL ==================== -->
-  <div id="gemini-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="gemini-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -5095,7 +5095,7 @@ async function newVoice(files,out){
     </div>
   </div>
 
-  <div id="security-red-alert" class="hidden fixed inset-0 z-[100] bg-rose-950/95 text-white flex flex-col items-center justify-center p-6 text-center space-y-5 animate-pulse">
+  <div id="security-red-alert" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[100] bg-rose-950/95 text-white flex flex-col items-center justify-center p-6 text-center space-y-5 animate-pulse">
     <div class="w-16 h-16 rounded-full bg-rose-600 border-4 border-rose-300 flex items-center justify-center text-3xl shadow-2xl">🚨</div>
     <div class="max-w-lg space-y-2">
       <p class="text-xs uppercase tracking-[0.3em] text-rose-300 font-bold">Security Shield Triggered</p>
@@ -5110,7 +5110,7 @@ async function newVoice(files,out){
   </div>
 
   <!-- ==================== SELF-REPAIR & AUTO-DIAGNOSTICS MODAL ==================== -->
-  <div id="repair-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="repair-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
@@ -8605,19 +8605,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v291";
-const APP_RUNNING_VERSION_NUM = 291;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v291";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v292";
+const APP_RUNNING_VERSION_NUM = 292;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v292";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-291.js" integrity="sha256-fHmNB2H7Q1MOh04J1I3yz6yyuhQkHAzyhIb73N8p9ss="></script>
+<script src="./upsc-app-292.js" integrity="sha256-k9jWgSohh5hIsYLpaOQzWLv5bJAER8gZOSr3S5g0YRA="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-291.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-292.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9901,10 +9901,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:291, build=recovery?'':"upscmon-20261228-v291";
+const version=recovery?0:292, build=recovery?'':"upscmon-20261228-v292";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-291.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-292.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
@@ -10143,7 +10143,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 <script>
-(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;schedule();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;schedule();});function layout(){frame=0;const focus=document.getElementById('mobile-focus-bar');const bar=focus&&focus.getClientRects().length?focus:header;const mobile=matchMedia('(max-width:767px)').matches;const visible=!view.classList.contains('hidden')&&view.getClientRects().length&&bar.getClientRects().length&&dock.getClientRects().length;const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",!!visible);document.body.classList.toggle("faculty-reading",!!visible&&reading);const top=Math.max(0,bar.getBoundingClientRect().bottom,vv?vv.offsetTop:0);const bottom=mobile?offset:Math.max(0,innerHeight-dock.getBoundingClientRect().top);const active=!!visible&&(mobile||innerHeight-top-bottom>160);document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);const focus=document.getElementById("mobile-focus-bar");if(focus)ro.observe(focus);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(schedule).observe(view,{attributes:true,attributeFilter:['class']});schedule();})();
+(()=>{const dock=document.getElementById('faculty-fixed-dock'),view=document.getElementById('view-faculty'),header=document.getElementById('app-header-bar');if(!dock||!view||!header)return;const vv=window.visualViewport;let frame=0,settleFrame=0,reading=false;const form=document.getElementById("faculty-ask-form");form?.addEventListener("submit",()=>{reading=true;syncNow();},true);document.getElementById("faculty-clear-btn")?.addEventListener("click",()=>{reading=false;syncNow();});function measure(){const focus=document.getElementById('mobile-focus-bar');const bar=focus&&focus.getClientRects().length?focus:header;const mobile=matchMedia('(max-width:767px)').matches||document.body.classList.contains('is-mobile-device');const visible=!view.classList.contains('hidden');const offset=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;dock.style.setProperty('--faculty-keyboard-offset',offset+'px');document.body.classList.toggle("faculty-compact",visible);document.body.classList.toggle("faculty-reading",visible&&reading);if(!visible){document.body.classList.remove('faculty-layout-active');return;}const barRect=bar.getBoundingClientRect();const dockRect=dock.getBoundingClientRect();const top=Math.max(0,barRect.bottom||0,vv?vv.offsetTop:0);const dockH=dockRect.height||(dockRect.top>0?Math.max(0,innerHeight-dockRect.top):0);const bottom=mobile?offset:Math.min(Math.max(0,dockH),Math.floor(innerHeight*0.45));const active=mobile||(innerHeight-top-bottom>120);document.body.classList.toggle('faculty-layout-active',active);if(active){view.style.setProperty('--faculty-top',top+'px');view.style.setProperty('--faculty-bottom',bottom+'px');}}function layout(){frame=0;measure();if(!settleFrame&&!view.classList.contains('hidden')){settleFrame=requestAnimationFrame(()=>{settleFrame=0;measure();});}}function schedule(){if(!frame)frame=requestAnimationFrame(layout);}function syncNow(){measure();schedule();}window.__upscmonSyncFacultyLayout=syncNow;if(window.ResizeObserver){const ro=new ResizeObserver(schedule);ro.observe(dock);ro.observe(header);const focus=document.getElementById("mobile-focus-bar");if(focus)ro.observe(focus);}if(vv){vv.addEventListener('resize',schedule);vv.addEventListener('scroll',schedule);}window.addEventListener('resize',schedule);window.addEventListener('scroll',schedule,{passive:true});new MutationObserver(syncNow).observe(view,{attributes:true,attributeFilter:['class']});new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});schedule();})();
 </script>
 <script id="startup-state-repair">
 (()=>{function repair(){const sp=document.getElementById('splash-screen');if(!sp||!document.body)return;if(document.body.classList.contains('splash-open')&&(sp.classList.contains('hidden')||sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))){document.body.classList.remove('splash-open');if(sp.classList.contains('opacity-0')||sp.classList.contains('pointer-events-none'))sp.classList.add('hidden');}}

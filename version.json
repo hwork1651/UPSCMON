@@ -1,11 +1,11 @@
 {
-  "versionNum": 291,
-  "versionLabel": "v29.1",
-  "buildSig": "upscmon-20261228-v291",
-  "note": "Priya & JARVIS English/Hindi/Bengali pronunciation fix + Daily CA Read More",
-  "publishedAt": "2026-12-28T01:00:00+05:30",
+  "versionNum": 292,
+  "versionLabel": "v29.2",
+  "buildSig": "upscmon-20261228-v292",
+  "note": "System popups/notifications English lock + 1-click AI Faculty focus + voice & CA fixes",
+  "publishedAt": "2026-12-28T01:10:00+05:30",
   "shellHashes": {
-    "./index.html": "e6487d53edc599d6ff7f1ab4c4bf270d2d3899a790d294a5d98e13bc6bf1a68e",
+    "./index.html": "b7786eb239fa39be322af86f79cd48f2b85bb815d7659410ec2b8d3b9b13dac7",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -21,7 +21,8 @@
     "./upsc-app-272.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
     "./upsc-app-273.js": "2327a5a9699917ca22fe0c06d51749ade55b9e2fe821f9fce6fce29046480697",
     "./upsc-app-290.js": "3e07bb3abfa5a84396479c126c015af04341e5e4a95ee70a5e3095c5e60e8c24",
-    "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb"
+    "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
+    "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110"
   },
   "releaseFiles": [
     "./index.html",
@@ -34,6 +35,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-291.js"
+    "./upsc-app-292.js"
   ]
 }
