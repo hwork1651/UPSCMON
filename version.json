@@ -1,11 +1,11 @@
 {
-  "versionNum": 274,
-  "versionLabel": "v27.4",
-  "buildSig": "upscmon-20261227-v274",
-  "note": "Android search dictation and cross-version update repair.",
-  "publishedAt": "2026-12-27T14:40:00+05:30",
+  "versionNum": 275,
+  "versionLabel": "v27.5",
+  "buildSig": "upscmon-20261227-v275",
+  "note": "AI Faculty mic and voice downloads",
+  "publishedAt": "2026-12-27T17:45:00+05:30",
   "shellHashes": {
-    "./index.html": "1fc781413e458cf0ff50b33a9b22ab6fc1ddb1be1961f039579236d87a46443f",
+    "./index.html": "4eace66bab2c3e81f685244adec6ab017f61a8b4ecce47fa65e5ff466e57cf15",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -15,7 +15,7 @@
     "./manifest-android.webmanifest": "86608b4d46f994d35c3ced18482e8c005d8bf013a497841527c4c239cf86cc0c",
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
-    "./upsc-app-274.js": "b4ea84d1ed6f66015bdfc7fe4b3958c5a2cc005b63a9e3941bc2ec4ecf9090c1",
+    "./upsc-app-275.js": "51430bb1dcfbb90363723353f42d4ee6d07f102ea948ebff68d2675d143b29dc",
     "./upsc-app-270.js": "ecfcbbfcdd4acd230c8e7609c4a438df34ea043145395cd66381ae48e81a26e5",
     "./upsc-app-271.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
     "./upsc-app-272.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
@@ -32,6 +32,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-274.js"
+    "./upsc-app-275.js"
   ]
 }

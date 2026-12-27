@@ -4313,10 +4313,7 @@ function doPost(e) {
                 <option value="jarvis_uk">🎙️ British Male · JARVIS style</option>
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
-              <button id="faculty-autospeak-btn" aria-pressed="false" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors" data-no-translate="true" translate="no">
-                🔇 Auto-Speak: OFF
-              </button>
+              
               <label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
                 <option value="auto">Auto · Fast</option>
@@ -4372,7 +4369,7 @@ async function load({speech,data,ort:js,simd,model}){
   }finally{[runtime,es,wasm].forEach(x=>URL.revokeObjectURL(x));}
 }
 async function say(text){
-  const line=text.replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
+  const line=text.normalize("NFC").replace(/[।॥]+/g,". ").replace(/[<>]/g,' ').replace(/\s+/g,' ').trim();
   const ipa=synth.synthesize_and_get_phonemes(line,()=>false)
     .replace(/\([a-z-]+\)/gi,'').replace(/_/g,'').trim().replace(/\n+/g,', ').normalize('NFD');
   const seq=[...ids['^'],...ids['_']];
@@ -4383,7 +4380,7 @@ async function say(text){
   const r=await session.run({
     input:new T('int64',BigInt64Array.from(seq,BigInt),[1,seq.length]),
     input_lengths:new T('int64',BigInt64Array.of(BigInt(seq.length)),[1]),
-    scales:new T('float32',Float32Array.of(0.55,1,0.58),[3])
+    scales:new T('float32',Float32Array.of(0.5,1.04,0.5),[3])
   });
   const floats=r.output.data;
   let peak=0;
@@ -4754,9 +4751,9 @@ async function newVoice(files,out){
     if(b.byteLength===meta[k][0]&&await digest(b)===meta[k][1])return b;
     await c.delete(asset(k));return null;
   }
-  button.onclick=async()=>{
-    if(installing){installing.abort();return;}
-    const id=tone.value;
+  button.onclick=()=>install275(tone.value);
+  async function install275(id,report){
+    if(installing){if(!report)installing.abort();return;}
     if(!voice[id]||!support)return;
     navigator.storage?.persist?.().catch(()=>{});
     const controller=installing=new AbortController();
@@ -4767,7 +4764,7 @@ async function newVoice(files,out){
       if(!host)await syncCloud().catch(()=>{});
       const total=keys(id).reduce((sum,k)=>sum+meta[k][0],0);
       let done=0;
-      function mark(n){done+=n;status.textContent='Downloading '+labels[id]+' · '+Math.min(99,Math.floor(100*done/total))+'%';}
+      function mark(n){done+=n;status.textContent='Downloading '+labels[id]+' · '+Math.min(99,Math.floor(100*done/total))+'%';report?.(status.textContent);}
       mark(0);
       for(const k of keys(id)){
         if(controller.signal.aborted)throw Error('Cancelled');
@@ -4850,7 +4847,46 @@ async function newVoice(files,out){
     }
   }
   const ready=refresh().then(()=>{loadedStatus=true});
-  window.facultyPacks={has,play,ready,dispose,labels,receipt};
+  let offering=false;
+  async function offer(playNow){
+    if(offering)return;
+    offering=true;
+    try{
+      await ready;
+      const ids=['priya_in','jarvis_uk'].filter(id=>!available.has(id));
+      if(!ids.length||!support){playNow();return}
+      if(installing){playNow();return}
+      const dlg=document.createElement('dialog');
+      dlg.id='voice-install-275';
+      dlg.style.cssText='margin:auto;width:min(92vw,400px);padding:22px;border:1px solid #ccd1ef;border-radius:20px;background:white;color:#192242;box-shadow:0 8px 60px #0004;line-height:1.55';
+      dlg.innerHTML='<h2 style="font-size:19px;font-weight:bold">Priya &amp; JARVIS</h2><p style="margin:12px 0" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#4f46e5;color:white;border-radius:12px;padding:12px">Download Now</button><button type="button" style="background:#eef2ff;color:#343895;border-radius:12px;padding:12px">Download Later</button></div>';
+      const [now,later]=dlg.querySelectorAll('button'),msg=dlg.querySelector('p');
+      const mb=[...new Set(ids.flatMap(id=>keys(id)))].filter(k=>!cached.has(k)).reduce((n,k)=>n+meta[k][0],0)/1e6;
+      msg.textContent='Download '+ids.map(id=>labels[id]).join(' and ')+' for offline Hindi ('+mb.toFixed(1)+' MB)? Bengali uses device or online speech. Download Later continues without installing.';
+      document.body.append(dlg);
+      await new Promise(resolve=>{
+        let busy=false;
+        dlg.oncancel=e=>{if(busy)e.preventDefault()};
+        dlg.onclose=()=>{dlg.remove();resolve()};
+        later.onclick=()=>{if(!busy){dlg.close();playNow()}};
+        now.onclick=async()=>{
+          if(busy)return;
+          busy=now.disabled=later.disabled=true;
+          try{
+            for(const id of ids){
+              if(available.has(id))continue;
+              msg.textContent='Checking '+labels[id]+'…';
+              await install275(id,text=>msg.textContent=text);
+              if(!available.has(id))throw Error(status.textContent||'Download interrupted. Retry.');
+            }
+            dlg.close();playNow();
+          }catch(e){msg.textContent=e.message;busy=now.disabled=later.disabled=false;}
+        };
+        dlg.showModal();
+      });
+    }finally{offering=false}
+  }
+  window.facultyPacks={has,play,ready,dispose,labels,receipt,offer};
 
   tone.addEventListener('change',render);
   document.getElementById('faculty-settings-btn').addEventListener('click',refresh);
@@ -8511,19 +8547,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v274";
-const APP_RUNNING_VERSION_NUM = 274;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v274";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v275";
+const APP_RUNNING_VERSION_NUM = 275;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v275";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-274.js" integrity="sha256-tOqE0e1vZgFb38f+SzlYxaLMAFtjqeOUG8LsTs+QkME="></script>
+<script src="./upsc-app-275.js" integrity="sha256-UUMLsdz7uQNjcjNT9C1O5tB/EC6pSOv/aNJnXRQ7Kdw="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-274.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-275.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9807,10 +9843,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:274, build=recovery?'':"upscmon-20261227-v274";
+const version=recovery?0:275, build=recovery?'':"upscmon-20261227-v275";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-274.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-275.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
