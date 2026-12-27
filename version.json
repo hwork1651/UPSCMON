@@ -1,11 +1,11 @@
 {
-  "versionNum": 285,
-  "versionLabel": "v28.5",
-  "buildSig": "upscmon-20261227-v285",
-  "note": "Mobile navigation bar",
-  "publishedAt": "2026-12-27T23:15:00+05:30",
+  "versionNum": 286,
+  "versionLabel": "v28.6",
+  "buildSig": "upscmon-20261227-v286",
+  "note": "Daily CA summary and linked practice",
+  "publishedAt": "2026-12-27T23:35:00+05:30",
   "shellHashes": {
-    "./index.html": "0a3028723e016c4838aafb71ff7ddc323be8aa00f0599c1f6136ad878a469f83",
+    "./index.html": "001822caba83e2bd04043dc4473890d198f5e1bc43dfcfd8ac8d2e9d96b0558f",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -15,7 +15,7 @@
     "./manifest-android.webmanifest": "86608b4d46f994d35c3ced18482e8c005d8bf013a497841527c4c239cf86cc0c",
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
-    "./upsc-app-285.js": "afbf117226bf3bbbb3d7f8f23ac88352c8a1230f7f28a7e5e70041f3fdaffb44",
+    "./upsc-app-286.js": "e6f470182a0d490af8eef7bf0fef459cb67f727e4f7fbf8bb38b0ed691ac8bf3",
     "./upsc-app-270.js": "ecfcbbfcdd4acd230c8e7609c4a438df34ea043145395cd66381ae48e81a26e5",
     "./upsc-app-271.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
     "./upsc-app-272.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
@@ -32,6 +32,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-285.js"
+    "./upsc-app-286.js"
   ]
 }
