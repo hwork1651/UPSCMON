@@ -1707,7 +1707,7 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
 
       <section id="dev-voices" hidden data-no-translate="true" translate="no" class="rounded-2xl bg-slate-900 border border-indigo-500/40 p-4 space-y-3 text-sm text-slate-200">
         <h2 class="font-bold text-lg text-indigo-200">Global voice modules</h2>
-        <p>Publish Core, Priya, JARVIS or another compatible Hindi speaker. Users download voices in AI Faculty Settings.</p>
+        <p id="voice-history" style="overflow-wrap:anywhere"></p><button type="button" id="voice-test" style="background:#4338ca;color:white;padding:10px;border-radius:10px">Verify live files · 46 MB</button><p id="voice-host" style="overflow-wrap:anywhere" role="status">Not checked yet. This verifies hosted files, not device installs.</p><h3 class="font-bold">Device downloads</h3><p style="white-space:pre-line" id="voice-receipts">Waiting for verified device reports…</p><p>Publish Core, Priya, JARVIS or another compatible Hindi speaker. Users download voices in AI Faculty Settings.</p>
         <a style="display:inline-block;background:#4338ca;color:white;padding:10px 14px;border-radius:10px" target="_blank" rel="noopener noreferrer" href="./voice-publish.html">Upload voice modules ↗</a>
       </section>
       <section id="dev-brain" hidden data-no-translate="true" translate="no" lang="en" class="rounded-2xl bg-slate-900 border border-indigo-500/40 p-4 space-y-3 text-sm text-slate-200"></section>
@@ -4388,6 +4388,42 @@ onmessage=({data})=>{
   const button=document.getElementById('voice-download'),status=document.getElementById('pack-status');
   const available=new Set(),cached=new Set();
   const parts={"priyamvada": ["dc1a0d1ed35768f825ef650e3ef8eea10db4792761607be75cfeb9181dc7964e", "4aa774d77f51ff3f14bf7b2bf17ace1ca939ed28cf69cde48626c79a1762fb4b", "97e2834d377340fbc72682b91f4bb1e8afcf7982534854d8abf090e7946115dc", "919be94ac9dd408f865c7f8feb3019ef617527b2e3016fe0ee5fd63ab24d7e04", "74c35941fb521ccdc848afa174ff436955f623862a736437bdddb7f54399e7bf", "758fd622b60fbc596f3acf7933f476dd5f9307efcbba5e21467e447a0d04dee9", "2a95ba949aefc30f36513576ccc27b4984f5f559aaf4d0062387485c7caf9b53", "d13cdbb480363dca01b7d2e9edbf0f89b027dcbc80adbc2c0915d195ed473569"], "pratham": ["779589c7ff0e71a322ba188e41b7b6e06a7fd9b96d6e3df27f773931c16af9e4", "a90eb85e351651a2f512419b7c9585a1f7a004c334db7046ba0895dd16967f65", "ec343de03dfaad0d5b86b02f7f58055c6188d297f3b700cde9d43c968613fbbe", "cdb778e8e0fe61a2f502cb459f3b97a99b2c516c9ac84fb4b21077d80d7e6549", "44764d84222147f3ec8533b3327cd70a7182b348a0ebf5d2032e08952ae71001", "e67593edab2304d95147158d4e6860e60b1fe3592277b303b24e621ca15260c9", "a0c35345ee6dc954a278bbd5b456270ed4ec09c02615d457df3b059f308aee0f", "aec11e01533178e815398ee3ddef9d690e8adbac5c99edec34066192f3375c0c"], "ort": ["cca330be02c63fac3fe3aa06d11142fd31a16380095ce5da7e0de03b4412c330"], "simd": ["2388b20f4fe643797f61eab8596cc10a4a79d1c99421295e130a5f14cb1b3a10", "b25207bb1e3a98ba136e24d14f2f5f8cd76535d71c818e17c5b4b19b60be0a8f"], "speech": ["54651dcdf87c62deeeb0ee1db6d096099eb9d4adafab86b1bd73f450a51250a4"], "data": ["307994408c5f2076a30ada52bbf668445343d9575ccccb121b1404049fe07b54", "a1901d889d50552f33a6ade40cb0ffeca5e7bd20fce908acc67b1142ee2d77de", "1685404afd89b9e6ca26794c8c63592988ce71cc6f43dfc5810ce827c8d38359", "6527666aad6a67f11114177cc485cc2667c24d0f0e5bcbf2637ce9d006d6fab6", "2e852dff225cda2a4a0c0acd2909e7b617f2ebd26a2aad02f467d9c9617d3ff8", "3d61f8942c71f45655b1f9840aa019afecb5132524701512ff53b83983228ed5", "dfc2ed1ec3bbf78e75547435a2c5c4841779f4ebd5795680ec08bd7f87018161"]};
+function voiceChecks266(map,base){
+ const el=id=>document.getElementById(id),btn=el('voice-test'),result=el('voice-host');
+ const last=()=>{try{return JSON.parse(localStorage.getItem('voice-commit266')||'null')}catch(_){return null}};
+ function show(){
+  const c=last();
+  el('voice-history').textContent=c?'Last confirmed commit on this browser · '+c.repo+' / '+c.branch+' · '+c.sha.slice(0,10)+' · '+new Date(c.at).toLocaleString()+' · '+c.files+' files':'No commit receipt on this browser. For older or manual uploads, check live files.';
+ }
+ show();window.addEventListener('focus',show);window.addEventListener('storage',show);window.addEventListener('voice-committed',show);
+ btn.onclick=async()=>{
+  btn.disabled=true;
+  try{
+   const url=new URL(base||'./',location.href),rows=[],bad=[];
+   for(const [label,keys] of [['Core',['data','ort','simd','speech']],['Priya',['priyamvada']],['JARVIS',['pratham']]]){
+    let ok=0,total=0;
+    for(const k of keys)for(const [i,expected] of map[k].entries()){
+     const name='voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';total++;
+     result.textContent=rows.join(' · ')+' Checking '+name;
+     try{
+      const r=await fetch(new URL(name+'?check='+Date.now(),url),{cache:'no-store',signal:AbortSignal.timeout(18000)});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+      if(sha!==expected)throw Error('wrong file');ok++;
+     }catch(e){bad.push(name+' ('+e.message+')');}
+    }
+    rows.push(label+' '+ok+'/'+total);
+   }
+   result.textContent=(bad.length?'Incomplete or unreachable':'Live · both speakers verified')+' · '+rows.join(' · ')+' · '+new Date().toLocaleString()+' · '+url.href+(bad.length?' · '+bad.slice(0,3).join(', '):'');
+  }finally{btn.disabled=false;}
+ };
+}
+
+  voiceChecks266(parts,window.UPSCMON_USER_APP_URL||'./');
+  let checked=false,downloading='',errors={};
+  function receipt(){
+    return ['priya_in','jarvis_uk'].map(id=>available.has(id)?1:downloading===id?3:errors[id]?2:checked?0:4);
+  }
   const home=new URL('./',location.href);
   const catalogKey='voice-list-265:'+home.pathname;
   const partName=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
@@ -4478,6 +4514,7 @@ onmessage=({data})=>{
       const c=await caches.open(cacheName);
       for(const r of await c.keys())for(const k of Object.keys(meta))if(r.url===asset(k))cached.add(k);
       for(const id in voice)if(keys(id).every(k=>cached.has(k)))available.add(id);
+      checked=true;
     }catch(_){}
     render();
   }
@@ -4497,7 +4534,7 @@ onmessage=({data})=>{
     if(!voice[id]||!support)return;
     navigator.storage?.persist?.().catch(()=>{});
     const controller=installing=new AbortController();
-    tone.disabled=true;button.textContent='Cancel download';
+    downloading=id;errors[id]=false;tone.disabled=true;button.textContent='Cancel download';
     let message='';
     try{
       const c=await caches.open(cacheName);
@@ -4516,7 +4553,7 @@ onmessage=({data})=>{
     }catch(e){
       message=controller.signal.aborted?'Stopped. Tap Download to resume.':e.name==='QuotaExceededError'?'Storage full. Free space and retry.':String(e.message).includes('404')?'Voice file not published yet. Ask the admin to publish Core and this speaker. '+e.message:'Retry to resume. '+e.message;
     }finally{
-      installing=null;tone.disabled=false;await refresh();
+      errors[id]=!!message&&!controller.signal.aborted;downloading='';installing=null;tone.disabled=false;await refresh();
       if(message&&!available.has(id))status.textContent=message;
     }
   };
@@ -4586,7 +4623,7 @@ onmessage=({data})=>{
     }
   }
   const ready=refresh();
-  window.facultyPacks={has,play,ready,dispose,labels};
+  window.facultyPacks={has,play,ready,dispose,labels,receipt};
   document.getElementById('faculty-settings-btn').addEventListener('click',syncList);
   setTimeout(syncList,2300);setInterval(syncList,90000);window.addEventListener('online',syncList);
   tone.addEventListener('change',render);
@@ -8249,7 +8286,7 @@ const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=funct
 </script>
 <script>
 const APP_BUILD_SIG_KEY = "upscmon_app_build_sig_v1";
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v266";
 
     // Set up storage keys before any UI initialization can read the saved profile.
     const DEV_PROFILE_KEY = "upscmon_dev_owner_profile_v1";
@@ -10176,6 +10213,47 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
         const style=policy.style!=='auto'?(Object.hasOwn(styles,policy.style)?policy.style:''):prefs[best[0]]>prefs[best[1]]?best[0]:'';
         return {on:a.on,k:a.k,today,count,right,days:days.size,style,rows:rows.filter(x=>x.score>0.035)};
       }
+      const subjects266=groups.map(g=>g[0]).concat('Mixed GS');
+      function actions266(p,add=false){
+        if(!p.on)return 0;
+        const k=p.k+':guidance:'+policy.epoch,d=day(),data=readJsonLS(k,{});
+        if(add)safeLSSet(k,JSON.stringify({day:d,n:data.day===d?Number(data.n||0)+1:1}));
+        return data.day===d?Number(data.n)||0:0;
+      }
+      function metrics(){
+        try{
+          const p=report(),a=window.facultyPacks.receipt();
+          return [266,...a,policy.revision,+p.on,p.count,p.right,p.today,actions266(p),['','short','example','deep'].indexOf(p.style),p.rows.length?subjects266.indexOf(p.rows[0].subject)+1:0,policy.epoch,+verified,day()];
+        }catch(_){return null;}
+      }
+      let snapshot266=null;
+      function overview266(result){
+        if(!dev())return;
+        if(result)snapshot266={result,time:new Date()};
+        const b=el('global'),v=document.getElementById('voice-receipts');
+        if(!b||!v||!snapshot266)return;
+        const {result:r,time}=snapshot266;
+        if(r.insights!==266){v.textContent=b.textContent='Update the integrated OTP Code.gs and redeploy to receive device reports.';return;}
+        const list=(r.ledger||[]).filter(x=>x.signedIn&&x.status!=='logged_out');
+        const rows=list.filter(x=>x.insight?.[0]===266&&Date.now()-x.insightAt<86400000);
+        const coverage=rows.length+' / '+list.length+' signed-in account/device pairs reported in 24h · '+(list.length-rows.length)+' unknown or stale · refreshed '+time.toLocaleTimeString();
+        const byDevice=new Map();
+        for(const x of rows)if(!byDevice.has(x.deviceId)||byDevice.get(x.deviceId).insightAt<x.insightAt)byDevice.set(x.deviceId,x);
+        const voices=[...byDevice.values()].map(x=>x.insight);
+        // 0 build, 1/2 cached status, 3 revision, 4 enabled, 5 attempts, 6 right, 7 today, 8 hints, 9 style, 10 priority, 11 reset generation, 12 synced, 13 day.
+        v.textContent=coverage+'\n'+voices.length+' reporting device IDs · latest report per device\n'+['Priya','JARVIS'].map((label,i)=>label+'   '+['Not installed','Installed','Download failed','Downloading','Unknown'].map((s,j)=>s+' '+voices.filter(x=>x[i+1]===j).length).join(' · ')).join('\n');
+        const synced=rows.map(x=>x.insight).filter(x=>x[3]===policy.revision&&x[11]===policy.epoch&&x[12]&&!!x[4]===policy.on);
+        const active=synced.filter(x=>x[4]),sum=(i,a=active)=>a.reduce((n,x)=>n+x[i],0);
+        const today=active.filter(x=>x[13]===day());
+        const top=subjects266.map((s,i)=>[s,active.filter(x=>x[10]===i+1).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+        const styles=['Shorter','Examples','Depth'].map((s,i)=>s+' '+active.filter(x=>x[9]===i+1).length);
+        b.textContent=coverage+'\nRevision '+policy.revision+' · '+synced.length+' matching reports · '+active.length+' learning enabled\n'+
+          (!verified?'Waiting for current policy confirmation.':!policy.on?'Learning is OFF. No new preferences or graded attempts will be learned.':!active.length?'Waiting for updated apps to sync. No confirmed learning data yet.':
+          'Last 28 days · '+sum(5)+' graded attempts · '+sum(6)+' correct · '+(sum(5)-sum(6))+' incorrect\nToday · '+sum(7,today)+' attempts · '+sum(8,today)+' personalized prompt hints prepared\n'+
+          'Top revision priority by reporting profile · '+(top.map(([s,n])=>s+' '+n).join(' · ')||'No weak subject yet')+'\n'+
+          (policy.style==='auto'?'Learned explanation preferences':'Admin style setting')+' · '+styles.join(' · ')+'\n'+
+          'Recent mistakes raise revision priority. Preferences guide explanation length and examples. Hints count prepared prompts, not completed answers or model training.');
+      }
       function hint(kind='',input=''){
         const p=report();if(!p.on)return '';
         const notes=[];
@@ -10184,6 +10262,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
         if(match)notes.push('For this subject, clarify one common misconception where relevant.');
         if(kind==='strategy'&&p.rows.length)notes.push('If planning revision, prioritize '+[...new Set(p.rows.map(b=>b.subject))].slice(0,3).join(', ')+'.');
         if(kind==='practice'&&p.rows.length)notes.push('Within the assigned topics explain why the closest distractor fails. Keep the exact difficulty and slots.');
+        if(notes.length)try{actions266(p,true);}catch(_){}
         return notes.length?' Optional learning preferences. '+notes.join(' ')+' Follow explicit requests, language, format and scoring rules first. Never mention this profile. ':'';
       }
       function noteRequest(text){
@@ -10311,6 +10390,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
         if(!box||!api())return;
         document.getElementById('dev-voices').hidden=!dev()||document.getElementById('dev-control-page').classList.contains('hidden');
         if(!dev()||document.getElementById('dev-control-page').classList.contains('hidden')){
+          if(!dev()){snapshot266=null;document.getElementById('voice-receipts').textContent='Waiting for verified device reports…';}
           box.hidden=true;if(box.childElementCount)box.replaceChildren();return;
         }
         box.hidden=false;
@@ -10333,10 +10413,18 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
           <div id="qb-dedicated" hidden><label>Brain admin key <input id="qb-key" type="password" autocomplete="off" style="color:#0f172a;padding:8px;max-width:100%" placeholder="BRAIN_ADMIN_KEY"></label> <button type="button" id="qb-advice">AI review of saved settings</button><p id="qb-endpoint" style="overflow-wrap:anywhere"></p></div>
           <p id="qb-state"></p><div class="flex flex-wrap gap-2"><button type="button" id="qb-save">Publish to all apps</button>
           <button type="button" id="qb-reload">Refresh</button><button type="button" id="qb-reset">Reset learning on all apps</button></div>
+          <h3 class="font-bold text-indigo-200">Global learning activity</h3><p style="white-space:pre-line" id="qb-global">Waiting for device reports…</p><button type="button" id="qb-monitor">Refresh device reports</button>
           <p id="qb-result" role="status"></p><p id="qb-local"></p>`;
           fill();el('url').value=endpoint||'';
           el('publish-url').onclick=()=>connect(false);
           el('store').onclick=()=>connect(true);
+          el('monitor').onclick=async()=>{
+            if(!dev()||!api().admin()){el('result').textContent='Sign in and save the admin token.';return;}
+            const msg=el('result');msg.textContent='Checking device reports…';
+            try{const r=await api().request('control_status_v1',{adminToken:localStorage.getItem('upscmon_admin_token')});
+              if(dev()&&msg.isConnected){overview266(r);msg.textContent='Device reports refreshed.';}}
+            catch(e){msg.textContent='Refresh failed. '+e.message;}
+          };
           el('advice').onclick=async()=>{
             if(!dev()||!separate()||!verified||waiting)return;
             const msg=el('result'),key=el('key').value.trim();el('key').value='';
@@ -10364,6 +10452,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
         el('state').textContent=(separate()?'Dedicated Brain':endpoint===null?'Loading configuration':'OTP / Control')+' · '+(verified?'Last synced '+new Date(lastSync).toLocaleTimeString():failed||'Awaiting sync. Check deployment')+' · Revision '+policy.revision+' · Learning '+(policy.on?'ON':'OFF')+(+box.dataset.rev!==policy.revision?' · New settings available. Refresh to load.':'');
         for(const name of ['save','reset'])el(name).disabled=waiting||!verified||+box.dataset.rev!==policy.revision;
         const p=report();
+        overview266();
         el('local').textContent=p.on?'This admin profile only · '+p.days+' active days · '+p.today+' attempts today · '+p.right+'/'+p.count+' correct · Revision priorities: '+(p.rows.slice(0,3).map(x=>x.title).join(', ')||'None'):'';
       }
       const el=name=>box.querySelector('#qb-'+name);
@@ -10407,7 +10496,7 @@ const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v265";
       }
       document.addEventListener('visibilitychange',update);
       setInterval(()=>{if(!document.hidden&&previous!==day())update();},60000);
-      window.quantumBrain=Object.freeze({record,report,hint,render,noteRequest});return Object.freeze({init,control});
+      window.quantumBrain=Object.freeze({record,report,hint,render,noteRequest,metrics,overview266});return Object.freeze({init,control});
     })();
 
     const studyCoach = (() => {
@@ -29174,8 +29263,8 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
 
     // ---- GLOBAL APP UPDATE DETECTOR FOR ALL LOGGED-IN USERS (SHARED VERSION.JSON + CLOUD VAULT + SW) ----
     const LOADED_VERSION_ACK_KEY = "upscmon_loaded_app_version_v1";
-    const APP_RUNNING_VERSION_NUM = 265;
-    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v265";
+    const APP_RUNNING_VERSION_NUM = 266;
+    const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v266";
     let _pendingGlobalUpdateMeta = null;
 
     function getLocalLoadedVersionNum() {
@@ -36977,6 +37066,7 @@ setTimeout(auto,5000);setInterval(auto,300000);
     const result=await api.request("control_status_v1",{adminToken:localStorage.getItem("upscmon_admin_token")});
     const summary=verifiedSummary(result);
      if(session()?.id!==cur.id||!api.admin()||sync()?.endpoint()!==scope.endpoint)return;
+     try{window.quantumBrain?.overview266(result);}catch(_){}
      statusRows=Array.isArray(result.sessions)?result.sessions:[];commandsRows=Array.isArray(result.commands)?result.commands:[];
      window.__upscmonPresenceCapabilities={endpoint:api.endpoint(),legacyFeed:result.legacyFeed};
      if(result.bans&&typeof result.bans==="object"){
@@ -36998,7 +37088,7 @@ setTimeout(auto,5000);setInterval(auto,300000);
     if(!token){status("Public commands connected; server-authenticated monitoring requires a verified OTP session");return;}
     const lifecycle=lastPresenceKey!==cur.id?"login":lastRoute!==String(state.activeNav)?"route":"heartbeat";
      lastPresenceKey=cur.id;lastRoute=String(state.activeNav);const fields=stateFor(lifecycle);rememberLocal(cur,fields);
-     const result=await api.request("control_checkin_v1",{sessionToken:token,...fields});
+     const result=await api.request("control_checkin_v1",{sessionToken:token,...fields,insight:window.quantumBrain?.metrics?.()});
     if(typeof cloudPullOwnProfile==="function")cloudPullOwnProfile(cur).catch(()=>{});
     for(const c of result.commands||[])await execute(cur,c,token,true);
     status("Shared control connected");
@@ -37824,7 +37914,7 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:265, build=recovery?'':"upscmon-20261227-v265";
+const version=recovery?0:266, build=recovery?'':"upscmon-20261227-v266";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
 const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80'];

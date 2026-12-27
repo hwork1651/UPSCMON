@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{background:#f4f6fc;color:#172342;font:15px/1.5 system-ui;margin:0}main{max-width:690px;margin:auto;padding:24px 16px}section{border:1px solid #dbe2ef;padding:18px;background:white;border-radius:16px;margin:14px 0}h1,h2,p{margin:4px 0 12px}h2{font-size:18px}small{color:#475569}label{font-weight:600;display:block;margin-top:10px}input,button{font:inherit;padding:10px;border-radius:9px;border:1px solid #bac5d8;width:100%;background:white}button{background:#4338ca;color:white;cursor:pointer;font-weight:650}button:disabled{opacity:.55}progress{width:100%;accent-color:#4338ca}#status{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold}input[type=checkbox]{width:auto}
 </style><main>
 <small>UPSCMON / DEVELOPER SECTION</small><h1>Global voice modules</h1>
-<section><h2>1. Select Hindi voice files</h2>
+<section><h2>Publication status</h2><p id="voice-history" style="overflow-wrap:anywhere"></p><button type="button" id="voice-test" style="background:#4338ca;color:white;padding:10px;border-radius:10px">Verify live files · 46 MB</button><p id="voice-host" style="overflow-wrap:anywhere" role="status">Not checked yet. This verifies hosted files, not device installs.</p></section><section><h2>1. Select Hindi voice files</h2>
 <p>First release: select the original Core, Priya and JARVIS ZIPs together. No extraction needed here. Only non-commercial distribution is permitted for these models.</p>
 <input type=file id=files multiple accept=".zip,.onnx,.json,.txt">
 <details><summary>Add another speaker</summary>
@@ -96,6 +96,38 @@ const nameOf=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
 const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 function base64(b){let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s);}
 function check(ok,msg){if(!ok)throw Error(msg);}
+function voiceChecks266(map,base){
+ const el=id=>document.getElementById(id),btn=el('voice-test'),result=el('voice-host');
+ const last=()=>{try{return JSON.parse(localStorage.getItem('voice-commit266')||'null')}catch(_){return null}};
+ function show(){
+  const c=last();
+  el('voice-history').textContent=c?'Last confirmed commit on this browser · '+c.repo+' / '+c.branch+' · '+c.sha.slice(0,10)+' · '+new Date(c.at).toLocaleString()+' · '+c.files+' files':'No commit receipt on this browser. For older or manual uploads, check live files.';
+ }
+ show();window.addEventListener('focus',show);window.addEventListener('storage',show);window.addEventListener('voice-committed',show);
+ btn.onclick=async()=>{
+  btn.disabled=true;
+  try{
+   const url=new URL(base||'./',location.href),rows=[],bad=[];
+   for(const [label,keys] of [['Core',['data','ort','simd','speech']],['Priya',['priyamvada']],['JARVIS',['pratham']]]){
+    let ok=0,total=0;
+    for(const k of keys)for(const [i,expected] of map[k].entries()){
+     const name='voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';total++;
+     result.textContent=rows.join(' · ')+' Checking '+name;
+     try{
+      const r=await fetch(new URL(name+'?check='+Date.now(),url),{cache:'no-store',signal:AbortSignal.timeout(18000)});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+      if(sha!==expected)throw Error('wrong file');ok++;
+     }catch(e){bad.push(name+' ('+e.message+')');}
+    }
+    rows.push(label+' '+ok+'/'+total);
+   }
+   result.textContent=(bad.length?'Incomplete or unreachable':'Live · both speakers verified')+' · '+rows.join(' · ')+' · '+new Date().toLocaleString()+' · '+url.href+(bad.length?' · '+bad.slice(0,3).join(', '):'');
+  }finally{btn.disabled=false;}
+ };
+}
+
+voiceChecks266(parts,'./');
 function note(msg,p){$('status').textContent=msg;$('bar').value=p;}
 async function unpack(file,out){
  check(file.size<21000000,'Choose an original module ZIP.');
@@ -147,12 +179,15 @@ async function newVoice(files,out){
  out.set('voice-'+id+'.txt',new Uint8Array(await license.arrayBuffer()));
  return row;
 }
+$('files').onchange=()=>note('Selected '+$('files').files.length+' files. Not uploaded yet.',0);
 $('send').onclick=async()=>{
  const repo=$('repo').value.trim(),branch=$('branch').value.trim(),list=Array.from($('files').files);
  let token=$('pat').value.trim();$('pat').value='';$('send').disabled=true;
  try{
   check(/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+$/.test(repo)&&!repo.includes('..')&&/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*$/.test(branch),'Enter owner/repository and a simple branch name.');
-  check(list.length&&token&&$('rights').checked,'Choose files, confirm distribution rights and enter a repository token.');
+  check(list.length,'Not uploaded · select files first.');
+  check($('rights').checked,'Not uploaded · confirm distribution rights.');
+  check(token,'Not uploaded · GitHub token missing. Enter a repository token for this attempt.');
   const out=new Map();let row=null;
   note('Verifying selected modules…',1);
   if(list.every(x=>x.name.endsWith('.zip'))){
@@ -194,8 +229,9 @@ $('send').onclick=async()=>{
   const commit=(await api('git/commits','POST',{tree:next,parents:[parent],message:'Publish UPSCMON Hindi voice modules'})).sha;
   const ack=await api('git/refs/heads/'+branch,'PATCH',{sha:commit,force:false});
   check(ack.object?.sha===commit,'Check the branch for the latest commit.');
+  try{localStorage.setItem('voice-commit266',JSON.stringify({repo,branch,sha:commit,files:updates.length,at:Date.now()}));window.dispatchEvent(new Event('voice-committed'));}catch(_){}
   note('Committed '+commit.slice(0,8)+'. Wait for Pages deployment, then test Download in AI Faculty Settings.',100);
- }catch(e){note(e.message||'Upload failed. Check GitHub and retry.',0);}
+ }catch(e){note('Commit not confirmed · '+e.message,0);}
  finally{token='';$('send').disabled=false;}
 };
 </script></html>
