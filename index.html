@@ -8511,19 +8511,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v273";
-const APP_RUNNING_VERSION_NUM = 273;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v273";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261227-v274";
+const APP_RUNNING_VERSION_NUM = 274;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261227-v274";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-273.js" integrity="sha256-IyelqWmZF8oi/gwG1RdJreVbni/oIfn85vzikEZIBpc="></script>
+<script src="./upsc-app-274.js" integrity="sha256-tOqE0e1vZgFb38f+SzlYxaLMAFtjqeOUG8LsTs+QkME="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-273.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-274.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9807,18 +9807,23 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:273, build=recovery?'':"upscmon-20261227-v273";
+const version=recovery?0:274, build=recovery?'':"upscmon-20261227-v274";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-273.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-274.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
 const current=m=>same(m,{versionNum:version,buildSig:build});
 const newer=m=>m.versionNum>version||m.versionNum===version&&m.buildSig!==build;
 const label=m=>m.versionLabel||'v'+(m.versionNum/10).toFixed(1);
+function releaseFiles274(m){
+ const names=Array.isArray(m?.releaseFiles)?m.releaseFiles:files;
+ if(names.length>50||!names.every(x=>typeof x==='string'&&/^\.\/[\w-]+\.(?:html|js|png|webmanifest)(?:\?v=\d+)?$/.test(x))||!files.filter(x=>!x.startsWith('./upsc-')).every(x=>names.includes(x))||!names.some(x=>/^\.\/upsc-app-\d+\.js$/.test(x))||!names.some(x=>x.startsWith('./upsc-data-')))throw Error('Invalid release file list.');
+ return names;
+}
 function valid(m){
- if(!m||!Number.isSafeInteger(m.versionNum)||m.versionNum<1||typeof m.buildSig!=='string'||!/^[-A-Za-z0-9_.]{1,120}$/.test(m.buildSig)||!m.shellHashes||!files.every(f=>/^[a-f0-9]{64}$/i.test(m.shellHashes[f]||'')))throw Error('Invalid or incomplete version.json. Upload the complete release.');
+ if(!m||!Number.isSafeInteger(m.versionNum)||m.versionNum<1||typeof m.buildSig!=='string'||!/^[-A-Za-z0-9_.]{1,120}$/.test(m.buildSig)||!m.shellHashes||!releaseFiles274(m).every(f=>/^[a-f0-9]{64}$/i.test(m.shellHashes[f]||'')))throw Error('Invalid or incomplete version.json. Upload the complete release.');
  return m;
 }
 function deadline(p,ms,msg,onTimeout){return new Promise((resolve,reject)=>{let stop=false;const t=setTimeout(()=>{if(stop)return;stop=true;try{onTimeout?.()}catch(e){}reject(Error(msg));},ms);Promise.resolve(p).then(v=>{if(stop)return;stop=true;clearTimeout(t);resolve(v)},e=>{if(stop)return;stop=true;clearTimeout(t);reject(e)});});}
@@ -9887,7 +9892,7 @@ async function getReg(create=false){
  if(regMatches(r))return r;
  if(!create)return null;
  if(!registrationAttempt)registrationAttempt=deadline(navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'}),25000,'Service worker registration timed out').finally(()=>registrationAttempt=null);
- r=await registrationAttempt;if(!regMatches(r))throw Error('Service worker scope mismatch');return r;
+ try{r=await registrationAttempt}finally{registrationAttempt=null}if(!regMatches(r))throw Error('Service worker scope mismatch');return r;
 }
 function onWorkerMessage(e){
  const d=e.data;if(!busy||!target||!d||d.type!=='UPSCMON_UPDATE_PROGRESS'||d.build!==target.buildSig)return;
@@ -9931,7 +9936,7 @@ async function ensureWorker(m){
  }
  throw Error('Installation timed out while waiting for the verified service worker. Your old app is still usable.');
 }
-async function ensureSameHosted(m){const latest=await manifest();if(!same(latest,m)||files.some(f=>latest.shellHashes[f]!==m.shellHashes[f])){target=null;throw Error('A different release is now hosted. Check for the latest update and retry.');}return latest;}
+async function ensureSameHosted(m){const latest=await manifest();if(!same(latest,m)||JSON.stringify(releaseFiles274(latest))!==JSON.stringify(releaseFiles274(m))||releaseFiles274(m).some(f=>latest.shellHashes[f]!==m.shellHashes[f])){target=null;throw Error('A different release is now hosted. Check for the latest update and retry.');}return latest;}
 function saveCurrent(){
  // Existing persistence functions operate only on their own normal user data. They do not clear or replace it.
  if(recovery)return;
@@ -9968,7 +9973,7 @@ async function openOnline(){
  percent=0;busy=true;status('downloading','Checking all hosted files for a safe online recovery…',selected);
  try{
    const m=await manifest();if(!same(m,selected)){target=null;throw Error('The available release changed. Check again.');}target=m;
-   for(let i=0;i<files.length;i++){status('downloading','Verifying '+(i+1)+'/'+files.length+': '+files[i].split('?')[0],m);await verifyFile(files[i],m);percent=Math.floor(85*(i+1)/files.length);meter('downloading');}
+   const currentFiles=releaseFiles274(m);for(let i=0;i<currentFiles.length;i++){status('downloading','Verifying '+(i+1)+'/'+currentFiles.length+': '+currentFiles[i].split('?')[0],m);await verifyFile(currentFiles[i],m);percent=Math.floor(85*(i+1)/currentFiles.length);meter('downloading');}
    await ensureSameHosted(m);navigate(m,true);return true;
  }catch(e){busy=false;lastFailure='worker';status('error','Online recovery blocked: '+String(e.message||e).slice(0,250),target);return false;}
 }
