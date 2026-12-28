@@ -1512,6 +1512,10 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
               class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-colors">
               Only this time
             </button>
+            <button translate="no" lang="en" id="perm-mic-deny-btn" type="button" data-perm-scope="deny"
+              class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-700 border border-slate-200 transition-colors">
+              Don't allow
+            </button>
           </div>
         </div>
 
@@ -3007,7 +3011,7 @@ function doPost(e) {
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
         </button>
-        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v29.3</button>
+        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v29.5</button>
         <button translate="no" lang="en" id="header-refresh-app-btn" type="button" title="Refresh App View &amp; Sync State" aria-label="Refresh App"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Refresh
@@ -8615,19 +8619,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v293";
-const APP_RUNNING_VERSION_NUM = 293;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v293";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v295";
+const APP_RUNNING_VERSION_NUM = 295;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v295";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-293.js" integrity="sha256-bOunsPfbnmZYfv4dUAAYkf1liJvMkKcKHguEm74C2tQ="></script>
+<script src="./upsc-app-295.js" integrity="sha256-pRKaY0cifAmJ7Fm0BMbTqChLBXZiKY5dQCV/aVBVaFo="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-293.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-295.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9911,10 +9915,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:293, build=recovery?'':"upscmon-20261228-v293";
+const version=recovery?0:295, build=recovery?'':"upscmon-20261228-v295";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-293.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-295.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
@@ -9931,13 +9935,31 @@ function valid(m){
  return m;
 }
 function deadline(p,ms,msg,onTimeout){return new Promise((resolve,reject)=>{let stop=false;const t=setTimeout(()=>{if(stop)return;stop=true;try{onTimeout?.()}catch(e){}reject(Error(msg));},ms);Promise.resolve(p).then(v=>{if(stop)return;stop=true;clearTimeout(t);resolve(v)},e=>{if(stop)return;stop=true;clearTimeout(t);reject(e)});});}
-async function fresh(file,ms=60000){
- const c=new AbortController(),u=new URL(file,base);u.searchParams.set('_u',String(Date.now())+'-'+Math.random().toString(36).slice(2,7));
- return deadline((async()=>{const r=await fetch(u,{cache:'no-store',signal:c.signal,credentials:'same-origin'});if(!r.ok)throw Error(file+' HTTP '+r.status);return await r.arrayBuffer();})(),ms,'Download timed out: '+file,()=>c.abort());
+async function fresh(file,ms=60000,retries=2){
+ let lastErr;
+ for(let attempt=0;attempt<=retries;attempt++){
+   if(attempt>0)await sleep(attempt===1?600:1400);
+   const c=new AbortController(),u=new URL(file,base);u.searchParams.set('_u',String(Date.now())+'-'+Math.random().toString(36).slice(2,7));
+   try{
+     return await deadline((async()=>{
+       const r=await fetch(u,{cache:'no-store',signal:c.signal,credentials:'same-origin'});
+       if(!r.ok){
+         const err=Error(file+' HTTP '+r.status);
+         err.retryable=r.status>=500||r.status===429||r.status===408;
+         throw err;
+       }
+       return await r.arrayBuffer();
+     })(),ms,'Download timed out: '+file,()=>c.abort());
+   }catch(e){
+     lastErr=e;
+     if(attempt>=retries||e.retryable===false)throw e;
+   }
+ }
+ throw lastErr||Error('Download failed: '+file);
 }
-async function manifest(){try{return valid(JSON.parse(new TextDecoder().decode(await fresh('version.json',15000))));}catch(e){throw Error('Release check failed: '+(e.message||e));}}
+async function manifest(){try{return valid(JSON.parse(new TextDecoder().decode(await fresh('version.json',25000,2))));}catch(e){throw Error('Release check failed: '+(e.message||e));}}
 async function digest(bytes){if(!crypto?.subtle)throw Error('Secure browser connection needed to verify the release');return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');}
-async function verifyFile(file,m){const bytes=await fresh(file,file==='./index.html'?90000:40000);if(await digest(bytes)!==String(m.shellHashes[file]).toLowerCase())throw Error('Hosted file mismatch: '+file+'. Upload all files together and regenerate version.json.');if(file==='./index.html'){const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+m.versionNum+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('The hosted HTML does not match version.json.');}}
+async function verifyFile(file,m){const timeoutMs=/\.(?:html|js)(?:\?|$)/i.test(file)?90000:45000;let bytes=await fresh(file,timeoutMs,2);if(await digest(bytes)!==String(m.shellHashes[file]).toLowerCase()){bytes=await fresh(file,timeoutMs,1);if(await digest(bytes)!==String(m.shellHashes[file]).toLowerCase())throw Error('Hosted file mismatch: '+file+'. Upload all files together and regenerate version.json.');}if(file==='./index.html'){const html=new TextDecoder().decode(bytes);if(!html.includes('const APP_RUNNING_VERSION_NUM = '+m.versionNum+';')||!html.includes('const CURRENT_APP_BUILD_SIG = "'+m.buildSig+'"'))throw Error('The hosted HTML does not match version.json.');}}
 function el(id){return document.getElementById(id)}
 function ensureUI(){
  let box=el('upscmon-update-panel');
@@ -9990,13 +10012,15 @@ function workerBuild(w,ms=4500){
  return new Promise(resolve=>{const ch=new MessageChannel();let done=false;const finish=v=>{if(done)return;done=true;clearTimeout(t);try{ch.port1.close()}catch(e){}resolve(typeof v==='string'?v:null);};const t=setTimeout(()=>finish(null),ms);ch.port1.onmessage=e=>finish(e.data);try{w.postMessage('UPSCMON_BUILD',[ch.port2]);}catch(e){finish(null);}});
 }
 function regMatches(r){try{return !!r&&new URL(r.scope).href===base.href;}catch(e){return false}}
-async function getReg(create=false){
+async function getReg(create=false,forceFresh=false){
  if(!navigator.serviceWorker)throw Error('This browser does not support offline installation.');
- let r=await deadline(navigator.serviceWorker.getRegistration(base.href),10000,'Service worker lookup timed out');
- if(regMatches(r))return r;
- if(!create)return null;
- if(!registrationAttempt)registrationAttempt=deadline(navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'}),25000,'Service worker registration timed out').finally(()=>registrationAttempt=null);
- try{r=await registrationAttempt}finally{registrationAttempt=null}if(!regMatches(r))throw Error('Service worker scope mismatch');return r;
+ if(!forceFresh){
+   let r=await deadline(navigator.serviceWorker.getRegistration(base.href),10000,'Service worker lookup timed out');
+   if(regMatches(r))return r;
+   if(!create)return null;
+ }
+ if(!registrationAttempt)registrationAttempt=deadline(navigator.serviceWorker.register(new URL('sw.js',base).href,{scope:base.href,updateViaCache:'none'}),30000,'Service worker registration timed out').finally(()=>registrationAttempt=null);
+ let r;try{r=await registrationAttempt}finally{registrationAttempt=null}if(!regMatches(r))throw Error('Service worker scope mismatch');return r;
 }
 function onWorkerMessage(e){
  const d=e.data;if(!busy||!target||!d||d.type!=='UPSCMON_UPDATE_PROGRESS'||d.build!==target.buildSig)return;
@@ -10009,9 +10033,10 @@ function onWorkerMessage(e){
 async function ensureWorker(m){
  if(!navigator.serviceWorker||!window.MessageChannel)throw Error('Offline installer is unavailable in this browser.');
  progressFailure='';
- const r=await getReg(true);
- const until=Date.now()+135000;
- let triedUpdate=false,settled=false,updateError='',lastUpdateAt=0,activationSent=null;
+ // Re-register with updateViaCache:'none' so Android WebView/Chrome always fetches fresh sw.js
+ let r=await getReg(true,true);
+ const until=Date.now()+240000;
+ let triedUpdate=false,retriedStale=false,settled=false,updateError='',lastUpdateAt=0,activationSent=null;
  let seen=new Map();
  async function identify(w){
    if(!w)return null;
@@ -10028,14 +10053,22 @@ async function ensureWorker(m){
      if(activationSent!==waiting){activationSent=waiting;percent=94;status('applying','Verified worker ready. Activating and checking the running worker…',m);try{waiting.postMessage('skip')}catch(e){throw Error('Could not activate the verified worker: '+e.message)}}
    }else if(!triedUpdate&&!r.installing){
      triedUpdate=true;lastUpdateAt=Date.now();
-     Promise.resolve().then(()=>deadline(r.update(),30000,'Browser update request timed out')).then(()=>settled=true,e=>{settled=true;updateError=e.message||String(e)});
+     Promise.resolve().then(()=>deadline(r.update(),45000,'Browser update request timed out')).then(()=>settled=true,e=>{settled=true;updateError=e.message||String(e)});
    }else if(!triedUpdate&&r.installing){
      // An existing registration is already downloading; do not start a competing update.
      triedUpdate=true;lastUpdateAt=Date.now();settled=true;
    }
    if(activationSent?.state==='redundant')throw Error('The verified worker became redundant before activation. Retry the release.');
-   if(triedUpdate&&settled&&!r.installing&&!r.waiting&&!activationSent&&Date.now()-lastUpdateAt>8000)throw Error(updateError||'No new service worker became available. Check that sw.js and version.json are deployed together.');
-   if(triedUpdate&&settled&&!r.installing&&r.waiting&&activationSent!==r.waiting&&Date.now()-lastUpdateAt>12000)throw Error('A different service worker is waiting. Publish matching sw.js and retry.');
+   if(triedUpdate&&settled&&!r.installing&&!activationSent&&Date.now()-lastUpdateAt>10000){
+     if(!retriedStale){
+       retriedStale=true;settled=false;lastUpdateAt=Date.now();updateError='';
+       try{r=await getReg(true,true);await deadline(r.update(),45000,'Browser update request timed out');}catch(e){updateError=e.message||String(e);}
+       settled=true;
+       continue;
+     }
+     if(r.waiting&&activationSent!==r.waiting)throw Error('A different service worker is waiting. Publish matching sw.js and retry.');
+     throw Error(updateError||'No new service worker became available. Check that sw.js and version.json are deployed together.');
+   }
    await sleep(350);
  }
  throw Error('Installation timed out while waiting for the verified service worker. Your old app is still usable.');
@@ -10050,7 +10083,9 @@ function saveCurrent(){
 }
 function navigate(m,online=false){
  percent=online?90:98;setPending(m,online);saveCurrent();status('reloading',online?'Opening the verified online version. Offline setup will be checked after launch.':'Files verified and worker activated. Opening the updated app…',m);
- const u=new URL('index.html',base);if(!recovery){u.search=location.search;u.hash=location.hash;}u.searchParams.delete('_u');if(online)u.searchParams.set('_u',String(Date.now()));
+ const u=new URL('index.html',base);if(!recovery){u.search=location.search;u.hash=location.hash;}
+ // Always cache-bust navigation URL so Android Chrome/WebView never treats same-URL replace as a no-op; verifyBoot cleans _u after launch.
+ u.searchParams.set('_u',String(Date.now()));
  clearTimeout(restartTimer);restartTimer=setTimeout(()=>{busy=false;lastFailure='worker';status('error','The app did not reopen. Tap Retry. No login or study data was cleared.',m);},15000);
  location.replace(u.href);
 }

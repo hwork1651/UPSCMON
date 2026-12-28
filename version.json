@@ -1,11 +1,11 @@
 {
-  "versionNum": 293,
-  "versionLabel": "v29.3",
-  "buildSig": "upscmon-20261228-v293",
-  "note": "Real-time live voice-to-text mic fix for Windows & Android (Hindi/Bengali/English native script)",
-  "publishedAt": "2026-12-28T08:50:00+05:30",
+  "versionNum": 295,
+  "versionLabel": "v29.5",
+  "buildSig": "upscmon-20261228-v295",
+  "note": "Android post-login + on-demand device microphone permission flow",
+  "publishedAt": "2026-12-28T09:30:00+05:30",
   "shellHashes": {
-    "./index.html": "538d4085c425542db3c5fa5357280a8859525cbd0c16f6aa8ecb1e7f1ef3ba36",
+    "./index.html": "21487e91355e45c6114321e7d0df589e48fccdfba54782b0ffca23b5ff98a8c4",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -23,7 +23,8 @@
     "./upsc-app-290.js": "3e07bb3abfa5a84396479c126c015af04341e5e4a95ee70a5e3095c5e60e8c24",
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
-    "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4"
+    "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
+    "./upsc-app-295.js": "a5129a6347227c0989ec59b404c6d3a8284b057662298e5d40257f695055685a"
   },
   "releaseFiles": [
     "./index.html",
@@ -36,6 +37,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-293.js"
+    "./upsc-app-295.js"
   ]
 }

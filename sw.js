@@ -2,25 +2,46 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v293-release-' + SCOPE_TAG;
-const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-293.js'];
+const V = 'upscmon-v295-release-' + SCOPE_TAG;
+const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-295.js'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20261228-v293';
+const BUILD = 'upscmon-20261228-v295';
 const SCOPE = new URL(self.registration.scope);
 const scopedVersions=async()=>(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
 async function prune(){const old=(await scopedVersions()).filter(k=>k!==V);await Promise.all(old.slice(2).map(k=>caches.delete(k).catch(()=>false)));}
 async function report(phase,message,percent){
  try{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const c of clients){const u=new URL(c.url);if(u.origin===SCOPE.origin&&u.pathname.startsWith(SCOPE.pathname))c.postMessage({type:'UPSCMON_UPDATE_PROGRESS',build:BUILD,phase,message:percent==null?message:percent+"% · "+message,percent});}}catch(e){}
 }
-async function boundedFetch(file,ms=40000){
- const c=new AbortController(), u=new URL(file,SCOPE);u.searchParams.set('_u',Date.now()+'-'+Math.random().toString(36).slice(2));
- let timer;try{return await Promise.race([(async()=>{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status+' for '+file);const bytes=await r.arrayBuffer();const headers=new Headers(r.headers);headers.delete('content-encoding');headers.delete('content-length');return new Response(bytes,{status:r.status,statusText:r.statusText,headers});})(),new Promise((_,reject)=>{timer=setTimeout(()=>{c.abort();reject(Error('Download timed out: '+file));},ms);})]);}finally{clearTimeout(timer);}
+async function boundedFetch(file,ms=60000,retries=2){
+ let lastErr;
+ for(let attempt=0;attempt<=retries;attempt++){
+   if(attempt>0)await new Promise(r=>setTimeout(r,attempt===1?600:1400));
+   const c=new AbortController(), u=new URL(file,SCOPE);u.searchParams.set('_u',Date.now()+'-'+Math.random().toString(36).slice(2));
+   let timer;
+   try{
+     return await Promise.race([(async()=>{
+       const r=await fetch(u,{cache:'no-store',signal:c.signal});
+       if(!r.ok){
+         const err=Error('HTTP '+r.status+' for '+file);
+         err.retryable=r.status>=500||r.status===429||r.status===408;
+         throw err;
+       }
+       const bytes=await r.arrayBuffer();
+       const headers=new Headers(r.headers);headers.delete('content-encoding');headers.delete('content-length');
+       return new Response(bytes,{status:r.status,statusText:r.statusText,headers});
+     })(),new Promise((_,reject)=>{timer=setTimeout(()=>{c.abort();const e=Error('Download timed out: '+file);e.retryable=true;reject(e);},ms);})]);
+   }catch(e){
+     lastErr=e;
+     if(attempt>=retries||e.retryable===false)throw e;
+   }finally{clearTimeout(timer);}
+ }
+ throw lastErr||Error('Download failed: '+file);
 }
 async function hash(r){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
 async function release(){
- const manifest=await boundedFetch('./version.json',15000).then(r=>r.json());
- if(manifest.buildSig!==BUILD||manifest.versionNum!==293||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
+ const manifest=await boundedFetch('./version.json',25000,2).then(r=>r.json());
+ if(manifest.buildSig!==BUILD||manifest.versionNum!==295||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
  return manifest;
 }
 self.addEventListener('install', e=>{
@@ -29,15 +50,26 @@ self.addEventListener('install', e=>{
    try{
      await report('downloading','Checking release metadata…',2);
      const m=await release(),previous=await scopedVersions();preexisting=previous.includes(V);
+     const c=await caches.open(V);wrote=true;
      let n=0;
-     const responses=await Promise.all(SHELL.map(async file=>{
+     // Sequential (1-by-1) verify & cache write prevents Android WebView/mobile-data RAM spikes & parallel timeouts.
+     for(const file of SHELL){
        const expected=m.shellHashes[file].toLowerCase();
        let verified=null;
        for(const key of previous.slice(0,3)){
          const r=await (await caches.open(key)).match(file);
          if(r&&await hash(r)===expected){verified=r;break;}
        }
-       if(!verified){const r=await boundedFetch(file,file==='./index.html'?90000:40000);if(await hash(r)!==expected)throw Error('Hosted release mismatch: '+file);verified=r;}
+       if(!verified){
+         const timeoutMs=/\.(?:html|js)(?:\?|$)/i.test(file)?90000:45000;
+         let r=await boundedFetch(file,timeoutMs,2);
+         if(await hash(r)!==expected){
+           // Retry once on transient proxy/CDN mismatch before rejecting
+           r=await boundedFetch(file,timeoutMs,1);
+           if(await hash(r)!==expected)throw Error('Hosted release mismatch: '+file);
+         }
+         verified=r;
+       }
        // Hashes alone do not prove the HTML reports the same version as the manifest.
        // Reject inconsistent releases before activation, even if their hashes are valid.
        if(file==='./index.html'){
@@ -47,16 +79,10 @@ self.addEventListener('install', e=>{
          const updater=html.match(/const version=recovery\?0:(\d+), build=recovery\?'':"([^"]+)"/);
          if(!version||Number(version[1])!==m.versionNum||!signature||signature[1]!==m.buildSig||!updater||Number(updater[1])!==m.versionNum||updater[2]!==m.buildSig)throw Error('Hosted HTML version mismatch. Publish a consistent release.');
        }
-       await report('verifying','Verified '+(++n)+' of '+SHELL.length+' release files',5+Math.floor(n*65/SHELL.length));
-       return [file,verified];
-     }));
-     const latest=await release();if(SHELL.some(f=>latest.shellHashes[f]!==m.shellHashes[f]))throw Error('Hosted files changed during installation. Retry.');
-     const c=await caches.open(V);wrote=true;
-     let saved=0;
-     for(const [file,response] of responses){
-       await c.put(file,response.clone());
-       await report('verifying','Saved '+(++saved)+' of '+SHELL.length+' files',70+Math.floor(saved*20/SHELL.length));
+       await c.put(file,verified.clone());
+       await report('verifying','Verified & saved '+(++n)+' of '+SHELL.length+' files',5+Math.floor(n*84/SHELL.length));
      }
+     const latest=await release();if(SHELL.some(f=>latest.shellHashes[f]!==m.shellHashes[f]))throw Error('Hosted files changed during installation. Retry.');
      await report('ready','All '+SHELL.length+' release files verified and saved.',92);
    }catch(err){
      if(wrote&&!preexisting)await caches.delete(V).catch(()=>false);
