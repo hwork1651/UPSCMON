@@ -1,11 +1,11 @@
 {
-  "versionNum": 307,
-  "versionLabel": "v30.7",
-  "buildSig": "upscmon-20261228-v307",
-  "note": "Classroom connection",
-  "publishedAt": "2026-12-28T19:00:00+05:30",
+  "versionNum": 308,
+  "versionLabel": "v30.8",
+  "buildSig": "upscmon-20261228-v308",
+  "note": "Classroom scenes",
+  "publishedAt": "2026-12-28T20:00:00+05:30",
   "shellHashes": {
-    "./index.html": "5881600527137fbf1bd30161f349f14f6103d32f7ecff1561eca9a89233dad09",
+    "./index.html": "ed109fb1c1bce03a89e1ec49ade4d2f0fd5d51bb2e6b3509078de6fb612f396e",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,7 @@
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-307.js": "18da6d48c694f0b5a6d21ac4e442f69a457173f876d38166cbbb42f69fafca4c"
+    "./upsc-app-308.js": "f1cb5072f4bfc6623c3836310a923cd6b13cefbda5b0774d8bf3e573aa62347f"
   },
   "releaseFiles": [
     "./index.html",
@@ -37,6 +37,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-307.js"
+    "./upsc-app-308.js"
   ]
 }
