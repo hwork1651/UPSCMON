@@ -1,11 +1,11 @@
 {
-  "versionNum": 298,
-  "versionLabel": "v29.8",
-  "buildSig": "upscmon-20261228-v298",
-  "note": "Auto voice language detection (Hindi/Bengali/English native script) + read-only indicator badge",
-  "publishedAt": "2026-12-28T10:20:00+05:30",
+  "versionNum": 299,
+  "versionLabel": "v29.9",
+  "buildSig": "upscmon-20261228-v299",
+  "note": "Windows voice detection & voice-to-text conversion fix (direct SR start, safe final-only auto-switch & fallback)",
+  "publishedAt": "2026-12-28T10:28:00+05:30",
   "shellHashes": {
-    "./index.html": "9ca99b1057dfd3fd2764509ee6f2d27b71915646238c15d0dd5511cace1fb0ce",
+    "./index.html": "b506e8d76f8748326656993df159cf789830911f0008d2434effbed0820ccda5",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -27,7 +27,8 @@
     "./upsc-app-295.js": "a5129a6347227c0989ec59b404c6d3a8284b057662298e5d40257f695055685a",
     "./upsc-app-296.js": "8b4452b6b7275d4fac9fefe46c284909518f04594b4aae7fbb47a304a7570991",
     "./upsc-app-297.js": "a584ee9aeb3d6c9ca93ae7043e9b9142686e1ba3c381a0773c0f4cee4a803f0f",
-    "./upsc-app-298.js": "6ea935ee93b08a7e8221853859af21fbeddbd0e32d98658fdbe126375372c9a2"
+    "./upsc-app-298.js": "6ea935ee93b08a7e8221853859af21fbeddbd0e32d98658fdbe126375372c9a2",
+    "./upsc-app-299.js": "484e1dcb594c2f5428b0a309785be968ebdb9e65e396554e19f138441627a533"
   },
   "releaseFiles": [
     "./index.html",
@@ -40,6 +41,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-298.js"
+    "./upsc-app-299.js"
   ]
 }
