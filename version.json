@@ -1,11 +1,11 @@
 {
-  "versionNum": 295,
-  "versionLabel": "v29.5",
-  "buildSig": "upscmon-20261228-v295",
-  "note": "Android post-login + on-demand device microphone permission flow",
-  "publishedAt": "2026-12-28T09:30:00+05:30",
+  "versionNum": 296,
+  "versionLabel": "v29.6",
+  "buildSig": "upscmon-20261228-v296",
+  "note": "Android hardware mic connection (green dot), direct-gesture permission pop-up & Mic On / Listening status",
+  "publishedAt": "2026-12-28T09:46:00+05:30",
   "shellHashes": {
-    "./index.html": "21487e91355e45c6114321e7d0df589e48fccdfba54782b0ffca23b5ff98a8c4",
+    "./index.html": "3765ad52abbd3b1ef13637db21b1fc31a39d77dc6a53e3fe993480e26f63c906",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,8 @@
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-295.js": "a5129a6347227c0989ec59b404c6d3a8284b057662298e5d40257f695055685a"
+    "./upsc-app-295.js": "a5129a6347227c0989ec59b404c6d3a8284b057662298e5d40257f695055685a",
+    "./upsc-app-296.js": "8b4452b6b7275d4fac9fefe46c284909518f04594b4aae7fbb47a304a7570991"
   },
   "releaseFiles": [
     "./index.html",
@@ -37,6 +38,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-295.js"
+    "./upsc-app-296.js"
   ]
 }
