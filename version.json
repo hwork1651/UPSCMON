@@ -1,11 +1,11 @@
 {
-  "versionNum": 309,
-  "versionLabel": "v30.9",
-  "buildSig": "upscmon-20261228-v309",
-  "note": "Question-specific Classroom diagrams",
+  "versionNum": 310,
+  "versionLabel": "v31.0",
+  "buildSig": "upscmon-20261228-v310",
+  "note": "Whiteboard and voice matching",
   "publishedAt": "2026-12-28T21:00:00+05:30",
   "shellHashes": {
-    "./index.html": "100d4af0b0cde484964731e3fc8609be2c64513ccf5bfb4ee330b3821864a2f0",
+    "./index.html": "0364d62ce492e2a3c138cb6d898dfd35fb920897d09172231a2a60221bd8600f",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,9 @@
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-309.js": "6ac8e92f2a3230a86dea82c49f529a66ee6f969aa2ab40f10901b80ae8c2751d"
+    "./upsc-app-310.js": "598fc7770be0e60fa48d054dfc7cbfe6eadbc82254b18373b4eafcaad9114665",
+    "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
+    "./whiteboard.js": "a59ecb28ac7e52c435822db1476bcc6588191c0a33e00609c8557efdcb4f96c7"
   },
   "releaseFiles": [
     "./index.html",
@@ -37,6 +39,8 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-309.js"
+    "./upsc-app-310.js",
+    "./whiteboard-config.js",
+    "./whiteboard.js"
   ]
 }
