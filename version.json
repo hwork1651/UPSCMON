@@ -1,11 +1,11 @@
 {
-  "versionNum": 312,
-  "versionLabel": "v31.2",
-  "buildSig": "upscmon-20261228-v312",
-  "note": "Whiteboard tutor voice, CSAT, pen and diagram focus",
-  "publishedAt": "2026-12-28T22:10:00+05:30",
+  "versionNum": 313,
+  "versionLabel": "v31.3",
+  "buildSig": "upscmon-20261228-v313",
+  "note": "Whiteboard release file mismatch fix",
+  "publishedAt": "2026-12-28T22:12:00+05:30",
   "shellHashes": {
-    "./index.html": "531f50e1b2d7af78255ba130318492a139abfc724ef371a164972c31c7e90b6c",
+    "./index.html": "16448c5d9a465c2da4ea719719da9bd91cbe3f1653293c62c6f568adbf384acc",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -26,7 +26,7 @@
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
     "./upsc-app-310.js": "598fc7770be0e60fa48d054dfc7cbfe6eadbc82254b18373b4eafcaad9114665",
     "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
-    "./whiteboard.js": "f8d2f79eb634ca433753c306bfa8cb00afb6744d985bf9efd235f6c710a4d5bd"
+    "./whiteboard-313.js": "f8d2f79eb634ca433753c306bfa8cb00afb6744d985bf9efd235f6c710a4d5bd"
   },
   "releaseFiles": [
     "./index.html",
@@ -41,6 +41,6 @@
     "./upsc-data-270-b.js",
     "./upsc-app-310.js",
     "./whiteboard-config.js",
-    "./whiteboard.js"
+    "./whiteboard-313.js"
   ]
 }
