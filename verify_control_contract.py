@@ -5,7 +5,7 @@ This guard is not a security boundary against someone who can rewrite the reposi
 import pathlib,re,json
 root=pathlib.Path(__file__).resolve().parent
 c=json.loads((root/'CONTROL_PLANE_CONTRACT.json').read_text())
-html=(root/'index.html').read_text()+(root/'upsc-app-303.js').read_text();config=(root/'ai-config.js').read_text();server=(root/'backend/ContentSync.gs').read_text()
+html=(root/'index.html').read_text()+(root/'upsc-app-304.js').read_text();config=(root/'ai-config.js').read_text();server=(root/'backend/ContentSync.gs').read_text()
 checks=[
  (f"const DEFAULT_APPS_SCRIPT_OTP_URL = \"{c['defaultControlEndpoint']}\"" in html,"Default control endpoint changed"),
  (re.search(r'window\.UPSCMON_CONTENT_ENDPOINT\s*=\s*["\']([^"\']*)["\']',config).group(1)==c["explicitContentEndpoint"],"Explicit control endpoint changed"),

@@ -1,11 +1,11 @@
 {
-  "versionNum": 303,
-  "versionLabel": "v30.3",
-  "buildSig": "upscmon-20261228-v303",
-  "note": "Classroom animated whiteboard",
-  "publishedAt": "2026-12-28T15:00:00+05:30",
+  "versionNum": 304,
+  "versionLabel": "v30.4",
+  "buildSig": "upscmon-20261228-v304",
+  "note": "Interactive Classroom lessons",
+  "publishedAt": "2026-12-28T16:00:00+05:30",
   "shellHashes": {
-    "./index.html": "d500479793a609f6c2a798b0ec8171aaadd76e6c322fdaafc1ac5989b0862013",
+    "./index.html": "f3dc5360fddd7b04137e827a653f8d017653aef941a9ee9b5826233a635305b1",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,7 @@
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-303.js": "f18ba2ec779230506b9012e18a0dcab4396eb491f4fdcdb8c728269aa252fe6b"
+    "./upsc-app-304.js": "3e4730651da2d1e44bfab5c3cdc0ef2e586769c453e08954d48c5c4607e8b10c"
   },
   "releaseFiles": [
     "./index.html",
@@ -37,6 +37,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-303.js"
+    "./upsc-app-304.js"
   ]
 }
