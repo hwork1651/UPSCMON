@@ -3011,7 +3011,7 @@ function doPost(e) {
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-slate-900 text-amber-200 border-slate-700 hover:bg-slate-800 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg> Tools
         </button>
-        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v29.9</button>
+        <button translate="no" lang="en" id="user-running-version" data-no-translate="true" type="button" title="Installed version — check for updates" class="px-2 py-1 text-xs font-bold rounded-lg border bg-white text-slate-800">v30.0</button>
         <button translate="no" lang="en" id="header-refresh-app-btn" type="button" title="Refresh App View &amp; Sync State" aria-label="Refresh App"
           class="px-2.5 py-1.5 text-xs sm:text-sm font-bold rounded-lg border bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-700 shadow-sm transition-all">
           <svg class="upsc-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Refresh
@@ -4152,9 +4152,9 @@ function doPost(e) {
           <div id="faculty-playback-status" data-no-translate="true" translate="no" role="status" hidden class="text-xs font-semibold text-indigo-800 rounded bg-indigo-50 px-2 py-1" style="max-height:38px;overflow:auto"></div>
           <!-- Live Voice Assistant Status Banner -->
           <div id="faculty-mic-choices" data-no-translate="true" translate="no" role="group" aria-label="Other matches" hidden style="display:flex;gap:6px;overflow:auto;margin-bottom:5px"></div>
-          <div id="faculty-voice-status" role="status" aria-live="polite" data-no-translate="true" translate="no" class="hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
-            <span id="faculty-voice-status-text" class="min-w-0 flex-1">🟢 Mic On</span>
-            <span id="mic-lang-293" data-no-translate="true" translate="no" aria-label="Detected voice language" class="inline-flex items-center px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold shrink-0">🌐 Auto</span>
+          <div id="faculty-voice-status" data-stream-desktop="false" role="status" aria-live="polite" data-no-translate="true" translate="no" class="hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800">
+            <span id="faculty-voice-status-text" class="min-w-0 flex-1">Mic On</span>
+            <span id="mic-note-296" class="text-xs"></span>
             <button hidden type="button" id="mic-retry-264" data-no-translate="true">Retry Mic</button>
             <button hidden type="button" id="mic-discard-258" class="text-xs font-bold text-rose-800" data-no-translate="true">Discard</button>
             <button id="faculty-voice-cancel-btn" type="button" class="text-[11px] font-bold underline text-rose-700 hover:text-rose-900 shrink-0" data-no-translate="true" translate="no">Stop Mic</button>
@@ -4286,7 +4286,11 @@ function doPost(e) {
         <span class="text-sm font-bold tracking-wide truncate">AI Faculty Live</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <span id="flv-mic-lang-293" data-no-translate="true" translate="no" aria-label="Detected voice language" class="inline-flex items-center px-2 py-1 rounded-lg bg-slate-800 text-amber-200 border border-slate-700 text-xs font-semibold shrink-0">🌐 Auto</span>
+        <select id="flv-mic-lang-293" aria-label="Live Mic Language" class="text-xs font-semibold bg-slate-800 text-amber-200 border border-slate-700 rounded-lg px-1.5 py-1 focus:outline-none">
+          <option value="hi-IN">हिन्दी</option>
+          <option value="bn-IN">বাংলা</option>
+          <option value="en-IN">EN</option>
+        </select>
         <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[175px] truncate">
           <option value="priya_in" selected>Indian Female · Priya style</option>
           <option value="jarvis_uk">British Male · JARVIS style</option>
@@ -8611,19 +8615,19 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v299";
-const APP_RUNNING_VERSION_NUM = 299;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v299";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261228-v300";
+const APP_RUNNING_VERSION_NUM = 300;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261228-v300";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
-<script src="./upsc-app-299.js" integrity="sha256-SE4dy1lML1QosKMJeFvpaOvbnmXjllVOGfE4RBYnpTM="></script>
+<script src="./upsc-app-300.js" integrity="sha256-lIHN6SBuz8DLOVpQRuFveeQ5AN8rd7pg9vj+KUENb58="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-299.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-300.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9907,10 +9911,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:299, build=recovery?'':"upscmon-20261228-v299";
+const version=recovery?0:300, build=recovery?'':"upscmon-20261228-v300";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-299.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-300.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
