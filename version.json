@@ -1,11 +1,11 @@
 {
-  "versionNum": 300,
-  "versionLabel": "v30.0",
-  "buildSig": "upscmon-20261228-v300",
-  "note": "Live microphone input",
-  "publishedAt": "2026-12-28T13:00:00+05:30",
+  "versionNum": 302,
+  "versionLabel": "v30.2",
+  "buildSig": "upscmon-20261228-v302",
+  "note": "Dedicated Live AI Classroom backend",
+  "publishedAt": "2026-12-28T14:00:00+05:30",
   "shellHashes": {
-    "./index.html": "a395d30ff271dc7a6b92328782e54fdbce165f59ccace38b35ac5314092a41eb",
+    "./index.html": "123d98e10399172a86fa6718cb4df214b6b4cbda2af2be7950106421154d61c2",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,7 @@
     "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
     "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
     "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-300.js": "9481cde9206ecfc0cb395a5046e16f79e43900df2b77ba60f6f8fe29410d6f9f"
+    "./upsc-app-302.js": "9bc9a3b110490fd8f92f3783b1c3bd8f9cd13f456cefccfb69ccfe25aa20c8ee"
   },
   "releaseFiles": [
     "./index.html",
@@ -37,6 +37,6 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-300.js"
+    "./upsc-app-302.js"
   ]
 }
