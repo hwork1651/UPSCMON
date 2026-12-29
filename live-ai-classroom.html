@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0" />
+  <title>Live AI Classroom — UPSC CSE Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700&family=Kalam:wght@400;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Inter','Noto Sans Devanagari','Noto Sans Bengali',sans-serif; background: #FBF7EE; color: #262626; }
+    .font-gossip { font-family: 'Caveat','Kalam','Noto Sans Devanagari','Noto Sans Bengali',cursive; }
+    .font-hand { font-family: 'Patrick Hand','Kalam','Noto Sans Devanagari','Noto Sans Bengali',cursive; }
+    .theme-gossip { background-color: #FBF7EE; background-image: radial-gradient(rgba(160,148,126,0.24) 1.1px, transparent 1.1px); background-size: 26px 26px; }
+    .theme-lecture { background-color: #F6F4EE; background-image: radial-gradient(#D8D1C2 1.4px, transparent 1.4px); background-size: 22px 22px; }
+    .theme-caveman { background-color: #EFE1C4; background-image: radial-gradient(#CBB382 1.6px, transparent 1.6px); background-size: 26px 26px; }
+    @keyframes puffBurst { 0%{opacity:0;transform:scale(0.35)} 40%{opacity:0.98;transform:scale(1.12)} 100%{opacity:0;transform:scale(1.5)} }
+    .puff-active { animation: puffBurst 0.58s cubic-bezier(0.22,1,0.36,1) forwards; }
+    @keyframes gentleBob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+    @keyframes blinkEyes { 0%,92%,100%{transform:scaleY(1)} 96%{transform:scaleY(0.1)} }
+    @keyframes talkMouth { 0%,100%{ry:2px} 50%{ry:7px} }
+    @keyframes scoldBounce { 0%,100%{transform:translateY(0) rotate(0deg)} 25%{transform:translateY(-4px) rotate(-4deg)} 75%{transform:translateY(-3px) rotate(4deg)} }
+    @keyframes shakeWrong { 0%,100%{transform:translateX(0)} 25%,75%{transform:translateX(-6px)} 50%{transform:translateX(6px)} }
+    @keyframes pulsePlay { 0%,100%{box-shadow:0 0 0 0 rgba(47,79,143,0.48)} 50%{box-shadow:0 0 0 9px rgba(47,79,143,0)} }
+    .anim-bob { animation: gentleBob 2.6s ease-in-out infinite; }
+    .anim-blink { transform-box: fill-box; transform-origin: center; animation: blinkEyes 3.3s infinite; }
+    .anim-talk { transform-box: fill-box; transform-origin: center; animation: talkMouth 0.22s ease-in-out infinite; }
+    .mascot-scold { animation: scoldBounce 0.32s ease-in-out infinite; }
+    .wrong-shake { animation: shakeWrong 0.35s ease-in-out; }
+    .play-hint-pulse { animation: pulsePlay 2s ease-in-out infinite; }
+    #penOverlay { position: fixed; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none; z-index: 45; transform-origin: 0 0; will-change: transform, opacity; transition: opacity 0.2s ease; }
+    #penShadow, #penInkDot, #penBody { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+    #penBody { width: 0; height: 0; }
+    #penShadow { width: 20px; height: 8px; margin-left: -4px; margin-top: -3px; border-radius: 999px; background: rgba(30,26,20,0.24); filter: blur(2.5px); }
+    #penInkDot { width: 8px; height: 8px; margin-left: -4px; margin-top: -4px; border-radius: 999px; opacity: 0; }
+    .karaoke-active { background: #FEF08A; color: #1F2937; font-weight: 700; padding: 0 4px; border-radius: 5px; }
+    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(120,110,95,0.28); border-radius: 999px; }
+    .no-scroll::-webkit-scrollbar { display: none; }
+    .no-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+    .stage-paused * { animation-play-state: paused !important; }
+    .board-expanded aside { display: none !important; }
+    .board-expanded #boardSvg { max-width: 1380px !important; max-height: 820px !important; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- TOP TOOLBAR -->
+  <header class="h-12 shrink-0 flex items-center justify-between gap-1.5 px-2 sm:px-3.5 bg-white/95 backdrop-blur-md border-b border-[#E6DFD2] z-40">
+    <button id="openTopicsBtn" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5F0E6] hover:bg-[#EAE2D3] text-xs font-semibold text-[#3C3831] transition shrink-0">
+      <span>☰</span><span>Syllabus</span>
+    </button>
+    <div class="flex items-center bg-[#F3EFE6] p-0.5 rounded-full border border-[#E4DDD0] shrink-0">
+      <button data-mode="gossip" class="mode-tab px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition">Gossip</button>
+      <button data-mode="lecture" class="mode-tab px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition">Lecture</button>
+      <button data-mode="caveman" class="mode-tab px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition">Caveman</button>
+    </div>
+    <div class="flex items-center gap-1 shrink-0">
+      <select id="penStyleSelect" class="px-2 py-1 rounded-full border border-[#E0D9CA] bg-white text-[11px] font-semibold text-[#3C3831] cursor-pointer" title="Slim Pen (No Hand)">
+        <option value="marker">🖊 Slim Marker</option>
+        <option value="stylus">✒ Fine Stylus</option>
+        <option value="off">Off</option>
+      </select>
+      <button id="penSfxBtn" class="hidden sm:inline-flex px-2 py-1 rounded-full border border-[#E0D9CA] bg-white text-[11px] font-semibold text-[#3C3831]">Pen SFX: ON</button>
+      <button id="langBtn" class="px-2 py-1 rounded-full border border-[#E0D9CA] bg-white text-[11px] font-semibold text-[#3C3831]">EN</button>
+      <button id="personaBtn" class="hidden sm:inline-flex px-2 py-1 rounded-full border border-[#E0D9CA] bg-white text-[11px] font-semibold text-[#3C3831]">Priya</button>
+      <button id="expandBoardBtn" class="hidden lg:inline-flex px-2 py-1 rounded-full border border-[#E0D9CA] bg-white text-[11px] font-semibold text-[#3C3831]">⛶ Big</button>
+      <button id="openSettingsBtn" class="w-7 h-7 flex items-center justify-center rounded-full border border-[#E0D9CA] bg-white text-xs font-bold text-[#3C3831]" title="Isolated API Setup">⋯</button>
+    </div>
+  </header>
+
+  <!-- DEDICATED QUESTION & TOPIC SEARCH BAR -->
+  <section id="classroomSearchBar" class="relative shrink-0 px-2 sm:px-3.5 py-1.5 bg-[#FFFDF8] border-b border-[#E6DFD2] z-40">
+    <div class="max-w-5xl mx-auto flex items-center gap-1.5">
+      <select id="searchPaperFilter" class="px-2 py-1.5 rounded-xl border border-[#E0D9CA] bg-[#FAF6ED] text-[11px] font-bold text-[#3C3831] shrink-0">
+        <option value="All">All Papers</option>
+        <option value="Prelims">Prelims</option>
+        <option value="CSAT">CSAT</option>
+        <option value="Essay">Essay</option>
+        <option value="GS-I">GS-I</option>
+        <option value="GS-II">GS-II</option>
+        <option value="GS-III">GS-III</option>
+        <option value="GS-IV">GS-IV</option>
+        <option value="Science">Science</option>
+      </select>
+      <div class="relative flex-1 min-w-0 flex items-center">
+        <span class="absolute left-2.5 text-xs opacity-60 pointer-events-none">🔍</span>
+        <input id="questionSearchInput" type="text" autocomplete="off" placeholder="Search any UPSC question, PYQ, Article, or CSAT trick..." class="w-full pl-7 pr-14 py-1.5 rounded-xl bg-white border border-[#DCD3C2] text-xs focus:outline-none focus:ring-2 focus:ring-[#3E6B4F]" />
+        <button id="searchClearBtn" class="hidden absolute right-8 w-5 h-5 rounded-full hover:bg-[#EFEAE0] text-xs font-bold text-[#7E7669]">&times;</button>
+        <button id="searchMicBtn" class="absolute right-1.5 w-6 h-6 rounded-full hover:bg-[#EFEAE0] text-xs" title="Voice Search">🎤</button>
+      </div>
+      <button id="searchGoBtn" class="px-3 py-1.5 rounded-xl bg-[#3E6B4F] hover:bg-[#2F533D] text-white text-xs font-semibold shrink-0">Search / Draw</button>
+    </div>
+    <div id="searchDropdown" class="hidden absolute left-2 right-2 sm:left-1/2 sm:-translate-x-1/2 sm:w-[92%] max-w-4xl top-full mt-1 bg-[#FFFDF8] border border-[#DCD3C2] rounded-2xl shadow-2xl overflow-hidden z-[42] max-h-[60vh] flex flex-col"></div>
+  </section>
+
+  <!-- ARROW-SCROLLABLE SYLLABUS NAVIGATION BAR -->
+  <div class="h-10 shrink-0 flex items-center gap-1 px-1.5 sm:px-2.5 bg-[#FAF6ED] border-b border-[#E6DFD2] z-30">
+    <button id="stripLeftBtn" class="w-7 h-7 shrink-0 rounded-full bg-white hover:bg-[#EFEAE0] border border-[#DFD7C8] text-[#3C3831] text-xs font-bold flex items-center justify-center shadow-sm disabled:opacity-30">◀</button>
+    <nav id="subjectStrip" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scroll scroll-smooth py-1"></nav>
+    <button id="stripRightBtn" class="w-7 h-7 shrink-0 rounded-full bg-white hover:bg-[#EFEAE0] border border-[#DFD7C8] text-[#3C3831] text-xs font-bold flex items-center justify-center shadow-sm disabled:opacity-30">▶</button>
+  </div>
+
+  <!-- MAIN SPLIT WORKSPACE -->
+  <div id="workspaceSplit" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+    <main id="canvasStage" class="theme-gossip relative flex-1 min-h-[56%] lg:min-h-0 flex flex-col items-center justify-center overflow-hidden">
+      <div class="absolute top-2 left-3 sm:left-4 z-10 pointer-events-none max-w-[68%]">
+        <span id="subjectBadge" class="inline-block px-2 py-0.5 rounded-full text-[9.5px] font-bold uppercase tracking-wider bg-[#DC2626]/15 text-[#991B1B]">Medical / Bio</span>
+        <h1 id="boardTitle" class="font-gossip text-xl sm:text-3xl font-bold leading-none text-[#3E6B4F] mt-0.5">the heart's 24/7 pump</h1>
+        <p id="boardSubtitle" class="font-hand text-[11px] sm:text-sm opacity-75 truncate">blue blood in · red blood out.</p>
+      </div>
+      <div id="modeBadge" class="absolute top-2 right-3 sm:right-4 z-10 px-2.5 py-1 rounded-full text-[10px] font-bold shadow-sm bg-[#3E6B4F] text-white">GOSSIP MODE</div>
+      <div id="ecgHud" class="hidden absolute top-10 right-3 sm:right-4 z-20 bg-[#0F172A]/90 border border-[#334155] rounded-xl px-2.5 py-1.5 shadow-lg text-[#4ADE80] w-32">
+        <div class="flex justify-between text-[9px] font-mono opacity-80"><span>ECG LIVE</span><span>72 BPM</span></div>
+        <svg viewBox="0 0 120 26" class="w-full h-5"><path d="M0 14 L22 14 L28 10 L33 18 L40 2 L47 24 L53 14 L74 14 L82 9 L90 14 L120 14" fill="none" stroke="#4ADE80" stroke-width="2"/></svg>
+      </div>
+      <div id="voiceWarnBadge" class="hidden absolute top-16 left-4 z-20 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[10px] font-semibold text-amber-900">⚠ Device voice fallback</div>
+
+      <div class="w-full h-full flex items-center justify-center px-1.5 sm:px-3 pt-12 pb-24 sm:pb-20">
+        <svg id="boardSvg" viewBox="0 0 900 540" class="w-full h-full max-w-[1280px] max-h-[780px] overflow-visible"></svg>
+      </div>
+
+      <div id="puffOverlay" class="hidden pointer-events-none absolute inset-0 z-40 flex items-center justify-center">
+        <svg viewBox="0 0 360 260" class="w-64 h-48 drop-shadow-xl">
+          <g fill="#fff" stroke="#2A221C" stroke-width="4"><circle cx="100" cy="145" r="52"/><circle cx="165" cy="98" r="68"/><circle cx="242" cy="142" r="56"/></g>
+          <text x="180" y="148" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="36" font-weight="700" fill="#E0522A">POOF!</text>
+        </svg>
+      </div>
+
+      <!-- Corner Tutor Mascot (Priya / Jarvis with Scolding Expression) -->
+      <button id="mascotBtn" class="absolute bottom-14 sm:bottom-12 right-3 sm:right-5 z-20 w-14 h-14 sm:w-20 sm:h-20 focus:outline-none" title="Click for Quick Quiz">
+        <svg viewBox="0 0 120 120" class="w-full h-full overflow-visible drop-shadow-md">
+          <g id="mascotBobGroup" class="anim-bob">
+            <ellipse cx="60" cy="86" rx="26" ry="20" fill="#3E8EF7" stroke="#234B8E" stroke-width="3"/>
+            <path d="M36 42 L26 14 L52 30 Z M84 42 L94 14 L68 30 Z" fill="#3E8EF7" stroke="#234B8E" stroke-width="3"/>
+            <ellipse cx="60" cy="52" rx="31" ry="26" fill="#3E8EF7" stroke="#234B8E" stroke-width="3"/>
+            <g class="anim-blink">
+              <ellipse cx="47" cy="48" rx="9" ry="10" fill="#fff" stroke="#234B8E" stroke-width="2.2"/>
+              <ellipse cx="73" cy="48" rx="9" ry="10" fill="#fff" stroke="#234B8E" stroke-width="2.2"/>
+              <circle cx="48" cy="49" r="4.8" fill="#1E293B"/><circle cx="72" cy="49" r="4.8" fill="#1E293B"/>
+            </g>
+            <g id="mascotBrows" class="hidden">
+              <line x1="36" y1="36" x2="55" y2="43" stroke="#991B1B" stroke-width="3.6" stroke-linecap="round"/>
+              <line x1="84" y1="36" x2="65" y2="43" stroke="#991B1B" stroke-width="3.6" stroke-linecap="round"/>
+            </g>
+            <g id="mascotScoldBadge" class="hidden">
+              <circle cx="102" cy="24" r="14" fill="#DC2626" stroke="#fff" stroke-width="2"/>
+              <text x="102" y="30" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="18" fill="#fff">!</text>
+            </g>
+            <ellipse id="mascotMouth" cx="60" cy="61" rx="6" ry="2.2" fill="#234B8E"/>
+          </g>
+        </svg>
+        <span id="mascotLabel" class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-2 rounded-full bg-white/95 border border-[#CBD5E1] text-[9px] font-bold text-[#1E3A8A]">Priya</span>
+      </button>
+
+      <div class="absolute bottom-12 sm:bottom-11 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-2xl flex justify-center pointer-events-none">
+        <div id="captionBox" class="px-4 py-1.5 rounded-full bg-white/95 border border-[#E4DDD0] shadow-md text-center text-xs sm:text-[13.5px] leading-snug">
+          Click <b>▶ Teach</b> or search any UPSC question above!
+        </div>
+      </div>
+
+      <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-md border border-[#E4DDD0] shadow-md">
+        <button id="prevBtn" class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#F3EFE6] text-xs font-bold">⏮</button>
+        <button id="playBtn" class="play-hint-pulse px-3.5 py-1 rounded-full bg-[#2F4F8F] hover:bg-[#233E73] text-white text-xs font-semibold flex items-center gap-1">
+          <span id="playIcon">▶</span><span id="playLabel">Teach</span>
+        </button>
+        <button id="nextBtn" class="w-7 h-7 flex items-center justify-center rounded-full hover:bg-[#F3EFE6] text-xs font-bold">⏭</button>
+        <button id="replayPenBtn" class="px-2 py-1 rounded-full bg-[#ECFDF5] text-[#065F46] text-[11px] font-bold">↻ Pen</button>
+        <button id="speedBtn" class="px-2 py-1 rounded-full hover:bg-[#F3EFE6] text-[11px] font-bold">1.15×</button>
+        <button id="interruptBtn" class="px-2 py-1 rounded-full bg-[#FEF3C7] text-[#92400E] text-[11px] font-semibold">Wait…</button>
+        <span id="stepCounter" class="text-[11px] font-semibold text-[#7E7669] px-1">1/5</span>
+      </div>
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="w-full lg:w-[305px] xl:w-[340px] shrink-0 h-[34%] lg:h-full bg-[#FFFDF8] border-t lg:border-t-0 lg:border-l border-[#E6DFD2] flex flex-col overflow-hidden">
+      <div class="px-3 py-2 border-b border-[#EFEAE0] flex items-center justify-between gap-1.5 bg-[#FBF7EE]">
+        <div class="min-w-0">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-[#3C3831]">Solved Answer Flow</h2>
+          <p id="flowLessonName" class="text-[11px] text-[#7E7669] truncate">Human Heart · Medical / Bio</p>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="openQuizBtn" class="px-2 py-1 rounded-full bg-[#FEF3C7] border border-[#F59E0B]/40 text-[#92400E] text-[10px] font-bold">? Quiz</button>
+          <button id="exportPngBtn" class="px-2 py-1 rounded-full bg-[#2F4F8F] text-white text-[10px] font-semibold">⬇ PNG</button>
+        </div>
+      </div>
+      <div id="askStatusBanner" class="hidden px-3 py-1.5 text-[10.5px] font-semibold border-b border-[#E6DFD2] bg-[#FEF3C7] text-[#92400E] flex items-center justify-between gap-2">
+        <span id="askStatusText" class="truncate">Ready</span>
+        <button id="freshDrawBtn" class="hidden shrink-0 px-2 py-0.5 rounded-full bg-white border border-[#D97706]/40 text-[9.5px] font-bold text-[#92400E]">✨ Draw Fresh</button>
+      </div>
+      <div id="quizPanel" class="hidden border-b border-[#E6DFD2] bg-[#FFFBEB] p-2.5 space-y-2 max-h-[55%] overflow-y-auto thin-scroll"></div>
+      <div id="flowchartList" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2"></div>
+      <div class="p-2.5 border-t border-[#EFEAE0] bg-[#FAF7F0] space-y-1.5">
+        <select id="askSubjectSelect" class="w-full px-2 py-1 rounded-lg bg-white border border-[#E0D9CA] text-[10.5px] font-semibold text-[#3C3831]">
+          <option value="auto">Subject: Auto-detect (Full UPSC Syllabus)</option>
+          <option value="Prelims · GS Paper-I">Prelims · GS Paper-I</option>
+          <option value="Preliminary CSAT">Prelims · CSAT (20s Fast Tricks)</option>
+          <option value="Mains Paper-I · Essay">Mains · Essay</option>
+          <option value="GS-I · History / Geo / Society / Art & Culture">Mains · GS-I</option>
+          <option value="GS-II · Constitution / Polity / Governance / IR">Mains · GS-II</option>
+          <option value="GS-III · Economy / Agri / Env / SciTech / Security">Mains · GS-III</option>
+          <option value="GS-IV · Ethics / Integrity / Case Studies">Mains · GS-IV</option>
+        </select>
+        <div class="flex items-center gap-1.5">
+          <input id="quickAskInput" type="text" placeholder="Ask ANY UPSC question (draw + write live)..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-[#E0D9CA] text-xs" />
+          <button id="quickAskBtn" class="px-3 py-1.5 rounded-xl bg-[#3E6B4F] text-white text-xs font-semibold shrink-0">Draw</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="penOverlay" aria-hidden="true"></div>
+
+  <!-- SYLLABUS MODAL -->
+  <div id="topicsModal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="bg-[#FBF7EE] border border-[#E4DDD0] rounded-3xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="p-4 border-b border-[#E6DFD2] flex items-center justify-between bg-white/70">
+        <h2 class="font-gossip text-3xl font-bold text-[#262626] leading-none">UPSC CSE Live-Pen Syllabus</h2>
+        <button id="closeTopicsBtn" class="w-8 h-8 rounded-full hover:bg-[#ECE6D8] text-xl">&times;</button>
+      </div>
+      <div id="topicsGrid" class="flex-1 overflow-y-auto thin-scroll p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ISOLATED API SETUP MODAL -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-[#FBF7EE] border border-[#E4DDD0] rounded-3xl max-w-md w-full shadow-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-gossip text-2xl font-bold text-[#262626]">Isolated API Setup</h3>
+        <button id="closeSettingsBtn" class="w-8 h-8 rounded-full hover:bg-[#ECE6D8] text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-[#7E7669]">Stored locally under <code>wt_isolated_*</code> keys only. Wired to standalone <code>UPSCMON-BOARD-1</code> v31.4.</p>
+      <input id="apiEndpointInput" type="url" placeholder="Apps Script /exec URL" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E0D9CA] text-xs" />
+      <input id="apiAdminTokenInput" type="password" placeholder="Developer Admin Token (optional)" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E0D9CA] text-xs" />
+      <input id="apiKeyInput" type="password" placeholder="Standalone Gemini API Key (optional)" class="w-full px-3 py-2 rounded-xl bg-white border border-[#E0D9CA] text-xs" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button id="clearApiBtn" class="px-3 py-1.5 rounded-lg border border-[#E0D9CA] text-xs font-semibold text-[#9A3412]">Clear</button>
+        <button id="saveApiBtn" class="px-4 py-1.5 rounded-lg bg-[#3E6B4F] text-white text-xs font-semibold">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const LANGS = ["en", "hi", "bn"];
+    const LANG_LABELS = { en: "EN", hi: "हिन्दी", bn: "বাংলা" };
+    const SPEEDS = [0.85, 1, 1.15, 1.25, 1.5];
+    const DEFAULT_WEB_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjLmGkIbtXSaZssUdqGY3T1b0kMjtUO4pyqtSDTm7Vm9pwIBkiWwHOAzfYEdTbwip3tA/exec";
+
+    const state = {
+      lessonId: "heart", customLesson: null, mode: "gossip", lang: "en", persona: "priya",
+      penStyle: "marker", penSfx: true, boardExpanded: false, speedIdx: 2, stepIdx: 0,
+      genId: 0, lastQuery: "", quizOpen: false, scoldTimer: null, isPlaying: false, isPaused: false,
+      abortCtrl: null, timer: null, karaokeTimer: null
+    };
+
+    const apiCfg = {
+      endpoint: DEFAULT_WEB_SCRIPT_URL, key: "", adminToken: "", sessionToken: "",
+      load() {
+        let hostUrl = "";
+        try {
+          const cfg = window.WHITEBOARD_CONFIG || (window.parent && window.parent !== window && window.parent.WHITEBOARD_CONFIG);
+          if (cfg && typeof cfg.scriptUrl === "string") hostUrl = cfg.scriptUrl.trim();
+        } catch (e) {}
+        try {
+          const ep = localStorage.getItem("wt_isolated_endpoint");
+          this.endpoint = (ep && ep.trim()) ? ep.trim() : (hostUrl || DEFAULT_WEB_SCRIPT_URL);
+          this.key = (localStorage.getItem("wt_isolated_key") || "").trim();
+          this.adminToken = (localStorage.getItem("wt_isolated_admin_token") || "").trim();
+        } catch (e) { this.endpoint = hostUrl || DEFAULT_WEB_SCRIPT_URL; }
+      },
+      save(endpoint, key, adminToken) {
+        const ep = (endpoint || "").trim(), k = (key || "").trim();
+        const adm = (adminToken !== undefined ? adminToken : this.adminToken || "").trim();
+        this.endpoint = ep || DEFAULT_WEB_SCRIPT_URL; this.key = k; this.adminToken = adm;
+        try {
+          if (ep) localStorage.setItem("wt_isolated_endpoint", ep); else localStorage.removeItem("wt_isolated_endpoint");
+          if (k) localStorage.setItem("wt_isolated_key", k); else localStorage.removeItem("wt_isolated_key");
+          if (adm) localStorage.setItem("wt_isolated_admin_token", adm); else localStorage.removeItem("wt_isolated_admin_token");
+        } catch (e) {}
+      }
+    };
+    apiCfg.load();
+
+    window.addEventListener("message", e => {
+      if (!e || !e.data || e.data.type !== "WT_CONFIG_UPDATE") return;
+      apiCfg.save(e.data.endpoint, e.data.key, e.data.adminToken);
+      if (typeof e.data.sessionToken === "string") apiCfg.sessionToken = e.data.sessionToken.trim();
+      setAskStatus("✓ UPSCMON-BOARD-1 v31.4 synced!", "ok", false);
+    });
+
+    const SoundFX = {
+      ctx: null, scratchNode: null, scratchGain: null, scratchFilter: null,
+      ensure() {
+        if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        return this.ctx;
+      },
+      startScratch() {
+        if (!state.penSfx) return;
+        const ctx = this.ensure(); if (!ctx || this.scratchNode) return;
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.16;
+        const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = ctx.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = 1800; flt.Q.value = 1.6;
+        const g = ctx.createGain(); g.gain.value = 0.001;
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start();
+        this.scratchNode = src; this.scratchFilter = flt; this.scratchGain = g;
+      },
+      modulateScratch(spd) {
+        if (!this.scratchGain || !this.ctx || !state.penSfx) return;
+        const now = this.ctx.currentTime;
+        this.scratchGain.gain.setTargetAtTime(Math.min(0.11, Math.max(0.015, spd * 0.0045)), now, 0.03);
+        if (this.scratchFilter) this.scratchFilter.frequency.setTargetAtTime(1400 + Math.min(1800, spd * 38), now, 0.03);
+      },
+      stopScratch() {
+        if (this.scratchNode) { try { this.scratchNode.stop(); } catch (_) {} this.scratchNode = null; }
+        this.scratchGain = null; this.scratchFilter = null;
+      },
+      playOneShot(type) {
+        if (!state.penSfx) return;
+        const ctx = this.ensure(); if (!ctx) return;
+        const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        if (type === "chime") {
+          o.type = "sine"; o.frequency.setValueAtTime(587, now); o.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+          g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          o.start(now); o.stop(now + 0.3);
+        } else if (type === "scold" || type === "bonk") {
+          o.type = "sawtooth"; o.frequency.setValueAtTime(210, now); o.frequency.exponentialRampToValueAtTime(105, now + 0.24);
+          g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          o.start(now); o.stop(now + 0.3);
+        } else {
+          o.type = "triangle"; o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+          g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          o.start(now); o.stop(now + 0.18);
+        }
+      }
+    };
+
+    const PenDrawingEngine = {
+      overlay: null, shadow: null, inkDot: null, body: null,
+      running: false, paused: false, rafId: null, queue: [], qIdx: 0,
+      cur: null, activeColor: "#2563EB", lastX: 0, lastY: 0, onDone: null,
+      init() {
+        this.overlay = $("penOverlay");
+        if (!this.overlay) { this.overlay = document.createElement("div"); this.overlay.id = "penOverlay"; document.body.appendChild(this.overlay); }
+        this.overlay.innerHTML = `<div id="penShadow"></div><div id="penInkDot"></div><div id="penBody"></div>`;
+        this.shadow = $("penShadow"); this.inkDot = $("penInkDot"); this.body = $("penBody");
+        this.renderToolSvg(this.activeColor); this.parkIdle();
+      },
+      renderToolSvg(color) {
+        if (!this.body) return;
+        this.activeColor = color || "#2563EB";
+        if (state.penStyle === "off") { this.overlay.style.opacity = "0"; return; }
+        if (state.penStyle === "stylus") {
+          this.body.innerHTML = `<svg width="96" height="118" viewBox="-12 -106 96 118" style="position:absolute;left:-12px;top:-106px;overflow:visible;"><g transform="rotate(34)"><polygon points="0,0 -3.2,-14 3.2,-14" fill="${this.activeColor}" stroke="#1E293B" stroke-width="1"/><rect x="-3.2" y="-92" width="6.4" height="78" rx="3.2" fill="#E2E8F0" stroke="#334155" stroke-width="1.3"/><rect x="-3.2" y="-26" width="6.4" height="6" fill="${this.activeColor}"/></g></svg>`;
+        } else {
+          this.body.innerHTML = `<svg width="112" height="132" viewBox="-14 -118 112 132" style="position:absolute;left:-14px;top:-118px;overflow:visible;"><g transform="rotate(32)"><polygon points="0,0 -4.2,-13 4.2,-13" fill="${this.activeColor}" stroke="#1E293B" stroke-width="1.2"/><path d="M-4.2 -13 L-5.2 -26 L5.2 -26 L4.2 -13 Z" fill="#334155" stroke="#1E293B" stroke-width="1.1"/><rect x="-5.2" y="-98" width="10.4" height="72" rx="4.2" fill="#FFFFFF" stroke="#1E293B" stroke-width="1.5"/><rect x="-5.2" y="-42" width="10.4" height="12" fill="${this.activeColor}"/><rect x="-5.2" y="-108" width="10.4" height="12" rx="4" fill="${this.activeColor}" stroke="#1E293B" stroke-width="1.3"/></g></svg>`;
+        }
+      },
+      isElementActive(el) { return !!(el && el.isConnected && el.ownerDocument && el.ownerDocument.defaultView); },
+      svgToScreen(el, x, y) {
+        if (!this.isElementActive(el)) return { x: this.lastX, y: this.lastY };
+        try { const ctm = el.getScreenCTM(); if (!ctm) return { x: this.lastX, y: this.lastY }; return { x: ctm.a * x + ctm.c * y + ctm.e, y: ctm.b * x + ctm.d * y + ctm.f }; }
+        catch (e) { return { x: this.lastX, y: this.lastY }; }
+      },
+      placePen(x, y, lift = 0, drawing = false) {
+        if (!this.overlay || state.penStyle === "off") return;
+        this.overlay.style.opacity = "1";
+        this.overlay.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+        this.body.style.transform = `translate3d(${(lift * 0.4).toFixed(1)}px,${(-lift).toFixed(1)}px,0)`;
+        this.shadow.style.opacity = String(Math.max(0.08, 0.28 - lift * 0.008));
+        this.inkDot.style.opacity = drawing ? "0.7" : "0";
+        this.inkDot.style.background = this.activeColor;
+        if (drawing) SoundFX.modulateScratch(Math.hypot(x - this.lastX, y - this.lastY));
+        this.lastX = x; this.lastY = y;
+      },
+      parkIdle() { if (this.overlay) this.overlay.style.opacity = "0"; SoundFX.stopScratch(); },
+      stop() {
+        this.running = false; this.paused = false;
+        if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+        this.queue = []; this.cur = null; this.onDone = null;
+        SoundFX.stopScratch(); this.parkIdle();
+      },
+      pause() { this.paused = true; SoundFX.stopScratch(); },
+      resume() {
+        if (!this.running || !this.paused) return;
+        this.paused = false;
+        if (this.cur) this.cur.t0 = performance.now() - this.cur.elapsed;
+        if (!this.rafId) this.rafId = requestAnimationFrame(t => this.tick(t));
+      },
+      animateGroup(svgRoot, groupEl, totalMs, onDone) {
+        this.stop();
+        if (!groupEl || state.penStyle === "off") { if (onDone) onDone(); return; }
+        const els = Array.from(groupEl.querySelectorAll("path,line,rect,circle,ellipse,polygon,polyline,text"));
+        if (!els.length) { if (onDone) onDone(); return; }
+        const outlines = [], fills = [], texts = [];
+        els.forEach(el => {
+          const tag = el.tagName.toLowerCase();
+          if (tag === "text") texts.push(el);
+          else if (el.getAttribute("stroke") && el.getAttribute("stroke") !== "none") outlines.push(el);
+          else fills.push(el);
+        });
+        const items = [];
+        [...outlines, ...fills, ...texts].forEach(el => {
+          const tag = el.tagName.toLowerCase();
+          const color = (el.getAttribute("stroke") && el.getAttribute("stroke") !== "none") ? el.getAttribute("stroke") : (el.getAttribute("fill") || "#2563EB");
+          if (tag === "text") {
+            let bb = null; try { bb = el.getBBox(); } catch (_) {}
+            if (!bb) return;
+            el.style.opacity = "0"; items.push({ type: "text", el, bb, color });
+          } else {
+            let len = 0; try { len = typeof el.getTotalLength === "function" ? el.getTotalLength() : 0; } catch (_) {}
+            const origFill = el.getAttribute("fill"), origDash = el.getAttribute("stroke-dasharray");
+            if (len > 1 && el.getAttribute("stroke") && el.getAttribute("stroke") !== "none" && !origDash) {
+              el.style.strokeDasharray = `${len} ${len}`; el.style.strokeDashoffset = `${len}`;
+              if (origFill && origFill !== "none") el.style.fillOpacity = "0";
+              items.push({ type: "path", el, len, origFill, color });
+            } else {
+              let bb = null; try { bb = el.getBBox(); } catch (_) {}
+              el.style.opacity = "0"; items.push({ type: "fade", el, bb, color });
+            }
+          }
+        });
+        if (!items.length) { if (onDone) onDone(); return; }
+        const perMs = Math.max(95, Math.min(480, (totalMs * 0.78) / items.length));
+        this.queue = items.map(it => ({ ...it, dur: it.type === "text" ? perMs * 0.8 : perMs }));
+        this.qIdx = 0; this.running = true; this.paused = false; this.onDone = onDone;
+        this.beginItem();
+        this.rafId = requestAnimationFrame(t => this.tick(t));
+      },
+      beginItem() {
+        while (this.qIdx < this.queue.length && !this.isElementActive(this.queue[this.qIdx].el)) this.qIdx++;
+        if (this.qIdx >= this.queue.length) { const cb = this.onDone; this.stop(); if (cb) cb(); return; }
+        const item = this.queue[this.qIdx];
+        this.renderToolSvg(item.color);
+        this.cur = { item, t0: performance.now(), elapsed: 0 };
+        SoundFX.startScratch();
+      },
+      tick(now) {
+        if (!this.running || this.paused) { this.rafId = null; return; }
+        if (!this.cur || !this.isElementActive(this.cur.item.el)) {
+          this.qIdx++; this.beginItem(); if (this.running) this.rafId = requestAnimationFrame(t => this.tick(t)); return;
+        }
+        const { item } = this.cur, elapsed = now - this.cur.t0; this.cur.elapsed = elapsed;
+        const p = Math.min(1, elapsed / item.dur);
+        if (item.type === "path") {
+          item.el.style.strokeDashoffset = String(item.len * (1 - p));
+          try { const pt = item.el.getPointAtLength(item.len * p), sc = this.svgToScreen(item.el, pt.x, pt.y); this.placePen(sc.x, sc.y, 0, true); } catch (_) {}
+          if (p >= 1) { item.el.style.strokeDasharray = ""; item.el.style.strokeDashoffset = ""; if (item.origFill && item.origFill !== "none") item.el.style.fillOpacity = ""; }
+        } else if (item.type === "text") {
+          item.el.style.opacity = String(Math.min(1, p * 1.4));
+          const sc = this.svgToScreen(item.el, item.bb.x + item.bb.width * p, item.bb.y + item.bb.height * 0.65 + Math.sin(p * 18) * 3);
+          this.placePen(sc.x, sc.y, 0, true);
+        } else {
+          item.el.style.opacity = String(p);
+          if (item.bb) { const sc = this.svgToScreen(item.el, item.bb.x + item.bb.width * p, item.bb.y + item.bb.height * 0.5); this.placePen(sc.x, sc.y, 0, true); }
+        }
+        if (p >= 1) { this.qIdx++; this.beginItem(); }
+        if (this.running) this.rafId = requestAnimationFrame(t => this.tick(t));
+      }
+    };
+
+    const INDIA_MAP_PATH = "M366 96 L396 90 L414 114 L402 142 L434 166 L484 176 L516 164 L548 186 L534 212 L506 208 L484 236 L474 268 L442 292 L416 346 L392 418 L374 420 L356 362 L338 296 L300 258 L314 234 L286 218 L296 190 L330 164 L348 130 Z";
+
+    const LESSONS = {
+      heart: {
+        id: "heart", isHeart: true, icon: "🫀", short: "Heart", subject: "Medical / Bio", paper: "GS-III · Bio", group: "Science", badgeColor: "#DC2626",
+        name: "Human Heart & Double Circulation", tagline: "real 4-chamber anatomy + ECG",
+        keywords: ["heart", "hert", "hriday", "dil", "blood", "circulation", "aorta", "pulmonary", "medical", "bio"],
+        gossipTitle: { en: "the heart's 24/7 pump", hi: "हृदय का दोहरा परिसंचरण", bn: "হৃদপিণ্ডের দ্বৈত সংবহন" },
+        gossipSub: { en: "blue blood in · red blood out.", hi: "अशुद्ध रक्त अंदर · शुद्ध रक्त बाहर।", bn: "দূষিত রক্ত ঢোকে · বিশুদ্ধ রক্ত বেরোয়।" },
+        question: { en: "Q: Trace Double Circulation through the 4 chambers of the human heart and highlight the Pulmonary Artery/Vein exception.", hi: "प्रश्न: मानव हृदय के 4 कक्षों से दोहरे परिसंचरण और फुफ्फुसीय धमनी/शिरा अपवाद को समझाएं।", bn: "প্রশ্ন: মানব হৃদপিণ্ডের ৪ প্রকোষ্ঠে দ্বৈত সংবহন ও ফুসফুসীয় ধমনী/শিরার ব্যতিক্রম ব্যাখ্যা করো।" },
+        answer: { en: "Vena Cava → RA → Tricuspid → RV → Pulmonary Artery → Lungs → Pulmonary Vein → LA → Mitral → Thick LV → Aorta → Body.", hi: "वेना कावा → RA → RV → फुफ्फुसीय धमनी → फेफड़े → फुफ्फुसीय शिरा → LA → मोटा LV → महाधमनी।", bn: "ভেনা কাভা → RA → RV → ফুসফুসীয় ধমনী → ফুসফুস → ফুসফুসীয় শিরা → LA → LV → মহাধমনী।" },
+        trap: { en: "Pulmonary ARTERY carries DEOXYGENATED blood; Pulmonary VEIN carries OXYGENATED blood!", hi: "फुफ्फुसीय धमनी में अशुद्ध रक्त और फुफ्फुसीय शिरा में शुद्ध रक्त बहता है!", bn: "ফুসফুসীয় ধমনীতে দূষিত রক্ত এবং ফুসফুসীয় শিরায় বিশুদ্ধ রক্ত থাকে!" },
+        steps: [
+          { id: "h1", label: "Real Cardiac Silhouette & Thick LV", en: "Draw the real tilted muscular heart silhouette — notice the Left Ventricle myocardium is much thicker to pump blood across the whole body!", hi: "वास्तविक झुका हुआ मांसल हृदय बनाएं — बाएं निलय (LV) की दीवार पूरे शरीर में रक्त पंप करने के लिए सबसे मोटी होती है।", bn: "প্রকৃত বাঁকানো হৃদপিণ্ড আঁকি — বাম নিলয়ের প্রাচীর সবচেয়ে পুরু।", svg: () => `<path d="M430 162 C360 112, 246 154, 248 258 C250 356, 354 432, 434 468 C518 430, 622 350, 620 250 C618 148, 502 114, 430 162 Z" fill="#FFF1F2" stroke="#9F1239" stroke-width="4.2"/><path d="M432 184 C432 276, 434 366, 434 456" fill="none" stroke="#881337" stroke-width="7" stroke-linecap="round"/><path d="M442 316 C512 318, 594 316, 596 254 C598 338, 514 416, 440 448 Z" fill="#FECDD3" stroke="#BE123C" stroke-width="2.6"/><text x="434" y="492" text-anchor="middle" font-family="Caveat,cursive" font-size="23" font-weight="700" fill="#881337">Septum separates blue &amp; red blood</text>` },
+          { id: "h2", label: "Vena Cava → RA → RV (Blue)", en: "Superior & Inferior Vena Cava pour blue deoxygenated blood into Right Atrium, down the Tricuspid Valve into Right Ventricle.", hi: "वेना कावा अशुद्ध नीला रक्त दाएं आलिंद (RA) से त्रिवलनी कपाट द्वारा दाएं निलय (RV) में लाती है।", bn: "ভেনা কাভা দূষিত রক্ত ডান অলিন্দ থেকে ডান নিলয়ে নিয়ে আসে।", svg: () => `<path d="M294 98 L294 188 L332 188 L332 98" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="3.2"/><path d="M312 122 L312 226 L360 326" fill="none" stroke="#2563EB" stroke-width="4.2" stroke-dasharray="7,5"/><text x="348" y="232" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#1E3A8A">RA</text><text x="358" y="346" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#1E3A8A">RV</text><text x="155" y="138" font-family="Caveat,cursive" font-size="24" font-weight="700" fill="#1D4ED8">Vena Cava (Blue)</text>` },
+          { id: "h3", label: "Pulmonary Artery → Lungs", en: "Right Ventricle pumps deoxygenated blood out through the bifurcating Pulmonary Artery straight to both lungs for fresh oxygen!", hi: "दायां निलय अशुद्ध रक्त को फुफ्फुसीय धमनी द्वारा फेफड़ों में शुद्ध होने भेजता है।", bn: "ডান নিলয় ফুসফুসীয় ধমনী দিয়ে দূষিত রক্ত ফুসফুসে পাঠায়।", svg: () => `<path d="M376 286 C380 202, 412 134, 496 122 L538 118" fill="none" stroke="#1D4ED8" stroke-width="11" stroke-linecap="round"/><ellipse cx="728" cy="148" rx="68" ry="42" fill="#E0F2FE" stroke="#0369A1" stroke-width="3"/><text x="728" y="152" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" fill="#0C4A6E">LUNGS (+O₂)</text><text x="580" y="96" font-family="Patrick Hand,cursive" font-size="15" font-weight="700" fill="#1D4ED8">Pulmonary Artery (Blue!)</text>` },
+          { id: "h4", label: "Pulmonary Vein → LA → LV (Red)", en: "Bright red oxygen-rich blood returns via Pulmonary Veins into Left Atrium, passing the Mitral Valve into the powerful Left Ventricle.", hi: "फेफड़ों से शुद्ध लाल रक्त फुफ्फुसीय शिरा द्वारा बाएं आलिंद (LA) व बाएं निलय (LV) में आता है।", bn: "ফুসফুসীয় শিরায় বিশুদ্ধ লাল রক্ত বাম অলিন্দ ও বাম নিলয়ে আসে।", svg: () => `<path d="M666 174 C612 200, 566 226, 526 236" fill="none" stroke="#DC2626" stroke-width="5.5" stroke-linecap="round"/><text x="524" y="232" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#991B1B">LA</text><text x="524" y="346" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#991B1B">LV</text><text x="646" y="240" font-family="Patrick Hand,cursive" font-size="15" font-weight="700" fill="#DC2626">Pulmonary Vein (Red!)</text>` },
+          { id: "h5", label: "Aortic Arch → Whole Body", en: "Left Ventricle contracts forcefully pushing oxygenated blood up the 3-branch Aortic Arch to feed the brain and entire body!", hi: "मजबूत बायां निलय शुद्ध रक्त को महाधमनी (Aorta) से पूरे शरीर में पंप करता है!", bn: "বাম নিলয় মহাধমনী (Aorta) দিয়ে বিশুদ্ধ রক্ত সারা শরীরে পাম্প করে!", svg: () => `<path d="M472 288 C474 166, 424 88, 366 108" fill="none" stroke="#DC2626" stroke-width="13" stroke-linecap="round"/><line x1="408" y1="100" x2="404" y2="72" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/><line x1="428" y1="98" x2="430" y2="70" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/><text x="488" y="84" font-family="Caveat,cursive" font-size="25" font-weight="700" fill="#991B1B">Aortic Arch → Body!</text>` }
+        ]
+      },
+      cell: {
+        id: "cell", icon: "🧬", short: "Bio-Cell", subject: "Biology", paper: "GS-III · Bio", group: "Science", badgeColor: "#6D4C9B",
+        name: "Animal Cell", tagline: "the cell's group chat",
+        keywords: ["cell", "animal cell", "nucleus", "mitochondria", "ribosome", "golgi", "koshika"],
+        gossipTitle: { en: "the cell's group chat", hi: "कोशिका का ग्रुप चैट", bn: "কোষের গ্রুপ চ্যাট" },
+        gossipSub: { en: "organic membrane · organelles.", hi: "लचीली झिल्ली · कोशिकांग।", bn: "প্লাজমা পর্দা ও অঙ্গাণু।" },
+        question: { en: "Q: Identify the functions of Nucleus, Mitochondria, Ribosomes & Golgi inside an animal cell.", hi: "प्रश्न: जंतु कोशिका में केंद्रक, माइटोकॉन्ड्रिया, राइबोसोम व गॉल्जी के कार्य बताएं।", bn: "প্রশ্ন: প্রাণী কোষে নিউক্লিয়াস, মাইটোকন্ড্রিয়া, রাইবোসোম ও গলজির কাজ লেখো।" },
+        answer: { en: "Nucleus holds DNA; Mitochondria makes ATP; Ribosomes make proteins; Golgi packages & ships vesicles.", hi: "केंद्रक DNA रखता है; माइटोकॉन्ड्रिया ATP बनाती है; राइबोसोम प्रोटीन; गॉल्जी पैक करती है।", bn: "নিউক্লিয়াস DNA, মাইটোকন্ড্রিয়া ATP, রাইবোসোম প্রোটিন ও গলজি প্যাকিং করে।" },
+        trap: { en: "Animal cells do NOT have a Cell Wall or Chloroplasts!", hi: "जंतु कोशिका में कोशिका भित्ति व क्लोरोप्लास्ट नहीं होते!", bn: "প্রাণী কোষে কোষ প্রাচীর ও ক্লোরোপ্লাস্ট থাকে না!" },
+        steps: [
+          { id: "c1", label: "Flexible Plasma Membrane", en: "Animal cells sit inside a flexible bilayer plasma membrane — never a rigid square box!", hi: "जंतु कोशिका लचीली दोहरी झिल्ली से घिरी होती है।", bn: "প্রাণী কোষ নমনীয় প্লাজমা পর্দায় ঘেরা।", svg: () => `<path d="M242 276 C236 146, 366 86, 510 100 C634 112, 704 208, 678 328 C652 444, 514 494, 376 468 C272 448, 246 364, 242 276 Z" fill="#FFFDF7" stroke="#262626" stroke-width="3.6"/><text x="462" y="494" text-anchor="middle" font-family="Caveat,cursive" font-size="24" fill="#6E675C">bilayer plasma membrane</text>` },
+          { id: "c2", label: "Nucleus + DNA + ER", en: "Double-membraned Nucleus holds DNA, wrapped by Rough ER ribbons.", hi: "केंद्रक में DNA होता है और चारों ओर ER होती है।", bn: "নিউক্লিয়াসে DNA ও চারপাশে ER থাকে।", svg: () => `<circle cx="424" cy="272" r="74" fill="#EDE9FE" stroke="#6D4C9B" stroke-width="3.4"/><circle cx="424" cy="272" r="24" fill="#C4B5FD" stroke="#5B21B6" stroke-width="2.4"/><text x="424" y="279" text-anchor="middle" font-family="Caveat,cursive" font-size="28" font-weight="700" fill="#4C1D95">DNA</text><text x="95" y="220" font-family="Caveat,cursive" font-size="30" font-weight="700" fill="#6D4C9B">Nucleus + ER</text>` },
+          { id: "c3", label: "Bean Mitochondria (ATP)", en: "Bean-shaped Mitochondria with folded cristae generate ATP power.", hi: "सेम जैसी माइटोकॉन्ड्रिया की क्रिस्टी में ATP बनती है।", bn: "মাইটোকন্ড্রিয়ার ক্রিস্টিতে ATP তৈরি হয়।", svg: () => `<path d="M542 232 C540 202, 578 196, 616 206 C648 214, 650 248, 622 258 C584 270, 544 260, 542 232 Z" fill="#FEF3C7" stroke="#B45309" stroke-width="3.2"/><path d="M554 234 Q566 212 578 238 Q590 212 602 240 Q614 214 626 238" fill="none" stroke="#D97706" stroke-width="2.8"/><text x="688" y="238" font-family="Caveat,cursive" font-size="28" font-weight="700" fill="#B45309">Mitochondria</text>` },
+          { id: "c4", label: "Ribosomes & Golgi", en: "Ribosomes build proteins and curved Golgi stacks pack vesicles.", hi: "राइबोसोम प्रोटीन बनाते हैं व गॉल्जी पैक करती है।", bn: "রাইবোসোম প্রোটিন ও গলজি ভেসিকল তৈরি করে।", svg: () => `<circle cx="322" cy="368" r="6" fill="#2563EB"/><circle cx="342" cy="358" r="6" fill="#2563EB"/><path d="M510 376 C538 356, 578 356, 606 376 M516 394 C542 376, 574 376, 600 394" fill="none" stroke="#A65E46" stroke-width="6.5" stroke-linecap="round"/><text x="688" y="392" font-family="Caveat,cursive" font-size="28" font-weight="700" fill="#A65E46">Golgi</text><text x="95" y="368" font-family="Caveat,cursive" font-size="28" font-weight="700" fill="#2563EB">Ribosomes</text>` }
+        ]
+      },
+      photosynthesis: {
+        id: "photosynthesis", icon: "🌿", short: "Botany", subject: "Botany", paper: "GS-III · Bio", group: "Science", badgeColor: "#15803D",
+        name: "Photosynthesis (Leaf)", tagline: "leaf cross-section · O₂ from H₂O",
+        keywords: ["botany", "leaf", "photosynthesis", "stomata", "chloroplast"],
+        gossipTitle: { en: "the leaf's solar kitchen", hi: "प्रकाश संश्लेषण", bn: "সালোকসংশ্লেষ" },
+        gossipSub: { en: "sunlight + CO₂ + H₂O → sugar + O₂.", hi: "प्रकाश + CO₂ + जल → ग्लूकोज + O₂।", bn: "আলো + CO₂ + জল → গ্লুকোজ + O₂।" },
+        question: { en: "Q: Explain photosynthesis in a leaf cross-section and state the source of O₂.", hi: "प्रश्न: पत्ती की काट में प्रकाश संश्लेषण व O₂ का स्रोत बताएं।", bn: "প্রশ্ন: পাতার প্রস্থচ্ছেদে সালোকসংশ্লেষ ও O₂-এর উৎস লেখো।" },
+        answer: { en: "Light reaction (thylakoid) splits H₂O releasing O₂; Calvin cycle (stroma) fixes CO₂ into glucose.", hi: "प्रकाश अभिक्रिया में जल टूटकर O₂ निकलती है; केल्विन चक्र CO₂ से ग्लूकोज बनाता है।", bn: "আলোক দশায় জল ভেঙে O₂ বেরোয়; কেলভিন চক্রে গ্লুকোজ হয়।" },
+        trap: { en: "O₂ comes from WATER (H₂O) photolysis — NOT from CO₂!", hi: "O₂ पानी (H₂O) से आती है — CO₂ से नहीं!", bn: "O₂ আসে জল (H₂O) থেকে — CO₂ থেকে নয়!" },
+        steps: [
+          { id: "b1", label: "Leaf Cuticle & Palisade", en: "Wavy cuticle shields palisade cells packed with chloroplasts.", hi: "मोमी क्यूटिकल के नीचे क्लोरोप्लास्ट से भरी पैलिसेड कोशिकाएं होती हैं।", bn: "কিউটিকলের নিচে প্যালিসেড কোষ থাকে।", svg: () => `<path d="M136 164 Q260 150 436 162 T744 162 L744 182 L136 182 Z" fill="#BBF7D0" stroke="#15803D" stroke-width="2.6"/><rect x="170" y="188" width="66" height="86" rx="18" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/><rect x="255" y="188" width="66" height="86" rx="18" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/><rect x="340" y="188" width="66" height="86" rx="18" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/><rect x="425" y="188" width="66" height="86" rx="18" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/><rect x="510" y="188" width="66" height="86" rx="18" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/>` },
+          { id: "b2", label: "Sunlight + Stomata + Equation", en: "Sunlight hits chloroplasts; stomata take CO₂ in and release O₂ from water!", hi: "सूर्य प्रकाश से रंध्र CO₂ लेते हैं व जल से O₂ छोड़ते हैं!", bn: "আলো পড়ে, পত্ররন্ধ্র CO₂ নেয় ও O₂ ছাড়ে!", svg: () => `<circle cx="155" cy="96" r="24" fill="#FDE047" stroke="#CA8A04" stroke-width="3"/><line x1="184" y1="114" x2="265" y2="184" stroke="#EAB308" stroke-width="4"/><rect x="136" y="428" width="585" height="44" rx="14" fill="#14532D"/><text x="428" y="457" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="17" fill="#FEF08A">6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ (from H₂O!)</text>` }
+        ]
+      },
+      csatNumeracy: {
+        id: "csatNumeracy", icon: "🧮", short: "CSAT-Num", subject: "CSAT Numeracy", paper: "CSAT", stage: "prelims", group: "CSAT", badgeColor: "#0284C7",
+        name: "CSAT Basic Numeracy (20s Tricks)", tagline: "fraction ladder · successive %",
+        keywords: ["csat", "numeracy", "percentage", "profit", "loss", "interest", "trick", "math"],
+        gossipTitle: { en: "CSAT 20-second speed tricks", hi: "CSAT 20-सेकंड स्पीड ट्रिक्स", bn: "CSAT ২০-সেকেন্ড ট্রিকস" },
+        gossipSub: { en: "skip algebra · crush time pressure.", hi: "लंबा गुणा छोड़ें · समय बचाएं।", bn: "সময় বাঁচাও · দ্রুত উত্তর বের করো।" },
+        question: { en: "Q: Solve CSAT percentage, successive change (+20% / -20%) & 2-yr CI-SI in under 20 seconds!", hi: "प्रश्न: प्रतिशत, क्रमिक परिवर्तन (+20% / -20%) और 2-वर्ष CI-SI को 20 सेकंड में हल करें!", bn: "প্রশ্ন: শতকরা, ক্রমিক পরিবর্তন ও ২ বছরের CI-SI ২০ সেকেন্ডে সমাধান করো!" },
+        answer: { en: "Use Fraction Ladder (1/8=12.5%, 1/6=16.67%), Successive = a+b+ab/100 (+20-20-4 = -4%), and 2-yr CI-SI = P(R/100)².", hi: "भिन्न तालिका (1/8=12.5%), क्रमिक = a+b+ab/100 (-4% हानि), और 2-वर्ष CI-SI = P(R/100)²।", bn: "ভগ্নাংশ (1/8=12.5%), ক্রমিক = a+b+ab/100 (-4%), ২ বছর CI-SI = P(R/100)²।" },
+        trap: { en: "+20% then -20% is NEVER 0% — it is ALWAYS -4% NET LOSS!", hi: "+20% फिर -20% कभी 0% नहीं होता — यह -4% शुद्ध हानि है!", bn: "+২০% তারপর -২০% মানে নিট -৪% ক্ষতি!" },
+        steps: [
+          { id: "nm1", label: "⚡ 15s % ↔ Fraction Ladder", en: "Convert 16.67% → 1/6 and 12.5% → 1/8 mentally to solve in 10 seconds!", hi: "16.67% को 1/6 और 12.5% को 1/8 मानकर 10 सेकंड में उत्तर निकालें!", bn: "১৬.৬৭% = ১/৬ এবং ১২.৫% = ১/৮ ধরে ১০ সেকেন্ডে অঙ্ক করো!", svg: () => `<rect x="86" y="108" width="346" height="30" rx="9" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/><text x="259" y="128" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12" fill="#854D0E">⚡ CSAT 15-SECOND SPEED TRICK</text><rect x="86" y="146" width="346" height="248" rx="16" fill="#EFF6FF" stroke="#0284C7" stroke-width="2.6"/><text x="112" y="196" font-family="Patrick Hand,cursive" font-size="16" fill="#0369A1">1/4 = 25%   |  1/5 = 20%</text><text x="112" y="236" font-family="Patrick Hand,cursive" font-size="16" font-weight="700" fill="#1E40AF">1/6 = 16.67% | 1/7 = 14.28%</text><text x="112" y="276" font-family="Patrick Hand,cursive" font-size="16" font-weight="700" fill="#1E40AF">1/8 = 12.5%  | 1/9 = 11.11%</text><text x="259" y="348" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" fill="#B91C1C">Successive: a + b + (ab / 100)</text>` },
+          { id: "nm2", label: "⚡ 2-Yr CI-SI & Option Test", en: "Use 2-year CI-SI = P(R/100)² and back-substitute options (B)/(C) directly!", hi: "2-वर्ष CI-SI = P(R/100)² लगाएं और सीधे विकल्प (B)/(C) रखकर जांचें!", bn: "২ বছরের CI-SI = P(R/100)² এবং সরাসরি অপশন বসাও!", svg: () => `<rect x="462" y="146" width="382" height="248" rx="16" fill="#DCFCE7" stroke="#15803D" stroke-width="2.5"/><text x="653" y="186" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" fill="#14532D">INSTANT CSAT SHORTCUTS</text><text x="486" y="228" font-family="Patrick Hand,cursive" font-size="16" fill="#166534">• +20% then −20% = −4% Net Loss!</text><text x="486" y="266" font-family="Patrick Hand,cursive" font-size="16" fill="#166534">• 2-yr (CI − SI) = P × (R / 100)²</text><text x="486" y="304" font-family="Patrick Hand,cursive" font-size="16" fill="#166534">• 18 km/h = 5 m/s → 72 km/h = 20 m/s</text><text x="486" y="342" font-family="Patrick Hand,cursive" font-size="16" font-weight="700" fill="#92400E">• Back-substitute Options B/C first!</text>` }
+        ]
+      },
+      polity: {
+        id: "polity", icon: "🏛️", short: "Polity", subject: "Polity", paper: "GS-II", group: "GS-II", badgeColor: "#4F46E5",
+        name: "Bill → Act (Art 107–111)", tagline: "ordinary vs money bill",
+        keywords: ["polity", "bill", "act", "parliament", "art 110", "108", "money bill", "constitution"],
+        gossipTitle: { en: "parliament's group approval", hi: "विधेयक से अधिनियम (अनु 107–111)", bn: "বিল থেকে আইন (ধারা ১০৭–১১১)" },
+        gossipSub: { en: "ordinary bill vs money bill trap.", hi: "साधारण बनाम धन विधेयक।", bn: "সাধারণ বনাম অর্থ বিল।" },
+        question: { en: "Q: Compare Ordinary Bill vs Money Bill (Articles 107–111).", hi: "प्रश्न: साधारण विधेयक और धन विधेयक की तुलना करें।", bn: "প্রশ্ন: সাধারণ বিল ও অর্থ বিলের পার্থক্য লেখো।" },
+        answer: { en: "Ordinary: either House, Joint Sitting (Art 108) allowed. Money Bill (Art 110): LS only, RS 14 days, NO Joint Sitting.", hi: "साधारण: संयुक्त बैठक (108) संभव। धन विधेयक (110): केवल लोकसभा, राज्यसभा 14 दिन, संयुक्त बैठक नहीं।", bn: "অর্থ বিল (১১০): কেবল লোকসভায়, রাজ্যসভা ১৪ দিন, যৌথ অধিবেশন নেই।" },
+        trap: { en: "Lok Sabha Speaker's decision on Money Bill is FINAL — NO Joint Sitting!", hi: "धन विधेयक पर लोकसभा अध्यक्ष का निर्णय अंतिम है — कोई संयुक्त बैठक नहीं!", bn: "স্পিকারের সিদ্ধান্ত চূড়ান্ত — অর্থ বিলে যৌথ অধিবেশন নেই!" },
+        steps: [
+          { id: "p1", label: "Parliament (Art. 79) & Houses", en: "Parliament has President, Lok Sabha & Rajya Sabha. Ordinary Bills allow Joint Sitting (Art 108).", hi: "संसद के तीन अंग हैं; साधारण विधेयक पर अनु 108 में संयुक्त बैठक हो सकती है।", bn: "সংসদের তিন অঙ্গ; সাধারণ বিলে ধারা ১০৮-এ যৌথ অধিবেশন সম্ভব।", svg: () => `<path d="M295 156 Q422 86 549 156 Z" fill="#EEF2FF" stroke="#312E81" stroke-width="3.2"/><rect x="105" y="218" width="210" height="84" rx="16" fill="#DCFCE7" stroke="#15803D" stroke-width="3"/><text x="210" y="264" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#14532D">LOK SABHA</text><rect x="355" y="218" width="210" height="84" rx="16" fill="#FEE2E2" stroke="#B91C1C" stroke-width="3"/><text x="460" y="264" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#7F1D1D">RAJYA SABHA</text><circle cx="685" cy="260" r="62" fill="#FEF3C7" stroke="#D97706" stroke-width="3.2"/><text x="685" y="264" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" fill="#92400E">PRESIDENT (111)</text>` },
+          { id: "p2", label: "Money Bill (Art 110) Trap", en: "Money Bill starts ONLY in Lok Sabha; Speaker certifies; RS gets max 14 days; NO Joint Sitting!", hi: "धन विधेयक केवल लोकसभा में; राज्यसभा 14 दिन; संयुक्त बैठक नहीं!", bn: "অর্থ বিল কেবল লোকসভায়; রাজ্যসভা ১৪ দিন; যৌথ অধিবেশন নেই!", svg: () => `<rect x="105" y="362" width="642" height="72" rx="14" fill="#EDE9FE" stroke="#6D28D9" stroke-width="2.8"/><text x="426" y="392" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" fill="#5B21B6">★ MONEY BILL (ART. 110) PRELIMS TRAP</text><text x="426" y="418" text-anchor="middle" font-family="Patrick Hand,cursive" font-size="16" fill="#4C1D95">Lok Sabha Only  ·  Speaker Final  ·  RS Max 14 Days  ·  NO Joint Sitting!</text>` }
+        ]
+      },
+      indianConstitution: {
+        id: "indianConstitution", icon: "📜", short: "Constit.", subject: "Indian Constitution", paper: "GS-II", group: "GS-II", badgeColor: "#4338CA",
+        name: "Indian Constitution & Basic Structure", tagline: "preamble · FR · DPSP · 1973",
+        keywords: ["constitution", "samvidhan", "preamble", "basic structure", "kesavananda", "fr", "dpsp"],
+        gossipTitle: { en: "India's supreme rulebook", hi: "भारतीय संविधान व मूल ढांचा", bn: "ভারতীয় সংবিধান ও মূল কাঠামো" },
+        gossipSub: { en: "Preamble · FR · DPSP · Art 368.", hi: "प्रस्तावना · FR · DPSP।", bn: "প্রস্তাবনা · FR · DPSP।" },
+        question: { en: "Q: Explain the pillars of the Indian Constitution and Basic Structure Doctrine (1973).", hi: "प्रश्न: भारतीय संविधान के स्तंभ व मूल ढांचा सिद्धांत (1973) समझाएं।", bn: "প্রশ্ন: সংবিধানের মূল স্তম্ভ ও মূল কাঠামো তত্ত্ব (১৯৭৩) ব্যাখ্যা করো।" },
+        answer: { en: "Preamble + FR (Part III, justiciable) + DPSP (Part IV) + FD (Part IVA). Kesavananda Bharati (1973) limits Art. 368.", hi: "प्रस्तावना + FR + DPSP + FD। केशवानंद भारती (1973) मूल ढांचे की रक्षा करता है।", bn: "কেশবানন্দ ভারতী (১৯৭৩) ধারা ৩৬৮-এ মূল কাঠামোর সীমা নির্ধারণ করে।" },
+        trap: { en: "Basic Structure is NOT defined in the Constitution — evolved by SC in 1973!", hi: "मूल ढांचा संविधान में परिभाषित नहीं — 1973 में सुप्रीम कोर्ट ने दिया!", bn: "মূল কাঠামো সংবিধানে সংজ্ঞায়িত নয়!" },
+        steps: [
+          { id: "ic1", label: "Preamble + 3 Pillars + Bedrock", en: "Preamble roofs FR (Art 12–35), DPSP (Art 36–51) & FD (Art 51A) atop Basic Structure.", hi: "शीर्ष पर प्रस्तावना, तीन स्तंभ FR, DPSP, FD और नींव में मूल ढांचा सिद्धांत।", bn: "প্রস্তাবনার নিচে FR, DPSP ও FD — ভিত্তি মূল কাঠামো।", svg: () => `<polygon points="150,172 450,112 750,172" fill="#E0E7FF" stroke="#312E81" stroke-width="3.2"/><text x="450" y="156" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#312E81">PREAMBLE</text><rect x="170" y="188" width="160" height="162" rx="12" fill="#DBEAFE" stroke="#1D4ED8" stroke-width="2.6"/><text x="250" y="270" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#1E3A8A">FR (Part III)</text><rect x="370" y="188" width="160" height="162" rx="12" fill="#FEF3C7" stroke="#B45309" stroke-width="2.6"/><text x="450" y="270" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#92400E">DPSP (Part IV)</text><rect x="570" y="188" width="160" height="162" rx="12" fill="#DCFCE7" stroke="#15803D" stroke-width="2.6"/><text x="650" y="270" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#14532D">FD (51A)</text><rect x="150" y="366" width="600" height="44" rx="10" fill="#312E81"/><text x="450" y="394" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" fill="#FEF08A">BEDROCK: KESAVANANDA BHARATI (1973) BASIC STRUCTURE</text>` }
+        ]
+      },
+      monsoon: {
+        id: "monsoon", icon: "🌧️", short: "Geography", subject: "Geography", paper: "GS-I", group: "GS-I", badgeColor: "#0284C7",
+        name: "Indian Monsoon", tagline: "sw winds & western ghats rain",
+        keywords: ["monsoon", "mansoon", "rain", "geography", "ghats"],
+        gossipTitle: { en: "india's annual sky delivery", hi: "भारतीय मानसून तंत्र", bn: "ভারতীয় মৌসুমি বায়ু" },
+        gossipSub: { en: "thar LP + orographic rain.", hi: "थार निम्न दाब व पश्चिमी घाट वर्षा।", bn: "থর নিম্নচাপ ও শৈলোৎক্ষেপ বৃষ্টি।" },
+        question: { en: "Q: Explain SW Monsoon mechanism and Western Ghats rain-shadow.", hi: "प्रश्न: दक्षिण-पश्चिम मानसून व वृष्टि-छाया समझाएं।", bn: "প্রশ্ন: মৌসুমি বায়ু ও বৃষ্টির ছায়া অঞ্চল ব্যাখ্যা করো।" },
+        answer: { en: "Thar Low Pressure pulls SE trades (Coriolis right turn) → Arabian Sea & Bay of Bengal branches → Western Ghats rain.", hi: "थार निम्न दाब व कोरिओलिस बल से नम हवाएं पश्चिमी घाट पर भारी वर्षा करती हैं।", bn: "থর নিম্নচাপ ও কোরিওলিস বলে পশ্চিমঘাটে প্রবল বৃষ্টি হয়।" },
+        trap: { en: "El Niño weakens monsoon; La Niña & +IOD boost rainfall!", hi: "अल नीनो मानसून घटाता है; ला नीना बढ़ाता है!", bn: "এল নিনো বৃষ্টি কমায়, লা নিনা বাড়ায়!" },
+        steps: [
+          { id: "m1", label: "India Map + Thar LP + Branches", en: "Heated Thar Desert creates Low Pressure pulling moist Arabian Sea & Bay of Bengal winds.", hi: "गर्म थार निम्न दाब अरब सागर व बंगाल की खाड़ी की शाखाएं खींचता है।", bn: "থর নিম্নচাপ আরব সাগর ও বঙ্গোপসাগরীয় শাখা টেনে আনে।", svg: () => `<path d="${INDIA_MAP_PATH}" fill="#FEF3C7" stroke="#262626" stroke-width="3"/><circle cx="322" cy="200" r="24" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.5"/><text x="322" y="205" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" fill="#B91C1C">LP</text><path d="M168 386 C235 342, 290 310, 344 300" fill="none" stroke="#2563EB" stroke-width="4" stroke-dasharray="8,5"/><path d="M475 385 C508 332, 528 272, 530 218" fill="none" stroke="#0284C7" stroke-width="4" stroke-dasharray="8,5"/><path d="M600 325 L702 222 L808 325 Z" fill="#D6D3D1" stroke="#44403C" stroke-width="3"/><text x="704" y="208" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" fill="#44403C">Western Ghats</text>` }
+        ]
+      },
+      repo: {
+        id: "repo", icon: "📈", short: "Economy", subject: "Economy", paper: "GS-III", group: "GS-III", badgeColor: "#059669",
+        name: "Repo Rate & Inflation", tagline: "AD–AS leftward shift",
+        keywords: ["repo", "inflation", "rbi", "economy", "mudrasfiti"],
+        gossipTitle: { en: "RBI's inflation brake", hi: "रेपो दर व मुद्रास्फीति", bn: "রেপো রেট ও মুদ্রাস্ফীতি" },
+        gossipSub: { en: "higher rate → AD shifts left.", hi: "रेपो ↑ → मांग ↓ → महंगाई ठंडी।", bn: "রেপো ↑ → চাহিদা ↓ → দাম কমে।" },
+        question: { en: "Q: How does hiking RBI Repo Rate cool demand-pull inflation?", hi: "प्रश्न: RBI रेपो दर बढ़ाने से महंगाई कैसे घटती है?", bn: "প্রশ্ন: RBI রেপো রেট বাড়ালে মুদ্রাস্ফীতি কীভাবে কমে?" },
+        answer: { en: "Repo ↑ → costlier loans → spending falls → AD shifts left (AD₁ → AD₂) → price drops P₁ → P₂.", hi: "रेपो ↑ → कर्ज महंगा → खर्च ↓ → AD बाईं ओर खिसकती है → दाम गिरते हैं।", bn: "রেপো ↑ → ঋণ ব্যয়বহুল → AD বামে সরে → দাম কমে।" },
+        trap: { en: "Repo = RBI lends to banks; SDF/Reverse Repo = RBI absorbs liquidity!", hi: "रेपो = RBI कर्ज देता है; रिवर्स रेपो/SDF = नकदी सोखता है!", bn: "রেপো = RBI ধার দেয়; রিভার্স রেপো = তারল্য শোষণ করে!" },
+        steps: [
+          { id: "r1", label: "AD–AS Graph (E₁ → E₂)", en: "Raising Repo Rate shifts Aggregate Demand left from AD₁ to AD₂, cooling prices from P₁ to P₂!", hi: "रेपो दर बढ़ने से समग्र मांग AD₁ से AD₂ बाईं ओर खिसकती है और कीमत P₁ से P₂ गिरती है।", bn: "রেপো বাড়লে AD₁ থেকে AD₂ বামে সরে এবং দাম P₁ থেকে P₂ নামে।", svg: () => `<line x1="115" y1="398" x2="545" y2="398" stroke="#262626" stroke-width="3.2"/><line x1="115" y1="398" x2="115" y2="128" stroke="#262626" stroke-width="3.2"/><path d="M162 365 Q310 298 485 156" fill="none" stroke="#16A34A" stroke-width="3.6"/><path d="M192 152 Q348 264 508 358" fill="none" stroke="#DC2626" stroke-width="3.6"/><path d="M138 206 Q282 308 424 378" fill="none" stroke="#2563EB" stroke-width="3.6" stroke-dasharray="8,5"/><circle cx="344" cy="252" r="7" fill="#DC2626"/><circle cx="272" cy="306" r="7" fill="#2563EB"/><text x="680" y="230" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#065F46">Repo ↑ → Loans ↑ → AD ← → Inflation ↓</text>` }
+        ]
+      },
+      revolt1857: {
+        id: "revolt1857", icon: "⚔️", short: "History", subject: "Modern History", paper: "GS-I", group: "GS-I", badgeColor: "#B45309",
+        name: "Revolt of 1857", tagline: "meerut → delhi · 1858 crown act",
+        keywords: ["1857", "revolt", "history", "meerut", "jhansi", "kranti"],
+        gossipTitle: { en: "1857: spark that ended EIC", hi: "1857 की क्रांति", bn: "১৮৫৭ মহাবিদ্রোহ" },
+        gossipSub: { en: "meerut → delhi → GoI Act 1858.", hi: "मेरठ → दिल्ली → 1858 अधिनियम।", bn: "মিরাট → দিল্লি → ১৮৫৮ আইন।" },
+        question: { en: "Q: Trace major 1857 Revolt centres and why it led to the GoI Act 1858.", hi: "प्रश्न: 1857 विद्रोह के प्रमुख केंद्र व 1858 अधिनियम का महत्व बताएं।", bn: "প্রশ্ন: ১৮৫৭ বিদ্রোহের কেন্দ্র ও ১৮৫৮ আইনের তাৎপর্য লেখো।" },
+        answer: { en: "Meerut → Delhi, Lucknow, Kanpur, Jhansi, Arrah. Failed due to no central command; ended EIC rule via GoI Act 1858.", hi: "मेरठ से दिल्ली, लखनऊ, कानपुर, झांसी फैला; 1858 अधिनियम से ब्रिटिश क्राउन शासन शुरू हुआ।", bn: "মিরাট থেকে দিল্লি, লখনউ, ঝাঁসি; ১৮৫৮ আইনে ব্রিটিশ ক্রাউন শাসন শুরু।" },
+        trap: { en: "South & West India + Punjab remained largely quiet!", hi: "दक्षिण, पश्चिम भारत और पंजाब मुख्यतः शांत रहे!", bn: "দক্ষিণ-পশ্চিম ভারত ও পাঞ্জাব শান্ত ছিল!" },
+        steps: [
+          { id: "rv1", label: "India Map: Epicentres & 1858 Act", en: "Sepoys rose at Meerut (10 May 1857) → Delhi, Lucknow, Kanpur, Jhansi & Arrah; ended EIC rule via GoI Act 1858.", hi: "10 मई 1857 मेरठ से दिल्ली, लखनऊ, कानपुर व झांसी तक फैला; परिणामस्वरूप 1858 का अधिनियम आया।", bn: "মিরাট থেকে দিল্লি, লখনউ, কানপুর ও ঝাঁসি; ফলে ১৮৫৮ আইন হয়।", svg: () => `<path d="${INDIA_MAP_PATH}" fill="#FEF3C7" stroke="#78350F" stroke-width="3"/><circle cx="388" cy="170" r="8" fill="#DC2626"/><text x="404" y="168" font-family="Fredoka,sans-serif" font-size="14" fill="#991B1B">Meerut → Delhi</text><rect x="576" y="180" width="272" height="140" rx="14" fill="#DCFCE7" stroke="#15803D" stroke-width="2.6"/><text x="712" y="236" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" fill="#14532D">GoI ACT 1858</text><text x="712" y="270" text-anchor="middle" font-family="Patrick Hand,cursive" font-size="16" fill="#166534">EIC Ends → British Crown</text>` }
+        ]
+      },
+      hormuz: {
+        id: "hormuz", icon: "🌐", short: "IR Map", subject: "Int. Relations", paper: "GS-II", group: "GS-II", badgeColor: "#0E7490",
+        name: "Strait of Hormuz & Chabahar", tagline: "33 km chokepoint · energy security",
+        keywords: ["ir", "hormuz", "iran", "chabahar", "gwadar", "oil"],
+        gossipTitle: { en: "the 33 km oil bottleneck", hi: "हर्मुज जलडमरूमध्य व चाबहार", bn: "হরমুজ প্রণালী ও চাবাহার" },
+        gossipSub: { en: "20% global oil · India's hedge.", hi: "20% वैश्विक तेल · चाबहार।", bn: "২০% বিশ্ব তেল · চাবাহার।" },
+        question: { en: "Q: Why is the Strait of Hormuz vital for India and how does Chabahar help?", hi: "प्रश्न: भारत के लिए हर्मुज जलडमरूमध्य व चाबहार क्यों महत्वपूर्ण हैं?", bn: "প্রশ্ন: ভারতের জ্বালানি নিরাপত্তায় হরমুজ ও চাবাহারের গুরুত্ব কী?" },
+        answer: { en: "33 km strait carries ~20% global oil. Chabahar Port (Iran) sits outside Hormuz on Gulf of Oman.", hi: "33 किमी मार्ग से ~20% तेल गुजरता है; चाबहार हर्मुज के बाहर ओमान की खाड़ी पर स्थित है।", bn: "৩৩ কিমি প্রণালীতে ২০% তেল যায়; চাবাহার হরমুজের বাইরে ওমান উপসাগরে।" },
+        trap: { en: "Chabahar lies OUTSIDE Hormuz facing Gwadar (CPEC)!", hi: "चाबहार हर्मुज के बाहर स्थित है!", bn: "চাবাহার হরমুজের বাইরে অবস্থিত!" },
+        steps: [
+          { id: "ir1", label: "Hormuz Coastline & Chabahar", en: "Iran (north) and Oman (south) squeeze into the 33 km Strait of Hormuz; Chabahar sits cleanly outside on the Gulf of Oman.", hi: "उत्तर में ईरान व दक्षिण में ओमान के बीच 33 किमी हर्मुज है; चाबहार इसके बाहर है।", bn: "ইরান ও ওমানের মাঝে ৩৩ কিমি হরমুজ; চাবাহার এর বাইরে।", svg: () => `<path d="M90 120 L690 120 L690 250 C590 250, 465 198, 398 228 C338 242, 180 208, 90 175 Z" fill="#FDE68A" stroke="#78350F" stroke-width="3"/><path d="M90 278 C222 332, 390 320, 435 256 C488 340, 560 368, 690 420 L90 420 Z" fill="#FED7AA" stroke="#78350F" stroke-width="3"/><circle cx="430" cy="238" r="22" fill="#FEE2E2" stroke="#DC2626" stroke-width="3"/><text x="315" y="168" font-family="Fredoka,sans-serif" font-size="20" fill="#78350F">IRAN</text><circle cx="566" cy="240" r="8" fill="#16A34A"/><text x="566" y="218" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13" fill="#15803D">Chabahar (IN)</text>` }
+        ]
+      },
+      ethicsCaseStudy: {
+        id: "ethicsCaseStudy", icon: "⚖️", short: "GS-IV Case", subject: "GS-IV Case Studies", paper: "GS-IV", group: "GS-IV", badgeColor: "#0F766E",
+        name: "GS-IV Ethics Case Study", tagline: "DM flood-relief dilemma",
+        keywords: ["ethics", "case study", "dilemma", "nolan", "integrity"],
+        gossipTitle: { en: "you are the DM — what now?", hi: "GS-IV केस स्टडी समाधान", bn: "GS-IV কেস স্টাডি সমাধান" },
+        gossipSub: { en: "stakeholders · rule of law · empathy.", hi: "हितधारक · कानून · करुणा।", bn: "অংশীজন · আইন · সহমর্মিতা।" },
+        question: { en: "Q: As DM in floods, a leader demands aid for his safe ward before a submerged poor hamlet. Decide.", hi: "प्रश्न: बाढ़ में नेता सुरक्षित वार्ड में पहले राहत मांगता है जबकि गरीब बस्ती डूबी है। DM के रूप में निर्णय लें।", bn: "প্রশ্ন: বন্যায় প্রভাবশালী নেতা নিরাপদ এলাকায় আগে ত্রাণ চান কিন্তু দরিদ্র বস্তি ডুবে আছে। কী করবে?" },
+        answer: { en: "Choose Diplomatic Firmness: prioritize submerged hamlet via NDMA triage SOP, keep transparent logs, brief leader calmly.", hi: "कूटनीतिक दृढ़ता चुनें: NDMA नियम से पहले डूबी गरीब बस्ती को राहत भेजें और पारदर्शी लॉग रखें।", bn: "আইনি দৃঢ়তায় আগে ডুবে থাকা বস্তিতে ত্রাণ পাঠাও ও স্বচ্ছ তালিকা রাখো।" },
+        trap: { en: "Avoid filmy clashes — uphold Art. 21, NDMA SOP & Gandhi's Talisman!", hi: "टकराव न करें — अनु 21 व गांधी का जंतर अपनाएं!", bn: "সংঘাত নয় — ধারা ২১ ও গান্ধীর তাবিজ মেনে চলো!" },
+        steps: [
+          { id: "ec1", label: "Stakeholders & Golden Choice C", en: "Reject caving in (A) and angry clash (B); adopt Option C: diplomatic firmness, triage for the submerged hamlet & transparent SOP!", hi: "विकल्प A व B छोड़कर विकल्प C चुनें: विनम्र दृढ़ता व गरीब बस्ती को प्रथम राहत!", bn: "বিকল্প C বেছে নাও: আইনি দৃঢ়তায় আগে দরিদ্র বস্তিতে ত্রাণ!", svg: () => `<rect x="110" y="150" width="680" height="80" rx="14" fill="#FEE2E2" stroke="#DC2626" stroke-width="2.4"/><text x="450" y="198" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" fill="#991B1B">✗ Option A (Obey Pressure)   |   ✗ Option B (Public Clash)</text><rect x="110" y="256" width="680" height="128" rx="16" fill="#DCFCE7" stroke="#15803D" stroke-width="3"/><text x="450" y="302" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="18" fill="#14532D">✓ Option C: Diplomatic Firmness + NDMA Triage</text><text x="450" y="344" text-anchor="middle" font-family="Patrick Hand,cursive" font-size="17" fill="#166534">Save submerged hamlet first · Cite Art. 21 &amp; Gandhi's Talisman calmly</text>` }
+        ]
+      }
+    };
+
+    const SUBJECT_ORDER = Object.keys(LESSONS);
+    function getActiveLesson() { return state.customLesson || LESSONS[state.lessonId] || LESSONS.heart; }
+
+    const SCOLD_LINES = {
+      hi: ["अरे! ध्यान कहाँ है तुम्हारा? अभी बोर्ड पर समझाया था, फिर भी गलत जवाब दे दिया! UPSC में -0.66 नेगेटिव मार्किंग ले डूबेगी। दोबारा बोर्ड देखो और सही उत्तर चुनो!"],
+      bn: ["আরে! মন কোথায় তোমার? এখুনি বোর্ডে বোঝালাম, তবুও ভুল উত্তর দিলে! UPSC-তে -0.66 নেগেটিভ মার্কিং হয়ে যাবে — ভালো করে বোর্ডে দেখো!"],
+      en: ["Hey! Where is your focus? I just drew and explained this right on the board and you still picked the wrong option! Silly slips cost -0.66 negative marks in UPSC Prelims. Look back at the board and fix it!"]
+    };
+    const PRAISE_LINES = { hi: "शाबाश! बिल्कुल सही जवाब!", bn: "শাবাশ! একদম সঠিক উত্তর!", en: "Brilliant! Spot-on UPSC topper accuracy!" };
+
+    function getQuizForLesson(lesson) {
+      if (lesson && Array.isArray(lesson.quiz) && lesson.quiz.length) {
+        const q0 = lesson.quiz[0];
+        return { q: q0.q, opts: q0.options || ["A","B","C","D"], correct: Number.isInteger(q0.correctIdx) ? q0.correctIdx : 0, stepIdx: Number.isInteger(q0.linkedStepIdx) ? q0.linkedStepIdx : 0, why: q0.why || "" };
+      }
+      const l = state.lang, ans = (lesson.answer && (lesson.answer[l] || lesson.answer.en)) || lesson.name;
+      return {
+        q: l === "hi" ? `बोर्ड टेस्ट (${lesson.subject}): "${lesson.name}" के बारे में सही कथन चुनें:` : `Quick Board Check (${lesson.subject}): Which statement accurately matches "${lesson.name}"?`,
+        opts: [ans.slice(0, 82), "None of the board steps apply to UPSC", "All extreme 'only/never' claims are always true", "This topic has zero constitutional or scientific basis"],
+        correct: 0, stepIdx: Math.max(0, (lesson.steps ? lesson.steps.length : 1) - 1),
+        why: (lesson.trap && (lesson.trap[l] || lesson.trap.en)) || ""
+      };
+    }
+
+    function setMascotMood(mood) {
+      const bob = $("mascotBobGroup"), brows = $("mascotBrows"), badge = $("mascotScoldBadge"), mouth = $("mascotMouth");
+      if (state.scoldTimer) { clearTimeout(state.scoldTimer); state.scoldTimer = null; }
+      if (mood === "scold") {
+        bob.classList.remove("anim-bob"); bob.classList.add("mascot-scold");
+        brows.classList.remove("hidden"); badge.classList.remove("hidden"); mouth.classList.add("anim-talk");
+        state.scoldTimer = setTimeout(() => setMascotMood("idle"), 4200);
+      } else {
+        bob.classList.remove("mascot-scold"); bob.classList.add("anim-bob");
+        brows.classList.add("hidden"); badge.classList.add("hidden");
+        if (!state.isPlaying) mouth.classList.remove("anim-talk");
+      }
+    }
+
+    let voices = [];
+    const loadVoices = () => { if ("speechSynthesis" in window) voices = window.speechSynthesis.getVoices() || []; };
+    loadVoices();
+    if ("speechSynthesis" in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+
+    function pickVoice(persona, lang) {
+      const loc = lang === "hi" ? "hi-IN" : lang === "bn" ? "bn-IN" : "en-IN";
+      const pool = voices.filter(v => v.lang.toLowerCase().startsWith(lang));
+      const fRe = /female|priya|lekha|kalpana|swara|heera|neerja|zira|samantha/i;
+      const mRe = /male|jarvis|ravi|prabhat|madhur|david|george|rishi/i;
+      const exact = pool.find(v => (persona === "priya" ? fRe : mRe).test(v.name));
+      $("voiceWarnBadge").classList.toggle("hidden", !!exact || pool.length === 0);
+      return { voice: exact || pool[0] || null, loc };
+    }
+
+    function speakOneLine(text, stern = false) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const { voice, loc } = pickVoice(state.persona, state.lang);
+      const u = new SpeechSynthesisUtterance(text); u.lang = loc; if (voice) u.voice = voice;
+      u.rate = stern ? 1.06 : 1.0; u.pitch = stern ? (state.persona === "priya" ? 1.18 : 0.8) : (state.persona === "priya" ? 1.12 : 0.88);
+      window.speechSynthesis.speak(u);
+    }
+
+    function renderQuizPanel() {
+      const panel = $("quizPanel");
+      if (!state.quizOpen) { panel.classList.add("hidden"); return; }
+      panel.classList.remove("hidden");
+      const lesson = getActiveLesson(), qObj = getQuizForLesson(lesson), lang = state.lang;
+      panel.innerHTML = "";
+      const qEl = document.createElement("div"); qEl.className = "text-[11.5px] font-bold text-[#1F2937]"; qEl.textContent = qObj.q; panel.appendChild(qEl);
+      const fb = document.createElement("div"); fb.className = "hidden text-[11px] rounded-xl p-2 font-semibold";
+      qObj.opts.forEach((opt, i) => {
+        const b = document.createElement("button");
+        b.className = "w-full text-left px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#FEF3C7] border border-[#E5DCC9] text-[11px] font-medium transition";
+        b.textContent = `${String.fromCharCode(65 + i)}. ${opt}`;
+        b.onclick = () => {
+          if (i === qObj.correct) {
+            SoundFX.playOneShot("chime"); setMascotMood("idle");
+            b.className = "w-full text-left px-2.5 py-1.5 rounded-xl bg-[#DCFCE7] border-2 border-[#16A34A] text-[11px] font-bold text-[#14532D]";
+            fb.className = "text-[11px] rounded-xl p-2 font-semibold bg-[#DCFCE7] text-[#14532D]";
+            fb.textContent = `✓ ${PRAISE_LINES[lang] || PRAISE_LINES.en} ${qObj.why}`;
+            speakOneLine(PRAISE_LINES[lang] || PRAISE_LINES.en, false);
+          } else {
+            stopAll(); SoundFX.playOneShot("scold"); setMascotMood("scold");
+            b.className = "wrong-shake w-full text-left px-2.5 py-1.5 rounded-xl bg-[#FEE2E2] border-2 border-[#DC2626] text-[11px] font-bold text-[#991B1B]";
+            const line = (SCOLD_LINES[lang] || SCOLD_LINES.en)[0];
+            if (qObj.stepIdx < lesson.steps.length) renderBoardStatic(qObj.stepIdx);
+            fb.className = "text-[11px] rounded-xl p-2 font-semibold bg-[#FEE2E2] text-[#991B1B]";
+            fb.textContent = `😠 ${state.persona === "priya" ? "Priya" : "Jarvis"}: ${line}`;
+            $("captionBox").textContent = `😠 ${line}`;
+            speakOneLine(line, true);
+          }
+        };
+        panel.appendChild(b);
+      });
+      panel.appendChild(fb);
+    }
+
+    function updateStripArrows() {
+      const s = $("subjectStrip");
+      $("stripLeftBtn").disabled = s.scrollLeft <= 2;
+      $("stripRightBtn").disabled = s.scrollLeft + s.clientWidth >= s.scrollWidth - 4;
+    }
+
+    function renderSubjectStrip() {
+      const strip = $("subjectStrip"); strip.innerHTML = "";
+      SUBJECT_ORDER.forEach(id => {
+        const l = LESSONS[id], act = state.lessonId === id && !state.customLesson;
+        const btn = document.createElement("button");
+        btn.className = `shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${act ? "bg-[#3E6B4F] text-white border-[#3E6B4F]" : "bg-white hover:bg-[#EFEAE0] text-[#3C3831] border-[#E4DDD0]"}`;
+        btn.innerHTML = `<span>${l.icon}</span><span>${l.short}</span>`;
+        btn.onclick = () => switchLesson(id, true);
+        strip.appendChild(btn);
+      });
+      setTimeout(updateStripArrows, 50);
+    }
+
+    function switchLesson(id, autoPlay = true) {
+      if (!LESSONS[id]) return;
+      stopAll(); state.customLesson = null; state.lessonId = id; state.quizOpen = false;
+      setMascotMood("idle"); renderQuizPanel(); renderSubjectStrip(); playPuff();
+      if (autoPlay) playStep(0); else renderBoardStatic(0);
+    }
+
+    function applyTheme() {
+      const stage = $("canvasStage"), l = getActiveLesson();
+      stage.classList.remove("theme-gossip", "theme-lecture", "theme-caveman");
+      stage.classList.add(`theme-${state.mode}`);
+      document.querySelectorAll(".mode-tab").forEach(b => {
+        b.className = b.dataset.mode === state.mode ? "mode-tab px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-white text-[#262626] shadow-sm" : "mode-tab px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-medium text-[#7E7669]";
+      });
+      $("modeBadge").textContent = state.mode.toUpperCase() + " MODE";
+      $("subjectBadge").textContent = `${l.paper || "UPSC"} · ${l.subject || "GS"}`;
+      $("boardTitle").textContent = (l.gossipTitle && l.gossipTitle[state.lang]) || l.name;
+      $("boardSubtitle").textContent = (l.gossipSub && l.gossipSub[state.lang]) || l.tagline || "";
+      $("ecgHud").classList.toggle("hidden", !l.isHeart);
+      $("flowLessonName").textContent = `${l.name} · ${l.subject || "UPSC"}`;
+      $("mascotLabel").textContent = state.persona === "priya" ? "Priya" : "Jarvis";
+    }
+
+    function renderFlowchart() {
+      const l = getActiveLesson(), list = $("flowchartList"); list.innerHTML = "";
+      if (l.question) {
+        const q = document.createElement("div"); q.className = "p-2.5 rounded-2xl bg-[#EEF2FF] border border-[#C7D2FE] text-[11px] font-semibold text-[#1E1B4B]";
+        q.textContent = l.question[state.lang] || l.question.en || ""; list.appendChild(q);
+      }
+      (l.steps || []).forEach((s, i) => {
+        const b = document.createElement("button");
+        b.className = `w-full text-left p-2.5 rounded-2xl border flex items-start gap-2 ${i === state.stepIdx ? "bg-[#ECFDF5] border-[#10B981]" : "bg-white border-[#EFEAE0]"}`;
+        b.innerHTML = `<span class="w-5 h-5 shrink-0 rounded-full text-[10px] font-bold flex items-center justify-center ${i === state.stepIdx ? "bg-[#10B981] text-white" : "bg-[#E5E0D5]"}">${i + 1}</span>`;
+        const d = document.createElement("div"); d.className = "min-w-0";
+        const t = document.createElement("div"); t.className = "text-xs font-bold truncate"; t.textContent = s.label || `Step ${i + 1}`;
+        const p = document.createElement("div"); p.className = "text-[11px] text-[#6B6357] line-clamp-2"; p.textContent = s[state.lang] || s.en || "";
+        d.appendChild(t); d.appendChild(p); b.appendChild(d); b.onclick = () => playStep(i);
+        list.appendChild(b);
+      });
+      if (l.answer || l.trap) {
+        const c = document.createElement("div"); c.className = "p-2.5 rounded-2xl bg-[#FEF3C7]/85 border border-[#F59E0B]/40 text-[11px] space-y-1";
+        if (l.answer) { const a = document.createElement("div"); a.className = "text-[#14532D]"; a.textContent = "✓ " + (l.answer[state.lang] || l.answer.en); c.appendChild(a); }
+        if (l.trap) { const t = document.createElement("div"); t.className = "text-[#92400E] border-t border-[#F59E0B]/25 pt-1"; t.textContent = "⚠ " + (l.trap[state.lang] || l.trap.en); c.appendChild(t); }
+        list.appendChild(c);
+      }
+    }
+
+    function playPuff() {
+      SoundFX.playOneShot("poof");
+      const p = $("puffOverlay"); p.classList.remove("hidden", "puff-active"); void p.offsetWidth; p.classList.add("puff-active");
+      setTimeout(() => p.classList.add("hidden"), 600);
+    }
+
+    function renderBoardStatic(idx) {
+      const l = getActiveLesson();
+      state.stepIdx = Math.max(0, Math.min(idx, l.steps.length - 1));
+      applyTheme(); renderSubjectStrip(); renderFlowchart();
+      $("stepCounter").textContent = `${state.stepIdx + 1}/${l.steps.length}`;
+      const svg = $("boardSvg");
+      if (PenDrawingEngine.running) PenDrawingEngine.stop();
+      let prior = "";
+      if (!l.replacePerStep) { for (let i = 0; i < state.stepIdx; i++) prior += l.steps[i].svg(); }
+      svg.innerHTML = `<g id="priorLayer">${prior}</g><g id="activeLayer">${l.steps[state.stepIdx].svg()}</g>`;
+      $("captionBox").textContent = l.steps[state.stepIdx][state.lang] || l.steps[state.stepIdx].en || "";
+    }
+
+    function stopAll() {
+      state.genId++;
+      if (state.abortCtrl) { state.abortCtrl.abort(); state.abortCtrl = null; }
+      if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+      if (state.karaokeTimer) { clearInterval(state.karaokeTimer); state.karaokeTimer = null; }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      PenDrawingEngine.stop();
+      state.isPlaying = false; state.isPaused = false;
+      $("canvasStage").classList.remove("stage-paused");
+      $("playIcon").textContent = "▶"; $("playLabel").textContent = "Teach";
+      $("mascotMouth").classList.remove("anim-talk");
+    }
+
+    function playStep(idx) {
+      const l = getActiveLesson(); if (!l.steps || idx >= l.steps.length) { stopAll(); return; }
+      stopAll(); $("playBtn").classList.remove("play-hint-pulse");
+      const myGen = state.genId; state.isPlaying = true;
+      $("playIcon").textContent = "❚❚"; $("playLabel").textContent = "Pause";
+      renderBoardStatic(idx);
+      const step = l.steps[idx], text = step[state.lang] || step.en || "", words = text.split(/\s+/).filter(Boolean);
+      const speed = SPEEDS[state.speedIdx], est = Math.max(2200, (words.length * 340) / speed);
+      let penDone = false, voiceDone = false;
+      const done = () => {
+        if (state.genId !== myGen || !penDone || !voiceDone) return;
+        $("mascotMouth").classList.remove("anim-talk");
+        if (state.karaokeTimer) { clearInterval(state.karaokeTimer); state.karaokeTimer = null; }
+        $("captionBox").textContent = text;
+        if (idx + 1 < l.steps.length) state.timer = setTimeout(() => playStep(idx + 1), 600); else stopAll();
+      };
+      PenDrawingEngine.animateGroup($("boardSvg"), $("boardSvg").querySelector("#activeLayer"), est, () => { penDone = true; done(); });
+      let wi = 0;
+      state.karaokeTimer = setInterval(() => {
+        if (state.genId !== myGen || state.isPaused) return;
+        if (wi < words.length) { $("captionBox").innerHTML = words.map((w, i) => `<span class="${i === wi ? "karaoke-active" : ""}">${w}</span>`).join(" "); wi++; }
+      }, Math.max(150, 300 / speed));
+      $("mascotMouth").classList.add("anim-talk");
+      if ("speechSynthesis" in window && text) {
+        const { voice, loc } = pickVoice(state.persona, state.lang);
+        const u = new SpeechSynthesisUtterance(text); u.lang = loc; if (voice) u.voice = voice;
+        u.rate = speed; u.pitch = state.persona === "priya" ? 1.12 : 0.88;
+        u.onend = () => { voiceDone = true; done(); }; u.onerror = () => { voiceDone = true; done(); };
+        window.speechSynthesis.speak(u);
+        state.timer = setTimeout(() => { if (!voiceDone && state.genId === myGen) { voiceDone = true; done(); } }, est + 2500);
+      } else { setTimeout(() => { voiceDone = true; done(); }, est); }
+    }
+
+    const esc = s => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function setAskStatus(text, tone = "info", fresh = false) {
+      const b = $("askStatusBanner");
+      if (!text) { b.classList.add("hidden"); return; }
+      b.classList.remove("hidden"); $("askStatusText").textContent = text;
+      $("freshDrawBtn").classList.toggle("hidden", !fresh);
+      b.className = `px-3 py-1.5 text-[10.5px] font-semibold border-b flex items-center justify-between gap-2 ${tone === "error" ? "bg-[#FEE2E2] text-[#991B1B]" : tone === "ok" ? "bg-[#DCFCE7] text-[#14532D]" : "bg-[#FEF3C7] text-[#92400E]"}`;
+    }
+    function composeDynamicStepSvg(st, idx) {
+      // v31.6: Dedicated geometry removed — full-width structured Board Notes with word-wrap, key points, important lines & years/Articles
+      const rawNotes = Array.isArray(st.notes) && st.notes.length
+        ? st.notes
+        : (Array.isArray(st.bullets) && st.bullets.length ? st.bullets : [st.speech || ""]);
+      const notes = rawNotes.map(x => String(x || "").trim()).filter(Boolean).slice(0, 6);
+      const wrapLine = (text, maxCh) => {
+        const words = String(text || "").split(/\s+/);
+        const lines = [];
+        let cur = "";
+        for (const w of words) {
+          if (!w) continue;
+          if (!cur) { cur = w; }
+          else if ((cur + " " + w).length <= maxCh) { cur += " " + w; }
+          else { lines.push(cur); cur = w; }
+        }
+        if (cur) lines.push(cur);
+        return lines.slice(0, 2);
+      };
+      const hasHighlight = (t) => /\b(1[6-9]\d{2}|20\d{2}|Art(?:icle)?\.?\s*\d+|Section\s*\d+|Schedule\s*\d+|Act\s*\d{4}|Amendment|Committee|Important|Key)\b/i.test(t);
+      const titleText = `${idx + 1}. ${String(st.label || "Board Notes").slice(0, 58)}`;
+      let d = `<rect x="44" y="96" width="812" height="364" rx="20" fill="#FFFDF7" stroke="#CBD5E1" stroke-width="2.6"/>`;
+      d += `<rect x="44" y="96" width="812" height="46" rx="20" fill="#EFF6FF"/>`;
+      d += `<text x="68" y="126" font-family="Fredoka,sans-serif" font-size="18" fill="#1E3A8A">${esc(titleText)}</text>`;
+      d += `<line x1="60" y1="142" x2="840" y2="142" stroke="#2563EB" stroke-width="2"/>`;
+      const maxY = st.formula ? 392 : 438;
+      let y = 172;
+      notes.forEach((n) => {
+        if (y > maxY) return;
+        const lines = wrapLine(n, 74);
+        const hi = hasHighlight(n);
+        const fill = hi ? "#9A3412" : "#1F2937";
+        const bullet = hi ? "★" : "•";
+        lines.forEach((ln, li) => {
+          if (y > maxY) return;
+          d += `<text x="${li === 0 ? 68 : 86}" y="${y}" font-family="Patrick Hand,cursive" font-size="17" font-weight="${hi ? "700" : "400"}" fill="${fill}">${li === 0 ? bullet + " " : ""}${esc(ln)}</text>`;
+          y += 23;
+        });
+        y += 8;
+      });
+      if (st.formula) {
+        d += `<rect x="64" y="406" width="772" height="38" rx="10" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>`;
+        d += `<text x="450" y="430" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14.5" fill="#92400E">${esc(String(st.formula).slice(0, 76))}</text>`;
+      }
+      return d;
+    }
+
+    async function callStudio314(query, paper, lang, mode, signal) {
+      const isCsat = /csat|numeracy|percent|ratio|profit|syllogism/i.test(paper + " " + query);
+      const tone = mode === "caveman" ? "Caveman" : mode === "gossip" ? "Gossip" : "Lecture";
+      const body = { service: "UPSCMON-BOARD-1", studio314: true, lang, topic: query.slice(0, 900), paper: paper.slice(0, 90), tone, fast: isCsat };
+      if (apiCfg.adminToken) body.adminToken = apiCfg.adminToken;
+      else if (apiCfg.sessionToken) body.sessionToken = apiCfg.sessionToken;
+      const res = await fetch(apiCfg.endpoint, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), signal });
+      const data = JSON.parse(await res.text());
+      if (data.error) throw new Error(data.error);
+      if (!data.lesson || !Array.isArray(data.lesson.cues)) throw new Error("Incomplete studio314 lesson");
+      return data.lesson;
+    }
+
+    async function generateAndDrawQuestion(q, sub) {
+      const clean = String(q || "").trim(); if (!clean) return;
+      stopAll(); state.lastQuery = clean;
+      const paper = (!sub || sub === "auto") ? "UPSC CSE" : sub;
+      state.abortCtrl = new AbortController();
+      if (apiCfg.endpoint && (apiCfg.adminToken || apiCfg.sessionToken)) {
+        setAskStatus(`Drawing "${clean.slice(0, 24)}" via UPSCMON-BOARD-1…`, "info", false);
+        try {
+          const data = await callStudio314(clean, paper, state.lang, state.mode, state.abortCtrl.signal);
+          state.customLesson = {
+            id: "ai_" + Date.now(), replacePerStep: true, icon: "✨", short: "AI Board", subject: paper, paper,
+            name: data.title || clean.slice(0, 34), tagline: "live AI studio314 board",
+            gossipTitle: { en: data.title || clean, hi: data.title || clean, bn: data.title || clean },
+            question: { en: clean, hi: clean, bn: clean }, answer: { en: data.answer || "", hi: data.answer || "", bn: data.answer || "" },
+            trap: { en: data.trap || "", hi: data.trap || "", bn: data.trap || "" }, quiz: data.quiz || [],
+            steps: data.cues.map((c, i) => ({ id: "ai_" + i, label: c.label || `Step ${i + 1}`, en: c.speech, hi: c.speech, bn: c.speech, svg: () => composeDynamicStepSvg(c, i) }))
+          };
+          setAskStatus("✓ Live AI Board Ready", "ok", true); playPuff(); playStep(0); return;
+        } catch (err) { setAskStatus(`Apps Script: ${err.message} — Smart Board`, "error", true); }
+      } else {
+        setAskStatus("Smart Board Mode · Login or set Admin Token in Dev Panel", "info", true);
+      }
+      const cues = [
+        { label: "1. Core Concept", speech: `Let us map the definition and syllabus link of ${clean}.`, nodes: ["Definition", "Context", "GS Link", "Keywords"], notes: [`Topic: ${clean.slice(0, 34)}`, "Define core concept clearly"] },
+        { label: "2. Mechanism & Pros/Cons", speech: "Next, analyze the mechanism, advantages, and challenges.", nodes: ["Drivers", "Strengths", "Challenges", "Example"], notes: ["Cause → Mechanism → Impact", "Balance positives with real gaps"] },
+        { label: "3. Way Forward & Trap", speech: "Conclude with Constitutional values and exam traps.", nodes: ["Reforms", "Constitution", "Prelims Trap", "Conclusion"], notes: ["Verify agencies & exceptions", "Positive Constitutional close"] }
+      ];
+      state.customLesson = {
+        id: "off_" + Date.now(), replacePerStep: true, icon: "📝", short: "Board", subject: paper, paper, name: clean.slice(0, 34),
+        gossipTitle: { en: clean.slice(0, 34), hi: clean.slice(0, 34), bn: clean.slice(0, 34) },
+        question: { en: clean, hi: clean, bn: clean }, answer: { en: "3-step structured UPSC board answer ready.", hi: "3-चरणीय यूपीएससी बोर्ड उत्तर तैयार।", bn: "৩-ধাপের UPSC বোর্ড উত্তর তৈরি।" },
+        steps: cues.map((c, i) => ({ id: "o_" + i, label: c.label, en: c.speech, hi: c.speech, bn: c.speech, svg: () => composeDynamicStepSvg(c, i) }))
+      };
+      playPuff(); playStep(0);
+    }
+
+    function handleQuery(raw, forceFresh = false) {
+      const q = String(raw || "").trim(); if (!q) return;
+      const low = q.toLowerCase();
+      if (!forceFresh) {
+        const hit = SUBJECT_ORDER.find(id => LESSONS[id].name.toLowerCase().includes(low) || LESSONS[id].keywords.some(k => low.includes(k)));
+        if (hit && low.split(/\s+/).length <= 4) { switchLesson(hit, true); setAskStatus(`Opened ${LESSONS[hit].name} (0 API)`, "ok", true); return; }
+      }
+      generateAndDrawQuestion(q, $("askSubjectSelect").value);
+    }
+
+    function renderSearchDropdown() {
+      const dd = $("searchDropdown"), q = ($("questionSearchInput").value || "").trim().toLowerCase();
+      $("searchClearBtn").classList.toggle("hidden", !q);
+      dd.innerHTML = ""; dd.classList.remove("hidden");
+      const matches = q ? SUBJECT_ORDER.map(id => LESSONS[id]).filter(l => (l.name + " " + l.subject + " " + l.keywords.join(" ")).toLowerCase().includes(q)).slice(0, 6) : SUBJECT_ORDER.slice(0, 5).map(id => LESSONS[id]);
+      matches.forEach(l => {
+        const b = document.createElement("button");
+        b.className = "w-full text-left px-3 py-2 hover:bg-[#FAF6ED] flex items-center justify-between border-b border-[#EFEAE0] text-xs";
+        b.innerHTML = `<span class="font-bold">${l.icon} ${esc(l.name)}</span><span class="text-[10px] px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#065F46] font-bold">0 API</span>`;
+        b.onclick = () => { dd.classList.add("hidden"); $("questionSearchInput").value = ""; switchLesson(l.id, true); };
+        dd.appendChild(b);
+      });
+      if (q) {
+        const d = document.createElement("button");
+        d.className = "w-full text-left px-3 py-2.5 bg-[#ECFDF5] hover:bg-[#D1FAE5] text-xs font-bold text-[#065F46]";
+        d.textContent = `✨ Draw & Teach "${q}" live on board`;
+        d.onclick = () => { dd.classList.add("hidden"); $("questionSearchInput").value = ""; generateAndDrawQuestion(q, $("searchPaperFilter").value === "All" ? "auto" : $("searchPaperFilter").value); };
+        dd.appendChild(d);
+      }
+    }
+
+    document.querySelectorAll(".mode-tab").forEach(b => b.onclick = () => { stopAll(); state.mode = b.dataset.mode; playPuff(); renderBoardStatic(state.stepIdx); });
+    $("playBtn").onclick = () => {
+      if (state.isPlaying && !state.isPaused) { state.isPaused = true; PenDrawingEngine.pause(); if ("speechSynthesis" in window) window.speechSynthesis.pause(); $("playIcon").textContent = "▶"; $("playLabel").textContent = "Resume"; }
+      else if (state.isPlaying && state.isPaused) { state.isPaused = false; PenDrawingEngine.resume(); if ("speechSynthesis" in window) window.speechSynthesis.resume(); $("playIcon").textContent = "❚❚"; $("playLabel").textContent = "Pause"; }
+      else playStep(state.stepIdx >= getActiveLesson().steps.length - 1 ? 0 : state.stepIdx);
+    };
+    $("prevBtn").onclick = () => { stopAll(); renderBoardStatic(state.stepIdx - 1); };
+    $("nextBtn").onclick = () => { stopAll(); renderBoardStatic(state.stepIdx + 1); };
+    $("replayPenBtn").onclick = () => playStep(state.stepIdx);
+    $("interruptBtn").onclick = () => { stopAll(); $("questionSearchInput").focus(); };
+    $("stripLeftBtn").onclick = () => { $("subjectStrip").scrollBy({ left: -240, behavior: "smooth" }); setTimeout(updateStripArrows, 250); };
+    $("stripRightBtn").onclick = () => { $("subjectStrip").scrollBy({ left: 240, behavior: "smooth" }); setTimeout(updateStripArrows, 250); };
+    $("subjectStrip").addEventListener("scroll", updateStripArrows, { passive: true });
+    $("expandBoardBtn").onclick = () => { state.boardExpanded = !state.boardExpanded; $("workspaceSplit").classList.toggle("board-expanded", state.boardExpanded); $("expandBoardBtn").textContent = state.boardExpanded ? "◫ Split" : "⛶ Big"; };
+    $("openQuizBtn").onclick = () => { state.quizOpen = !state.quizOpen; renderQuizPanel(); };
+    $("mascotBtn").onclick = () => { state.quizOpen = !state.quizOpen; renderQuizPanel(); };
+    $("speedBtn").onclick = () => { state.speedIdx = (state.speedIdx + 1) % SPEEDS.length; $("speedBtn").textContent = SPEEDS[state.speedIdx] + "×"; };
+    $("langBtn").onclick = () => { state.lang = LANGS[(LANGS.indexOf(state.lang) + 1) % LANGS.length]; $("langBtn").textContent = LANG_LABELS[state.lang]; stopAll(); renderBoardStatic(state.stepIdx); renderQuizPanel(); };
+    $("personaBtn").onclick = () => { state.persona = state.persona === "priya" ? "jarvis" : "priya"; $("personaBtn").textContent = state.persona === "priya" ? "Priya" : "Jarvis"; applyTheme(); };
+    $("penStyleSelect").onchange = e => { state.penStyle = e.target.value; PenDrawingEngine.renderToolSvg(PenDrawingEngine.activeColor); };
+    $("penSfxBtn").onclick = () => { state.penSfx = !state.penSfx; $("penSfxBtn").textContent = `Pen SFX: ${state.penSfx ? "ON" : "OFF"}`; if (!state.penSfx) SoundFX.stopScratch(); };
+
+    $("questionSearchInput").addEventListener("focus", renderSearchDropdown);
+    $("questionSearchInput").addEventListener("input", renderSearchDropdown);
+    $("questionSearchInput").addEventListener("keydown", e => { if (e.key === "Enter") { $("searchDropdown").classList.add("hidden"); handleQuery($("questionSearchInput").value); $("questionSearchInput").value = ""; } });
+    $("searchClearBtn").onclick = () => { $("questionSearchInput").value = ""; renderSearchDropdown(); };
+    $("searchGoBtn").onclick = () => { $("searchDropdown").classList.add("hidden"); handleQuery($("questionSearchInput").value); $("questionSearchInput").value = ""; };
+    document.addEventListener("click", e => { if (!$("classroomSearchBar").contains(e.target)) $("searchDropdown").classList.add("hidden"); });
+
+    $("quickAskBtn").onclick = () => { handleQuery($("quickAskInput").value); $("quickAskInput").value = ""; };
+    $("quickAskInput").onkeydown = e => { if (e.key === "Enter") { handleQuery($("quickAskInput").value); $("quickAskInput").value = ""; } };
+    $("freshDrawBtn").onclick = () => generateAndDrawQuestion(state.lastQuery || getActiveLesson().name, $("askSubjectSelect").value);
+
+    $("openTopicsBtn").onclick = () => {
+      stopAll(); const g = $("topicsGrid"); g.innerHTML = "";
+      SUBJECT_ORDER.forEach(id => {
+        const l = LESSONS[id], b = document.createElement("button");
+        b.className = "text-left bg-white hover:bg-[#F5F1E8] border border-[#E4DDD0] rounded-2xl p-3.5 shadow-sm";
+        b.innerHTML = `<div class="text-xl">${l.icon}</div><div class="font-bold text-sm mt-1">${esc(l.name)}</div><div class="text-[11px] text-[#6B6357] mt-0.5">${esc(l.subject)}</div>`;
+        b.onclick = () => { $("topicsModal").classList.add("hidden"); switchLesson(id, true); };
+        g.appendChild(b);
+      });
+      $("topicsModal").classList.remove("hidden");
+    };
+    $("closeTopicsBtn").onclick = () => $("topicsModal").classList.add("hidden");
+    $("openSettingsBtn").onclick = () => { $("apiEndpointInput").value = apiCfg.endpoint; $("apiAdminTokenInput").value = apiCfg.adminToken; $("apiKeyInput").value = apiCfg.key; $("settingsModal").classList.remove("hidden"); };
+    $("closeSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
+    $("saveApiBtn").onclick = () => { apiCfg.save($("apiEndpointInput").value, $("apiKeyInput").value, $("apiAdminTokenInput").value); $("settingsModal").classList.add("hidden"); setAskStatus("✓ Saved", "ok", false); };
+    $("clearApiBtn").onclick = () => { apiCfg.save("", "", ""); $("apiEndpointInput").value = ""; $("apiAdminTokenInput").value = ""; $("apiKeyInput").value = ""; };
+    $("exportPngBtn").onclick = () => {
+      const xml = new XMLSerializer().serializeToString($("boardSvg")), img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = 1280; c.height = 768;
+        const ctx = c.getContext("2d"); ctx.fillStyle = "#FBF7EE"; ctx.fillRect(0, 0, 1280, 768); ctx.drawImage(img, 0, 0, 1280, 768);
+        const a = document.createElement("a"); a.download = `classroom-${state.lessonId}.png`; a.href = c.toDataURL("image/png"); a.click();
+      };
+      img.src = URL.createObjectURL(new Blob([xml], { type: "image/svg+xml;charset=utf-8" }));
+    };
+
+    window.addEventListener("load", () => { PenDrawingEngine.init(); renderSubjectStrip(); renderBoardStatic(0); updateStripArrows(); });
+    window.addEventListener("pagehide", stopAll);
+  </script>
+</body>
+</html>
