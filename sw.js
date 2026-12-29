@@ -3,7 +3,7 @@ const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
 const V = 'upscmon-v316-release-' + SCOPE_TAG;
-const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-310.js','./whiteboard-config.js','./whiteboard-314.js', './live-ai-classroom.html'];
+const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-316.js','./whiteboard-config.js','./whiteboard-316.js'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
 const BUILD = 'upscmon-20261229-v316';
@@ -148,5 +148,3 @@ self.addEventListener('notificationclick',event=>{
     return self.clients.openWindow(path.href);
   })());
 });
-
-// UPSCMON Live AI Classroom v315

@@ -2,10 +2,10 @@
   "versionNum": 316,
   "versionLabel": "v31.6",
   "buildSig": "upscmon-20261229-v316",
-  "note": "Live AI Classroom detailed explanations, full-width Board Notes (points, lines, years/Articles), dedicated geometry removed",
-  "publishedAt": "2026-12-29T10:30:00+05:30",
+  "note": "Live AI Classroom \u2022 question search, detailed explanations, Board Notes and CSAT",
+  "publishedAt": "2026-12-29T10:00:00+05:30",
   "shellHashes": {
-    "./index.html": "59cc396a0a112f67d7877b3d5f5111dbe43f2c438357518e329469cc96cbf750",
+    "./index.html": "b37d015e6c0d412856f8d523e787e860f6c186268b3c0b36070871d65a717b90",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -15,21 +15,13 @@
     "./manifest-android.webmanifest": "86608b4d46f994d35c3ced18482e8c005d8bf013a497841527c4c239cf86cc0c",
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
-    "./upsc-app-289.js": "12de31cb6a787fa6c471bdfbfbcd7b0f6d2da59154b443ad5cfa56d745395e99",
-    "./upsc-app-270.js": "ecfcbbfcdd4acd230c8e7609c4a438df34ea043145395cd66381ae48e81a26e5",
-    "./upsc-app-271.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
-    "./upsc-app-272.js": "3e7b8097f45d01fed1cb2e93248c6c7a72fbd65b668b1582a0548e8022420cc0",
-    "./upsc-app-273.js": "2327a5a9699917ca22fe0c06d51749ade55b9e2fe821f9fce6fce29046480697",
-    "./upsc-app-290.js": "3e07bb3abfa5a84396479c126c015af04341e5e4a95ee70a5e3095c5e60e8c24",
-    "./upsc-app-291.js": "7c798d0761fb43530e874e09d48df2cfacb2ba14241c0cf28486fbdcdf29f6cb",
-    "./upsc-app-292.js": "93d8d6812a21879848b182e968e43358bbf96c900447c819392af74b98346110",
-    "./upsc-app-293.js": "6ceba7b0f7db9e66587efe1d50001891fd65889bcc90a70a1e0b849bbe02dad4",
-    "./upsc-app-310.js": "598fc7770be0e60fa48d054dfc7cbfe6eadbc82254b18373b4eafcaad9114665",
-    "./whiteboard-config.js": "d1d0c6dd12d73fcff7be41b89f152e6e68a82ab300eaa3ad3db6303f12f4543a",
-    "./whiteboard-313.js": "5bcd6e0ae64ecc6f190a641c81ea7f030b43cbe5a7d45308681800344f7f1129",
-    "./whiteboard.js": "5bcd6e0ae64ecc6f190a641c81ea7f030b43cbe5a7d45308681800344f7f1129",
-    "./whiteboard-314.js": "c9f4d1a4bd42c3d98188a7b9a574247ada7c8155adf0a00bfa141deec0b5af80",
-    "./live-ai-classroom.html": "9ee92d44edcdccc0bd46f64b054112039017e0b982c7357add07ceb9884c6382"
+    "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
+    "./whiteboard-313.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
+    "./whiteboard.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
+    "./whiteboard-314.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
+    "./whiteboard-315.js": "87a77d387bf200f084cb41ed42aff74b4fe3a0d6e977a01ea7b948b200b25efa",
+    "./upsc-app-316.js": "90b4f34cc6093acc14260b9a1996132dd5908bd67faa82c0f305691351859fdc",
+    "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db"
   },
   "releaseFiles": [
     "./index.html",
@@ -42,14 +34,12 @@
     "./manifest-android.webmanifest",
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
-    "./upsc-app-310.js",
     "./whiteboard-config.js",
     "./whiteboard-313.js",
     "./whiteboard.js",
     "./whiteboard-314.js",
-    "./live-ai-classroom.html"
-  ],
-  "classroomVersion": "315.0-live-classroom",
-  "classroomService": "UPSCMON-BOARD-1",
-  "updatedAt": "2026-12-29T04:53:31.266Z"
+    "./whiteboard-315.js",
+    "./upsc-app-316.js",
+    "./whiteboard-316.js"
+  ]
 }
