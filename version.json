@@ -1,11 +1,11 @@
 {
-  "versionNum": 318,
-  "versionLabel": "v31.8",
-  "buildSig": "upscmon-20261229-v318",
-  "note": "Live AI Classroom \u2022 English pronunciation for numbers and mathematical symbols",
-  "publishedAt": "2026-12-29T18:30:00+05:30",
+  "versionNum": 319,
+  "versionLabel": "v31.9",
+  "buildSig": "upscmon-20261229-v319",
+  "note": "AI Faculty \u2022 Listen and device voice fallback",
+  "publishedAt": "2026-12-29T22:45:00+05:30",
   "shellHashes": {
-    "./index.html": "8f7f6f765448f1a795a8fbcb7187b13ae09c00824d19ffbafad31be41b2a5037",
+    "./index.html": "791e62302a9bfa8d311486b27be780f1bf4ffa8ee1fceaafa5dd415d3bd924b2",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -22,8 +22,8 @@
     "./whiteboard-315.js": "87a77d387bf200f084cb41ed42aff74b4fe3a0d6e977a01ea7b948b200b25efa",
     "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db",
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
-    "./upsc-app-318.js": "d2b3cbd2d9c47708f9a04dabdc5a947593e2a4d3b58065e17a97bea7597fbe9c",
-    "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2"
+    "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
+    "./upsc-app-319.js": "25aceed8df80b241c113ca09f56bc4ee79da05c1ed5e42ba2514bbc1713ff264"
   },
   "releaseFiles": [
     "./index.html",
@@ -43,7 +43,7 @@
     "./whiteboard-315.js",
     "./whiteboard-316.js",
     "./whiteboard-317.js",
-    "./upsc-app-318.js",
-    "./whiteboard-318.js"
+    "./whiteboard-318.js",
+    "./upsc-app-319.js"
   ]
 }
