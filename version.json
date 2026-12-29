@@ -1,11 +1,11 @@
 {
-  "versionNum": 319,
-  "versionLabel": "v31.9",
-  "buildSig": "upscmon-20261229-v319",
-  "note": "AI Faculty \u2022 Listen and device voice fallback",
-  "publishedAt": "2026-12-29T22:45:00+05:30",
+  "versionNum": 320,
+  "versionLabel": "v32.0",
+  "buildSig": "upscmon-20261229-v320",
+  "note": "AI Faculty \u2022 Keep Priya or JARVIS for Listen and Preview",
+  "publishedAt": "2026-12-29T23:05:00+05:30",
   "shellHashes": {
-    "./index.html": "791e62302a9bfa8d311486b27be780f1bf4ffa8ee1fceaafa5dd415d3bd924b2",
+    "./index.html": "f782c3cd34b2160d4eb88bbc3807b61988d08a57936915419e42a66cdd963cad",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -23,7 +23,7 @@
     "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db",
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-319.js": "25aceed8df80b241c113ca09f56bc4ee79da05c1ed5e42ba2514bbc1713ff264"
+    "./upsc-app-320.js": "3f185be838c1502c176054ac9d40523aff0d1c2940e33c5fa9ff60e1da3764d6"
   },
   "releaseFiles": [
     "./index.html",
@@ -44,6 +44,6 @@
     "./whiteboard-316.js",
     "./whiteboard-317.js",
     "./whiteboard-318.js",
-    "./upsc-app-319.js"
+    "./upsc-app-320.js"
   ]
 }

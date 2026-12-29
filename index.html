@@ -4348,11 +4348,11 @@ function doPost(e) {
               
               <div hidden aria-hidden="true" style="display:none;padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
-                <option value="auto">Auto · Fast</option>
+                <option value="auto">Auto · Pack or online</option>
                 <option value="cloud">Online · Gemini</option>
-                <option value="device">Device only</option>
+                <option value="device">Device only · Installed voice</option>
               </select>
-              <div class="fs-actions"><button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear this voice in the selected language (Hindi for Auto)">Preview</button>
+              <div class="fs-actions"><button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear the selected voice in your selected language">Preview</button>
               <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
       </div>
       <div id="pack-panel">
@@ -4432,15 +4432,28 @@ function cleanIpaForHindiPiper(raw){
     .replace(/ʌ/g,'ə').replace(/ᵻ/g,'ɪ').replace(/w/g,'ʋ')
     .replace(/_/g,'').replace(/\n+/g,', ').replace(/\s+/g,' ').trim().normalize('NFD');
 }
-async function say(text){
+async function say(text,locale='hi'){
   const line=text.normalize("NFC")
     .replace(/[।॥]+/g,". ")
     .replace(/[;:\u2014\u2013]+/g,", ")
     .replace(/[<>]/g,' ')
     .replace(/,\s*,+/g,', ')
     .replace(/\s+/g,' ').trim();
+  const selected=['en','en-GB-x-rp','bn'].includes(locale)?locale:'hi';
+  synth.set_voice(selected);
   const rawIpa=synth.synthesize_and_get_phonemes(line,()=>false);
-  const ipa=cleanIpaForHindiPiper(rawIpa);
+  // The two installed Hindi speaker models can also read phonemes from the bundled dictionaries.
+  // Keep Hindi pronunciation unchanged. In Bengali preserve dental vs retroflex consonants.
+  let mapped=rawIpa;
+  if(selected!=='hi'){
+    mapped=rawIpa.split(/(\([a-z-]+\))/gi).map(part=>{
+      if(/^\([a-z-]+\)$/i.test(part))return '';
+      const clean=part.replace(/_/g,'');
+      if(selected==='bn')return clean.replace(/t(?!̪)/g,'t̪').replace(/d(?!̪)/g,'d̪');
+      return mapForeignIpaToHindi(clean);
+    }).join('');
+  }
+  const ipa=cleanIpaForHindiPiper(mapped);
   const seq=[...ids['^'],...ids['_']];
   for(const c of ipa)if(ids[c])seq.push(...ids[c],...ids['_']);
   if(seq.length<=2)throw Error('No phonemes');
@@ -4465,7 +4478,7 @@ let queue=Promise.resolve();
 onmessage=({data})=>{
   queue=queue.then(async()=>{
     if(data.assets)await load(data.assets);
-    postMessage({key:data.key,pcm:data.text?await say(data.text):''});
+    postMessage({key:data.key,pcm:data.text?await say(data.text,data.locale):''});
   }).catch(e=>postMessage({key:data.key,error:String(e?.message||e)}));
 };
 </script>
@@ -4799,7 +4812,7 @@ async function newVoice(files,out){
     if(!have&&absent){button.disabled=true;button.textContent='Not published';status.textContent='Waiting for Core and this speaker in Voice Cloud.';return;}
     button.disabled=!support||have;
     button.textContent=have?'✓ '+labels[id]+' · Installed':'Download '+labels[id]+' · '+mb.toFixed(1)+' MB';
-    status.textContent=!support?'Offline packs require a recent browser with storage access.':have?'Ready for Hindi in Auto and Device only. Clear audio keeps this pack.':'Optional Hindi AI voice. Download once per browser. Non-commercial use only.';
+    status.textContent=!support?'Offline packs require a recent browser with storage access.':have?'Ready for Listen in Auto and Device only. Hindi-trained voice. English and Bengali accents may vary.':'Optional Hindi AI voice. Download once per browser. Non-commercial use only.';
   }
   async function refresh(){
     cached.clear();available.clear();
@@ -4894,12 +4907,13 @@ async function newVoice(files,out){
     return loading;
   }
   function has(id,lang){return lang==='hi'&&engine.value!=='cloud'&&available.has(id);}
-  async function play(id,parts,signal,playAudio,onPart){
+  async function play(id,parts,signal,playAudio,onPart,lang='hi'){
+    const locale=lang==='en'&&id==='jarvis_uk'?'en-GB-x-rp':lang;
     if(signal.aborted)return;
     const abort=()=>dispose();signal.addEventListener('abort',abort,{once:true});
     try{
       await prepare(id);
-      const run=i=>send({text:parts[i]}).then(pcm=>({pcm}),error=>({error}));
+      const run=i=>send({text:parts[i],locale}).then(pcm=>({pcm}),error=>({error}));
       let task=run(0);
       for(let i=0;i<parts.length;i++){
         if(signal.aborted)return;
@@ -4922,7 +4936,7 @@ async function newVoice(files,out){
     offering=true;
     try{
       await ready;
-      const ids=['priya_in','jarvis_uk'].filter(id=>!available.has(id));
+      const ids=['priya_in','jarvis_uk'].filter(id=>id===tone.value&&!available.has(id));
       if(!ids.length||!support){playNow();return}
       if(installing){playNow();return}
       const dlg=document.createElement('dialog');
@@ -4931,7 +4945,7 @@ async function newVoice(files,out){
       dlg.innerHTML='<h2 style="font-size:19px;font-weight:bold">Priya &amp; JARVIS</h2><p style="margin:12px 0" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#4f46e5;color:white;border-radius:12px;padding:12px">Download Now</button><button type="button" style="background:#eef2ff;color:#343895;border-radius:12px;padding:12px">Download Later</button></div>';
       const [now,later]=dlg.querySelectorAll('button'),msg=dlg.querySelector('p');
       const mb=[...new Set(ids.flatMap(id=>keys(id)))].filter(k=>!cached.has(k)).reduce((n,k)=>n+meta[k][0],0)/1e6;
-      msg.textContent='Download '+ids.map(id=>labels[id]).join(' and ')+' for offline Hindi ('+mb.toFixed(1)+' MB)? Bengali uses device or online speech. Download Later continues without installing.';
+      msg.textContent='Download '+ids.map(id=>labels[id]).join(' and ')+' for Listen ('+mb.toFixed(1)+' MB)? Hindi-trained voice. English and Bengali accents may vary. Download Later skips installation.';
       document.body.append(dlg);
       await new Promise(resolve=>{
         let busy=false;
@@ -8616,21 +8630,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261229-v319";
-const APP_RUNNING_VERSION_NUM = 319;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261229-v319";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261229-v320";
+const APP_RUNNING_VERSION_NUM = 320;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261229-v320";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
 <script src="./whiteboard-318.js" integrity="sha256-uL+IfT3QTSVyzSKcVvix5Uqtq+IoSo05PdcPd54cA7I="></script>
-<script src="./upsc-app-319.js" integrity="sha256-Jazu2N+AskHBE8oJ9WvE7nnaBcHtXkK6JRS7wXE/8mQ="></script>
+<script src="./upsc-app-320.js" integrity="sha256-Pxhb6DjBUCwXYFSsnUBSOv8NHClA4zxfqf9g4do3ZNY="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-319.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-320.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9914,10 +9928,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:319, build=recovery?'':"upscmon-20261229-v319";
+const version=recovery?0:320, build=recovery?'':"upscmon-20261229-v320";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-319.js','./whiteboard-config.js','./whiteboard-318.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-320.js','./whiteboard-config.js','./whiteboard-318.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
