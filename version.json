@@ -28,7 +28,8 @@
     "./whiteboard-config.js": "d1d0c6dd12d73fcff7be41b89f152e6e68a82ab300eaa3ad3db6303f12f4543a",
     "./whiteboard-313.js": "5bcd6e0ae64ecc6f190a641c81ea7f030b43cbe5a7d45308681800344f7f1129",
     "./whiteboard.js": "5bcd6e0ae64ecc6f190a641c81ea7f030b43cbe5a7d45308681800344f7f1129",
-    "./whiteboard-314.js": "c9f4d1a4bd42c3d98188a7b9a574247ada7c8155adf0a00bfa141deec0b5af80"
+    "./whiteboard-314.js": "c9f4d1a4bd42c3d98188a7b9a574247ada7c8155adf0a00bfa141deec0b5af80",
+    "./live-ai-classroom.html": "9ee92d44edcdccc0bd46f64b054112039017e0b982c7357add07ceb9884c6382"
   },
   "releaseFiles": [
     "./index.html",
@@ -45,7 +46,8 @@
     "./whiteboard-config.js",
     "./whiteboard-313.js",
     "./whiteboard.js",
-    "./whiteboard-314.js"
+    "./whiteboard-314.js",
+    "./live-ai-classroom.html"
   ],
   "classroomVersion": "315.0-live-classroom",
   "classroomService": "UPSCMON-BOARD-1",
