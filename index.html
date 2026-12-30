@@ -4352,7 +4352,7 @@ function doPost(e) {
         </select>
         <select id="flv-voice-select" aria-label="Select Human Voice" class="text-xs font-semibold bg-slate-800 text-slate-100 border border-slate-700 rounded-lg px-2 py-1 focus:outline-none max-w-[175px] truncate">
           <option value="priya_in" selected>Indian Female · Priya style</option>
-          <option value="jarvis_uk">British Male · JARVIS style</option>
+          <option value="jarvis_uk">Indian Male · JARVIS style</option>
         </select>
         <button id="flv-close-btn" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white">End</button>
       </div>
@@ -4393,14 +4393,14 @@ function doPost(e) {
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-amber-200 border border-slate-700 focus:outline-none" translate="no">
                 <option value="auto" selected>🌐 Auto-Detect (Smart)</option>
                 <option value="hi-IN">🎙️ हिन्दी (Hindi)</option>
-                <option value="hinglish">🎙️ Hinglish</option>
+                <option value="hinglish">🎙️ Hinglish</option><option value="banglish">Benglish / Binglish</option>
                 <option value="bn-IN">🎙️ বাংলা (Bengali)</option>
                 <option value="en-IN">🎙️ English</option>
               </select>
               <label for="faculty-voice-tone">Voice</label><select id="faculty-voice-tone" data-no-translate="true" title="Select Voice" aria-label="Select Voice"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700 focus:outline-none" translate="no">
                 <option value="priya_in" selected>🎙️ Indian Female · Priya style</option>
-                <option value="jarvis_uk">🎙️ British Male · JARVIS style</option>
+                <option value="jarvis_uk">🎙️ Indian Male · JARVIS style</option>
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
               
@@ -4966,7 +4966,7 @@ async function newVoice(files,out){
   }
   function has(id,lang){return lang==='hi'&&engine.value!=='cloud'&&available.has(id);}
   async function play(id,parts,signal,playAudio,onPart,lang='hi'){
-    const locale=lang==='en'&&id==='jarvis_uk'?'en-GB-x-rp':lang;
+    if(lang!=='hi')throw Error('This offline model supports only Hindi');const locale='hi';
     if(signal.aborted)return;
     const abort=()=>dispose();signal.addEventListener('abort',abort,{once:true});
     try{
@@ -8676,21 +8676,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261230-v327";
-const APP_RUNNING_VERSION_NUM = 327;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261230-v327";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261230-v328";
+const APP_RUNNING_VERSION_NUM = 328;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261230-v328";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-324.js" integrity="sha256-U9+BoY7FprMMpOMe0073GoPBiG4cjcZDvzKyc+A9XYM="></script>
-<script src="./upsc-app-324.js" integrity="sha256-i6TOCEJI9w2aKRDHF/p8O332FL8s+McSpBYSR+Wc9Ys="></script>
+<script src="./whiteboard-328.js" integrity="sha256-eFsgrAPy71e6xUiiGe3+vJ9EDt+zyP8oWsndn7fJg3w="></script>
+<script src="./upsc-app-328.js" integrity="sha256-JyFHsOC38WySgufEi6vXDFbBt+CpKAym/8p0eZPznro="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-324.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-328.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9523,6 +9523,7 @@ function savePos() {
 function bindUI() {
   var upvSpeech = { active: false, paused: false, sid: 0 };
   function stopUpvSpeech() {
+    upvSpeech.ctrl?.abort();
     upvSpeech.sid++;
     upvSpeech.active = false;
     upvSpeech.paused = false;
@@ -9643,16 +9644,8 @@ function bindUI() {
           var curEl = ui.dpDrawerBody.querySelector('[data-us="' + si + '"]');
           if (curEl) { curEl.classList.add("active"); try { curEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {} }
         }
-        await new Promise(function (resolve) {
-          try {
-            var u = new SpeechSynthesisUtterance(sents[si]);
-            u.lang = "en-IN";
-            u.rate = Number(ui && ui.dpSpeed ? ui.dpSpeed.value : 1) || 1;
-            u.onend = resolve;
-            u.onerror = resolve;
-            window.speechSynthesis.speak(u);
-          } catch (e) { resolve(); }
-        });
+        upvSpeech.ctrl=new AbortController();
+        await window.UPSCMONVoiceEngine.speak({id:document.getElementById('faculty-voice-tone')?.value||'priya_in',lang:'en',signal:upvSpeech.ctrl.signal,rate:Number(ui?.dpSpeed?.value)||1},sents[si]).catch(()=>{});
       }
     }
     if (mySid === upvSpeech.sid) stopUpvSpeech();
@@ -9974,10 +9967,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:327, build=recovery?'':"upscmon-20261230-v327";
+const version=recovery?0:328, build=recovery?'':"upscmon-20261230-v328";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-324.js','./whiteboard-config.js','./whiteboard-324.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-328.js','./whiteboard-config.js','./whiteboard-328.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
