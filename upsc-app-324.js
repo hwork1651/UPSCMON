@@ -26740,17 +26740,21 @@ Any future unauthorized Developer login attempt will be blocked and emailed to y
     function speakOneSentencePromise(sentence, lang, rate, sessionId) {
       return new Promise((resolve) => {
         if (!("speechSynthesis" in window) || sessionId !== dpAudioSessionId) { resolve(); return; }
-        const spoken = formatTextForClearPronunciation(sentence, lang);
+        const _sn = window.SmartSpeechNormalizer;
+        const _se = window.SmartSpeechEngine;
+        const spoken = _sn ? _sn.normalize(sentence, { lang }) : formatTextForClearPronunciation(sentence, lang);
         if (!spoken) { resolve(); return; }
         try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
         const u = new SpeechSynthesisUtterance(spoken);
-        u.lang = lang === "hi" ? "hi-IN" : (lang === "bn" ? "bn-IN" : "en-IN");
-        const bestV = pickBestVoiceForLang(lang);
-        if (bestV) u.voice = bestV;
-        u.rate = Math.max(0.7, Math.min(1.35, Number(rate) || 1.0));
-        u.pitch = typeof FACULTY_CLEAR_PITCH !== "undefined" ? FACULTY_CLEAR_PITCH : 1.15;
+        const _picked = _se ? _se.pickVoice("priya_in", lang, window.speechSynthesis.getVoices(), spoken) : null;
+        u.lang = (_picked && _picked.lang) || (lang === "hi" ? "hi-IN" : (lang === "bn" ? "bn-IN" : "en-IN"));
+        u.voice = _picked ? (_picked.voice || null) : (pickBestVoiceForLang(lang) || null);
+        const _pr = _se ? _se.getProsody("priya_in", lang, { rate: Number(rate) || 1.0 }) : { rate: Math.max(0.7, Math.min(1.35, Number(rate) || 1.0)), pitch: 1.05 };
+        u.rate = _pr.rate;
+        u.pitch = _pr.pitch;
+        window.__wbActiveUtterances = (window.__wbActiveUtterances || []).concat([u]);
         let done = false;
-        const finish = () => { if (!done) { done = true; resolve(); } };
+        const finish = () => { if (!done) { done = true; const _i = (window.__wbActiveUtterances || []).indexOf(u); if (_i !== -1) window.__wbActiveUtterances.splice(_i, 1); resolve(); } };
         u.onend = finish;
         u.onerror = finish;
         const guardMs = Math.max(8000, Math.min(35000, spoken.length * 115));
