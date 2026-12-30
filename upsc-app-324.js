@@ -3207,17 +3207,7 @@ ${strictFreshness?'ALREADY_ASKED_DO_NOT_REPEAT (stems and canonical angles; data
         }
       }
 
-      // Also fetch from GitHub raw if available
-      try {
-        const ghUrl = "https://raw.githubusercontent.com/upsc-pyq/bank/main/15year-pyq.json";
-        const resp = await fetch(ghUrl);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (Array.isArray(data)) {
-            results.push(...data.map(q => ({ ...q, isOnlinePYQ: true })));
-          }
-        }
-      } catch (e) {}
+      // Built-in PYQ bank (upsc-data-270-a/b.js) is already bundled; dead external GitHub 404 fetch removed.
 
       return { questions: results, errors, count: results.length };
     }

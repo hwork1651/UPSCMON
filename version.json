@@ -5,7 +5,7 @@
   "note": "Universal Live AI Classroom \u2022 All Subjects, AI Faculty Explain-on-Board Bridge & Security Hardening",
   "publishedAt": "2026-12-30T14:45:00+05:30",
   "shellHashes": {
-    "./index.html": "4169178a7827ae03bc7412951be56db6d5a7fa19ea415148c08330b8a24463ab",
+    "./index.html": "e83f7776ecbf6bed7ade071cd30e4972d26cb62c0fd9f8ec610acb6852c29dae",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,7 +24,7 @@
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-322.js": "cc36088c43402d5734285aebe9382bb118d46818b72dd9de99950ac93550d288",
     "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-324.js": "31e785da85e7a287994f71347ecd2a8f9383550f5a36836fd437379a46fb04f8",
+    "./upsc-app-324.js": "aee29c07070bed904f2ea5eb5f6fd78628d94529b70da1c5897a1994da62fa0a",
     "./whiteboard-324.js": "dbae68c1c98e101980c3dd5c3e7c8db830670ebd96420647a2cbcc1533549ae3"
   },
   "releaseFiles": [
