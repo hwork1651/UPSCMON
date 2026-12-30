@@ -1,11 +1,11 @@
 {
-  "versionNum": 329,
-  "versionLabel": "v32.9",
-  "buildSig": "upscmon-20261230-v329",
-  "note": "Classroom \u00b7 deeper lessons, blank board before Teach, live writing, linked diagram cues and page wipes.",
-  "publishedAt": "2026-12-30T20:15:00+05:30",
+  "versionNum": 331,
+  "versionLabel": "v33.1",
+  "buildSig": "upscmon-20261230-v331",
+  "note": "Autopsy Hardening v33.1 \u00b7 Fixed Classroom v331 loader/edition sync, removed 18MB dead legacy bundles for fast Android updates, hardened SVG pointer/null/abort/AppsScript guards, surfaced Voice Watchdog Diagnostics in Dev Section.",
+  "publishedAt": "2026-12-30T21:45:00+05:30",
   "shellHashes": {
-    "./index.html": "36e39ee7319c35ed7a87c2cb621bf0acef45cf1a02d8e0c993cbc3a5f67bd55f",
+    "./index.html": "130cc53ea25b0294c23c115d2846ce76a660ee3b9edbde10267c34b476db9a07",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -16,18 +16,8 @@
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
     "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
-    "./whiteboard-313.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
-    "./whiteboard.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
-    "./whiteboard-314.js": "d077cbf25cb8277e4b599d6a01b8a86f220b5909ab48c9cfbcac32fe9e8b7c81",
-    "./whiteboard-315.js": "87a77d387bf200f084cb41ed42aff74b4fe3a0d6e977a01ea7b948b200b25efa",
-    "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db",
-    "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
-    "./whiteboard-322.js": "cc36088c43402d5734285aebe9382bb118d46818b72dd9de99950ac93550d288",
-    "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-329.js": "8e9c35c9cb25ffcaf3d8b6b9427be161bc7650c71dc9beb17089e308a86c4fba",
-    "./whiteboard-329.js": "632c4d14ddb815fcd6867df3161c4de74f66e1cbc978e2b002f39a5e710050a6",
-    "./whiteboard-324.js": "53df81a18ec5a6b30ca4e31ed34ef71a83c1886e1c8dc643bf32b273e03d5d83",
-    "./whiteboard-328.js": "785b20ac03f2ef57bac548a219edfebc9f440edfb3c8ff285ac9dd9fb7c9837c"
+    "./upsc-app-331.js": "7bd861ad824354f2893a4a3773f5c87018e427da6a8debaaf361eff8a31bafc5",
+    "./whiteboard-331.js": "c76a8b3e02154b83823c13a832736f3384157529ddfb0537c92f198c5440607b"
   },
   "releaseFiles": [
     "./index.html",
@@ -41,17 +31,7 @@
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
     "./whiteboard-config.js",
-    "./whiteboard-313.js",
-    "./whiteboard.js",
-    "./whiteboard-314.js",
-    "./whiteboard-315.js",
-    "./whiteboard-316.js",
-    "./whiteboard-317.js",
-    "./whiteboard-322.js",
-    "./upsc-app-329.js",
-    "./whiteboard-318.js",
-    "./whiteboard-329.js",
-    "./whiteboard-324.js",
-    "./whiteboard-328.js"
+    "./upsc-app-331.js",
+    "./whiteboard-331.js"
   ]
 }
