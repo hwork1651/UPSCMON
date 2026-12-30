@@ -1,11 +1,11 @@
 {
-  "versionNum": 320,
-  "versionLabel": "v32.0",
-  "buildSig": "upscmon-20261229-v320",
-  "note": "AI Faculty \u2022 Keep Priya or JARVIS for Listen and Preview",
-  "publishedAt": "2026-12-29T23:05:00+05:30",
+  "versionNum": 321,
+  "versionLabel": "v32.1",
+  "buildSig": "upscmon-20261230-v321",
+  "note": "AI Faculty \u2022 Hindi pronunciation for Priya and JARVIS",
+  "publishedAt": "2026-12-30T00:15:00+05:30",
   "shellHashes": {
-    "./index.html": "f782c3cd34b2160d4eb88bbc3807b61988d08a57936915419e42a66cdd963cad",
+    "./index.html": "3e998b931d479a73fe9b9557eee80fa2486f0247f6e2561f614fb708199cd888",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -23,7 +23,7 @@
     "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db",
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-320.js": "3f185be838c1502c176054ac9d40523aff0d1c2940e33c5fa9ff60e1da3764d6"
+    "./upsc-app-321.js": "c4746c16c387c9ed8dec7c15c2bcb754ade9e1b5ec9e0442d779e1a2d9c4841a"
   },
   "releaseFiles": [
     "./index.html",
@@ -44,6 +44,6 @@
     "./whiteboard-316.js",
     "./whiteboard-317.js",
     "./whiteboard-318.js",
-    "./upsc-app-320.js"
+    "./upsc-app-321.js"
   ]
 }
