@@ -1,11 +1,11 @@
 {
-  "versionNum": 328,
-  "versionLabel": "v32.8",
-  "buildSig": "upscmon-20261230-v328",
-  "note": "Unified Faculty and Classroom speech, Hinglish and Benglish routing, number reading and developer voice diagnostics.",
-  "publishedAt": "2026-12-30T19:30:00+05:30",
+  "versionNum": 329,
+  "versionLabel": "v32.9",
+  "buildSig": "upscmon-20261230-v329",
+  "note": "Classroom \u00b7 deeper lessons, blank board before Teach, live writing, linked diagram cues and page wipes.",
+  "publishedAt": "2026-12-30T20:15:00+05:30",
   "shellHashes": {
-    "./index.html": "c23143eeb05b9359bb42934a100eddc8554b655c6dabc5e44354813283e2abac",
+    "./index.html": "36e39ee7319c35ed7a87c2cb621bf0acef45cf1a02d8e0c993cbc3a5f67bd55f",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,9 +24,10 @@
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-322.js": "cc36088c43402d5734285aebe9382bb118d46818b72dd9de99950ac93550d288",
     "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-328.js": "272147b0e0b7f16c9282e7c48babd70c56c1b7e0a9280ca6ffca747993f39eba",
-    "./whiteboard-328.js": "785b20ac03f2ef57bac548a219edfebc9f440edfb3c8ff285ac9dd9fb7c9837c",
-    "./whiteboard-324.js": "53df81a18ec5a6b30ca4e31ed34ef71a83c1886e1c8dc643bf32b273e03d5d83"
+    "./upsc-app-329.js": "8e9c35c9cb25ffcaf3d8b6b9427be161bc7650c71dc9beb17089e308a86c4fba",
+    "./whiteboard-329.js": "632c4d14ddb815fcd6867df3161c4de74f66e1cbc978e2b002f39a5e710050a6",
+    "./whiteboard-324.js": "53df81a18ec5a6b30ca4e31ed34ef71a83c1886e1c8dc643bf32b273e03d5d83",
+    "./whiteboard-328.js": "785b20ac03f2ef57bac548a219edfebc9f440edfb3c8ff285ac9dd9fb7c9837c"
   },
   "releaseFiles": [
     "./index.html",
@@ -47,9 +48,10 @@
     "./whiteboard-316.js",
     "./whiteboard-317.js",
     "./whiteboard-322.js",
-    "./upsc-app-328.js",
+    "./upsc-app-329.js",
     "./whiteboard-318.js",
-    "./whiteboard-328.js",
-    "./whiteboard-324.js"
+    "./whiteboard-329.js",
+    "./whiteboard-324.js",
+    "./whiteboard-328.js"
   ]
 }
