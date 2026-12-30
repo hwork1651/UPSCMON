@@ -1675,6 +1675,11 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
             <span>🔔 Alerts</span>
             <span id="dev-alert-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
           </button>
+          <button translate="no" lang="en" id="dev-sec-alerts-jump-btn" type="button" title="Forensic Security &amp; Attack Alerts (Admin-Only)"
+            class="relative px-3 py-2 text-xs font-extrabold rounded-xl bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-500/50 shadow transition-colors flex items-center gap-1.5">
+            <span>🛡️ Security Alerts</span>
+            <span id="dev-sec-unread-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">0</span>
+          </button>
           <button translate="no" lang="en" id="dev-enter-main-app-btn" type="button"
             class="px-4 py-2 text-xs sm:text-sm font-extrabold rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 text-slate-950 shadow">
             🏠 Open Home Page
@@ -2566,6 +2571,59 @@ function doPost(e) {
             <div>🔥 Heat-Up Auto-Ban Lock: <span id="dev-shield-heat-lbl">ON</span></div>
             <p class="text-[10px] font-normal text-slate-300">Instant device/email auto-ban + Dev Email alert</p>
           </button>
+        </div>
+
+        <!-- Forensic Security & Attack Alerts Dashboard (Admin-Only · Server Verified · Zero innerHTML) -->
+        <div id="dev-forensic-security-panel" data-no-translate="true" translate="no" lang="en" class="pt-4 border-t border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-rose-300 flex items-center gap-2">
+                <span>🚨 Security &amp; Attack Alerts (Forensic Log · Admin-Only)</span>
+                <span id="dev-forensic-unread-pill" class="hidden px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-600 text-white">0 Unresolved</span>
+              </h3>
+              <p class="text-[11px] text-slate-400">Authoritative server-verified forensic telemetry (Who, Where, Device, Reason, Attempted Change). Rendered strictly via safe text nodes.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button translate="no" lang="en" id="dev-forensic-refresh-btn" type="button"
+                class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
+                🔄 Refresh Logs
+              </button>
+              <button translate="no" lang="en" id="dev-forensic-test-btn" type="button"
+                class="px-3 py-1.5 text-[11px] font-extrabold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow">
+                🧪 Send Test Security Alert
+              </button>
+            </div>
+          </div>
+
+          <div id="dev-forensic-status-bar" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-[11px] text-slate-300">
+            Verify Developer session &amp; Admin Token to load server-side forensic security logs.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs">
+            <select id="dev-forensic-sev-filter" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+              <option value="ALL">Severity: All</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+            </select>
+            <select id="dev-forensic-code-filter" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+              <option value="ALL">Attack Type: All</option>
+              <option value="FILE_HASH_TAMPER">FILE_HASH_TAMPER</option>
+              <option value="CONFIG_HIJACK_ATTEMPT">CONFIG_HIJACK_ATTEMPT</option>
+              <option value="ADMIN_AUTH_BRUTEFORCE">ADMIN_AUTH_BRUTEFORCE</option>
+              <option value="OTP_ABUSE_OR_BYPASS">OTP_ABUSE_OR_BYPASS</option>
+              <option value="XSS_OR_SCRIPT_INJECTION">XSS_OR_SCRIPT_INJECTION</option>
+              <option value="DOM_OR_SW_TAMPERING">DOM_OR_SW_TAMPERING</option>
+              <option value="POSTMESSAGE_SPOOFING">POSTMESSAGE_SPOOFING</option>
+              <option value="UNAUTHORIZED_API_PROBE">UNAUTHORIZED_API_PROBE</option>
+            </select>
+            <input id="dev-forensic-search-input" type="search" placeholder="Search email, IP, target, module, incident ID..."
+              class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+
+          <div id="dev-forensic-incidents-list" class="space-y-2.5 max-h-[520px] overflow-y-auto pr-1 text-xs">
+            <p class="text-slate-500 italic">No forensic incidents loaded yet.</p>
+          </div>
         </div>
 
         <!-- Autonomous AI Bug Hunter & Global Fixer -->
@@ -5120,19 +5178,7 @@ async function newVoice(files,out){
     </div>
   </div>
 
-  <div id="security-red-alert" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[100] bg-rose-950/95 text-white flex flex-col items-center justify-center p-6 text-center space-y-5 animate-pulse">
-    <div class="w-16 h-16 rounded-full bg-rose-600 border-4 border-rose-300 flex items-center justify-center text-3xl shadow-2xl">🚨</div>
-    <div class="max-w-lg space-y-2">
-      <p class="text-xs uppercase tracking-[0.3em] text-rose-300 font-bold">Security Shield Triggered</p>
-      <h2 class="text-2xl sm:text-3xl font-extrabold text-white">HACK / BOT ATTEMPT BLOCKED!</h2>
-      <p id="security-alert-reason" class="text-sm text-rose-100 bg-rose-900/70 border border-rose-400/50 rounded-xl p-3"></p>
-      <p class="text-xs text-rose-200">Malicious payload or bot flood was neutralized automatically. Your study data remains safe.</p>
-    </div>
-    <button translate="no" lang="en" id="security-restore-btn" type="button"
-      class="px-6 py-2.5 text-sm font-bold rounded-full bg-white text-rose-900 hover:bg-rose-100 shadow-xl transition-all">
-      🛡️ Defend &amp; Restore Safe Mode
-    </button>
-  </div>
+  <!-- Security defense operates silently in background; forensic alerts are restricted strictly to Developer Console & Admin Email -->
 
   <!-- ==================== SELF-REPAIR & AUTO-DIAGNOSTICS MODAL ==================== -->
   <div id="repair-modal" data-no-translate="true" translate="no" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -5167,7 +5213,7 @@ async function newVoice(files,out){
       <div id="repair-report-box" class="hidden rounded-xl border border-emerald-200 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed"></div>
 
       <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-        <span id="security-log-summary">🛡️ Security Shield: 0 threats blocked</span>
+        <span id="security-log-summary">🛠️ Diagnostics ready</span>
         <button translate="no" lang="en" id="repair-modal-cancel" type="button" class="font-semibold text-slate-600 hover:text-slate-900">Close</button>
       </div>
     </div>
@@ -8630,21 +8676,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261230-v322";
-const APP_RUNNING_VERSION_NUM = 322;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261230-v322";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261230-v323";
+const APP_RUNNING_VERSION_NUM = 323;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261230-v323";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
 <script src="./whiteboard-322.js" integrity="sha256-zDYIjENALVc0KFrr6TgrsRjUaBi3LdnemZUKyTVQ0og="></script>
-<script src="./upsc-app-322.js" integrity="sha256-IBk7wahSPumWaauVIyjA6V9hCeP3mVMdxew2N0v/Ack="></script>
+<script src="./upsc-app-323.js" integrity="sha256-rCY6aYgeiadiQc9tv/co0E9U/Egnm4T4Z7i0MVC8rLY="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-322.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-323.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9928,10 +9974,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:322, build=recovery?'':"upscmon-20261230-v322";
+const version=recovery?0:323, build=recovery?'':"upscmon-20261230-v323";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-322.js','./whiteboard-config.js','./whiteboard-322.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-323.js','./whiteboard-config.js','./whiteboard-322.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;

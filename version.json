@@ -1,11 +1,11 @@
 {
-  "versionNum": 322,
-  "versionLabel": "v32.2",
-  "buildSig": "upscmon-20261230-v322",
-  "note": "Live AI Classroom \u2022 CSAT, illustrated lessons and full topic handoff",
-  "publishedAt": "2026-12-30T16:00:00+05:30",
+  "versionNum": 323,
+  "versionLabel": "v32.3",
+  "buildSig": "upscmon-20261230-v323",
+  "note": "Security Hardening \u2022 Silent User Containment, Admin-Only Forensic Alerts & Anti-Flood Email System",
+  "publishedAt": "2026-12-30T14:15:00+05:30",
   "shellHashes": {
-    "./index.html": "0690b4fbb73549bf43b681a9aa790e1c212597cd68811681e6aa672b301b948d",
+    "./index.html": "01ed2cf2d137afcaa9f5a5438e17a5723bd46f21b475dec0703476185a8a7a70",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -23,8 +23,8 @@
     "./whiteboard-316.js": "7fc2fee71ff6b45db997bf0a045aadabcfbeaa6b902a3eed7a2b8dbc4aab70db",
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-322.js": "cc36088c43402d5734285aebe9382bb118d46818b72dd9de99950ac93550d288",
-    "./upsc-app-322.js": "20193bc1a8523ee99669ab952328c0e95f6109e3f799531dc5ec36374bff01c9",
-    "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2"
+    "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
+    "./upsc-app-323.js": "ac263a69881e89a76241cf6dbff728d04f54fc48279b84f867b8b43150bcacb6"
   },
   "releaseFiles": [
     "./index.html",
@@ -45,7 +45,7 @@
     "./whiteboard-316.js",
     "./whiteboard-317.js",
     "./whiteboard-322.js",
-    "./upsc-app-322.js",
+    "./upsc-app-323.js",
     "./whiteboard-318.js"
   ]
 }
