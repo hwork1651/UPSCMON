@@ -1,11 +1,11 @@
 {
-  "versionNum": 325,
-  "versionLabel": "v32.5",
-  "buildSig": "upscmon-20261230-v325",
-  "note": "Universal Live AI Classroom \u2022 404 Model/Proxy Fix, PYQ Cleanup & Security Hardening",
-  "publishedAt": "2026-12-30T15:45:00+05:30",
+  "versionNum": 326,
+  "versionLabel": "v32.6",
+  "buildSig": "upscmon-20261230-v326",
+  "note": "Classroom 32.4 Fix (geoPath.digits TypeError), Self-Healing Loader, Actionable Recovery Banner & 404 Model/Proxy Fixes",
+  "publishedAt": "2026-12-30T16:25:00+05:30",
   "shellHashes": {
-    "./index.html": "dd23e9c4cfd69574e36fdb250f68c4faabe211c1571cbb9e4011960ee7f7d261",
+    "./index.html": "2c341f8d681f05244fc26461616d3afd494f8b2fa9cf2a8e855e48c329dadbb6",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -24,8 +24,8 @@
     "./whiteboard-317.js": "1e214286886613be219d4b52203e8b55e8f5cbd70d2cec90973d8aefabccc5b7",
     "./whiteboard-322.js": "cc36088c43402d5734285aebe9382bb118d46818b72dd9de99950ac93550d288",
     "./whiteboard-318.js": "b8bf887d3dd04d2572cd229c56f8b1e54aadabe2284a8d393dd70f779e1c03b2",
-    "./upsc-app-324.js": "aee29c07070bed904f2ea5eb5f6fd78628d94529b70da1c5897a1994da62fa0a",
-    "./whiteboard-324.js": "dbae68c1c98e101980c3dd5c3e7c8db830670ebd96420647a2cbcc1533549ae3"
+    "./upsc-app-324.js": "4576c277c8f40889665ea0d69703d0fc4415fc06bc2aa5a605c9a50c6768a5ed",
+    "./whiteboard-324.js": "6d5e07d53b62ff5a0e5b9c0b7d6373ab3e582faf601b52d001537b57e04dc75c"
   },
   "releaseFiles": [
     "./index.html",

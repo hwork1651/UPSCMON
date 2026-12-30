@@ -30056,7 +30056,8 @@ window.upscApp270Loaded=true;
  window.UPSCBoard?.installClassroomConnection?.(()=>getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid())
  const launch=document.getElementById('open-class301')
  if(!launch)return
- let active=null
+ let active=null,classroomLoadPromise=null
+ const CLASSROOM_SCRIPT_URL='./whiteboard-324.js'
  const input=document.getElementById('faculty-input')
  const send=document.createElement('button')
  send.id='explain-board322';send.type='button';send.translate=false;send.dataset.noTranslate='true'
@@ -30082,6 +30083,23 @@ window.upscApp270Loaded=true;
   slot.append(send)
  }
 
+ function recordClassroomError(err,extra={}){
+  const diag={
+   time:new Date().toISOString(),
+   name:String(err?.name||'Error'),
+   message:String(err?.message||err||'Unknown Classroom error'),
+   scriptUrl:String(extra.scriptUrl||CLASSROOM_SCRIPT_URL),
+   httpStatus:extra.httpStatus??null,
+   hasExport:Boolean(window.UPSCBoard),
+   edition:window.UPSCBoard?.edition??null,
+   online:navigator.onLine!==false
+  }
+  window.__upscmonLastClassroomError=diag
+  try{localStorage.setItem('upscmon_last_classroom_error',JSON.stringify(diag))}catch{}
+  console.error('Classroom initialization failed:',diag,err)
+  return diag
+ }
+
  function showBoardToast(msg){
   try{
    let el=document.getElementById('board-handoff-toast')
@@ -30096,7 +30114,74 @@ window.upscApp270Loaded=true;
    el.hidden=false
    clearTimeout(el._t)
    el._t=setTimeout(()=>{el.hidden=true},3800)
-  }catch{alert(msg)}
+  }catch{}
+ }
+
+ function showClassroomRecoveryBanner(diag,retryReq){
+  try{
+   let el=document.getElementById('classroom-recovery-banner')
+   if(el)el.remove()
+   el=document.createElement('div')
+   el.id='classroom-recovery-banner'
+   el.setAttribute('role','alert')
+   el.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:2147483645;background:#0f172a;color:#f8fafc;border:1px solid #f43f5e;border-radius:14px;padding:12px 16px;font:500 13px/1.4 system-ui;box-shadow:0 16px 40px rgba(0,0,0,.45);max-width:min(94vw,480px);width:max-content'
+   const title=document.createElement('div')
+   title.style.cssText='font-weight:700;color:#fecdd3;margin-bottom:4px'
+   title.textContent='Live Classroom could not open'
+   const desc=document.createElement('div')
+   desc.style.cssText='font-size:12px;color:#cbd5e1;margin-bottom:10px;word-break:break-word'
+   desc.textContent=(diag.online?'Technical detail: ':'Device appears offline. ')+diag.name+(diag.message?': '+diag.message.slice(0,140):'')
+   const actions=document.createElement('div')
+   actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end'
+   const retryBtn=document.createElement('button')
+   retryBtn.type='button';retryBtn.textContent='Retry'
+   retryBtn.style.cssText='background:#14b8a6;color:#042f2e;border:0;border-radius:8px;padding:6px 12px;font:700 12px system-ui;cursor:pointer'
+   retryBtn.onclick=()=>{el.remove();openBoard(retryReq)}
+   const clearBtn=document.createElement('button')
+   clearBtn.type='button';clearBtn.textContent='Clear Cache & Reload'
+   clearBtn.style.cssText='background:#334155;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:6px 12px;font:600 12px system-ui;cursor:pointer'
+   clearBtn.onclick=async()=>{
+    try{
+     if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k).catch(()=>false)))}
+     if('serviceWorker' in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister().catch(()=>false)))}
+    }catch{}
+    location.reload()
+   }
+   const closeBtn=document.createElement('button')
+   closeBtn.type='button';closeBtn.textContent='Dismiss'
+   closeBtn.style.cssText='background:transparent;color:#94a3b8;border:0;padding:6px 8px;font:600 12px system-ui;cursor:pointer'
+   closeBtn.onclick=()=>el.remove()
+   actions.append(closeBtn,clearBtn,retryBtn)
+   el.append(title,desc,actions)
+   document.body.appendChild(el)
+  }catch{}
+ }
+
+ function ensureClassroomLoaded(){
+  if(window.UPSCBoard?.edition===324)return Promise.resolve(window.UPSCBoard)
+  if(classroomLoadPromise)return classroomLoadPromise
+  const origLabel=launch.textContent
+  launch.textContent='Opening Classroom…'
+  const retryUrl=CLASSROOM_SCRIPT_URL+'?v=324&retry='+Date.now()
+  classroomLoadPromise=new Promise((resolve,reject)=>{
+   const sc=document.createElement('script')
+   sc.src=retryUrl
+   sc.async=true
+   sc.dataset.classroomRetry='1'
+   const timer=setTimeout(()=>{sc.remove();reject(new Error('Classroom script load timed out'))},20000)
+   sc.onload=()=>{
+    clearTimeout(timer)
+    try{window.UPSCBoard?.installClassroomConnection?.(()=>getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid())}catch{}
+    if(window.UPSCBoard?.edition===324)resolve(window.UPSCBoard)
+    else reject(new Error('Classroom bundle loaded without edition 324 export'))
+   }
+   sc.onerror=()=>{clearTimeout(timer);sc.remove();reject(new Error('Failed to load '+retryUrl))}
+   document.head.appendChild(sc)
+  }).finally(()=>{
+   classroomLoadPromise=null
+   launch.textContent=origLabel||'◈ Classroom'
+  })
+  return classroomLoadPromise
  }
 
  function cleanFacultyCardText(card){
@@ -30162,7 +30247,7 @@ window.upscApp270Loaded=true;
   openBoard({topic:qa.question,facultyResponse:qa.facultyResponse,lang:qa.lang,source:'ai_faculty',paper:'All',autoTeach:true})
  }
 
- function openBoard(req){
+ async function openBoard(req){
   const payload=typeof req==='string'?{topic:req}:(req||{topic:''})
   const topic=String(payload.topic||'').trim()
   const facultyResponse=String(payload.facultyResponse||'').trim()
@@ -30172,12 +30257,20 @@ window.upscApp270Loaded=true;
    showBoardToast('Wait a moment — AI Faculty is finishing its answer...')
    return
   }
-  if(isFacultyListening||activeFacultySpeechCtx.active||window.speechSynthesis?.speaking){
-   showBoardToast('Finish your current Faculty voice or mic session first.')
-   return
+  try{
+   if(isFacultyListening||activeFacultySpeechCtx.active||window.speechSynthesis?.speaking){
+    showBoardToast('Finish your current Faculty voice or mic session first.')
+    return
+   }
+  }catch{}
+  let api=window.UPSCBoard
+  if(api?.edition!==324){
+   try{api=await ensureClassroomLoaded()}catch(loadErr){
+    const diag=recordClassroomError(loadErr,{scriptUrl:CLASSROOM_SCRIPT_URL})
+    showClassroomRecoveryBanner(diag,payload)
+    return
+   }
   }
-  const api=window.UPSCBoard
-  if(api?.edition!==324){alert('Classroom 32.4 could not load. Please use Update or Retry to finish downloading the classroom.');return}
   const owner=session.id,key='upscmon_class301_'+(session.email||owner).toLowerCase()
   function read(){try{const x=JSON.parse(localStorage.getItem(key));if(x&&typeof x==='object'&&!Array.isArray(x))return x}catch{}return {}}
   const data=read(),prefs=data.studio316||{}
@@ -30197,7 +30290,7 @@ window.upscApp270Loaded=true;
    closed=true;clearInterval(guard)
    document.removeEventListener('visibilitychange',visible)
    window.removeEventListener('pagehide',close)
-   try{board?.close()}finally{if(dlg.open)dlg.close();host.remove();active=null;launch.focus({preventScroll:true})}
+   try{board?.close()}finally{if(dlg.open)dlg.close();host.remove();active=null;try{launch.focus({preventScroll:true})}catch{}}
   }
   function visible(){if(!valid())close();else if(document.hidden)board?.halt()}
   function language(v){return ['hi','bn','en'].includes(v)?v:null}
@@ -30236,6 +30329,10 @@ window.upscApp270Loaded=true;
    guard=setInterval(()=>{if(!valid())close()},400)
    document.addEventListener('visibilitychange',visible)
    window.addEventListener('pagehide',close)
-  }catch(e){close();console.error('Classroom initialization failed',e.name);alert('Could not open Classroom 32.4. Please refresh and try again.')}
+  }catch(e){
+   close()
+   const diag=recordClassroomError(e,{scriptUrl:CLASSROOM_SCRIPT_URL})
+   showClassroomRecoveryBanner(diag,payload)
+  }
  }
 })()
