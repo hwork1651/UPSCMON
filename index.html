@@ -4411,7 +4411,7 @@ function doPost(e) {
               <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
       </div>
       <p style="padding:10px;font-size:13px">Preview plays the original recording. New text goes to Voice Drive for Gemini speech and uses quota. Offline playback is limited to samples and saved audio on this device.</p>
-<div id="pack-panel"><strong>Priya · Kore &amp; JARVIS · Puck</strong>
+<button type="button" id="qbVoice345" style="background:#00685e;color:white;border-radius:9px;padding:10px;min-height:44px">Voice learning</button><div id="pack-panel"><strong>Priya · Kore &amp; JARVIS · Puck</strong>
 <button type="button" id="voice-download">Download six recordings from Drive</button>
 <div id="pack-status" role="status">6 built-in samples · Hindi, English and Bengali</div></div>
       <button hidden type="button" id="mic-mode-258">Microphone · Choose input</button>
@@ -8209,21 +8209,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v344";
-const APP_RUNNING_VERSION_NUM = 344;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v344";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v346";
+const APP_RUNNING_VERSION_NUM = 346;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v346";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-344.js" integrity="sha256-0FMX2e4ySSP8PliTwSej/XMLpANHTtxp3jYRKf3a/uk="></script>
-<script src="./upsc-app-344.js" integrity="sha256-qdd9GyApTXsqWCRMIrF99ccp9fFcdunZlK5/RefTcu4="></script>
+<script src="./whiteboard-346.js" integrity="sha256-/zTGEIiBicDC1F6cg7V+y9T+0tne3KA1BFuwDZbbyaE="></script>
+<script src="./upsc-app-346.js" integrity="sha256-d/e5UiT/HhwaHi0Olhy6dondD8Q+vAtH6xFrSB6+GIY="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-344.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-346.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9500,10 +9500,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:344, build=recovery?'':"upscmon-20261231-v344";
+const version=recovery?0:346, build=recovery?'':"upscmon-20261231-v346";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-344.js','./whiteboard-config.js','./whiteboard-344.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-346.js','./whiteboard-config.js','./whiteboard-346.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
