@@ -1,11 +1,11 @@
 {
-  "versionNum": 334,
-  "versionLabel": "v33.4",
-  "buildSig": "upscmon-20261231-v334",
-  "note": "Live AI Classroom v33.4: Real-teacher Lecture/Gossip/Caveman visual engines, Quiz Analogy Board, plus Voice-Note tuned Indian Educator pronunciation & prosody for Priya & Jarvis (en-IN, hi-IN, bn-IN).",
+  "versionNum": 337,
+  "versionLabel": "v33.7",
+  "buildSig": "upscmon-20261231-v337",
+  "note": "Fixed SRI integrity hashes in index.html, aligned Classroom edition checks to 337, kept Global Neural Voice Cloud (Sleek Jarvis Puck + Priya Kore) + offline fallback.",
   "publishedAt": "2026-12-31T01:30:00+05:30",
   "shellHashes": {
-    "./index.html": "c94f48e3a926e488e5046ffcd2a88e2eb60c80838c265a5ed5f72dfd76b295fa",
+    "./index.html": "e7ef977096e5c3b8c305045af78a84ffd60bc38637a9b870ef5cf660e0b804e6",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -16,8 +16,8 @@
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
     "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
-    "./upsc-app-334.js": "107796b9ce3ffd5e0ff9baed66f0590f589a903a76c8f0e50839a0116fd16f38",
-    "./whiteboard-334.js": "ad842277ff816551ee25b77c53fe3682461542a699a2e063294925d961c7a9dc",
+    "./upsc-app-337.js": "b5d6b4c82c261e080c5d0f58af3db0b0088e583313c48b7b6172c592894d783d",
+    "./whiteboard-337.js": "a662d5e68e1e0f23fe7f15368e8a163b4ccd647297c32353f8e4490bfd1d895a",
     "./whiteboard.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-313.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-314.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
@@ -31,7 +31,10 @@
     "./whiteboard-329.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-330.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-331.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
-    "./whiteboard-332.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3"
+    "./whiteboard-332.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
+    "./whiteboard-333.js": "9907e8b8aa383a4a440f6fbba40fbd9c3b3f9b606f228b55c0bb42d40c59adb7",
+    "./whiteboard-334.js": "9907e8b8aa383a4a440f6fbba40fbd9c3b3f9b606f228b55c0bb42d40c59adb7",
+    "./whiteboard-336.js": "9907e8b8aa383a4a440f6fbba40fbd9c3b3f9b606f228b55c0bb42d40c59adb7"
   },
   "releaseFiles": [
     "./index.html",
@@ -45,8 +48,8 @@
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
     "./whiteboard-config.js",
-    "./upsc-app-334.js",
-    "./whiteboard-334.js",
+    "./upsc-app-337.js",
+    "./whiteboard-337.js",
     "./whiteboard.js",
     "./whiteboard-313.js",
     "./whiteboard-314.js",
@@ -61,6 +64,8 @@
     "./whiteboard-330.js",
     "./whiteboard-331.js",
     "./whiteboard-332.js",
-    "./whiteboard-333.js"
+    "./whiteboard-333.js",
+    "./whiteboard-334.js",
+    "./whiteboard-336.js"
   ]
 }
