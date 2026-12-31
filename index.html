@@ -4406,12 +4406,12 @@ function doPost(e) {
               
               <div hidden aria-hidden="true" style="display:none;padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
-                <option value="auto">Kore / Puck · Gemini</option>
+                <option value="auto">Installed pack first · Gemini fallback</option>
               </select>
               <div class="fs-actions"><button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear the selected voice in your selected language">Preview</button>
               <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
       </div>
-      <p style="padding:10px;font-size:13px">Preview plays the original sample. New text goes to Gemini TTS and uses quota. Saved audio replays on this device until cleared or evicted.</p><div id="pack-panel" hidden style="display:none">
+      <p style="padding:10px;font-size:13px">Preview plays the original sample. Listen and Classroom use the installed voice first. If missing or unavailable, saved Gemini audio is tried before sending text to Voice Drive for Gemini speech (uses quota). Saved audio replays on this device until cleared or evicted.</p><div id="pack-panel">
         <strong>Offline voice · Hindi trained</strong>
         <button type="button" id="voice-download" disabled>Checking storage…</button>
         <div id="pack-status" role="status"></div>
@@ -4645,7 +4645,9 @@ async function newVoice(files,out){
   if(!catalog)return;
   const count=k=>parts[k].filter((h,i)=>catalog.files[nameOf(k,i)]===h).length;
   const core=['speech','data','ort','simd'].reduce((n,k)=>n+count(k),0);
-  $('live').textContent='Revision '+catalog.rev+' · Core '+core+'/11 · Priya '+count('priyamvada')+'/8 · JARVIS '+count('pratham')+'/8 · Extra speakers '+catalog.list.length+' · '+(catalog.at||'Not published');
+  $('live').textContent='Revision '+catalog.rev+' · Core '+core+'/11 · Priya '+count('priyamvada')+'/8 · JARVIS '+count('pratham')+'/8 · Extra speakers '+catalog.list.length+' · '+(catalog.at||(catalog.rev?'Timestamp unavailable':'Not published'));
+  const gaps=[['Core',core,11],['Priya',count('priyamvada'),8],['JARVIS',count('pratham'),8]].filter(([,n,total])=>n&&n<total);
+  if(gaps.length)$('live').textContent+=' · Incomplete: '+gaps.map(([name])=>name).join(', ')+'. Publish the complete ZIP again.';
   const select=$('remove'),prev=select.value;select.replaceChildren();
   for(const id in voice)if(count(voice[id]))select.add(new Option(labels[id],voice[id]));
   if([...select.options].some(o=>o.value===prev))select.value=prev;
@@ -4665,7 +4667,7 @@ async function newVoice(files,out){
    }
    applyList(data.list);
    try{localStorage.setItem(storageKey,JSON.stringify({endpoint:host,data}))}catch{}
-   showCloud();await refresh();return data;
+   showCloud();return data;
   })();
   try{return await pending}catch(e){readyURL='';paint('connection','Connection failed · '+error273(e),false);$('live').textContent='Publication not verified';throw e}finally{pending=null}
  }
@@ -4806,7 +4808,10 @@ async function newVoice(files,out){
    guard();note('Publishing verified parts…',97);
    const result=await voiceRPC({op:'publish',change:remove?{rev,remove:id}:{rev,files,row},key});
    const live=await syncCloud();
-   check(live.rev===result.rev,'Publication changed. Check status.');
+   guard();
+   check(live.rev===result.rev&&live.rev>rev,'Publication changed. Check status.');
+   check(remove?!Object.keys(live.files).some(n=>n.startsWith('voice-'+id+'-')||n==='voice-'+id+'.txt'):
+     Object.entries(files).every(([n,h])=>live.files[n]===h),'Cloud content differs. Verify the module list.');
    note('100% · '+(remove?'Unpublished':'Published')+' · Cloud revision '+live.rev+' verified. Downloads are user initiated.',100);
   }catch(e){if(/key rejected/.test(e.message)){didVerify=false;paint('auth','Key rejected · save a valid key.',false)}note('Not confirmed · '+error273(e)+' Refresh status or retry to resume.',$('bar').value)}
   finally{busy=false;lock273(false)}
@@ -4816,7 +4821,7 @@ async function newVoice(files,out){
  window.addEventListener('online',bgSync);setTimeout(bgSync,2000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgSync()});
 
-  async function download(c,k,signal,progress){
+  async function download(c,k,signal,progress,cloud){
     const bytes=new Uint8Array(meta[k][0]),temp=[];
     for(let i=0;i<parts[k].length;i++){
       const name=partName(k,i),sha=parts[k][i],url=new URL(name+'?v='+sha,home).href;
@@ -4824,8 +4829,18 @@ async function newVoice(files,out){
       if(signal.aborted)throw Error('Stopped');
       let b=await (await c.match(url))?.arrayBuffer();
       if(!b||b.byteLength!==len||await digest(b)!==sha){
-        let last;
-        for(let attempt=0;attempt<3;attempt++){
+        let last,verified=false;
+        if(cloud.files?.[name]===sha){
+          const ctl=new AbortController(),cancel=()=>ctl.abort(),timer=setTimeout(cancel,25000);
+          signal.addEventListener('abort',cancel,{once:true});
+          try{
+            b=await (await voiceRead(name,ctl.signal)).arrayBuffer();
+            verified=b.byteLength===len&&await digest(b)===sha;
+          }catch{cloud.files=null}
+          finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
+        }
+        // Only accept a mirror part with the same pinned size and digest.
+        for(let attempt=0;!verified&&attempt<3;attempt++){
           if(signal.aborted)throw Error('Stopped');
           try{
             const resp=await fetch(url+(attempt?'&retry='+Date.now():''),{signal,cache:'no-store'});
@@ -4869,18 +4884,33 @@ async function newVoice(files,out){
     const have=available.has(id);
     const mb=keys(id).filter(k=>!cached.has(k)).reduce((a,k)=>a+meta[k][0],0)/1e6;
     button.disabled=!support||have;
-    button.textContent=have?'✓ '+labels[id]+' · Installed':'Download '+labels[id]+' · '+mb.toFixed(1)+' MB';
+    button.textContent=have?'✓ '+labels[id]+' · Installed':(failedId===id?'Repair ':'Download ')+labels[id]+' · '+mb.toFixed(1)+' MB';
     status.textContent=!support?'Offline packs require a recent browser with storage access.':have?'Ready for Listen and Classroom. Hindi-trained voice. English and Bengali accents may vary.':'Hindi-trained pack. English and Bengali accents may vary. Download once per browser. Non-commercial use only.';
   }
-  async function refresh(){
-    cached.clear();available.clear();
-    if(support)try{
-      const c=await caches.open(cacheName);
-      for(const r of await c.keys())for(const k of Object.keys(meta))if(r.url===asset(k))cached.add(k);
-      for(const id in voice)if(keys(id).every(k=>cached.has(k)))available.add(id);
-    }catch(_){}
-    render();
+  let checkQueue=Promise.resolve();
+  function refresh(){
+    checkQueue=checkQueue.then(async()=>{
+      const verified=new Set(),damaged=new Set();
+      if(support)try{
+        const c=await caches.open(cacheName);
+        const urls=new Set((await c.keys()).map(r=>r.url));
+        for(const k of new Set([...keys('priya_in'),...keys('jarvis_uk')])){
+          if(!urls.has(asset(k)))continue;
+          try{if(await read(c,k))verified.add(k);else damaged.add(k)}
+          catch{damaged.add(k)}
+        }
+      }catch{}
+      cached.clear();available.clear();
+      for(const k of verified)cached.add(k);
+      for(const id of ['priya_in','jarvis_uk']){
+        if(keys(id).every(k=>cached.has(k)))available.add(id);
+        if(keys(id).some(k=>damaged.has(k)))failedId=id;
+      }
+      render();
+    }).catch(()=>{available.clear();cached.clear()});
+    return checkQueue;
   }
+  document.getElementById('faculty-settings-btn').addEventListener('click',()=>{if(!installing)refresh()});
   async function digest(b){
     return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
   }
@@ -4900,8 +4930,16 @@ async function newVoice(files,out){
     activeId=id;failedId='';tone.disabled=true;button.textContent='Cancel download';
     let message='';
     try{
+      await ready;
       const c=await caches.open(cacheName);
-      
+      const cloud={files:null};
+      if(navigator.onLine){
+        const ctl=new AbortController(),cancel=()=>ctl.abort(),timer=setTimeout(cancel,8000);
+        controller.signal.addEventListener('abort',cancel,{once:true});
+        try{cloud.files=(await voiceRPC({op:'catalog'},ctl.signal)).files}
+        catch{cloud.files=catalog?.files}
+        finally{clearTimeout(timer);controller.signal.removeEventListener('abort',cancel)}
+      }
       const total=keys(id).reduce((sum,k)=>sum+meta[k][0],0);
       let done=0;
       function mark(n){done+=n;status.textContent='Downloading '+labels[id]+' · '+Math.min(99,Math.floor(100*done/total))+'%';report?.(status.textContent);}
@@ -4910,7 +4948,7 @@ async function newVoice(files,out){
         if(controller.signal.aborted)throw Error('Cancelled');
         if(await read(c,k)){mark(meta[k][0]);continue;}
         const timeout=setTimeout(()=>controller.abort(),300000);
-        try{await download(c,k,controller.signal,mark);}finally{clearTimeout(timeout);}
+        try{await download(c,k,controller.signal,mark,cloud);}finally{clearTimeout(timeout);}
       }
       if(controller.signal.aborted)throw Error('Cancelled');
       engine.value='auto';
@@ -5029,7 +5067,14 @@ async function newVoice(files,out){
       });
     }finally{offering=false}
   }
-  window.facultyPacks={has,play,ready,dispose,labels,receipt,offer};
+  function voiceTts341(speaker,lang,text,auth,signal){
+    const payload={op:'tts',speaker,lang,text};
+    if(auth.sessionToken)payload.sessionToken=auth.sessionToken;
+    else if(auth.adminToken)payload.adminToken=auth.adminToken;
+    else throw Error('Sign in for Voice Drive.');
+    return voiceRPC(payload,signal);
+  }
+  window.facultyPacks={has,play,ready,dispose,labels,receipt,offer,voiceTts341};
 
   tone.addEventListener('change',render);
   document.getElementById('faculty-settings-btn').addEventListener('click',refresh);
@@ -8678,21 +8723,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v339";
-const APP_RUNNING_VERSION_NUM = 339;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v339";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v343";
+const APP_RUNNING_VERSION_NUM = 343;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v343";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-339.js" integrity="sha256-P/zouru+UA2x7eo9kDH330xWxtEkf3wb+6wI8lCTMLc="></script>
-<script src="./upsc-app-339.js" integrity="sha256-4G0jr/2RNHiElanjDygLeuK6r4NC1+XEI71TE0F7B/M="></script>
+<script src="./whiteboard-343.js" integrity="sha256-2L+ilWtRkkRF4SHoPOos3eI9dcROp4Nsf0vcvSMwqvk="></script>
+<script src="./upsc-app-343.js" integrity="sha256-7KqE5mXG1vKoKMTO0ZAypoiPLRYctZj+cjmj6j8TfA8="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-339.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-343.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9969,10 +10014,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:339, build=recovery?'':"upscmon-20261231-v339";
+const version=recovery?0:343, build=recovery?'':"upscmon-20261231-v343";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-339.js','./whiteboard-config.js','./whiteboard-339.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-343.js','./whiteboard-config.js','./whiteboard-343.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
