@@ -1750,15 +1750,14 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
 <input id="vc-key" type="password" placeholder="VOICE_ADMIN_KEY" autocomplete="off">
 <button type="button" id="vc-verify">Save &amp; verify</button> <button type="button" id="vc-forget">Forget saved key</button>
 <p id="vc-auth" role="status">Not verified yet</p>
-<h3>3 · Add modules</h3>
-<p>Add Core, Priya and JARVIS ZIPs one at a time or together. Each new selection stays in the list. Do not extract.</p>
-<input id="vc-files" type="file" multiple accept=".zip,.onnx,.json,.txt">
-<button type="button" id="vc-clear">Clear selection</button><div id="vc-queue"></div><details><summary>Add a compatible Hindi speaker</summary>Choose a single-speaker Hindi Piper model (.onnx), its .onnx.json and a license (.txt). Requires published Core and a compatible 22050 Hz model. <input id="vc-name" placeholder="Speaker name" maxlength="40"></details>
-<p><label><input type="checkbox" id="vc-rights"> I have distribution rights. Bundled packs are for non-commercial use only.</label></p>
+<h3>3 · Priya / Kore and JARVIS / Puck</h3>
+<p>Select the original UPSCMON_Priya_Jarvis_6_Voice_Module_v33.6.zip. Do not extract or repack. Includes six MP3 samples and the approved profile for Hindi, English and Bengali. New text uses Gemini online.</p>
+<input id="vc-files" type="file" accept=".zip">
+<button type="button" id="vc-clear">Clear selection</button><div id="vc-queue"></div>
+<p><label><input type="checkbox" id="vc-rights"> I have rights to distribute these recordings.</label></p>
 <h3>4 · Publish to all updated apps</h3>
 <button type="button" id="vc-send" style="background:#4338ca">Upload &amp; publish</button>
 <progress id="vc-bar" value="0" max="100"></progress><p role="status" id="vc-status">Waiting for files.</p>
-<details><summary>Unpublish a speaker</summary><p>Stops new cloud downloads. Existing offline copies and stored Drive files remain.</p><select id="vc-remove"></select> <button id="vc-hide" type="button">Unpublish</button></details>
 <h3 class="font-bold">Device reports · last 24 hours</h3><p id="vc-reports">No reports yet. Publication does not mean installed.</p>
 <button id="vc-stats" type="button">Refresh device reports</button>
 </section>
@@ -4404,231 +4403,32 @@ function doPost(e) {
                 <option value="">🔇 Voice Off (Silent)</option>
               </select>
               
-              <div hidden aria-hidden="true" style="display:none;padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Auto uses the downloaded Hindi pack first, then matching installed voices. Online uses the selected Gemini voice. Device uses only installed voices."
+              <div hidden aria-hidden="true" style="display:none;padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Gemini speech and saved recordings"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
-                <option value="auto">Installed pack first · Gemini fallback</option>
+                <option value="auto">Gemini · Kore / Puck</option>
               </select>
               <div class="fs-actions"><button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear the selected voice in your selected language">Preview</button>
               <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
       </div>
-      <p style="padding:10px;font-size:13px">Preview plays the original sample. Listen and Classroom use the installed voice first. If missing or unavailable, saved Gemini audio is tried before sending text to Voice Drive for Gemini speech (uses quota). Saved audio replays on this device until cleared or evicted.</p><div id="pack-panel">
-        <strong>Offline voice · Hindi trained</strong>
-        <button type="button" id="voice-download" disabled>Checking storage…</button>
-        <div id="pack-status" role="status"></div>
-        <a id="voice-license" href="./voice-NOTICE.txt" target="_blank" rel="noopener">Voice credits and licenses</a>
-      </div>
+      <p style="padding:10px;font-size:13px">Preview plays the original recording. New text goes to Voice Drive for Gemini speech and uses quota. Offline playback is limited to samples and saved audio on this device.</p>
+<div id="pack-panel"><strong>Priya · Kore &amp; JARVIS · Puck</strong>
+<button type="button" id="voice-download">Download six recordings from Drive</button>
+<div id="pack-status" role="status">6 built-in samples · Hindi, English and Bengali</div></div>
       <button hidden type="button" id="mic-mode-258">Microphone · Choose input</button>
       <p id="faculty-settings-status" role="status"></p>
     </div>
   </dialog>
-  <script id="offline-voice-worker" type="text/plain">const ids={" ": [3], "!": [4], "\"": [150], "#": [149], "$": [2], "'": [5], "(": [6], ")": [7], ",": [8], "-": [9], ".": [10], "0": [130], "1": [131], "2": [132], "3": [133], "4": [134], "5": [135], "6": [136], "7": [137], "8": [138], "9": [139], ":": [11], ";": [12], "?": [13], "X": [156], "^": [1], "_": [0], "a": [14], "b": [15], "c": [16], "d": [17], "e": [18], "f": [19], "g": [154], "h": [20], "i": [21], "j": [22], "k": [23], "l": [24], "m": [25], "n": [26], "o": [27], "p": [28], "q": [29], "r": [30], "s": [31], "t": [32], "u": [33], "v": [34], "w": [35], "x": [36], "y": [37], "z": [38], "æ": [39], "ç": [40], "ð": [41], "ø": [42], "ħ": [43], "ŋ": [44], "œ": [45], "ǀ": [46], "ǁ": [47], "ǂ": [48], "ǃ": [49], "ɐ": [50], "ɑ": [51], "ɒ": [52], "ɓ": [53], "ɔ": [54], "ɕ": [55], "ɖ": [56], "ɗ": [57], "ɘ": [58], "ə": [59], "ɚ": [60], "ɛ": [61], "ɜ": [62], "ɞ": [63], "ɟ": [64], "ɠ": [65], "ɡ": [66], "ɢ": [67], "ɣ": [68], "ɤ": [69], "ɥ": [70], "ɦ": [71], "ɧ": [72], "ɨ": [73], "ɪ": [74], "ɫ": [75], "ɬ": [76], "ɭ": [77], "ɮ": [78], "ɯ": [79], "ɰ": [80], "ɱ": [81], "ɲ": [82], "ɳ": [83], "ɴ": [84], "ɵ": [85], "ɶ": [86], "ɸ": [87], "ɹ": [88], "ɺ": [89], "ɻ": [90], "ɽ": [91], "ɾ": [92], "ʀ": [93], "ʁ": [94], "ʂ": [95], "ʃ": [96], "ʄ": [97], "ʈ": [98], "ʉ": [99], "ʊ": [100], "ʋ": [101], "ʌ": [102], "ʍ": [103], "ʎ": [104], "ʏ": [105], "ʐ": [106], "ʑ": [107], "ʒ": [108], "ʔ": [109], "ʕ": [110], "ʘ": [111], "ʙ": [112], "ʛ": [113], "ʜ": [114], "ʝ": [115], "ʟ": [116], "ʡ": [117], "ʢ": [118], "ʦ": [155], "ʰ": [145], "ʲ": [119], "ˈ": [120], "ˌ": [121], "ː": [122], "ˑ": [123], "˞": [124], "ˤ": [146], "̃": [141], "̧": [140], "̩": [144], "̪": [142], "̯": [143], "̺": [152], "̻": [153], "β": [125], "ε": [147], "θ": [126], "χ": [127], "ᵻ": [128], "↑": [151], "↓": [148], "ⱱ": [129]};
-let synth, session;
-function unpack(buffer){
-  const view=new DataView(buffer), bytes=new Uint8Array(buffer);
-  let at=0,pos=0;
-  function number(){const n=view.getUint32(at,true);at+=4;return n;}
-  const result=new Uint8Array(number()),count=number(),out=new DataView(result.buffer);
-  for(let part=0;part<count;part++){
-    const start=number(),end=start+number();
-    result.set(bytes.subarray(at,at+start-pos),pos);at+=start-pos;pos=start;
-    const scales=at;at+=Math.ceil((end-start)/512)*4;
-    for(let block=0;pos<end;block++){
-      const scale=view.getFloat32(scales+block*4,true);
-      for(let j=0;j<128&&pos<end;j++,pos+=4)out.setFloat32(pos,view.getInt8(at+j)*scale,true);
-      at+=128;
-    }
-  }
-  result.set(bytes.subarray(at),pos);
-  return result;
-}
-function blobUrl(bytes,type='text/javascript'){return URL.createObjectURL(new Blob([bytes],{type}));}
-async function load({speech,data,ort:js,simd,model}){
-  const runtime=blobUrl(js),es=blobUrl(speech),wasm=blobUrl(simd,'application/wasm');
-  try{
-    importScripts(runtime);
-    const init=(await import(es)).default;
-    const module=await init({getPreloadedPackage:()=>data,locateFile:x=>x});
-    synth=new module.eSpeakNGWorker();
-    synth.set_voice('hi');
-    self.ort.env.wasm.numThreads=1;
-    self.ort.env.wasm.simd=true;
-    self.ort.env.wasm.wasmPaths={'ort-wasm-simd.wasm':wasm};
-    session=await self.ort.InferenceSession.create(unpack(model),{executionProviders:['wasm'],enableCpuMemArena:false,graphOptimizationLevel:'basic'});
-  }finally{[runtime,es,wasm].forEach(x=>URL.revokeObjectURL(x));}
-}
-function mapForeignIpaToHindi(seg){
-  return seg
-    .replace(/tʃ/g,'\uE001').replace(/dʒ/g,'\uE002')
-    .replace(/eɪ/g,'eː').replace(/[oə]ʊ/g,'oː')
-    .replace(/ɜː?/g,'əɾ').replace(/ɚ/g,'əɾ')
-    .replace(/ɑː/g,'aː').replace(/ɔː/g,'ɔː')
-    .replace(/θ/g,'t̪ʰ').replace(/ð/g,'d̪')
-    .replace(/[ɹɻ]/g,'ɾ').replace(/ɫ/g,'l')
-    .replace(/æ/g,'ɛ').replace(/ɒ/g,'ɔ')
-    .replace(/ʌ/g,'ə').replace(/ᵻ/g,'ɪ')
-    .replace(/w/g,'ʋ').replace(/ʒ/g,'z')
-    .replace(/t(?!̪|ʰ)/g,'ʈ').replace(/d(?!̪|ʰ)/g,'ɖ')
-    .replace(/\uE001/g,'tʃ').replace(/\uE002/g,'dʒ');
-}
-function cleanIpaForHindiPiper(raw){
-  // Remap (en) / foreign phoneme spans into trained Hindi IPA before removing language tags
-  let out='', lang='hi';
-  for(const part of String(raw||'').split(/(\([a-z-]+\))/gi)){
-    const m=part.match(/^\(([a-z-]+)\)$/i);
-    if(m){lang=m[1].toLowerCase();continue;}
-    if(!part)continue;
-    out+=(lang!=='hi'?mapForeignIpaToHindi(part):part);
-  }
-  // Safety pass: map any stray untrained English phonemes so Piper never slurs/lisps
-  return out
-    .replace(/θ/g,'t̪ʰ').replace(/ð/g,'d̪')
-    .replace(/[ɹɻ]/g,'ɾ').replace(/ɫ/g,'l')
-    .replace(/æ/g,'ɛ').replace(/ɒ/g,'ɔ')
-    .replace(/ɜː?/g,'əɾ').replace(/ɚ/g,'əɾ')
-    .replace(/ʌ/g,'ə').replace(/ᵻ/g,'ɪ').replace(/w/g,'ʋ')
-    .replace(/_/g,'').replace(/\n+/g,', ').replace(/\s+/g,' ').trim().normalize('NFD');
-}
-async function say(text,locale='hi',rate=1){
-  // Bengali conjuncts are often reduced by the bundled dictionary.
-  const line=text.normalize("NFC")
-    .replace(/[।॥]+/g,". ")
-    .replace(/[;:\u2014\u2013]+/g,", ")
-    .replace(/[<>]/g,' ')
-    .replace(/,\s*,+/g,', ')
-    .replace(/\s+/g,' ').trim();
-  const selected=['en','bn'].includes(locale)?locale:'hi';
-  synth.set_voice(selected);
-  const rawIpa=synth.synthesize_and_get_phonemes(line,()=>false);
-  // The two installed Hindi speaker models can also read phonemes from the bundled dictionaries.
-  // Keep Hindi pronunciation unchanged. In Bengali preserve dental vs retroflex consonants.
-  let mapped=rawIpa;
-  if(selected!=='hi'){
-    mapped=rawIpa.split(/(\([a-z-]+\))/gi).map(part=>{
-      if(/^\([a-z-]+\)$/i.test(part))return '';
-      const clean=part.replace(/_/g,'');
-      if(selected==='bn')return clean.replace(/tʃ/g,'c').replace(/dʒ/g,'ɟ')
-        .replace(/a(?!ː)/g,'aː').replace(/([eo])(?!ː)/g,'$1ː')
-        .replace(/ŋ(?=[bp])/g,'̃').replace(/oː̃/g,'õː')
-        .replace(/mɔɾ([ˌˈ]?)aː/g,'mɾ$1aː').replace(/r\./g,'ɽ')
-        .replace(/\bnˈicʰi/g,'nɪjˈeːcʰɪ');
-      return mapForeignIpaToHindi(clean);
-    }).join('');
-  }
-  // Map common English and Bengali pronunciation units to the Hindi models' phoneme inventory.
-  const ipa=cleanIpaForHindiPiper(mapped);
-  const seq=[...ids['^'],...ids['_']];
-  for(const c of ipa)if(ids[c])seq.push(...ids[c],...ids['_']);
-  if(seq.length<=2)throw Error('No phonemes');
-  seq.push(...ids[/[?!,]$/.test(line)?line.slice(-1):'.'],...ids['_'],...ids['$']);
-  const T=self.ort.Tensor;
-  const r=await session.run({
-    input:new T('int64',BigInt64Array.from(seq,BigInt),[1,seq.length]),
-    input_lengths:new T('int64',BigInt64Array.of(BigInt(seq.length)),[1]),
-    scales:new T('float32',Float32Array.of(selected==='hi'?0.667:0.58,1/Math.max(.5,Math.min(2,Number(rate)||1)),selected==='hi'?0.8:0.55),[3])
-  });
-  const floats=r.output.data;
-  let peak=0;
-  for(const x of floats)peak=Math.max(peak,Math.abs(x));
-  if(!Number.isFinite(peak)||peak<0.0001)throw Error('Invalid speech');
-  const pcm=new Int16Array(floats.length+2205);
-  for(let i=0;i<floats.length;i++)pcm[i]=Math.round(30000*floats[i]/peak);
-  let s='';const bytes=new Uint8Array(pcm.buffer);
-  for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));
-  return btoa(s);
-}
-let queue=Promise.resolve();
-onmessage=({data})=>{
-  queue=queue.then(async()=>{
-    if(data.assets)await load(data.assets);
-    postMessage({key:data.key,pcm:data.text?await say(data.text,data.locale,data.rate):''});
-  }).catch(e=>postMessage({key:data.key,error:String(e?.message||e)}));
-};
-</script>
-<script id="packs259">(function installVoicePacks(){
-  const meta={"priyamvada": [15284341, "0a53a28279ed0015e25df5e3324c17b590917d8065369bafc3354a2ff5cb7b26"], "pratham": [15298418, "b9988c1bde61c36b1a307c110f00f188d995f74990d0f979236801a856840138"], "ort": [47084, "cca330be02c63fac3fe3aa06d11142fd31a16380095ce5da7e0de03b4412c330"], "simd": [2790686, "56227fff2cb263b6e696bb49e0320629909901a7f42972c3aff048c646e3795d"], "speech": [246189, "54651dcdf87c62deeeb0ee1db6d096099eb9d4adafab86b1bd73f450a51250a4"], "data": [12118513, "ab985609391001c01098cc57fe6012f06cc138fd75bdb822b634ed4f66acff04"]};
-  const voice={priya_in:'priyamvada',jarvis_uk:'pratham'},labels={priya_in:'Priya',jarvis_uk:'JARVIS'};
-  const keys=id=>['speech','data','ort','simd',voice[id]];
-  const root=new URL('./voice/',location.href),cacheName='faculty-offline-v1:'+root.pathname;
-  const asset=k=>new URL(k+'.bin?v='+meta[k][1],root).href;
-  const tone=document.getElementById('faculty-voice-tone'),engine=document.getElementById('faculty-voice-engine');
-  const button=document.getElementById('voice-download'),status=document.getElementById('pack-status');
-  const available=new Set(),cached=new Set();
-  const parts={"priyamvada": ["dc1a0d1ed35768f825ef650e3ef8eea10db4792761607be75cfeb9181dc7964e", "4aa774d77f51ff3f14bf7b2bf17ace1ca939ed28cf69cde48626c79a1762fb4b", "97e2834d377340fbc72682b91f4bb1e8afcf7982534854d8abf090e7946115dc", "919be94ac9dd408f865c7f8feb3019ef617527b2e3016fe0ee5fd63ab24d7e04", "74c35941fb521ccdc848afa174ff436955f623862a736437bdddb7f54399e7bf", "758fd622b60fbc596f3acf7933f476dd5f9307efcbba5e21467e447a0d04dee9", "2a95ba949aefc30f36513576ccc27b4984f5f559aaf4d0062387485c7caf9b53", "d13cdbb480363dca01b7d2e9edbf0f89b027dcbc80adbc2c0915d195ed473569"], "pratham": ["779589c7ff0e71a322ba188e41b7b6e06a7fd9b96d6e3df27f773931c16af9e4", "a90eb85e351651a2f512419b7c9585a1f7a004c334db7046ba0895dd16967f65", "ec343de03dfaad0d5b86b02f7f58055c6188d297f3b700cde9d43c968613fbbe", "cdb778e8e0fe61a2f502cb459f3b97a99b2c516c9ac84fb4b21077d80d7e6549", "44764d84222147f3ec8533b3327cd70a7182b348a0ebf5d2032e08952ae71001", "e67593edab2304d95147158d4e6860e60b1fe3592277b303b24e621ca15260c9", "a0c35345ee6dc954a278bbd5b456270ed4ec09c02615d457df3b059f308aee0f", "aec11e01533178e815398ee3ddef9d690e8adbac5c99edec34066192f3375c0c"], "ort": ["cca330be02c63fac3fe3aa06d11142fd31a16380095ce5da7e0de03b4412c330"], "simd": ["2388b20f4fe643797f61eab8596cc10a4a79d1c99421295e130a5f14cb1b3a10", "b25207bb1e3a98ba136e24d14f2f5f8cd76535d71c818e17c5b4b19b60be0a8f"], "speech": ["54651dcdf87c62deeeb0ee1db6d096099eb9d4adafab86b1bd73f450a51250a4"], "data": ["307994408c5f2076a30ada52bbf668445343d9575ccccb121b1404049fe07b54", "a1901d889d50552f33a6ade40cb0ffeca5e7bd20fce908acc67b1142ee2d77de", "1685404afd89b9e6ca26794c8c63592988ce71cc6f43dfc5810ce827c8d38359", "6527666aad6a67f11114177cc485cc2667c24d0f0e5bcbf2637ce9d006d6fab6", "2e852dff225cda2a4a0c0acd2909e7b617f2ebd26a2aad02f467d9c9617d3ff8", "3d61f8942c71f45655b1f9840aa019afecb5132524701512ff53b83983228ed5", "dfc2ed1ec3bbf78e75547435a2c5c4841779f4ebd5795680ec08bd7f87018161"]};
-  const home=new URL('./',location.href);
-  const partName=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
-  function applyList(list){
-    if(!Array.isArray(list))return;
-    for(const v of list.slice(0,25)){
-      if(!v||!/^v[a-f0-9]{64}$/.test(v.id)||typeof v.name!=='string'||!v.name.trim()||v.name.length>40||!Number.isSafeInteger(v.size)||v.size<1||v.size>100000000||!Array.isArray(v.parts)||v.parts.length!==Math.ceil(v.size/2000000)||!v.parts.every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))continue;
-      const id=v.id;
-      voice[id]=id;labels[id]=v.name;meta[id]=[v.size,id.slice(1)];parts[id]=v.parts;
-      // Custom catalog entries remain outside the two original speaker selectors.
-    }
-  }
-const text=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
-const nameOf=(k,i)=>'voice-'+k+'-'+String(i+1).padStart(2,'0')+'.bin';
-const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
-function base64(b){let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s);}
-function check(ok,msg){if(!ok)throw Error(msg);}
-function note(msg,p){paint('status',msg,p===100?true:msg.startsWith('Not confirmed')?false:null);$('bar').value=p;}
-async function unpack(file,out){
- check(file.size<21000000,'Choose an original module ZIP.');
- const b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer);let at=0;
- while(v.getUint32(at,true)===0x04034b50){
-  check(v.getUint16(at+8,true)===0,'Use the original ZIP without repacking.');
-  const size=v.getUint32(at+18,true),n=v.getUint16(at+26,true),x=v.getUint16(at+28,true);
-  const path=decode(b.subarray(at+30,at+30+n));at+=30+n+x;
-  const data=b.subarray(at,at+size);at+=size;
-  const m=path.match(/^voice-([a-z]+)-(\d\d)\.bin$/);
-  const expected=path==='voice-NOTICE.txt'?'6a64022eb3cf4f591805f989a75b3a50ef11a7ce07fa2eb9f117feec0caddf42':m&&parts[m[1]]?.[Number(m[2])-1];
-  check(expected&&expected===await hash(data),'Unexpected or damaged module file: '+path);
-  out.set(path,data);
- }
-}
-async function testModel(model){
- const a={model};
- for(const k of ['data','simd','speech','ort']){
-  const files=[];
-  for(let i=0;i<parts[k].length;i++){
-   const r=await voiceRead(nameOf(k,i));
-   check(r.ok,'Publish Core first. Check the cloud connection.');
-   const b=await r.arrayBuffer();check(await hash(b)===parts[k][i],'Invalid Core part');files.push(b);
-  }
-  a[k]=await new Response(new Blob(files).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- }
- const url=URL.createObjectURL(new Blob([document.getElementById('offline-voice-worker').textContent],{type:'text/javascript'}));
- const w=new Worker(url);
- try{await new Promise((resolve,reject)=>{
-  const t=setTimeout(()=>reject(Error('Model test timed out.')),80000);
-  w.onerror=()=>{clearTimeout(t);reject(Error('Voice engine unavailable.'));};
-  w.onmessage=e=>{clearTimeout(t);if(e.data.pcm)resolve();else reject(Error('Model incompatible. '+(e.data.error||'')));};
-  w.postMessage({key:1,assets:a,text:'भारत का संविधान।'});
- });}finally{w.terminate();URL.revokeObjectURL(url);}
-}
-async function newVoice(files,out){
- const model=files.find(f=>f.name.endsWith('.onnx')),cfg=files.find(f=>f.name.endsWith('.json')),license=files.find(f=>f.name.endsWith('.txt')),name=$('name').value.trim();
- check(files.length===3&&model&&cfg&&license&&name&&model.size<=95000000&&cfg.size<500000&&license.size<100000&&license.size>10,'Select model, configuration, license and speaker name.');
- const config=JSON.parse(await cfg.text()),ids={" ": [3], "!": [4], "\"": [150], "#": [149], "$": [2], "'": [5], "(": [6], ")": [7], ",": [8], "-": [9], ".": [10], "0": [130], "1": [131], "2": [132], "3": [133], "4": [134], "5": [135], "6": [136], "7": [137], "8": [138], "9": [139], ":": [11], ";": [12], "?": [13], "X": [156], "^": [1], "_": [0], "a": [14], "b": [15], "c": [16], "d": [17], "e": [18], "f": [19], "g": [154], "h": [20], "i": [21], "j": [22], "k": [23], "l": [24], "m": [25], "n": [26], "o": [27], "p": [28], "q": [29], "r": [30], "s": [31], "t": [32], "u": [33], "v": [34], "w": [35], "x": [36], "y": [37], "z": [38], "æ": [39], "ç": [40], "ð": [41], "ø": [42], "ħ": [43], "ŋ": [44], "œ": [45], "ǀ": [46], "ǁ": [47], "ǂ": [48], "ǃ": [49], "ɐ": [50], "ɑ": [51], "ɒ": [52], "ɓ": [53], "ɔ": [54], "ɕ": [55], "ɖ": [56], "ɗ": [57], "ɘ": [58], "ə": [59], "ɚ": [60], "ɛ": [61], "ɜ": [62], "ɞ": [63], "ɟ": [64], "ɠ": [65], "ɡ": [66], "ɢ": [67], "ɣ": [68], "ɤ": [69], "ɥ": [70], "ɦ": [71], "ɧ": [72], "ɨ": [73], "ɪ": [74], "ɫ": [75], "ɬ": [76], "ɭ": [77], "ɮ": [78], "ɯ": [79], "ɰ": [80], "ɱ": [81], "ɲ": [82], "ɳ": [83], "ɴ": [84], "ɵ": [85], "ɶ": [86], "ɸ": [87], "ɹ": [88], "ɺ": [89], "ɻ": [90], "ɽ": [91], "ɾ": [92], "ʀ": [93], "ʁ": [94], "ʂ": [95], "ʃ": [96], "ʄ": [97], "ʈ": [98], "ʉ": [99], "ʊ": [100], "ʋ": [101], "ʌ": [102], "ʍ": [103], "ʎ": [104], "ʏ": [105], "ʐ": [106], "ʑ": [107], "ʒ": [108], "ʔ": [109], "ʕ": [110], "ʘ": [111], "ʙ": [112], "ʛ": [113], "ʜ": [114], "ʝ": [115], "ʟ": [116], "ʡ": [117], "ʢ": [118], "ʦ": [155], "ʰ": [145], "ʲ": [119], "ˈ": [120], "ˌ": [121], "ː": [122], "ˑ": [123], "˞": [124], "ˤ": [146], "̃": [141], "̧": [140], "̩": [144], "̪": [142], "̯": [143], "̺": [152], "̻": [153], "β": [125], "ε": [147], "θ": [126], "χ": [127], "ᵻ": [128], "↑": [151], "↓": [148], "ⱱ": [129]};
- check(config.audio?.sample_rate===22050&&config.espeak?.voice==='hi'&&config.num_speakers===1&&Object.keys(config.phoneme_id_map||{}).length===Object.keys(ids).length&&Object.keys(ids).every(k=>JSON.stringify(ids[k])===JSON.stringify(config.phoneme_id_map[k])),'Incompatible Hindi model configuration.');
- const raw=new Uint8Array(8+model.size);new DataView(raw.buffer).setUint32(0,model.size,true);
- raw.set(new Uint8Array(await model.arrayBuffer()),8);
- note('Testing local synthesis…',4);await testModel(raw.buffer);
- const b=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
- const id='v'+await hash(b),row={id,name,size:b.length,parts:[]};
- for(let i=0;i<b.length;i+=2000000){
-  const part=b.subarray(i,i+2000000);out.set(nameOf(id,row.parts.length),part);row.parts.push(await hash(part));
- }
- out.set('voice-'+id+'.txt',new Uint8Array(await license.arrayBuffer()));
- return row;
-}
+  <script id="six-voice-player">
+(function(){
+ const hash344='87e0b4ccfc150148f9c8be40431925b99d5f053fa5f3c7f47911deb4960de11c',files={"priya_hi_IN.mp3": "9ede7fa78416799e03eae2fdcc8c6b06076283b2cb819bc79cff5318f4deefa6", "priya_en_IN.mp3": "21f697b77871c19346246589664518c08d9a20a40c73ffd5a0636e6c7c16a5dc", "priya_bn_IN.mp3": "a5262138a504bc3190747fefddc800e9c0965993bc1448c67b121e47fb7a85a6", "jarvis_hi_IN.mp3": "a322336037f40685ca2e5d1479cc410ca8284fd1c66c073e835d484d3f0693d4", "jarvis_en_IN.mp3": "4931e92e59c7892158bb2eb9a2fb96cd9023fd259baf42b50d48200c5bd8dec8", "jarvis_bn_IN.mp3": "32980e6398950a780286646a0b1acfc1bec9f245287a58ec676c449eaa1843f7"};
+ const home=new URL('./',location.href),storage='six-344:'+home.pathname;
+ const text=new TextEncoder(),decode=b=>new TextDecoder().decode(b);
+ const check=(x,msg)=>{if(!x)throw Error(msg)};
  const $=id=>document.getElementById('vc-'+id);
- let host='',catalog=null,pending=null,failedId='',activeId='',loadedStatus=false;
  const admin=()=>{try{return getActiveSession()?.role==='developer'&&isCurrentSessionStrictlyValid()}catch{return false}};
- const storageKey='upsc-voice-272:'+home.pathname;
- host='https://script.google.com/macros/s/AKfycbxhM1NxsYdkMXusVML0B6ltvCOxI6jcEuFiOqK1qKHfNiBEVHKt-cO3mw2-LGEXLHD6/exec';
+ const host='https://script.google.com/macros/s/AKfycbxhM1NxsYdkMXusVML0B6ltvCOxI6jcEuFiOqK1qKHfNiBEVHKt-cO3mw2-LGEXLHD6/exec';
  $('host').textContent=host;
- try{const old=JSON.parse(localStorage.getItem(storageKey));if(old?.endpoint===host){catalog=old.data;applyList(catalog.list)}}catch{}
- function cloudPath(name){return host+'?license='+encodeURIComponent(name)}
+ function base64(b){let s='';for(let i=0;i<b.length;i+=16384)s+=String.fromCharCode(...b.subarray(i,i+16384));return btoa(s);}
  async function voiceRPC(payload,signal){
   
   const r=await fetch(host,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload),credentials:'omit',redirect:'follow',cache:'no-store',signal:signal||AbortSignal.timeout(95000)});
@@ -4636,57 +4436,6 @@ async function newVoice(files,out){
   const obj=await r.json().catch(()=>{throw Error('Check the Voice web app URL and Anyone access.')});
   check(!obj.error,obj.error);return obj;
  }
- async function voiceRead(name,signal){
-  const r=await voiceRPC({op:'get',name},signal),s=atob(r.data),b=new Uint8Array(s.length);
-  for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);
-  return new Response(b);
- }
- function showCloud(){
-  if(!catalog)return;
-  const count=k=>parts[k].filter((h,i)=>catalog.files[nameOf(k,i)]===h).length;
-  const core=['speech','data','ort','simd'].reduce((n,k)=>n+count(k),0);
-  $('live').textContent='Revision '+catalog.rev+' · Core '+core+'/11 · Priya '+count('priyamvada')+'/8 · JARVIS '+count('pratham')+'/8 · Extra speakers '+catalog.list.length+' · '+(catalog.at||(catalog.rev?'Timestamp unavailable':'Not published'));
-  const gaps=[['Core',core,11],['Priya',count('priyamvada'),8],['JARVIS',count('pratham'),8]].filter(([,n,total])=>n&&n<total);
-  if(gaps.length)$('live').textContent+=' · Incomplete: '+gaps.map(([name])=>name).join(', ')+'. Publish the complete ZIP again.';
-  const select=$('remove'),prev=select.value;select.replaceChildren();
-  for(const id in voice)if(count(voice[id]))select.add(new Option(labels[id],voice[id]));
-  if([...select.options].some(o=>o.value===prev))select.value=prev;
- }
- async function syncCloud(){
-  if(pending)return pending;
-  pending=(async()=>{
-   paint('connection','Checking Google Drive service…');
-   const data=await voiceRPC({op:'catalog'});
-   check(data.files&&Array.isArray(data.list)&&Number.isInteger(data.rev),'Invalid cloud catalog');
-   readyURL=host;
-   paint('connection','✓ Connected · '+new Date().toLocaleTimeString()+(data.rev?'':' · No modules published yet'),true);
-   catalog=data;
-   for(const id of Object.keys(voice))if(/^v[a-f0-9]{64}$/.test(id)&&!data.list.some(x=>x.id===id)&&!available.has(id)&&!activeId){
-    for(const select of [tone,document.getElementById('flv-voice-select')])select?.querySelector('option[value="'+id+'"]')?.remove();
-    delete voice[id];delete labels[id];delete meta[id];delete parts[id];
-   }
-   applyList(data.list);
-   try{localStorage.setItem(storageKey,JSON.stringify({endpoint:host,data}))}catch{}
-   showCloud();return data;
-  })();
-  try{return await pending}catch(e){readyURL='';paint('connection','Connection failed · '+error273(e),false);$('live').textContent='Publication not verified';throw e}finally{pending=null}
- }
- function bgSync(){if(!busy&&navigator.onLine&&!document.hidden)syncCloud().catch(()=>{})}
- function receipt(){return ['priya_in','jarvis_uk'].map(id=>available.has(id)?1:activeId===id?3:failedId===id?2:loadedStatus?0:4)}
- window.voiceReport271=rows=>{
-  const devices=new Map();
-  for(const x of rows)if(x.deviceId&&(!devices.has(x.deviceId)||devices.get(x.deviceId).insightAt<x.insightAt))devices.set(x.deviceId,x);
-  const values=[...devices.values()];
-  $('reports').textContent=values.length+' reporting devices. '+['Priya','JARVIS'].map((s,i)=>s+': '+['not installed','installed','failed','downloading','unknown'].map((k,n)=>values.filter(x=>x.insight[i+1]===n).length+' '+k).join(', ')).join(' · ');
- };
- $('stats').onclick=async()=>{if(!admin())return;$('stats').disabled=true;$('reports').textContent='Checking reports…';try{
-  const r=await window.__upscmonContentSync.request('control_status_v1',{adminToken:localStorage.getItem('upscmon_admin_token')});
-  check(r.insights===266,'Device reports require a compatible presence backend.');
-  window.quantumBrain.overview266(r);
- $('reports').textContent+=' · Checked '+new Date().toLocaleTimeString();}catch(e){$('reports').textContent=e.message}finally{$('stats').disabled=false}};
- let busy=false;
- const queue=new Map();
- let readyURL='',lastOwner='',didVerify=false;
  const owner273=()=>admin()?String(getActiveSession().email).toLowerCase():'';
  const scope273=()=>JSON.stringify([home.pathname,owner273(),host]);
  const paint=(id,msg,ok)=>{const el=$(id);el.textContent=msg;el.style.color=ok===true?'#86efac':ok===false?'#fda4af':'#fde68a'};
@@ -4715,372 +4464,109 @@ async function newVoice(files,out){
   const row=await vault('get',id);
   return row?decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv},row.secret,row.data)):'';
  }
- async function verify273(auto=false){
-  if(!admin()||busy||!host){if(!auto)paint('auth','Connect to the voice service first.',false);return}
-  const id=scope273(),input=auto?'':$('key').value.trim();
-  busy=true;lock273(true);didVerify=false;
-  paint('auth','Checking key with Voice Drive…');
-  try{
-   if(!readyURL)await syncCloud();
-   const key=input||await retrieve273(id);
-   check(key&&key.length>=32,'Enter VOICE_ADMIN_KEY, then click Save & verify.');
-   check(scope273()===id,'Account changed');
-   const result=await voiceRPC({op:'inventory',key});
-   check(Array.isArray(result.names)&&scope273()===id,'Key verification failed');
-   if(input)await remember273(key,id);
-   didVerify=true;$('key').value='';
-   paint('auth','✓ Verified · Saved on this browser · '+new Date().toLocaleTimeString(),true);
-  }catch(e){paint('auth','Not verified · '+error273(e),false)}
-  finally{busy=false;lock273(false)}
- }
- function lock273(flag){
-  for(const k of ['refresh','verify','forget','send','hide','key','files','clear','rights','name','remove'])$(k).disabled=flag;
- }
- function queue273(){
-  $('queue').replaceChildren();
-  for(const [k,f] of queue){
-   const row=document.createElement('p'),b=document.createElement('button');
-   row.textContent=f.name+' · '+(f.size/1e6).toFixed(1)+' MB ';
-   b.type='button';b.textContent='Remove';b.onclick=()=>{if(!busy){queue.delete(k);queue273()}};
-   row.append(b);$('queue').append(row);
+
+ const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
+ let busy=false,lastOwner='',rev=0,samples={},saved=false;
+ const btn=document.getElementById('voice-download'),status=document.getElementById('pack-status');
+ const state=(msg)=>status.textContent=msg;
+ async function validate(data){
+  check(data?.count===6&&data.hash===hash344,'Publish the approved ZIP in Developer first.');
+  const out={};
+  for(const [name,h] of Object.entries(files)){
+   const s=data.samples?.[name];
+   check(typeof s==='string'&&s.length<100000&&await digest(Uint8Array.from(atob(s),c=>c.charCodeAt(0)))===h,'Invalid recording. Retry download.');
+   out[name]='data:audio/mpeg;base64,'+s;
   }
-  note(queue.size+' selected · '+(queue.size?'Ready for verification':'Choose files'),0)
+  return out;
  }
- $('files').onchange=()=>{
-  for(const f of $('files').files)queue.set(f.name.toLowerCase(),f);
-  $('files').value='';queue273()
+ const sampleURL=new URL('six-recordings-'+hash344+'.json',home).href;
+ const ready=(async()=>{
+  try{const v=await (await (await caches.open(storage)).match(sampleURL))?.json();if(v){samples=await validate(v);saved=true;state('6/6 saved from Voice Drive · revision '+v.rev);btn.textContent='Refresh six recordings'}}
+  catch{state('Six built-in samples available. Retry the cloud download.')}
+ })();
+ btn.onclick=async()=>{
+  btn.disabled=true;
+  try{await ready;state('Checking Voice Drive…');const data=await voiceRPC({op:'sixSamples'});
+   samples=await validate(data);
+   const cache=await caches.open(storage);
+   await cache.put(sampleURL,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}}));
+   samples=await validate(await (await cache.match(sampleURL)).json());saved=true;
+   state('6/6 saved · revision '+data.rev+' · Audio for new text requires internet.');btn.textContent='Refresh six recordings'
+  }catch(e){state('Download failed · '+error273(e)+' Original samples remain available.')}
+  finally{btn.disabled=false}
  };
- $('clear').onclick=()=>{queue.clear();queue273()};
- $('verify').onclick=()=>verify273();
- $('key').oninput=()=>{didVerify=false;paint('auth','Key changed · click Save & verify')};
- $('forget').onclick=async()=>{
+ function guard(owner){check(admin()&&owner===scope273(),'Developer session changed.')}
+ function lock(flag){busy=flag;for(const k of ['refresh','key','verify','forget','send','clear','files','rights'])$(k).disabled=flag}
+ async function refresh(){
   if(!admin()||busy)return;
-  try{await vault('delete',scope273());$('key').value='';didVerify=false;paint('auth','Removed from this browser.')}
-  catch(e){paint('auth',e.message,false)}
- };
- async function connect273(){
-  if(!admin()||busy)return;
-  lock273(true);didVerify=false;
-  try{await syncCloud()}catch(e){paint('auth','Verification paused · reconnect first');return}finally{lock273(false)}
-  if(readyURL&&admin())await verify273(true);
+  const owner=scope273();lock(true);
+  try{
+   const r=await voiceRPC({op:'sixStatus'});guard(owner);
+   check(r.version===344,'Update the Voice Drive deployment to v34.4.');
+   rev=r.rev;
+   paint('connection','Connected · Voice Drive v34.4',true);
+   $('live').textContent=r.count===6&&r.hash===hash344?'6/6 · Priya / Kore + JARVIS / Puck · HI, EN, BN · revision '+rev+' · '+r.at:'No six-profile ZIP published yet.';
+  }catch(e){if(admin()&&owner===scope273()){paint('connection',error273(e),false);$('live').textContent='Publication not verified'}}
+  finally{lock(false)}
  }
- $('refresh').onclick=connect273;
+ async function perform(action){
+  if(!admin()||busy)return;
+  const owner=scope273();lock(true);
+  const id=action==='send'?'status':'auth';
+  try{
+   if(action==='forget'){await vault('delete',owner);$('key').value='';paint('auth','Saved key removed.');return}
+   const input=$('key').value.trim(),key=input||await retrieve273(owner);
+   guard(owner);check(key?.length>=32,'Enter VOICE_ADMIN_KEY and verify it.');
+   const ok=await voiceRPC({op:'verifySix',key});guard(owner);
+   check(ok.ok&&ok.version===344,'Update Voice Drive to v34.4.');
+   if(input)await remember273(key,owner);guard(owner);$('key').value='';
+   paint('auth','Verified · saved on this browser',true);
+   if(action!=='send')return;
+   const f=$('files').files[0];check(f&&f.size===326395&&$('rights').checked,'Select the original v33.6 ZIP and confirm distribution rights.');
+   const b=new Uint8Array(await f.arrayBuffer());check(await digest(b)===hash344,'Wrong ZIP. Use the original six-profile archive unchanged.');
+   guard(owner);$('bar').value=30;paint(id,'Uploading six profiles…');
+   const result=await voiceRPC({op:'publishSix',rev,key,data:base64(b)});guard(owner);
+   $('bar').value=75;const r=await voiceRPC({op:'sixSamples'});await validate(r);guard(owner);
+   check(result.ok&&r.rev===result.rev&&r.rev>rev,'Refresh cloud status and verify publication.');
+   rev=r.rev;$('bar').value=100;$('live').textContent='6/6 · Priya / Kore + JARVIS / Puck · HI, EN, BN · revision '+rev;
+   paint(id,'Published and verified · 6/6 · revision '+rev,true)
+  }catch(e){if(admin()&&owner===scope273()){paint(id,'Not confirmed · '+error273(e),false);if(id==='status')$('bar').value=0}}
+  finally{lock(false)}
+ }
+ $('files').onchange=()=>{$('queue').textContent=$('files').files[0]?.name||'';$('bar').value=0;paint('status','Waiting for publication')};
+ $('clear').onclick=()=>{$('files').value='';$('files').onchange()};
+ $('verify').onclick=()=>perform('verify');$('forget').onclick=()=>perform('forget');$('send').onclick=()=>perform('send');
+ $('refresh').onclick=refresh;$('key').oninput=()=>paint('auth','Verify this key');
  window.voicePanel273=visible=>{
-  const owner=visible?owner273():'';
-  if(lastOwner===owner)return;
-  lastOwner=owner;didVerify=false;queue.clear();queue273();$('key').value='';
-  paint('auth','Not verified yet');
-  if(owner)setTimeout(()=>{if(admin()&&!$('panel').hidden)connect273(false)},50);
+  const next=visible&&admin()?scope273():'';
+  if(next===lastOwner)return;
+  lastOwner=next;rev=0;$('key').value='';$('rights').checked=false;$('clear').onclick();paint('auth','Not verified');$('live').textContent='Not checked';$('reports').textContent='No reports yet.';
+  if(next)setTimeout(refresh,50);
  };
- async function publish(remove){
-  if(!admin()||busy)return;
-  if(!didVerify){await verify273();if(!didVerify)return}
-  if(busy||!admin())return;
-  busy=true;lock273(true);const list=[...queue.values()],id=$('remove').value;
-  const owner=getActiveSession().id,guard=()=>check(admin()&&getActiveSession()?.id===owner,'Developer session changed.');
-  try{
-   const key=await retrieve273(scope273());guard();check(key,'Please save and verify the voice key.');
-   note('Checking cloud…',1);
-   const verified=host;
-   const {rev}=await syncCloud();guard();
-   check(verified===readyURL,'Confirm the Voice URL and retry.');
-   const existing=new Set((await voiceRPC({op:'inventory',key})).names);
-   const files={},out=new Map();let row=null;
-   if(remove){check(id,'No published speaker selected.');if(!confirm('Unpublish this speaker for new downloads?'))return note('Cancelled',0)}
-   else{
-    check(list.length&&$('rights').checked,'Select files and confirm distribution rights.');
-    if(list.every(f=>/\.zip$/i.test(f.name))){
-     check(list.length<=3,'Select up to three original ZIPs.');
-     for(const f of list)await unpack(f,out);
-     for(const k in parts){const n=parts[k].filter((_,i)=>out.has(nameOf(k,i))).length;check(!n||n===parts[k].length,'Incomplete '+k)}
-    }else row=await newVoice(list,out);
-    check(out.size,'No parts selected.');
-    check(out.has('voice-NOTICE.txt')||catalog.files['voice-NOTICE.txt'],'Select Core too for the first release.');
-    let done=0;
-    for(const [n,b] of out){
-     guard();const h=files[n]=await hash(b);
-     note('Sending '+(done+1)+' / '+out.size+' · '+n,Math.floor(95*done/out.size));
-     if(!existing.has(h))await voiceRPC({op:'put',hash:h,data:base64(b),key});
-     const percent=5+Math.floor(90*++done/out.size);
-     note(percent+'% · Verified '+done+' / '+out.size+' · '+n,percent);
-    }
-   }
-   guard();note('Publishing verified parts…',97);
-   const result=await voiceRPC({op:'publish',change:remove?{rev,remove:id}:{rev,files,row},key});
-   const live=await syncCloud();
-   guard();
-   check(live.rev===result.rev&&live.rev>rev,'Publication changed. Check status.');
-   check(remove?!Object.keys(live.files).some(n=>n.startsWith('voice-'+id+'-')||n==='voice-'+id+'.txt'):
-     Object.entries(files).every(([n,h])=>live.files[n]===h),'Cloud content differs. Verify the module list.');
-   note('100% · '+(remove?'Unpublished':'Published')+' · Cloud revision '+live.rev+' verified. Downloads are user initiated.',100);
-  }catch(e){if(/key rejected/.test(e.message)){didVerify=false;paint('auth','Key rejected · save a valid key.',false)}note('Not confirmed · '+error273(e)+' Refresh status or retry to resume.',$('bar').value)}
-  finally{busy=false;lock273(false)}
- }
- $('send').onclick=()=>publish(false);$('hide').onclick=()=>publish(true);
- document.getElementById('faculty-settings-btn').addEventListener('click',bgSync);
- window.addEventListener('online',bgSync);setTimeout(bgSync,2000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)bgSync()});
+  window.voiceReport271=rows=>{
+  const devices=new Map();
+  for(const x of rows)if(x.deviceId&&(!devices.has(x.deviceId)||devices.get(x.deviceId).insightAt<x.insightAt))devices.set(x.deviceId,x);
+  const values=[...devices.values()];
+  $('reports').textContent=values.length+' reporting devices. '+['Priya','JARVIS'].map((s,i)=>s+': '+['built-in only','cloud samples saved','failed','downloading','unknown'].map((k,n)=>values.filter(x=>x.insight[i+1]===n).length+' '+k).join(', ')).join(' · ');
+ };
+ $('stats').onclick=async()=>{if(!admin())return;$('stats').disabled=true;$('reports').textContent='Checking reports…';try{
+  const r=await window.__upscmonContentSync.request('control_status_v1',{adminToken:localStorage.getItem('upscmon_admin_token')});
+  check(r.insights===266,'Device reports require a compatible presence backend.');
+  window.quantumBrain.overview266(r);
+ $('reports').textContent+=' · Checked '+new Date().toLocaleTimeString();}catch(e){$('reports').textContent=e.message}finally{$('stats').disabled=false}};
 
-  async function download(c,k,signal,progress,cloud){
-    const bytes=new Uint8Array(meta[k][0]),temp=[];
-    for(let i=0;i<parts[k].length;i++){
-      const name=partName(k,i),sha=parts[k][i],url=new URL(name+'?v='+sha,home).href;
-      const offset=i*2000000,len=Math.min(2000000,bytes.length-offset);
-      if(signal.aborted)throw Error('Stopped');
-      let b=await (await c.match(url))?.arrayBuffer();
-      if(!b||b.byteLength!==len||await digest(b)!==sha){
-        let last,verified=false;
-        if(cloud.files?.[name]===sha){
-          const ctl=new AbortController(),cancel=()=>ctl.abort(),timer=setTimeout(cancel,25000);
-          signal.addEventListener('abort',cancel,{once:true});
-          try{
-            b=await (await voiceRead(name,ctl.signal)).arrayBuffer();
-            verified=b.byteLength===len&&await digest(b)===sha;
-          }catch{cloud.files=null}
-          finally{clearTimeout(timer);signal.removeEventListener('abort',cancel)}
-        }
-        // Only accept a mirror part with the same pinned size and digest.
-        for(let attempt=0;!verified&&attempt<3;attempt++){
-          if(signal.aborted)throw Error('Stopped');
-          try{
-            const resp=await fetch(url+(attempt?'&retry='+Date.now():''),{signal,cache:'no-store'});
-            if(!resp.ok){
-              if(resp.status===404&&i===0&&k.length<40){
-                const old=await fetch(asset(k),{signal,cache:'no-store'});
-                if(old.ok){
-                  const full=await old.arrayBuffer();
-                  if(full.byteLength===bytes.length&&await digest(full)===meta[k][1]){
-                    await c.put(asset(k),new Response(full));progress(bytes.length);return;
-                  }
-                }
-              }
-              throw Error('HTTP '+resp.status+' · '+name);
-            }
-            b=await resp.arrayBuffer();
-            if(b.byteLength!==len||await digest(b)!==sha)throw Error('Invalid voice file · '+name);
-            last=null;break;
-          }catch(e){last=e;if(String(e.message).includes('404'))break;if(attempt<2&&!signal.aborted)await new Promise(r=>setTimeout(r,500*(attempt+1)));}
-        }
-        if(last)throw last;
-        if(signal.aborted)throw Error('Stopped');
-        await c.put(url,new Response(b));
-      }
-      temp.push(url);bytes.set(new Uint8Array(b),offset);progress(len);
-    }
-    if(signal.aborted)throw Error('Stopped');
-    if(await digest(bytes)!==meta[k][1])throw Error('Model verification failed');
-    await c.put(asset(k),new Response(bytes));
-    for(const url of temp)await c.delete(url).catch(()=>{});
-  }
-
-  let installing=null,worker=null,loaded='',serial=0,releaseTimer=null,loading=null;
-  const waiting=new Map();
-  const support=!!(window.caches&&window.crypto?.subtle&&window.Worker&&window.WebAssembly&&window.DecompressionStream);
-  function render(){
-    const id=tone.value;
-    const license=/^v[a-f0-9]{64}$/.test(id)?'voice-'+id+'.txt':'voice-NOTICE.txt';document.getElementById('voice-license').href=host?cloudPath(license):'./'+license;
-    button.hidden=!voice[id];status.hidden=button.hidden;
-    if(button.hidden||installing)return;
-    const have=available.has(id);
-    const mb=keys(id).filter(k=>!cached.has(k)).reduce((a,k)=>a+meta[k][0],0)/1e6;
-    button.disabled=!support||have;
-    button.textContent=have?'✓ '+labels[id]+' · Installed':(failedId===id?'Repair ':'Download ')+labels[id]+' · '+mb.toFixed(1)+' MB';
-    status.textContent=!support?'Offline packs require a recent browser with storage access.':have?'Ready for Listen and Classroom. Hindi-trained voice. English and Bengali accents may vary.':'Hindi-trained pack. English and Bengali accents may vary. Download once per browser. Non-commercial use only.';
-  }
-  let checkQueue=Promise.resolve();
-  function refresh(){
-    checkQueue=checkQueue.then(async()=>{
-      const verified=new Set(),damaged=new Set();
-      if(support)try{
-        const c=await caches.open(cacheName);
-        const urls=new Set((await c.keys()).map(r=>r.url));
-        for(const k of new Set([...keys('priya_in'),...keys('jarvis_uk')])){
-          if(!urls.has(asset(k)))continue;
-          try{if(await read(c,k))verified.add(k);else damaged.add(k)}
-          catch{damaged.add(k)}
-        }
-      }catch{}
-      cached.clear();available.clear();
-      for(const k of verified)cached.add(k);
-      for(const id of ['priya_in','jarvis_uk']){
-        if(keys(id).every(k=>cached.has(k)))available.add(id);
-        if(keys(id).some(k=>damaged.has(k)))failedId=id;
-      }
-      render();
-    }).catch(()=>{available.clear();cached.clear()});
-    return checkQueue;
-  }
-  document.getElementById('faculty-settings-btn').addEventListener('click',()=>{if(!installing)refresh()});
-  async function digest(b){
-    return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
-  }
-  async function read(c,k){
-    const r=await c.match(asset(k));
-    if(!r)return null;
-    const b=await r.arrayBuffer();
-    if(b.byteLength===meta[k][0]&&await digest(b)===meta[k][1])return b;
-    await c.delete(asset(k));return null;
-  }
-  button.onclick=()=>install275(tone.value);
-  async function install275(id,report){
-    if(installing){if(!report)installing.abort();return;}
-    if(!voice[id]||!support)return;
-    navigator.storage?.persist?.().catch(()=>{});
-    const controller=installing=new AbortController();
-    activeId=id;failedId='';tone.disabled=true;button.textContent='Cancel download';
-    let message='';
-    try{
-      await ready;
-      const c=await caches.open(cacheName);
-      const cloud={files:null};
-      if(navigator.onLine){
-        const ctl=new AbortController(),cancel=()=>ctl.abort(),timer=setTimeout(cancel,8000);
-        controller.signal.addEventListener('abort',cancel,{once:true});
-        try{cloud.files=(await voiceRPC({op:'catalog'},ctl.signal)).files}
-        catch{cloud.files=catalog?.files}
-        finally{clearTimeout(timer);controller.signal.removeEventListener('abort',cancel)}
-      }
-      const total=keys(id).reduce((sum,k)=>sum+meta[k][0],0);
-      let done=0;
-      function mark(n){done+=n;status.textContent='Downloading '+labels[id]+' · '+Math.min(99,Math.floor(100*done/total))+'%';report?.(status.textContent);}
-      mark(0);
-      for(const k of keys(id)){
-        if(controller.signal.aborted)throw Error('Cancelled');
-        if(await read(c,k)){mark(meta[k][0]);continue;}
-        const timeout=setTimeout(()=>controller.abort(),300000);
-        try{await download(c,k,controller.signal,mark,cloud);}finally{clearTimeout(timeout);}
-      }
-      if(controller.signal.aborted)throw Error('Cancelled');
-      engine.value='auto';
-    }catch(e){
-      message=controller.signal.aborted?'Stopped. Tap Download to resume.':e.name==='QuotaExceededError'?'Storage full. Free space and retry.':String(e.message).includes('404')?'Voice file missing on the site. Check the Core and speaker files next to index.html. '+e.message:'Retry to resume. '+e.message;
-    }finally{
-      activeId='';failedId=message&&!controller.signal.aborted?id:'';installing=null;tone.disabled=false;await refresh();
-      if(message&&!available.has(id))status.textContent=message;
-    }
-  };
-  async function assets(id){
-    const c=await caches.open(cacheName),out={};
-    for(const k of keys(id)){
-      const data=await read(c,k);
-      if(!data){await refresh();throw Error('Pack missing. Download it again in Settings');}
-      const stream=new Response(data).body.pipeThrough(new DecompressionStream('gzip'));
-      out[k===voice[id]?'model':k]=await new Response(stream).arrayBuffer();
-    }
-    return out;
-  }
-  function dispose(){
-    clearTimeout(releaseTimer);loaded='';loading=null;
-    worker?.terminate();worker=null;
-    for(const rec of waiting.values())rec.reject(Error('Voice stopped'));
-    waiting.clear();
-  }
-  function send(message,transfer=[]){
-    return new Promise((resolve,reject)=>{
-      const key=++serial;
-      const timer=setTimeout(()=>{waiting.delete(key);reject(Error('Offline voice timed out'));dispose();},65000);
-      function finish(cb){return value=>{clearTimeout(timer);waiting.delete(key);cb(value);};}
-      waiting.set(key,{resolve:finish(resolve),reject:finish(reject)});
-      try{worker.postMessage({...message,key},transfer);}catch(e){waiting.get(key).reject(e);}
-    });
-  }
-  function prepare(id){
-    clearTimeout(releaseTimer);
-    if(loaded===id&&loading)return loading;
-    dispose();loaded=id;
-    const url=URL.createObjectURL(new Blob([document.getElementById('offline-voice-worker').textContent],{type:'text/javascript'}));
-    const current=worker=new Worker(url);
-    URL.revokeObjectURL(url);
-    worker.onmessage=({data})=>{
-      const job=waiting.get(data.key);if(!job)return;
-      if(data.error)job.reject(Error(data.error));else job.resolve(data.pcm);
-    };
-    worker.onerror=()=>{if(worker===current)dispose();};
-    loading=assets(id).then(a=>{
-      if(worker!==current)throw Error('Voice changed');
-      return send({assets:a},Object.values(a));
-    }).catch(e=>{if(worker===current)dispose();throw e;});
-    return loading;
-  }
-  function has(id,lang){return ['hi','bn','en'].includes(lang)&&['priya_in','jarvis_uk'].includes(id)&&available.has(id);}
-  async function play(id,parts,signal,playAudio,onPart,lang='hi',languages=[],rate=1){
-    if(!has(id,lang))throw Error('Original pack unavailable');
-    if(signal.aborted)return;
-    const abort=()=>dispose();signal.addEventListener('abort',abort,{once:true});
-    try{
-      await prepare(id);
-      if(signal.aborted)return;
-      const run=i=>send({text:parts[i],locale:languages[i]||lang,rate}).then(pcm=>({pcm}),error=>({error}));
-      let task=run(0);
-      for(let i=0;i<parts.length;i++){
-        if(signal.aborted)return;
-        onPart(i);
-        const result=await task;
-        if(signal.aborted)return;
-        if(result.error)throw result.error;
-        if(i+1<parts.length)task=run(i+1);
-        await playAudio(result.pcm);
-      }
-    }finally{
-      signal.removeEventListener('abort',abort);
-      if(!signal.aborted)releaseTimer=setTimeout(dispose,90000);
-    }
-  }
-  const ready=refresh().then(()=>{loadedStatus=true});
-  let offering=false;
-  async function offer(playNow,requested=tone.value,signal){
-    if(offering||signal?.aborted)return;
-    offering=true;
-    try{
-      await ready;
-      if(signal?.aborted)return;
-      const ids=['priya_in','jarvis_uk'].filter(id=>id===requested&&!available.has(id));
-      if(!ids.length||!support){playNow();return}
-      if(installing){playNow();return}
-      const dlg=document.createElement('dialog');
-      dlg.id='voice-install-275';dlg.setAttribute('data-no-translate','true');dlg.setAttribute('translate','no');
-      dlg.style.cssText='margin:auto;width:min(92vw,400px);padding:22px;border:1px solid #ccd1ef;border-radius:20px;background:white;color:#192242;box-shadow:0 8px 60px #0004;line-height:1.55';
-      dlg.innerHTML='<h2 style="font-size:19px;font-weight:bold">Priya &amp; JARVIS</h2><p style="margin:12px 0" role="status"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" style="background:#4f46e5;color:white;border-radius:12px;padding:12px">Download Now</button><button type="button" style="background:#eef2ff;color:#343895;border-radius:12px;padding:12px">Download Later</button></div>';
-      const [now,later]=dlg.querySelectorAll('button'),msg=dlg.querySelector('p');
-      const mb=[...new Set(ids.flatMap(id=>keys(id)))].filter(k=>!cached.has(k)).reduce((n,k)=>n+meta[k][0],0)/1e6;
-      msg.textContent='Download '+ids.map(id=>labels[id]).join(' and ')+' for Listen ('+mb.toFixed(1)+' MB)? Hindi-trained voice. English and Bengali accents may vary. Download Later keeps the text visible.';
-      document.body.append(dlg);
-      await new Promise(resolve=>{
-        let busy=false;
-        dlg.oncancel=e=>{if(busy)e.preventDefault()};
-        const close=()=>dlg.close();signal?.addEventListener('abort',close,{once:true});dlg.onclose=()=>{signal?.removeEventListener('abort',close);dlg.remove();resolve()};
-        later.onclick=()=>{if(!busy){dlg.close();playNow()}};
-        now.onclick=async()=>{
-          if(busy)return;
-          busy=now.disabled=later.disabled=true;
-          try{
-            for(const id of ids){
-              if(available.has(id))continue;
-              msg.textContent='Checking '+labels[id]+'…';
-              await install275(id,text=>msg.textContent=text);
-              if(!available.has(id))throw Error(status.textContent||'Download interrupted. Retry.');
-            }
-            dlg.close();playNow();
-          }catch(e){msg.textContent=e.message;busy=now.disabled=later.disabled=false;}
-        };
-        dlg.showModal();
-      });
-    }finally{offering=false}
-  }
-  function voiceTts341(speaker,lang,text,auth,signal){
+   function voiceTts341(speaker,lang,text,auth,signal){
     const payload={op:'tts',speaker,lang,text};
     if(auth.sessionToken)payload.sessionToken=auth.sessionToken;
     else if(auth.adminToken)payload.adminToken=auth.adminToken;
     else throw Error('Sign in for Voice Drive.');
     return voiceRPC(payload,signal);
   }
-  window.facultyPacks={has,play,ready,dispose,labels,receipt,offer,voiceTts341};
 
-  tone.addEventListener('change',render);
-  document.getElementById('faculty-settings-btn').addEventListener('click',refresh);
-  window.addEventListener('pagehide',dispose);
+ window.facultyPacks={ready,voiceTts341,receipt:()=>saved?[1,1]:[0,0],sample:name=>samples[name]};
 })();
 </script>
+
   <dialog id="faculty-history-dialog" aria-labelledby="faculty-history-heading" data-no-translate="true" translate="no">
     <div>
       <header><h3 id="faculty-history-heading">Recent History</h3><button translate="no" lang="en" type="button" id="faculty-history-close" autofocus>Done</button></header>
@@ -8723,21 +8209,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v343";
-const APP_RUNNING_VERSION_NUM = 343;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v343";
+const CURRENT_APP_BUILD_SIG = "upscmon-20261231-v344";
+const APP_RUNNING_VERSION_NUM = 344;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20261231-v344";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-343.js" integrity="sha256-2L+ilWtRkkRF4SHoPOos3eI9dcROp4Nsf0vcvSMwqvk="></script>
-<script src="./upsc-app-343.js" integrity="sha256-7KqE5mXG1vKoKMTO0ZAypoiPLRYctZj+cjmj6j8TfA8="></script>
+<script src="./whiteboard-344.js" integrity="sha256-0FMX2e4ySSP8PliTwSej/XMLpANHTtxp3jYRKf3a/uk="></script>
+<script src="./upsc-app-344.js" integrity="sha256-qdd9GyApTXsqWCRMIrF99ccp9fFcdunZlK5/RefTcu4="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-343.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-344.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -10014,10 +9500,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:343, build=recovery?'':"upscmon-20261231-v343";
+const version=recovery?0:344, build=recovery?'':"upscmon-20261231-v344";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-343.js','./whiteboard-config.js','./whiteboard-343.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-344.js','./whiteboard-config.js','./whiteboard-344.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
