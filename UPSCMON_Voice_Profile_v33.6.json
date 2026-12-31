@@ -1,0 +1,37 @@
+{
+  "version": "33.6",
+  "updatedAt": "2026-12-31T02:53:00+05:30",
+  "description": "UPSCMON Approved Indian Voice Profile — Sleek Jarvis (Puck) & Priya (Kore) for Indian Hindi (hi-IN), Indian English (en-IN, zero British accent), and West Bengal Bengali (bn-IN).",
+  "speakers": {
+    "jarvis": {
+      "displayName": "JARVIS",
+      "geminiVoice": "Puck",
+      "rate": {
+        "en": 0.93,
+        "hi": 0.92,
+        "bn": 0.93
+      },
+      "pitch": 1.0,
+      "styles": {
+        "hi-IN": "Sleek, refined, composed, slightly lighter medium-pitch male AI assistant voice, calm intelligent tone, native Indian Hindi pronunciation from India, zero British accent, crisp articulate delivery",
+        "en-IN": "Sleek, refined, composed, slightly lighter medium-pitch male AI assistant voice, calm intelligent delivery, authentic educated Indian English accent from India, strictly zero British or American accent, crisp articulate pronunciation",
+        "bn-IN": "Sleek, refined, composed, slightly lighter medium-pitch male AI assistant voice, calm intelligent tone, authentic native West Bengal Kolkata Bengali pronunciation with natural question intonation, zero Hindi or British accent"
+      }
+    },
+    "priya": {
+      "displayName": "Priya",
+      "geminiVoice": "Kore",
+      "rate": {
+        "en": 0.94,
+        "hi": 0.93,
+        "bn": 0.94
+      },
+      "pitch": 1.0,
+      "styles": {
+        "hi-IN": "Natural native Indian Hindi female educator from India, warm clear crisp Hindi pronunciation, zero British or Western accent, calm steady teaching pace",
+        "en-IN": "Authentic educated Indian English female teacher accent from India, natural Indian English pronunciation, strictly zero British or American accent, warm clear pace",
+        "bn-IN": "Authentic native West Bengal Kolkata Bengali female educator accent, natural West Bengal Bengali pronunciation and rising question intonation, zero Hindi or British accent, warm clear pace"
+      }
+    }
+  }
+}

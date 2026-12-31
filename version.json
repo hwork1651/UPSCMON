@@ -5,7 +5,7 @@
   "note": "Fixed SRI integrity hashes in index.html, aligned Classroom edition checks to 337, kept Global Neural Voice Cloud (Sleek Jarvis Puck + Priya Kore) + offline fallback.",
   "publishedAt": "2026-12-31T01:30:00+05:30",
   "shellHashes": {
-    "./index.html": "e7ef977096e5c3b8c305045af78a84ffd60bc38637a9b870ef5cf660e0b804e6",
+    "./index.html": "bbdcd250616fd75d9a35f2ff295c0a75b12dc61e91ee53b1f55a462bee6a24d7",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -17,7 +17,7 @@
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
     "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
     "./upsc-app-337.js": "b5d6b4c82c261e080c5d0f58af3db0b0088e583313c48b7b6172c592894d783d",
-    "./whiteboard-337.js": "a662d5e68e1e0f23fe7f15368e8a163b4ccd647297c32353f8e4490bfd1d895a",
+    "./whiteboard-337.js": "6502fd3bd47adcb2d5da9b27337c38f5f5bf4ee7b34f66fa17be1127cf9faef7",
     "./whiteboard.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-313.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-314.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",

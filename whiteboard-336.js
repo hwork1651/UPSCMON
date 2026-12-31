@@ -1,0 +1,1 @@
+/* UPSCMON legacy OTA compatibility stub */
