@@ -3,10 +3,10 @@
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:354, build=recovery?'':"upscmon-20270101-v354";
+const version=recovery?0:356, build=recovery?'':"upscmon-20270101-v356";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-354.js','./whiteboard-config.js','./whiteboard-354.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-356.js','./whiteboard-config.js','./whiteboard-356.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
@@ -222,7 +222,8 @@ async function verifyBoot(m,pending){
  }catch(e){busy=false;lastFailure='worker';status('error','The new online app is open, but offline installation is not confirmed: '+String(e.message||e).slice(0,210),m);}
 }
 async function check(manual=false){
- if(busy)return !!target;if(checking)return checking;
+ if(busy)return !!target;
+ if(checking){if(!manual)return checking;await checking;if(busy)return !!target;if(checking)return checking;}
  if(navigator.onLine===false){if(manual||recovery)status('error','Offline. Connect to the internet and retry.');return false;}
  if(manual||recovery)status('checking','Checking for a hosted release…');
  checking=(async()=>{try{
