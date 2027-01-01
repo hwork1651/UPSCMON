@@ -52,7 +52,11 @@
     html[data-ui-boot] body::before{content:"UPSCMON";position:fixed;inset:0;display:grid;place-items:center;background:#f8fafc;color:#3730a3;font:600 16px system-ui,sans-serif;z-index:2147483646;pointer-events:none}
     html[data-ui-boot="hi"] body::before{content:"UPSCMON · तैयारी हो रही है…"}
     html[data-ui-boot="bn"] body::before{content:"UPSCMON · প্রস্তুত হচ্ছে…"}
-  </style>
+  
+@keyframes speechSpin359{to{transform:rotate(360deg)}}
+.speech-loading359::before{content:"";display:inline-block;width:13px;height:13px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:8px;animation:speechSpin359 .8s linear infinite}
+@media(prefers-reduced-motion:reduce){.speech-loading359::before{animation:none}}
+</style>
   <script src="./ai-config.js" integrity="sha256-pdISA46p64cwCmivry8FfJ6w2/wL0y/r4VisX55Qsi0="></script>
 <script>
 (function(){
@@ -4364,6 +4368,7 @@ function doPost(e) {
       </button>
       <div class="text-center space-y-1 px-2">
         <p id="flv-status" class="text-sm font-bold text-indigo-200">Tap the orb or speak to start…</p>
+        <button id="flv-retry-speech359" type="button" hidden class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Retry speech</button>
         <p id="flv-substatus" class="text-[11px] text-slate-400">Quick basic replies · Full mentorship on personal issues · Tap or speak anytime to interrupt</p>
       </div>
       <div id="flv-transcript" class="w-full max-h-44 overflow-y-auto rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-xs space-y-2 text-slate-200"></div>
@@ -8209,21 +8214,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20270101-v358";
-const APP_RUNNING_VERSION_NUM = 358;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20270101-v358";
+const CURRENT_APP_BUILD_SIG = "upscmon-20270101-v359";
+const APP_RUNNING_VERSION_NUM = 359;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20270101-v359";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-358.js" integrity="sha256-/tDnioDvxSFaofeV/UYNViuI80ngg3xC73CX4YdYuFg="></script>
-<script src="./upsc-app-358.js" integrity="sha256-V7l/HRcsK1n9iPToi1uuLHtWcF/5E8oZaJp37m4SxX8="></script>
+<script src="./whiteboard-359.js" integrity="sha256-1Q0TEqimQV9ljEXf3Vugo+fjstCPNOQTx+WwYdOkpRY="></script>
+<script src="./upsc-app-359.js" integrity="sha256-kWIra2qff1dFVdbxg+x8kgQrwM2z79jCHzzhv5CX+OU="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-358.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-359.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9500,10 +9505,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:358, build=recovery?'':"upscmon-20270101-v358";
+const version=recovery?0:359, build=recovery?'':"upscmon-20270101-v359";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-358.js','./whiteboard-config.js','./whiteboard-358.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-359.js','./whiteboard-config.js','./whiteboard-359.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
