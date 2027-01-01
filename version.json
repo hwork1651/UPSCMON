@@ -1,11 +1,11 @@
 {
-  "versionNum": 356,
-  "versionLabel": "v35.6",
-  "buildSig": "upscmon-20270101-v356",
-  "note": "Recovery and release alignment, update checks and SwarLearn routing",
-  "publishedAt": "2027-01-01T06:30:00+05:30",
+  "versionNum": 358,
+  "versionLabel": "v35.8",
+  "buildSig": "upscmon-20270101-v358",
+  "note": "SwarLearn Render \u00b7 per-sentence memory and local recovery",
+  "publishedAt": "2027-01-01T22:00:00+05:30",
   "shellHashes": {
-    "./index.html": "b5015ba03fa4bace53c55e9ddd0e456de616172a8a7bb5d8e4a560c462fc99f2",
+    "./index.html": "1ac016c93e6e30a22313bfb3222ad947863948ba2413b4fd4a40cbc7d73845f3",
     "./ai-config.js": "a5d212038ea9eb87300a68afaf2f057c9eb0dbfc0bd32febe158ac5f9e50b22d",
     "./manifest.webmanifest": "9a37a4bf7caccc378ab533cf44fdaa0140781beff15f4c68dfe6bbe3949cdbb2",
     "./icon-192.png?v=80": "2e3f370d6d21fbeba67158936a547cede7c65012c197a006a9a359ee608e16c5",
@@ -16,8 +16,8 @@
     "./upsc-data-270-a.js": "cd300fd80b60ba821f90ea1bd87970533e882523bb9a09518868e8cb2e775a52",
     "./upsc-data-270-b.js": "2f6e4dd2dda46139fc9155de7ec1debab120062ecd4720ffd3a88ce29e75a8fd",
     "./whiteboard-config.js": "cd24890bff200dd6224258361df4976e172d04c63744417e4cc988fcfb183866",
-    "./upsc-app-356.js": "ece1fae794ea5031fd755bb727d2c009f80a7b53d3ee0536367693d3dd743912",
-    "./whiteboard-356.js": "424214c648a5f41ec3d5e0863cf766ee50a07ea2c7ca6336c74f84ec37279400",
+    "./upsc-app-358.js": "57b97f1d172c2b59fd88f4e88b5bae2c7b56705ff913ca19689a77ee6e12c57f",
+    "./whiteboard-358.js": "fed0e78a80efc5215aa1f795fd460d562b88f349e0837c42ef7097e18758b858",
     "./whiteboard.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-313.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-314.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
@@ -34,7 +34,7 @@
     "./whiteboard-332.js": "a691e22ae686e9e6db0645918af29e879bfada5e1e77b0697d7c7a11b720fac3",
     "./whiteboard-333.js": "9907e8b8aa383a4a440f6fbba40fbd9c3b3f9b606f228b55c0bb42d40c59adb7",
     "./whiteboard-334.js": "9907e8b8aa383a4a440f6fbba40fbd9c3b3f9b606f228b55c0bb42d40c59adb7",
-    "./swarlearn-brainos.html": "e066d48b41a0f15c087c83b00506bd94783fd8004c376bae3a3a7a920ae52593"
+    "./swarlearn-brainos.html": "e78da8d42cfdbd1d997512167d0ee21f431362cb241e0ffc4930f26592b606cd"
   },
   "releaseFiles": [
     "./index.html",
@@ -48,8 +48,8 @@
     "./upsc-data-270-a.js",
     "./upsc-data-270-b.js",
     "./whiteboard-config.js",
-    "./upsc-app-356.js",
-    "./whiteboard-356.js",
+    "./upsc-app-358.js",
+    "./whiteboard-358.js",
     "./whiteboard.js",
     "./whiteboard-313.js",
     "./whiteboard-314.js",

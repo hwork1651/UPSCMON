@@ -1751,7 +1751,7 @@ html.upsc-android-shell #faculty-fixed-dock{max-width:calc(100vw - env(safe-area
 <button type="button" id="vc-verify">Save &amp; verify</button> <button type="button" id="vc-forget">Forget saved key</button>
 <p id="vc-auth" role="status">Not verified yet</p>
 <h3>3 · Priya / Kore and JARVIS / Puck</h3>
-<p>Select the original UPSCMON_Priya_Jarvis_6_Voice_Module_v33.6.zip. Do not extract or repack. Includes six MP3 samples and the approved profile for Hindi, English and Bengali. New text uses Gemini online.</p>
+<p>Select the original UPSCMON_Priya_Jarvis_6_Voice_Module_v33.6.zip. Do not extract or repack. Includes six MP3 samples and the approved profile for Hindi, English and Bengali. New speech uses SwarLearn on Render. These are reference recordings.</p>
 <input id="vc-files" type="file" accept=".zip">
 <button type="button" id="vc-clear">Clear selection</button><div id="vc-queue"></div>
 <p><label><input type="checkbox" id="vc-rights"> I have rights to distribute these recordings.</label></p>
@@ -4405,13 +4405,13 @@ function doPost(e) {
               
               <div hidden aria-hidden="true" style="display:none;padding:10px;border:1px solid #d1d5ef;border-radius:12px"><strong>Speech input</strong><p id="status280"></p><button type="button" id="install280" style="padding:10px;color:#4338ca;background:#eef2ff;border-radius:10px"></button></div><label for="faculty-voice-engine">Playback source</label><select id="faculty-voice-engine" data-no-translate="true" translate="no" aria-label="Playback source" title="Gemini speech and saved recordings"
                 class="px-2 py-1.5 text-xs font-semibold rounded-lg bg-indigo-950 text-sky-200 border border-indigo-700">
-                <option value="auto">Gemini · Kore / Puck</option>
+                <option value="auto">SwarLearn · Render</option>
               </select>
               <div class="fs-actions"><button id="faculty-voice-preview" type="button" data-no-translate="true" translate="no" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-800" title="Hear the selected voice in your selected language">Preview</button>
-              <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty audio on this device. Online clips are cached for up to 7 days.">Clear audio</button>
+              <button type="button" id="faculty-clear-audio" class="px-2 py-1.5 text-xs font-bold rounded-lg bg-slate-100 text-slate-700" title="Remove this account’s saved Faculty, Classroom and Live Voice audio and local backup on this device.">Clear audio</button>
       </div>
-      <p style="padding:10px;font-size:13px">Preview plays the original recording. New text goes to Voice Drive for Gemini speech and uses quota. Offline playback is limited to samples and saved audio on this device.</p>
-<button type="button" id="qbVoice345" style="background:#00685e;color:white;border-radius:9px;padding:10px;min-height:44px">Voice learning</button><div id="pack-panel"><strong>Priya · Kore &amp; JARVIS · Puck</strong>
+      <p style="padding:10px;font-size:13px">Preview plays the original recording. New speech uses SwarLearn on Render. Preview voices differ from Render voices. Offline playback is limited to samples and saved audio on this device.</p>
+<div id="pack-panel"><strong>Priya · Kore &amp; JARVIS · Puck</strong>
 <button type="button" id="voice-download">Download six recordings from Drive</button>
 <div id="pack-status" role="status">6 built-in samples · Hindi, English and Bengali</div></div>
       <button hidden type="button" id="mic-mode-258">Microphone · Choose input</button>
@@ -8209,21 +8209,21 @@ module.exports = GZheader;
 const Inflate=require("lib/inflate.js").Inflate;window.UPSCMON_DOC_INFLATE=function(input,limit){const p=new Inflate({raw:true,chunkSize:16384}),chunks=[];let n=0;p.onData=function(c){n+=c.length;if(n>limit)throw Error("DOCX expanded beyond its limit");chunks.push(c)};p.push(input,true);if(p.err||!p.ended)throw Error("DOCX decompression failed");const out=new Uint8Array(n);let off=0;for(const c of chunks){out.set(c,off);off+=c.length}return out};})();
 </script>
 <script>
-const CURRENT_APP_BUILD_SIG = "upscmon-20270101-v356";
-const APP_RUNNING_VERSION_NUM = 356;
-const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20270101-v356";
+const CURRENT_APP_BUILD_SIG = "upscmon-20270101-v358";
+const APP_RUNNING_VERSION_NUM = 358;
+const APP_RUNNING_BUILD_SIG = typeof CURRENT_APP_BUILD_SIG !== "undefined" ? CURRENT_APP_BUILD_SIG : "upscmon-20270101-v358";
 </script>
 <script src="./upsc-data-270-a.js" integrity="sha256-zTAP2AtguoIfkOob2HlwUz6IJSO7mglRiGjoyy53WlI="></script>
 <script src="./upsc-data-270-b.js" integrity="sha256-L25N0t2kYTn8kVXefsHeurEgBi7NRyD/06iM4p51qP0="></script>
 <script src="./whiteboard-config.js" integrity="sha256-zSSJC/8gDdYiQlg2HfSXbhctBMY3REF+TMmI/PsYOGY="></script>
-<script src="./whiteboard-356.js" integrity="sha256-QkIUxkil9B7D1eCGPPdm7lCgfqLHymM2x0+E7DcnlAA="></script>
-<script src="./upsc-app-356.js" integrity="sha256-7OH655TqUDH9dVu3J9LACfgKe1PT7gU2NnaT0910ORI="></script>
+<script src="./whiteboard-358.js" integrity="sha256-/tDnioDvxSFaofeV/UYNViuI80ngg3xC73CX4YdYuFg="></script>
+<script src="./upsc-app-358.js" integrity="sha256-V7l/HRcsK1n9iPToi1uuLHtWcF/5E8oZaJp37m4SxX8="></script>
 <script>
 if(!window.upscApp270Loaded){
  const msg=document.createElement('aside');
  msg.style.cssText='position:fixed;top:10%;left:5%;right:5%;padding:22px;background:white;color:#18214c;border:2px solid #4338ca;z-index:2147483647;border-radius:16px';
  msg.setAttribute('role','alert');
- msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-356.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
+ msg.innerHTML='<strong>UPSCMON update incomplete</strong><p>Reconnect and retry. The site needs both upsc-data-270 files and upsc-app-358.js next to index.html.</p><a href="./update-recovery.html">Repair update</a>';
  document.body.appendChild(msg);
 }
 </script>
@@ -9500,10 +9500,10 @@ if (document.readyState === "loading") document.addEventListener("DOMContentLoad
 (function(){
 "use strict";
 const recovery=!!document.getElementById('upscmon-recovery-page');
-const version=recovery?0:356, build=recovery?'':"upscmon-20270101-v356";
+const version=recovery?0:358, build=recovery?'':"upscmon-20270101-v358";
 const base=new URL('./',location.href);
 const pendingKey='upscmon_verified_install_pending_v2:'+base.pathname;
-const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-356.js','./whiteboard-config.js','./whiteboard-356.js'];
+const files=['./index.html','./ai-config.js','./manifest.webmanifest','./manifest-android.webmanifest','./icon-192.png?v=80','./icon-512.png?v=80','./maskable-512.png?v=80','./apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-358.js','./whiteboard-config.js','./whiteboard-358.js'];
 let target=null,checking=null,busy=false,repair=false,lastFailure='',progressFailure='',restartTimer=0,mode='idle',registrationAttempt=null;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const same=(a,b)=>!!a&&!!b&&Number(a.versionNum)===Number(b.versionNum)&&a.buildSig===b.buildSig;
