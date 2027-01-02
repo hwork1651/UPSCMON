@@ -2,11 +2,11 @@
 const SCOPE_TAG = (self.registration && self.registration.scope
   ? new URL(self.registration.scope).pathname
   : '/').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase() || 'root';
-const V = 'upscmon-v360-release-' + SCOPE_TAG;
-const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-360.js','./whiteboard-config.js','./whiteboard-360.js'];
+const V = 'upscmon-v362-release-' + SCOPE_TAG;
+const SHELL = ['./index.html', './ai-config.js', './manifest.webmanifest', './manifest-android.webmanifest', './icon-192.png?v=80', './icon-512.png?v=80', './maskable-512.png?v=80', './apple-touch-icon.png?v=80','./upsc-data-270-a.js','./upsc-data-270-b.js','./upsc-app-362.js','./whiteboard-config.js','./whiteboard-362.js'];
 const CDN = /^(cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|unpkg\.com|tessdata\.projectnaptha\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 const LIVE = /(script\.google\.com|script\.googleusercontent\.com|ntfy\.sh|generativelanguage\.googleapis\.com|aiplatform\.googleapis\.com|pollinations\.ai|formsubmit\.co|emailjs\.com|ipapi\.co|geojs\.io|ipwho\.is|translate|mymemory|lingva|tmpfiles|catbox|corsproxy|allorigins|codetabs|thehindu|bhaskar|pib\.gov|economictimes|wikipedia)/;
-const BUILD = 'upscmon-20270101-v360';
+const BUILD = 'upscmon-20270102-v362';
 const SCOPE = new URL(self.registration.scope);
 const scopedVersions=async()=>(await caches.keys()).filter(k=>/^upscmon-v\d+-release-/.test(k)&&k.endsWith('-release-'+SCOPE_TAG)).sort((a,b)=>Number(b.match(/v(\d+)/)[1])-Number(a.match(/v(\d+)/)[1]));
 async function prune(){const old=(await scopedVersions()).filter(k=>k!==V);await Promise.all(old.slice(2).map(k=>caches.delete(k).catch(()=>false)));}
@@ -41,7 +41,7 @@ async function boundedFetch(file,ms=60000,retries=2){
 async function hash(r){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');}
 async function release(){
  const manifest=await boundedFetch('./version.json',25000,2).then(r=>r.json());
- if(manifest.buildSig!==BUILD||manifest.versionNum!==360||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
+ if(manifest.buildSig!==BUILD||manifest.versionNum!==362||!SHELL.every(f=>/^[a-f0-9]{64}$/i.test(manifest.shellHashes?.[f]||'')))throw Error('Release metadata mismatch. Publish sw.js, index.html and version.json together.');
  return manifest;
 }
 self.addEventListener('install', e=>{
@@ -96,7 +96,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   // Optional language packs are verified and managed in a dedicated persistent cache.
   if(u.origin===SCOPE.origin&&(u.pathname.startsWith(SCOPE.pathname+'voice/')||u.pathname.startsWith(SCOPE.pathname+'voice-')))return;
-  if (LIVE.test(u.hostname) || /\/(brain-config\.json|version\.json|sw\.js|update-recovery\.html)$/i.test(u.pathname)) return;
+  if (LIVE.test(u.hostname) || /\/(brain-config\.json|local-classroom-config\.json|version\.json|sw\.js|update-recovery\.html)$/i.test(u.pathname)) return;
   // Version verification and explicit update downloads must never fall back to stale shell.
   if (u.origin === location.origin && u.searchParams.has("_u")) { e.respondWith(fetch(r, {cache: "no-store"})); return; }
   if (u.origin === location.origin) {
